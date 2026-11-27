@@ -28,6 +28,18 @@ export const routes: RouteObject[] = [
       { path: '*', lazy: () => import('@/app/pages/not-found') },
     ],
   },
+  ...(import.meta.env.DEV
+    ? [
+        {
+          path: '/dev/gallery',
+          lazy: () => import('@/app/pages/dev/gallery-preview'),
+        },
+        {
+          path: '/dev/gallery/:albumId',
+          lazy: () => import('@/app/pages/dev/gallery-preview'),
+        },
+      ]
+    : []),
   {
     path: '/auth/callback',
     lazy: () => import('@/features/auth/components/auth-callback'),
@@ -95,6 +107,14 @@ export const routes: RouteObject[] = [
       {
         path: 'lottery',
         lazy: () => import('@/app/pages/group/lottery'),
+      },
+      {
+        path: 'gallery',
+        lazy: () => import('@/app/pages/group/gallery'),
+      },
+      {
+        path: 'gallery/:albumId',
+        lazy: () => import('@/app/pages/group/gallery'),
       },
     ],
   },

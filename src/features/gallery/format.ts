@@ -1,0 +1,40 @@
+import { iranTimeZone } from '@/lib/persian-date';
+import { formatNumber } from '@/utils/format';
+
+const locale = 'fa-IR-u-ca-persian';
+
+const persianDateFormatter = new Intl.DateTimeFormat(locale, {
+  timeZone: iranTimeZone,
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+});
+
+const persianTimeFormatter = new Intl.DateTimeFormat(locale, {
+  timeZone: iranTimeZone,
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+const fileSizeFormatter = new Intl.NumberFormat('fa-IR', {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
+export function formatGalleryDate(timestamp: number): string {
+  return persianDateFormatter.format(timestamp);
+}
+
+export function formatGalleryDateTime(timestamp: number): string {
+  return `${persianDateFormatter.format(timestamp)} · ${persianTimeFormatter.format(timestamp)}`;
+}
+
+export function formatFileSizeMb(bytes: number): string {
+  const mb = bytes / (1024 * 1024);
+  return `${fileSizeFormatter.format(mb)} مگابایت`;
+}
+
+export function formatCountLabel(count: number, unit: string): string {
+  return `${formatNumber(count)} ${unit}`;
+}
