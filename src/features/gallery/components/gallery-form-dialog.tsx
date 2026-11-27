@@ -72,7 +72,7 @@ export function GalleryFormDialog({
               <ImageIcon className="size-7" />
             </span>
             <div className="flex min-w-0 flex-col gap-0.5">
-              <DialogTitle className="text-heading-4 text-secondary-80">
+              <DialogTitle className="text-heading-mobile-3 text-secondary-80 sm:text-heading-4">
                 {title}
               </DialogTitle>
               <DialogDescription className="truncate text-paragraph-sm text-neutral-60">
@@ -89,7 +89,7 @@ export function GalleryFormDialog({
             aria-label="بستن"
             disabled={isSubmitting}
             onClick={() => onOpenChange(false)}
-            className="size-11 rounded-[14px] border-primary-20 bg-white text-primary-80"
+            className="size-11 rounded-[14px] border-primary-20 bg-card text-primary-80"
           >
             <X className="size-5" />
           </Button>
@@ -113,19 +113,20 @@ export function GalleryFormDialog({
             />
 
             <FormField
-              className="dorato-text-field [--field-height:auto]"
+              className="dorato-text-field"
               data-size="lg"
               data-status={errors.description?.message ? 'error' : 'default'}
               error={errors.description?.message}
               disabled={isSubmitting}
             >
               <div
-                className="dorato-floating-field relative flex min-w-0 items-start px-3"
+                className="dorato-floating-field relative flex h-auto min-h-24 min-w-0 items-start px-3"
                 data-surface="solid"
                 data-float=""
               >
                 <textarea
                   rows={3}
+                  dir="auto"
                   placeholder={descriptionPlaceholder}
                   maxLength={descriptionMaxLength}
                   disabled={isSubmitting}
@@ -143,7 +144,7 @@ export function GalleryFormDialog({
             {children}
           </div>
 
-          <footer className="flex items-center gap-4 border-t border-primary-20 bg-white px-6 pt-4 pb-6">
+          <footer className="flex items-center gap-4 border-t border-primary-20 bg-background px-6 pt-4 pb-6">
             <LoadingButton
               type="submit"
               tone="secondary"

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Download } from 'lucide-react';
 import { GALLERY_OVERLAY_GRADIENT } from '@/features/gallery/styles';
 import type { GalleryPhoto } from '@/features/gallery/types';
@@ -23,7 +23,11 @@ export function PinterestMasonry({
   onDownloadPhoto,
 }: PinterestMasonryProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [columnCount, setColumnCount] = useState(4);
+  const [columnCount, setColumnCount] = useState(() =>
+    typeof window !== 'undefined'
+      ? getColumnCount(window.innerWidth * 0.85)
+      : 4,
+  );
   const [aspectRatios, setAspectRatios] = useState<Record<string, number>>({});
 
   useEffect(() => {
@@ -61,21 +65,20 @@ export function PinterestMasonry({
     return cols;
   }, [aspectRatios, columnCount, photos]);
 
-  const handleImageLoad = (
-    url: string,
-    naturalWidth: number,
-    naturalHeight: number,
-  ) => {
-    if (!naturalWidth || !naturalHeight) return;
-    const ratio = naturalWidth / naturalHeight;
-    setAspectRatios((prev) => {
-      const current = prev[url];
-      if (current !== undefined && Math.abs(current - ratio) < 0.01) {
-        return prev;
-      }
-      return { ...prev, [url]: ratio };
-    });
-  };
+  const handleImageLoad = useCallback(
+    (url: string, naturalWidth: number, naturalHeight: number) => {
+      if (!naturalWidth || !naturalHeight) return;
+      const ratio = naturalWidth / naturalHeight;
+      setAspectRatios((prev) => {
+        const current = prev[url];
+        if (current !== undefined && Math.abs(current - ratio) < 0.01) {
+          return prev;
+        }
+        return { ...prev, [url]: ratio };
+      });
+    },
+    [],
+  );
 
   return (
     <div ref={containerRef} className="flex items-start gap-3 sm:gap-4">
@@ -99,6 +102,7 @@ export function PinterestMasonry({
                   src={photo.url}
                   alt={photo.title}
                   loading="lazy"
+                  decoding="async"
                   onLoad={(event) =>
                     handleImageLoad(
                       photo.url,
@@ -111,11 +115,11 @@ export function PinterestMasonry({
               </button>
 
               <div
-                className="pointer-events-none absolute inset-0 flex items-end justify-between gap-2 p-3 opacity-0 transition-opacity duration-200 group-focus-within:opacity-100 group-hover:opacity-100 motion-reduce:transition-none"
+                className="pointer-events-none absolute inset-0 flex items-end p-3 opacity-0 transition-opacity duration-200 group-focus-within:opacity-100 group-hover:opacity-100 motion-reduce:transition-none"
                 style={{ backgroundImage: GALLERY_OVERLAY_GRADIENT }}
               >
                 <span className="truncate text-caption font-medium text-white">
-                  {photo.title}
+                  <bdi>{photo.title}</bdi>
                 </span>
               </div>
 

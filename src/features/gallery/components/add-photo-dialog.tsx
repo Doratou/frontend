@@ -72,7 +72,6 @@ export function AddPhotoDialog({
       const uploaded = mockup
         ? {
             originalFilename: optimizedFile.name,
-            mimeType: optimizedFile.type,
             url: URL.createObjectURL(optimizedFile),
             title: values.title.trim(),
             description: values.description?.trim() || undefined,

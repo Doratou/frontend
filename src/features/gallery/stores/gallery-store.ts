@@ -69,7 +69,6 @@ export const useGalleryStore = create<GalleryStoreState>()(
           albumId,
           attachmentId: photo.attachmentId,
           originalFilename: photo.originalFilename,
-          mimeType: photo.mimeType,
           title: photo.title,
           description: photo.description,
           url: photo.url,
@@ -106,7 +105,6 @@ export const useGalleryStore = create<GalleryStoreState>()(
           albumId,
           attachmentId: photo.attachmentId,
           originalFilename: photo.originalFilename,
-          mimeType: photo.mimeType,
           title: photo.title,
           description: photo.description,
           url: photo.url,
@@ -162,6 +160,26 @@ export const useGalleryStore = create<GalleryStoreState>()(
       name: 'dorato-gallery-albums',
       version: 2,
       migrate: () => ({ albumsByGroup: {} }),
+      partialize: (state) => {
+        // Blob object URLs expire across reloads; drop transient entries before writing localStorage.
+        const albumsByGroup: Record<string, GalleryAlbum[]> = {};
+        for (const [groupId, albums] of Object.entries(state.albumsByGroup)) {
+          albumsByGroup[groupId] = albums.map((album) => {
+            const persistedPhotos = album.photos.filter(
+              (photo) => !photo.url.startsWith('blob:'),
+            );
+            return {
+              ...album,
+              coverUrl:
+                album.coverUrl && !album.coverUrl.startsWith('blob:')
+                  ? album.coverUrl
+                  : (persistedPhotos[0]?.url ?? null),
+              photos: persistedPhotos,
+            };
+          });
+        }
+        return { albumsByGroup };
+      },
     },
   ),
 );

@@ -4,17 +4,15 @@ import { Image as ImageIcon, Plus } from 'lucide-react';
 import { EmptyState } from '@/components/custom/empty-state';
 import { ErrorState } from '@/components/custom/error-state';
 import { GroupPageHeader } from '@/components/custom/group-page-header';
+import { toast } from '@/components/custom/toast';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
-  downloadPhotoFile,
   useDeleteGalleryAttachment,
   useGalleryMemberNames,
   useGroupGalleryAttachments,
 } from '@/features/gallery/api/gallery-attachments';
-import { toast } from '@/components/custom/toast';
-import { getApiErrorMessage } from '@/lib/api/error';
-import { createMockAlbums } from '@/features/gallery/mock-albums';
+import { stripFileExtension } from '@/features/gallery/format';
 import {
   DEFAULT_GROUP_ALBUM_ID,
   useGalleryStore,
@@ -24,7 +22,9 @@ import type {
   GalleryPhoto,
   GalleryViewMode,
 } from '@/features/gallery/types';
+import { downloadPhotoFile } from '@/features/gallery/utils/download-photo';
 import { env } from '@/lib/api/env';
+import { getApiErrorMessage } from '@/lib/api/error';
 import { AddPhotoDialog } from './add-photo-dialog';
 import { AlbumDetailView } from './album-detail-view';
 import { AlbumsGridView } from './albums-grid-view';
@@ -54,7 +54,8 @@ export function GalleryView({ mockup = false, basePath }: GalleryViewProps) {
     albumId?: string;
   }>();
   const navigate = useNavigate();
-  const isMockup = mockup || !env.VITE_AUTH_API_ENABLED;
+  const isMockup =
+    import.meta.env.DEV && (mockup || !env.VITE_AUTH_API_ENABLED);
   const resolvedBasePath =
     basePath ?? `/group/${encodeURIComponent(groupId)}/gallery`;
 
@@ -65,9 +66,18 @@ export function GalleryView({ mockup = false, basePath }: GalleryViewProps) {
   const deleteLocalPhoto = useGalleryStore((s) => s.deletePhoto);
 
   useEffect(() => {
-    if (isMockup) {
-      ensureMockSeeded(groupId, createMockAlbums(groupId));
-    }
+    if (!isMockup) return;
+    let active = true;
+    void import('@/features/gallery/mock-albums').then(
+      ({ createMockAlbums }) => {
+        if (active) {
+          ensureMockSeeded(groupId, createMockAlbums(groupId));
+        }
+      },
+    );
+    return () => {
+      active = false;
+    };
   }, [ensureMockSeeded, groupId, isMockup]);
 
   const {
@@ -129,8 +139,7 @@ export function GalleryView({ mockup = false, basePath }: GalleryViewProps) {
         albumId: DEFAULT_GROUP_ALBUM_ID,
         attachmentId: item.id,
         originalFilename: item.originalFilename,
-        mimeType: item.mimeType,
-        title: item.originalFilename.replace(/\.[^.]+$/, '') || 'عکس گالری',
+        title: stripFileExtension(item.originalFilename),
         url: item.accessUrl,
         creator: {
           id: item.uploaderUserId ?? 'member',
@@ -288,6 +297,7 @@ export function GalleryView({ mockup = false, basePath }: GalleryViewProps) {
             currentIndex={viewerIndex}
             onIndexChange={setViewerIndex}
             onDeletePhoto={handleDeletePhoto}
+            onDownloadPhoto={(photo) => void handleDownloadPhoto(photo)}
           />
         </>
       )}

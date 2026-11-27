@@ -20,7 +20,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { downloadPhotoFile } from '@/features/gallery/api/gallery-attachments';
 import { formatGalleryDateTime } from '@/features/gallery/format';
 import { GALLERY_OVERLAY_GRADIENT } from '@/features/gallery/styles';
 import type { GalleryPhoto } from '@/features/gallery/types';
@@ -33,6 +32,32 @@ interface PhotoViewerDialogProps {
   currentIndex: number | null;
   onIndexChange: (index: number | null) => void;
   onDeletePhoto: (photo: GalleryPhoto) => Promise<void> | void;
+  onDownloadPhoto: (photo: GalleryPhoto) => void;
+}
+
+const DARK_ICON_FOCUS_CLASS =
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
+
+function PhotoCreatorMeta({
+  photo,
+  textClassName,
+}: {
+  photo: GalleryPhoto;
+  textClassName?: string;
+}) {
+  return (
+    <div className="flex min-w-0 items-center gap-2">
+      <UserAvatar
+        name={photo.creator.name}
+        avatarUrl={photo.creator.avatarUrl}
+        size="md"
+      />
+      <span className={cn('text-paragraph-sm text-neutral-20', textClassName)}>
+        <bdi>{photo.creator.name}</bdi> ·{' '}
+        {formatGalleryDateTime(photo.createdAt)}
+      </span>
+    </div>
+  );
 }
 
 export function PhotoViewerDialog({
@@ -40,6 +65,7 @@ export function PhotoViewerDialog({
   currentIndex,
   onIndexChange,
   onDeletePhoto,
+  onDownloadPhoto,
 }: PhotoViewerDialogProps) {
   const [mobileOverlayVisible, setMobileOverlayVisible] = useState(true);
   const [detailsExpanded, setDetailsExpanded] = useState(false);
@@ -52,6 +78,12 @@ export function PhotoViewerDialog({
   const open = currentIndex !== null && photos[currentIndex] !== undefined;
   const photo = open ? photos[currentIndex] : null;
   const isQuarterTurn = rotation % 180 !== 0;
+
+  const resetViewState = useCallback(() => {
+    setRotation(0);
+    setDetailsExpanded(false);
+    setMobileOverlayVisible(true);
+  }, []);
 
   useEffect(() => {
     const node = stageRef.current;
@@ -67,46 +99,31 @@ export function PhotoViewerDialog({
 
   const goPrev = useCallback(() => {
     if (currentIndex === null || photos.length <= 1) return;
-    setRotation(0);
-    setDetailsExpanded(false);
-    setMobileOverlayVisible(true);
+    resetViewState();
     onIndexChange((currentIndex - 1 + photos.length) % photos.length);
-  }, [currentIndex, onIndexChange, photos.length]);
+  }, [currentIndex, onIndexChange, photos.length, resetViewState]);
 
   const goNext = useCallback(() => {
     if (currentIndex === null || photos.length <= 1) return;
-    setRotation(0);
-    setDetailsExpanded(false);
-    setMobileOverlayVisible(true);
+    resetViewState();
     onIndexChange((currentIndex + 1) % photos.length);
-  }, [currentIndex, onIndexChange, photos.length]);
+  }, [currentIndex, onIndexChange, photos.length, resetViewState]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || confirmDeleteOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'ArrowLeft') goNext();
       else if (event.key === 'ArrowRight') goPrev();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, goNext, goPrev]);
+  }, [open, confirmDeleteOpen, goNext, goPrev]);
 
   const handleClose = (nextOpen: boolean) => {
     if (isDeleting) return;
     if (!nextOpen) {
-      setRotation(0);
-      setDetailsExpanded(false);
-      setMobileOverlayVisible(true);
+      resetViewState();
       onIndexChange(null);
-    }
-  };
-
-  const handleDownload = async () => {
-    if (!photo) return;
-    try {
-      await downloadPhotoFile(photo);
-    } catch (error) {
-      toast.error(getApiErrorMessage(error));
     }
   };
 
@@ -117,6 +134,7 @@ export function PhotoViewerDialog({
       await onDeletePhoto(photo);
       const remainingCount = photos.length - 1;
       setConfirmDeleteOpen(false);
+      resetViewState();
       toast.success('عکس حذف شد.');
 
       if (remainingCount <= 0) {
@@ -147,12 +165,15 @@ export function PhotoViewerDialog({
                   <DropdownMenu>
                     <DropdownMenuTrigger
                       aria-label="گزینه‌های بیشتر"
-                      className="grid size-9 cursor-pointer place-items-center rounded-[10px] bg-neutral-80/60 text-white backdrop-blur-xs transition-colors hover:bg-neutral-80/85"
+                      className={cn(
+                        'grid size-9 cursor-pointer place-items-center rounded-[10px] bg-neutral-80/60 text-white backdrop-blur-xs transition-colors hover:bg-neutral-80/85',
+                        DARK_ICON_FOCUS_CLASS,
+                      )}
                     >
                       <MoreHorizontal className="size-5" />
                     </DropdownMenuTrigger>
                     <DropdownMenuContent className="w-52 rounded-2xl border-primary-20 p-2">
-                      <DropdownMenuItem onClick={() => void handleDownload()}>
+                      <DropdownMenuItem onClick={() => onDownloadPhoto(photo)}>
                         <Download className="size-4.5 text-primary-70" />
                         <span>دانلود عکس</span>
                       </DropdownMenuItem>
@@ -183,7 +204,10 @@ export function PhotoViewerDialog({
                   type="button"
                   aria-label="بستن"
                   onClick={() => handleClose(false)}
-                  className="grid size-9 cursor-pointer place-items-center rounded-[10px] bg-neutral-80/60 text-white backdrop-blur-xs transition-colors hover:bg-neutral-80/85 sm:pointer-events-auto"
+                  className={cn(
+                    'grid size-9 cursor-pointer place-items-center rounded-[10px] bg-neutral-80/60 text-white backdrop-blur-xs transition-colors hover:bg-neutral-80/85 sm:pointer-events-auto',
+                    DARK_ICON_FOCUS_CLASS,
+                  )}
                 >
                   <X className="size-5" />
                 </button>
@@ -222,35 +246,28 @@ export function PhotoViewerDialog({
                 {/* Expanded Overlay (Desktop & Mobile) */}
                 {detailsExpanded && (
                   <div className="absolute inset-0 z-10 flex flex-col justify-between bg-neutral-80/55 px-5 pt-16 pb-6 backdrop-blur-[5px] transition-opacity duration-200 motion-reduce:transition-none sm:px-16 sm:pt-28 sm:pb-8">
-                    <div className="flex flex-col gap-3 overflow-y-auto text-right sm:gap-4">
+                    <div className="flex flex-col gap-3 overflow-y-auto text-start sm:gap-4">
                       <h3 className="text-heading-mobile-3 text-white sm:text-heading-2">
-                        {photo.title}
+                        <bdi>{photo.title}</bdi>
                       </h3>
                       {photo.description && (
                         <p className="max-w-190 text-paragraph-sm text-neutral-20 sm:text-paragraph-lg">
-                          {photo.description}
+                          <bdi>{photo.description}</bdi>
                         </p>
                       )}
                     </div>
 
                     <div className="hidden items-center justify-between gap-4 pt-4 sm:flex">
-                      <div className="flex items-center gap-2">
-                        <UserAvatar
-                          name={photo.creator.name}
-                          avatarUrl={photo.creator.avatarUrl}
-                          size="md"
-                        />
-                        <span className="text-paragraph-sm text-neutral-20">
-                          {photo.creator.name} ·{' '}
-                          {formatGalleryDateTime(photo.createdAt)}
-                        </span>
-                      </div>
+                      <PhotoCreatorMeta photo={photo} />
 
                       <button
                         type="button"
                         aria-label="بستن جزئیات"
                         onClick={() => setDetailsExpanded(false)}
-                        className="grid size-10.5 shrink-0 cursor-pointer place-items-center rounded-xl bg-neutral-80/50 text-white transition-colors hover:bg-neutral-80/85"
+                        className={cn(
+                          'grid size-10.5 shrink-0 cursor-pointer place-items-center rounded-xl bg-neutral-80/50 text-white transition-colors hover:bg-neutral-80/85',
+                          DARK_ICON_FOCUS_CLASS,
+                        )}
                       >
                         <ChevronDown className="size-5" />
                       </button>
@@ -268,27 +285,19 @@ export function PhotoViewerDialog({
                       )}
                       style={{ backgroundImage: GALLERY_OVERLAY_GRADIENT }}
                     >
-                      <div className="flex min-w-0 flex-1 flex-col gap-1.5 text-right sm:gap-2">
+                      <div className="flex min-w-0 flex-1 flex-col gap-1.5 text-start sm:gap-2">
                         <h3 className="text-heading-mobile-4 text-white sm:text-heading-4">
-                          {photo.title}
+                          <bdi>{photo.title}</bdi>
                         </h3>
 
                         {photo.description && (
                           <p className="line-clamp-2 max-w-160 text-paragraph-sm text-neutral-20 sm:text-paragraph-md">
-                            {photo.description}
+                            <bdi>{photo.description}</bdi>
                           </p>
                         )}
 
-                        <div className="hidden items-center gap-2 sm:flex">
-                          <UserAvatar
-                            name={photo.creator.name}
-                            avatarUrl={photo.creator.avatarUrl}
-                            size="md"
-                          />
-                          <span className="text-paragraph-sm text-neutral-20">
-                            {photo.creator.name} ·{' '}
-                            {formatGalleryDateTime(photo.createdAt)}
-                          </span>
+                        <div className="hidden sm:flex">
+                          <PhotoCreatorMeta photo={photo} />
                         </div>
                       </div>
 
@@ -296,7 +305,10 @@ export function PhotoViewerDialog({
                         type="button"
                         aria-label="نمایش جزئیات کامل"
                         onClick={() => setDetailsExpanded(true)}
-                        className="pointer-events-auto hidden size-9 shrink-0 cursor-pointer place-items-center rounded-[10px] bg-neutral-80/50 text-white backdrop-blur-xs transition-colors hover:bg-neutral-80/85 sm:grid"
+                        className={cn(
+                          'pointer-events-auto hidden size-9 shrink-0 cursor-pointer place-items-center rounded-[10px] bg-neutral-80/50 text-white backdrop-blur-xs transition-colors hover:bg-neutral-80/85 sm:grid',
+                          DARK_ICON_FOCUS_CLASS,
+                        )}
                       >
                         <ChevronUp className="size-5" />
                       </button>
@@ -311,7 +323,10 @@ export function PhotoViewerDialog({
                       type="button"
                       aria-label="عکس قبلی"
                       onClick={goPrev}
-                      className="absolute start-3 top-1/2 z-20 grid size-9 -translate-y-1/2 cursor-pointer place-items-center rounded-[10px] bg-neutral-80/60 text-white backdrop-blur-xs transition-colors hover:bg-neutral-80/85 sm:start-5 sm:size-10.5 sm:rounded-xl"
+                      className={cn(
+                        'absolute start-3 top-1/2 z-20 grid size-9 -translate-y-1/2 cursor-pointer place-items-center rounded-[10px] bg-neutral-80/60 text-white backdrop-blur-xs transition-colors hover:bg-neutral-80/85 sm:start-5 sm:size-10.5 sm:rounded-xl',
+                        DARK_ICON_FOCUS_CLASS,
+                      )}
                     >
                       <ChevronRight className="size-5" />
                     </button>
@@ -319,7 +334,10 @@ export function PhotoViewerDialog({
                       type="button"
                       aria-label="عکس بعدی"
                       onClick={goNext}
-                      className="absolute end-3 top-1/2 z-20 grid size-9 -translate-y-1/2 cursor-pointer place-items-center rounded-[10px] bg-neutral-80/60 text-white backdrop-blur-xs transition-colors hover:bg-neutral-80/85 sm:end-5 sm:size-10.5 sm:rounded-xl"
+                      className={cn(
+                        'absolute end-3 top-1/2 z-20 grid size-9 -translate-y-1/2 cursor-pointer place-items-center rounded-[10px] bg-neutral-80/60 text-white backdrop-blur-xs transition-colors hover:bg-neutral-80/85 sm:end-5 sm:size-10.5 sm:rounded-xl',
+                        DARK_ICON_FOCUS_CLASS,
+                      )}
                     >
                       <ChevronLeft className="size-5" />
                     </button>
@@ -331,17 +349,7 @@ export function PhotoViewerDialog({
               <div className="z-20 flex shrink-0 items-center justify-between gap-3 bg-neutral-80 px-4 py-3 sm:hidden">
                 {mobileOverlayVisible || detailsExpanded ? (
                   <>
-                    <div className="flex min-w-0 items-center gap-2">
-                      <UserAvatar
-                        name={photo.creator.name}
-                        avatarUrl={photo.creator.avatarUrl}
-                        size="md"
-                      />
-                      <span className="truncate text-paragraph-sm text-neutral-20">
-                        {photo.creator.name} ·{' '}
-                        {formatGalleryDateTime(photo.createdAt)}
-                      </span>
-                    </div>
+                    <PhotoCreatorMeta photo={photo} textClassName="truncate" />
 
                     <button
                       type="button"
@@ -349,7 +357,10 @@ export function PhotoViewerDialog({
                         detailsExpanded ? 'بستن جزئیات' : 'نمایش جزئیات کامل'
                       }
                       onClick={() => setDetailsExpanded((prev) => !prev)}
-                      className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-[10px] bg-white/10 text-white transition-colors hover:bg-white/20"
+                      className={cn(
+                        'grid size-9 shrink-0 cursor-pointer place-items-center rounded-[10px] bg-white/10 text-white transition-colors hover:bg-white/20',
+                        DARK_ICON_FOCUS_CLASS,
+                      )}
                     >
                       {detailsExpanded ? (
                         <ChevronDown className="size-5" />

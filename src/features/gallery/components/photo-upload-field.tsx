@@ -23,20 +23,26 @@ function FileThumbnail({ file }: { file: File }) {
   const [src, setSrc] = useState<string | null>(null);
 
   useEffect(() => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setSrc(reader.result);
+    let cancelled = false;
+    let objectUrl: string | null = null;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      objectUrl = URL.createObjectURL(file);
+      setSrc(objectUrl);
+    });
+    return () => {
+      cancelled = true;
+      if (objectUrl) {
+        URL.revokeObjectURL(objectUrl);
       }
     };
-    reader.readAsDataURL(file);
-    return () => reader.abort();
   }, [file]);
 
   return src ? (
     <img
       src={src}
       alt={file.name}
+      decoding="async"
       className="size-10 shrink-0 rounded-[10px] object-cover"
     />
   ) : (
@@ -149,7 +155,11 @@ export function PhotoUploadField({
         </Button>
       </div>
 
-      {error && <p className="text-caption text-danger-50">{error}</p>}
+      {error && (
+        <p role="alert" className="text-caption text-danger-50">
+          {error}
+        </p>
+      )}
 
       {files.length > 0 && (
         <div className="flex flex-col gap-2 pt-1">
@@ -170,17 +180,14 @@ export function PhotoUploadField({
           <ul className="flex max-h-48 flex-col gap-2 overflow-y-auto">
             {files.map((file, index) => (
               <li
-                key={`${file.name}-${file.size}-${index}`}
-                className="flex items-center justify-between gap-3 rounded-xl border border-primary-20 bg-white p-2 ps-2 pe-4"
+                key={`${file.name}-${file.size}-${file.lastModified}-${index}`}
+                className="flex items-center justify-between gap-3 rounded-xl border border-primary-20 bg-card p-2 ps-2 pe-4"
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <FileThumbnail file={file} />
                   <div className="min-w-0">
-                    <p
-                      dir="ltr"
-                      className="truncate text-right text-paragraph-sm text-primary-80"
-                    >
-                      {file.name}
+                    <p className="truncate text-start text-paragraph-sm text-primary-80">
+                      <bdi dir="ltr">{file.name}</bdi>
                     </p>
                     <p className="text-caption text-neutral-60">
                       {formatFileSizeMb(file.size)}

@@ -8,6 +8,15 @@ import type { GalleryAlbum } from '@/features/gallery/types';
 
 const BASE_TIME = Date.UTC(2026, 6, 1, 18, 40);
 
+export const GALLERY_SAMPLE_ASSETS = [
+  { label: 'نمونه ۱', src: sample1, fileName: 'sample-1.jpg' },
+  { label: 'نمونه ۲', src: sample2, fileName: 'sample-2.jpg' },
+  { label: 'نمونه ۳', src: sample3, fileName: 'sample-3.jpg' },
+  { label: 'نمونه ۴', src: sample4, fileName: 'sample-4.jpg' },
+  { label: 'نمونه ۵', src: sample5, fileName: 'sample-5.jpg' },
+  { label: 'نمونه ۶', src: sample6, fileName: 'sample-6.jpg' },
+] as const;
+
 const SEED_PHOTOS = [
   {
     id: 'mock-p-1',

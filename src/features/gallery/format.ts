@@ -23,10 +23,12 @@ const fileSizeFormatter = new Intl.NumberFormat('fa-IR', {
 });
 
 export function formatGalleryDate(timestamp: number): string {
+  if (!Number.isFinite(timestamp)) return '—';
   return persianDateFormatter.format(timestamp);
 }
 
 export function formatGalleryDateTime(timestamp: number): string {
+  if (!Number.isFinite(timestamp)) return '—';
   return `${persianDateFormatter.format(timestamp)} · ${persianTimeFormatter.format(timestamp)}`;
 }
 
@@ -37,4 +39,11 @@ export function formatFileSizeMb(bytes: number): string {
 
 export function formatCountLabel(count: number, unit: string): string {
   return `${formatNumber(count)} ${unit}`;
+}
+
+export function stripFileExtension(
+  filename: string,
+  fallback = 'عکس گالری',
+): string {
+  return filename.replace(/\.[^.]+$/, '') || fallback;
 }

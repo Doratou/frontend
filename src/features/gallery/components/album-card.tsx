@@ -27,7 +27,7 @@ export function AlbumCard({ album, onOpen }: AlbumCardProps) {
   return (
     <article
       onMouseLeave={() => setRevealed(false)}
-      className="group relative h-50 overflow-hidden rounded-[20px] border border-primary-20 bg-white shadow-xs transition-shadow hover:shadow-md sm:h-70"
+      className="group relative h-50 overflow-hidden rounded-[20px] border border-primary-20 bg-card shadow-xs transition-shadow hover:shadow-md sm:h-70"
     >
       <button
         type="button"
@@ -43,6 +43,7 @@ export function AlbumCard({ album, onOpen }: AlbumCardProps) {
             src={album.coverUrl}
             alt={album.title}
             loading="lazy"
+            decoding="async"
             className="size-full object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none"
           />
         ) : (
@@ -58,18 +59,18 @@ export function AlbumCard({ album, onOpen }: AlbumCardProps) {
 
       <div
         className={cn(
-          'pointer-events-none absolute inset-0 z-10 flex flex-col justify-end gap-1.5 p-3 text-right opacity-0 transition-opacity duration-200 group-focus-within:opacity-100 group-hover:opacity-100 motion-reduce:transition-none sm:gap-2 sm:p-4',
+          'pointer-events-none absolute inset-0 z-10 flex flex-col justify-end gap-1.5 p-3 text-start opacity-0 transition-opacity duration-200 group-focus-within:opacity-100 group-hover:opacity-100 motion-reduce:transition-none sm:gap-2 sm:p-4',
           revealed && 'opacity-100',
         )}
         style={{ backgroundImage: GALLERY_OVERLAY_GRADIENT }}
       >
         <h3 className="truncate text-heading-mobile-6 text-white sm:text-heading-6">
-          {album.title}
+          <bdi>{album.title}</bdi>
         </h3>
 
         {album.description && (
           <p className="line-clamp-2 text-caption text-neutral-20">
-            {album.description}
+            <bdi>{album.description}</bdi>
           </p>
         )}
 
@@ -81,7 +82,7 @@ export function AlbumCard({ album, onOpen }: AlbumCardProps) {
             className="size-6 bg-primary-50 text-white"
           />
           <span className="truncate text-caption text-neutral-30">
-            ایجاد شده توسط {album.creator.name}
+            ایجاد شده توسط <bdi>{album.creator.name}</bdi>
           </span>
         </div>
 

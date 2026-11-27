@@ -40,6 +40,7 @@
     "date-fns-jalali": "^4.1.0-0",
     "lucide-react": "^1.60.0",
     "motion": "14.9.0",
+    "pica": "^10.0.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.90.0",

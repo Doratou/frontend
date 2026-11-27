@@ -34,11 +34,12 @@ export function AlbumDetailView({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <h2 className="truncate text-heading-mobile-3 text-primary-80 sm:text-heading-4">
-            {album.title}
+            <bdi>{album.title}</bdi>
           </h2>
           <p className="text-caption text-neutral-60">
             {formatCountLabel(album.photos.length, 'عکس')} · ایجاد شده توسط{' '}
-            {album.creator.name} · {formatGalleryDate(album.createdAt)}
+            <bdi>{album.creator.name}</bdi> ·{' '}
+            {formatGalleryDate(album.createdAt)}
           </p>
         </div>
 
@@ -119,6 +120,7 @@ export function AlbumDetailView({
                 src={photo.url}
                 alt={photo.title}
                 loading="lazy"
+                decoding="async"
                 className="size-full object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none"
               />
             </button>

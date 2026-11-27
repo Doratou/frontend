@@ -1,2 +1,2 @@
 export const GALLERY_OVERLAY_GRADIENT =
-  'linear-gradient(180deg, rgba(57, 58, 77, 0) 0%, rgba(57, 58, 77, 0.25) 35%, rgba(57, 58, 77, 0.8) 68%, rgb(57, 58, 77) 100%)';
+  'linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--color-neutral-80) 25%, transparent) 35%, color-mix(in srgb, var(--color-neutral-80) 80%, transparent) 68%, var(--color-neutral-80) 100%)';

@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from '@/components/custom/toast';
 import { useUploadAlbumPhotos } from '@/features/gallery/api/gallery-attachments';
+import { stripFileExtension } from '@/features/gallery/format';
 import {
   createAlbumSchema,
   MAX_ALBUM_DESCRIPTION_LENGTH,
@@ -67,9 +68,8 @@ export function CreateAlbumDialog({
         uploadedPhotos = mockup
           ? readyFiles.map((file, index) => ({
               originalFilename: file.name,
-              mimeType: file.type,
               url: URL.createObjectURL(file),
-              title: file.name.replace(/\.[^.]+$/, '') || `عکس ${index + 1}`,
+              title: stripFileExtension(file.name, `عکس ${index + 1}`),
             }))
           : await uploadBatch.mutateAsync(readyFiles);
       }

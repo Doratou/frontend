@@ -11,7 +11,6 @@ export interface GalleryPhoto {
   albumId: string;
   attachmentId?: number;
   originalFilename?: string;
-  mimeType?: string;
   title: string;
   description?: string;
   url: string;
@@ -33,7 +32,6 @@ export interface GalleryAlbum {
 export interface UploadedGalleryPhotoInput {
   attachmentId?: number;
   originalFilename: string;
-  mimeType?: string;
   url: string;
   title: string;
   description?: string;
