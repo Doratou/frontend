@@ -223,7 +223,7 @@ export function GroupsView() {
 
   if (isInitialLoading) {
     return (
-      <div className="flex w-full flex-col rounded-2xl border border-primary-70 bg-white p-6 sm:rounded-3xl">
+      <div className="flex w-full flex-col rounded-2xl border border-neutral-20/80 bg-neutral-10 p-6 shadow-2xs sm:rounded-3xl">
         <PageLoading />
       </div>
     );
@@ -231,7 +231,7 @@ export function GroupsView() {
 
   if (firstError && allTotal === 0) {
     return (
-      <div className="flex w-full flex-col rounded-2xl border border-primary-70 bg-white p-6 sm:rounded-3xl">
+      <div className="flex w-full flex-col rounded-2xl border border-neutral-20/80 bg-neutral-10 p-6 shadow-2xs sm:rounded-3xl">
         <ErrorState
           title="دریافت اطلاعات اکیپ‌ها انجام نشد"
           error={firstError}
@@ -242,7 +242,7 @@ export function GroupsView() {
   }
 
   return (
-    <div className="flex w-full flex-col gap-5 rounded-2xl border border-primary-70 bg-white p-3.5 sm:gap-6 sm:rounded-3xl sm:p-6">
+    <div className="flex w-full flex-col gap-5 rounded-2xl border border-neutral-20/80 bg-neutral-10 p-3.5 shadow-2xs sm:gap-6 sm:rounded-3xl sm:p-6">
       {/* Top Action & Filter Tabs Bar */}
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <Button
@@ -293,7 +293,12 @@ export function GroupsView() {
             title="دعوت‌های شما"
             countLabel={`${toPersianDigits(invitations.length)} دعوت`}
           />
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div
+            className={cn(
+              'grid grid-cols-1 gap-4',
+              invitations.length > 1 && 'lg:grid-cols-2',
+            )}
+          >
             {invitations.map((invitation) => (
               <GroupInvitationCard
                 key={invitation.id}
@@ -315,11 +320,12 @@ export function GroupsView() {
             countLabel={`${toPersianDigits(activeTotal)} اکیپ`}
           />
           {activeGroups.length > 0 ? (
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              {activeGroups.map((group) => (
+            <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-2 xl:grid-cols-3">
+              {activeGroups.map((group, index) => (
                 <GroupCard
                   key={group.id}
                   group={group}
+                  featured={index === 0}
                   onEnterGroup={handleEnterGroup}
                   onPayDebts={handlePayDebts}
                   onReviewMemories={handleReviewMemories}
@@ -347,7 +353,7 @@ export function GroupsView() {
             countLabel={`${toPersianDigits(settlingTotal)} اکیپ`}
           />
           {settlingGroups.length > 0 ? (
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-2 xl:grid-cols-3">
               {settlingGroups.map((group) => (
                 <GroupCard
                   key={group.id}
@@ -395,7 +401,7 @@ export function GroupsView() {
             <>
               <div
                 className={cn(
-                  'grid grid-cols-1 gap-4 transition-opacity lg:grid-cols-2',
+                  'grid grid-cols-1 gap-3.5 transition-opacity lg:grid-cols-2 xl:grid-cols-3',
                   isArchivedUpdating && 'opacity-60',
                 )}
               >

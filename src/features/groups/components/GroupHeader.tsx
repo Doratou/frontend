@@ -11,7 +11,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { formatGroupStorage } from '../constants';
-import type { GroupStatus } from '../types';
+import type { GroupRole, GroupStatus } from '../types';
 import { GROUP_HEADER_ASSETS } from './groupHeaderAssets';
 import { GroupMemberStack } from './MemberAvatar';
 
@@ -20,6 +20,8 @@ export interface GroupHeaderMember {
   name?: string;
   avatarAttachmentId?: string | null;
   avatarSrc?: string;
+  role?: GroupRole;
+  isOwner?: boolean;
 }
 
 export interface GroupHeaderProps {

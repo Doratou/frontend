@@ -23,7 +23,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
     <RoleGuard>
       <div
         dir="rtl"
-        className="fixed inset-0 box-border flex h-dvh w-full items-stretch gap-0 overflow-hidden overscroll-none bg-[#f3f0ff] p-2 md:gap-2.5 md:p-4 dark:bg-background"
+        className="fixed inset-0 box-border flex h-dvh w-full items-stretch gap-0 overflow-hidden overscroll-none bg-primary-10 p-2 md:gap-2.5 md:p-4 dark:bg-background"
       >
         {/* Sidebar container: desktop rail visible >= md, mobile drawer rendered as fixed overlay */}
         <div className="h-full min-h-0 shrink-0">
