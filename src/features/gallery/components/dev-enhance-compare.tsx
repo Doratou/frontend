@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { toast } from '@/components/custom/toast';
 import { Button } from '@/components/ui/button';
+import { createLocalId } from '@/features/gallery/format';
 import { GALLERY_SAMPLE_ASSETS } from '@/features/gallery/mock-albums';
 import { triggerAnchorDownload } from '@/features/gallery/utils/download-photo';
 import {
@@ -76,8 +77,11 @@ export function DevEnhanceCompare() {
     items.find((item) => item.id === selectedId) ?? items[0] ?? null;
 
   const processFiles = async (fileList: File[]) => {
-    const imageFiles = fileList.filter((file) =>
-      file.type.startsWith('image/'),
+    const imageFiles = fileList.filter(
+      (file) =>
+        file.type.startsWith('image/') ||
+        (file.type === '' &&
+          /\.(jpe?g|png|webp|avif|gif|bmp|svg|heic|heif)$/i.test(file.name)),
     );
     if (imageFiles.length === 0) return;
 
@@ -91,7 +95,7 @@ export function DevEnhanceCompare() {
         urlsRef.current.push(originalUrl, enhancedUrl);
 
         processed.push({
-          id: crypto.randomUUID(),
+          id: createLocalId(),
           name: file.name,
           originalUrl,
           enhancedUrl,
@@ -112,6 +116,8 @@ export function DevEnhanceCompare() {
       if (processed[0]) {
         setSelectedId(processed[0].id);
       }
+    } catch {
+      toast.error('پردازش تصویر ناموفق بود.');
     } finally {
       setIsProcessing(false);
     }

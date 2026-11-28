@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { createLocalId } from '@/features/gallery/format';
 import type {
   GalleryAlbum,
   GalleryPhoto,
@@ -60,12 +61,12 @@ export const useGalleryStore = create<GalleryStoreState>()(
       },
 
       createAlbum: ({ groupId, title, description, creatorName, photos }) => {
-        const albumId = `album-${crypto.randomUUID()}`;
+        const albumId = `album-${createLocalId()}`;
         const now = Date.now();
         const creator = { id: 'me', name: creatorName };
 
         const mappedPhotos: GalleryPhoto[] = photos.map((photo, index) => ({
-          id: `photo-${photo.attachmentId ?? crypto.randomUUID()}-${index}`,
+          id: `photo-${photo.attachmentId ?? createLocalId()}-${index}`,
           albumId,
           attachmentId: photo.attachmentId,
           originalFilename: photo.originalFilename,
@@ -101,7 +102,7 @@ export const useGalleryStore = create<GalleryStoreState>()(
         const now = Date.now();
         const creator = { id: 'me', name: creatorName };
         const added: GalleryPhoto = {
-          id: `photo-${photo.attachmentId ?? 'local'}-${crypto.randomUUID()}`,
+          id: `photo-${photo.attachmentId ?? 'local'}-${createLocalId()}`,
           albumId,
           attachmentId: photo.attachmentId,
           originalFilename: photo.originalFilename,

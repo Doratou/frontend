@@ -82,7 +82,7 @@ export function AlbumCard({ album, onOpen }: AlbumCardProps) {
             className="size-6 bg-primary-50 text-white"
           />
           <span className="truncate text-caption text-neutral-30">
-            ایجاد شده توسط <bdi>{album.creator.name}</bdi>
+              <bdi>{album.creator.name}</bdi>
           </span>
         </div>
 

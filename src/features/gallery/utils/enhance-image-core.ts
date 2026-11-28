@@ -488,17 +488,31 @@ function hasEffectiveChanges(
   );
 }
 
+function isEnhanceableImage(file: File): boolean {
+  if (NON_ENHANCED_TYPES.has(file.type)) return false;
+  if (file.type.startsWith('image/')) return true;
+  return file.type === '' && /\.(jpe?g|png|webp|avif|bmp)$/i.test(file.name);
+}
+
+async function decodeImageBitmap(file: File): Promise<ImageBitmap> {
+  try {
+    return await createImageBitmap(file, {
+      imageOrientation: 'from-image',
+    });
+  } catch {
+    return createImageBitmap(file);
+  }
+}
+
 export async function enhanceGalleryImageCore(
   file: File,
 ): Promise<EnhancedImageResult> {
-  if (!file.type.startsWith('image/') || NON_ENHANCED_TYPES.has(file.type)) {
+  if (!isEnhanceableImage(file)) {
     return { file, width: 0, height: 0, wasEnhanced: false };
   }
 
   const startedAt = performance.now();
-  const bitmap = await createImageBitmap(file, {
-    imageOrientation: 'from-image',
-  });
+  const bitmap = await decodeImageBitmap(file);
 
   let bitmapClosed = false;
   const closeBitmap = () => {
@@ -620,7 +634,10 @@ export async function enhanceGalleryImageCore(
       };
     }
 
-    let outputType = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+    const isPngInput =
+      file.type === 'image/png' ||
+      (file.type === '' && /\.png$/i.test(file.name));
+    let outputType = isPngInput ? 'image/png' : 'image/jpeg';
     let quality = INITIAL_JPEG_QUALITY;
     let blob = await canvasToBlob(outputCanvas, outputType, quality);
 

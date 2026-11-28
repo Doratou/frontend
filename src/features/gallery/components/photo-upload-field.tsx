@@ -71,11 +71,14 @@ export function PhotoUploadField({
 
     const valid: File[] = [];
     for (const file of Array.from(incoming)) {
-      if (
-        !ACCEPTED_IMAGE_TYPES.includes(
+      const isAcceptedImage =
+        ACCEPTED_IMAGE_TYPES.includes(
           file.type as (typeof ACCEPTED_IMAGE_TYPES)[number],
-        )
-      ) {
+        ) ||
+        file.type === 'image/jpg' ||
+        (file.type === '' && /\.(jpe?g|png)$/i.test(file.name));
+
+      if (!isAcceptedImage) {
         toast.error(`فرمت فایل «${file.name}» مجاز نیست (فقط JPG یا PNG).`);
         continue;
       }
@@ -133,7 +136,7 @@ export function PhotoUploadField({
         <input
           ref={inputRef}
           type="file"
-          accept={ACCEPTED_IMAGE_TYPES.join(',')}
+          accept={`${ACCEPTED_IMAGE_TYPES.join(',')},.jpg,.jpeg,.png`}
           multiple={multiple}
           disabled={disabled}
           className="sr-only"
