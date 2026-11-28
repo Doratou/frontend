@@ -12,7 +12,6 @@ import { toast } from '@/components/custom/toast';
 import { getApiErrorMessage } from '@/lib/api/error';
 import {
   deleteNotificationById,
-  getNotificationAttachmentUrl,
   getNotifications,
   getUnreadNotificationsCount,
   markNotificationsRead,
@@ -26,7 +25,6 @@ import type {
 } from '../types';
 
 const DEFAULT_PAGE_LIMIT = 20;
-const ATTACHMENT_URL_STALE_MS = 30 * 60_000;
 
 function showNotificationError(error: unknown, fallback: string) {
   if (axios.isCancel(error)) return;
@@ -90,8 +88,7 @@ export function mergeSyncedNotificationsIntoCache(
   for (const [queryKey, old] of queries) {
     if (!old || old.pages.length === 0) continue;
     const filters = queryKey[2] as
-      | { status?: NotificationFilterStatus; groupId?: string }
-      | undefined;
+      { status?: NotificationFilterStatus; groupId?: string } | undefined;
     const matching = incomingDesc.filter((item) =>
       matchesListFilters(item, filters),
     );
@@ -178,10 +175,7 @@ export function useNotificationsInfiniteQuery(
   };
 }
 
-export function useUnreadNotificationsCount(
-  groupId?: string,
-  enabled = true,
-) {
+export function useUnreadNotificationsCount(groupId?: string, enabled = true) {
   return useQuery({
     queryKey: notificationKeys.unreadCount(groupId),
     queryFn: ({ signal }) => getUnreadNotificationsCount(groupId, signal),
@@ -213,10 +207,7 @@ export function useMarkAllNotificationsRead() {
       toast.success('همه اعلانات به‌عنوان خوانده‌شده علامت‌گذاری شدند.');
     },
     onError: (error) => {
-      showNotificationError(
-        error,
-        'علامت‌گذاری همه اعلانات انجام نشد.',
-      );
+      showNotificationError(error, 'علامت‌گذاری همه اعلانات انجام نشد.');
     },
   });
 }
@@ -258,15 +249,5 @@ export function useDeleteNotification() {
     onError: (error) => {
       showNotificationError(error, 'حذف اعلان انجام نشد.');
     },
-  });
-}
-
-export function useNotificationAttachmentUrl(attachmentId: string | null) {
-  return useQuery({
-    queryKey: notificationKeys.attachmentUrl(attachmentId ?? ''),
-    queryFn: ({ signal }) =>
-      getNotificationAttachmentUrl(attachmentId ?? '', signal),
-    enabled: Boolean(attachmentId),
-    staleTime: ATTACHMENT_URL_STALE_MS,
   });
 }
