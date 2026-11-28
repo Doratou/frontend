@@ -1,9 +1,9 @@
 /**
- * Hybrid browser-side image enhancement pipeline:
- * 1. Pica (nodeca/pica): tiled WASM/JS resize with `mks2013` (downscale) & `lanczos3` (upscale / noisy downscale)
- * 2. WebGL2 Shader Pipeline: edge-aware 3x3 Bilateral Denoise, Auto-Levels + highlight roll-off,
- *    8x8 CLAHE-Lite local contrast, skin-safe Vibrance, and FidelityFX CAS
- * 3. CPU fallback path if WebGL2 is unavailable on the device
+ * Lightweight browser-side image enhancement pipeline tuned for mobile & low server load:
+ * 1. Pica (nodeca/pica): tiled WASM/JS downscale directly from ImageBitmap (`mks2013` / `lanczos3`), no upscaling
+ * 2. WebGL2 Shader Pipeline: sqrt-luma Bilateral Denoise, sparse 8-tap Chroma Denoise,
+ *    luminance-only tone/CLAHE-Lite, non-clipping Vibrance, FidelityFX CAS, and triangular dither
+ * 3. Fast single-pass CPU fallback + "do no harm" output safety guard
  */
 import pica, { type Pica as PicaInstance } from 'pica';
 import {
@@ -16,15 +16,14 @@ import {
 } from './image-analysis';
 import { enhanceCanvasWithWebGL2 } from './webgl-enhance';
 
-const MAX_LONG_EDGE = 1920;
-const MIN_LONG_EDGE = 960;
-const MAX_UPSCALE_FACTOR = 2.5;
-const TARGET_MAX_BYTES = 2.5 * 1024 * 1024;
-const INITIAL_JPEG_QUALITY = 0.92;
+const MAX_LONG_EDGE = 1600;
+const TARGET_MAX_BYTES = 1.2 * 1024 * 1024;
+const TARGET_PNG_MAX_BYTES = 500 * 1024;
+const INITIAL_JPEG_QUALITY = 0.86;
 const MIN_JPEG_QUALITY = 0.72;
 const SKIP_RESIZE_MIN_SCALE = 0.95;
-const SKIP_RESIZE_MAX_SCALE = 1.08;
 const NON_ENHANCED_TYPES = new Set(['image/svg+xml', 'image/gif']);
+const CLAHE_NEUTRAL = 128 / 255;
 
 export interface EnhancedImageResult {
   file: File;
@@ -48,7 +47,7 @@ function getPicaInstance(): PicaInstance {
       // Inside our dedicated Worker: avoid nested worker spawning (`window.URL` unavailable)
       cachedWorkerPica = pica({
         features: ['js', 'wasm'],
-        tile: 1024,
+        tile: 512,
         concurrency: 1,
       });
     }
@@ -58,7 +57,7 @@ function getPicaInstance(): PicaInstance {
   if (!cachedMainPica) {
     cachedMainPica = pica({
       features: ['js', 'wasm', 'ww'],
-      tile: 1024,
+      tile: 512,
       concurrency: 2,
       idle: 2000,
     });
@@ -87,18 +86,12 @@ async function canvasToBlob(
 function computeTargetDimensions(
   srcWidth: number,
   srcHeight: number,
-): { width: number; height: number; upscaled: boolean; needsResize: boolean } {
+): { width: number; height: number; needsResize: boolean } {
   const longEdge = Math.max(srcWidth, srcHeight);
-  let scale = 1;
-
-  if (longEdge > MAX_LONG_EDGE) {
-    scale = MAX_LONG_EDGE / longEdge;
-  } else if (longEdge < MIN_LONG_EDGE) {
-    scale = Math.min(MIN_LONG_EDGE / longEdge, MAX_UPSCALE_FACTOR);
-  }
+  let scale = longEdge > MAX_LONG_EDGE ? MAX_LONG_EDGE / longEdge : 1;
 
   // Avoid soft fractional resampling when already close to target bounds
-  if (scale >= SKIP_RESIZE_MIN_SCALE && scale <= SKIP_RESIZE_MAX_SCALE) {
+  if (scale >= SKIP_RESIZE_MIN_SCALE) {
     scale = 1;
   }
 
@@ -107,7 +100,6 @@ function computeTargetDimensions(
   return {
     width,
     height,
-    upscaled: scale > 1,
     needsResize: width !== srcWidth || height !== srcHeight,
   };
 }
@@ -117,8 +109,27 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
+function ditherDelta(x: number, y: number): number {
+  const h1 = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
+  const h2 = Math.sin((x + 17) * 12.9898 + (y + 17) * 78.233) * 43758.5453;
+  const f1 = h1 - Math.floor(h1);
+  const f2 = h2 - Math.floor(h2);
+  return (f1 + f2 - 1) * (0.5 / 255);
+}
+
+function cloneCanvas(source: RenderCanvas): RenderCanvas {
+  const { canvas, ctx } = createRenderCanvas(
+    source.width,
+    source.height,
+    true,
+  );
+  ctx.drawImage(source, 0, 0);
+  return canvas;
+}
+
 /**
- * CPU fallback matching the WebGL2 pipeline for environments without WebGL2.
+ * Fast single-pass CPU fallback for devices without WebGL2.
+ * Uses a combined 3x3 rational-kernel bilateral/chroma pass (zero per-pixel Math.exp).
  */
 function enhanceCanvasCpuFallback(
   canvas: RenderCanvas,
@@ -133,54 +144,108 @@ function enhanceCanvasCpuFallback(
   const imageData = ctx.getImageData(0, 0, width, height);
   const data = imageData.data;
 
-  // 1. Optional lightweight 3x3 edge-aware bilateral denoise (Weber-scaled threshold)
-  if (analysis.denoiseAmount > 0.08) {
+  const needsBilateral = analysis.denoiseAmount > 0.02;
+  const needsChroma = analysis.chromaDenoiseAmount > 0.15;
+  if (needsBilateral || needsChroma) {
     const srcCopy = new Uint8ClampedArray(data);
     const stride = width * 4;
-    const blend = Math.min(0.65, analysis.denoiseAmount * 0.75);
-    const baseThreshold = 0.08 + analysis.denoiseAmount * 0.16;
+    const pixelCount = width * height;
+    const lumaNorm = new Float32Array(pixelCount);
+    const sqrtLuma = new Float32Array(pixelCount);
 
-    for (let y = 1; y < height - 1; y++) {
-      const row = y * stride;
-      for (let x = 1; x < width - 1; x++) {
-        const idx = row + x * 4;
-        const cr = srcCopy[idx] ?? 0;
-        const cg = srcCopy[idx + 1] ?? 0;
-        const cb = srcCopy[idx + 2] ?? 0;
-        const cLuma = (0.299 * cr + 0.587 * cg + 0.114 * cb) / 255;
-        const weberScale = Math.max(0.18, cLuma);
+    for (let i = 0; i < pixelCount; i++) {
+      const off = i * 4;
+      const y =
+        (0.299 * (srcCopy[off] ?? 0) +
+          0.587 * (srcCopy[off + 1] ?? 0) +
+          0.114 * (srcCopy[off + 2] ?? 0)) /
+        255;
+      lumaNorm[i] = y;
+      sqrtLuma[i] = Math.sqrt(Math.max(0, y));
+    }
 
-        let sr = cr;
-        let sg = cg;
-        let sb = cb;
+    const bilateralBlend = Math.min(0.85, analysis.denoiseAmount * 0.85);
+    const sigmaRange = 0.028 + (0.078 - 0.028) * analysis.denoiseAmount;
+    const invTwoSigmaSq = 1 / (2 * sigmaRange * sigmaRange);
+    const chromaBlend = 0.65 * analysis.chromaDenoiseAmount;
+    const invChromaSq = 1 / (0.07 * 0.07);
+
+    for (let y = 0; y < height; y++) {
+      const yMin = Math.max(0, y - 1);
+      const yMax = Math.min(height - 1, y + 1);
+      for (let x = 0; x < width; x++) {
+        const pIdx = y * width + x;
+        const idx = pIdx * 4;
+        let r = (srcCopy[idx] ?? 0) / 255;
+        let g = (srcCopy[idx + 1] ?? 0) / 255;
+        let b = (srcCopy[idx + 2] ?? 0) / 255;
+        const y0 = lumaNorm[pIdx] ?? 0;
+        const cSqrt = sqrtLuma[pIdx] ?? 0;
+
+        let sr = r;
+        let sg = g;
+        let sb = b;
         let wSum = 1;
+        let crSum = r - y0;
+        let cbSum = b - y0;
+        let cWs = 1;
 
-        for (let dy = -1; dy <= 1; dy++) {
-          for (let dx = -1; dx <= 1; dx++) {
-            if (dx === 0 && dy === 0) continue;
-            const nIdx = idx + dy * stride + dx * 4;
-            const nr = srcCopy[nIdx] ?? cr;
-            const ng = srcCopy[nIdx + 1] ?? cg;
-            const nb = srcCopy[nIdx + 2] ?? cb;
-            const nLuma = (0.299 * nr + 0.587 * ng + 0.114 * nb) / 255;
-            if (Math.abs(nLuma - cLuma) / weberScale < baseThreshold) {
-              const w = dx === 0 || dy === 0 ? 0.65 : 0.4;
-              sr += nr * w;
-              sg += ng * w;
-              sb += nb * w;
+        const xMin = Math.max(0, x - 1);
+        const xMax = Math.min(width - 1, x + 1);
+
+        for (let ny = yMin; ny <= yMax; ny++) {
+          for (let nx = xMin; nx <= xMax; nx++) {
+            if (nx === x && ny === y) continue;
+            const nP = ny * width + nx;
+            const nIdx = ny * stride + nx * 4;
+            const spatialW = nx === x || ny === y ? 0.75 : 0.5;
+
+            if (needsBilateral) {
+              const dL = (sqrtLuma[nP] ?? cSqrt) - cSqrt;
+              const w = spatialW / (1 + dL * dL * invTwoSigmaSq);
+              sr += ((srcCopy[nIdx] ?? 0) / 255) * w;
+              sg += ((srcCopy[nIdx + 1] ?? 0) / 255) * w;
+              sb += ((srcCopy[nIdx + 2] ?? 0) / 255) * w;
               wSum += w;
+            }
+
+            if (needsChroma) {
+              const ys = lumaNorm[nP] ?? y0;
+              const dY = ys - y0;
+              const cw = spatialW / (1 + dY * dY * invChromaSq);
+              crSum += ((srcCopy[nIdx] ?? 0) / 255 - ys) * cw;
+              cbSum += ((srcCopy[nIdx + 2] ?? 0) / 255 - ys) * cw;
+              cWs += cw;
             }
           }
         }
 
-        data[idx] = Math.round(cr + (sr / wSum - cr) * blend);
-        data[idx + 1] = Math.round(cg + (sg / wSum - cg) * blend);
-        data[idx + 2] = Math.round(cb + (sb / wSum - cb) * blend);
+        if (needsBilateral) {
+          r += (sr / wSum - r) * bilateralBlend;
+          g += (sg / wSum - g) * bilateralBlend;
+          b += (sb / wSum - b) * bilateralBlend;
+        }
+
+        if (needsChroma) {
+          const curY = 0.299 * r + 0.587 * g + 0.114 * b;
+          const cr = r - curY + (crSum / cWs - (r - curY)) * chromaBlend;
+          const cb = b - curY + (cbSum / cWs - (b - curY)) * chromaBlend;
+          const nextR = curY + cr;
+          const nextB = curY + cb;
+          const nextG = (curY - 0.299 * nextR - 0.114 * nextB) / 0.587;
+          r = Math.min(1, Math.max(0, nextR));
+          g = Math.min(1, Math.max(0, nextG));
+          b = Math.min(1, Math.max(0, nextB));
+        }
+
+        data[idx] = Math.round(r * 255);
+        data[idx + 1] = Math.round(g * 255);
+        data[idx + 2] = Math.round(b * 255);
       }
     }
   }
 
-  // 2. Luminance-only subtle Auto-Levels + CLAHE-Lite + S-Curve + Skin-Safe Vibrance
+  // 2. Luminance-only Auto-Levels + CLAHE-Lite (texel-center aligned) + S-Curve + Luma-safe Vibrance
   const span = Math.max(0.12, analysis.highNorm - analysis.lowNorm);
   const gridSize = analysis.claheGridSize;
   const maxGridIdx = Math.max(0, gridSize - 1);
@@ -188,18 +253,23 @@ function enhanceCanvasCpuFallback(
   const x1Lut = new Uint8Array(width);
   const fxLut = new Float32Array(width);
   for (let x = 0; x < width; x++) {
-    const nx = width > 1 ? x / (width - 1) : 0.5;
-    const gx = Math.max(0, Math.min(maxGridIdx, nx * maxGridIdx));
+    const gx = Math.max(
+      0,
+      Math.min(maxGridIdx, ((x + 0.5) / width) * gridSize - 0.5),
+    );
     const ix0 = Math.floor(gx);
     x0Lut[x] = ix0;
     x1Lut[x] = Math.min(maxGridIdx, ix0 + 1);
     fxLut[x] = gx - ix0;
   }
   const rowClahe = new Float32Array(gridSize);
+  const applyDitherDirect = sharpness <= 0.01;
 
   for (let y = 0; y < height; y++) {
-    const ny = height > 1 ? y / (height - 1) : 0.5;
-    const gy = Math.max(0, Math.min(maxGridIdx, ny * maxGridIdx));
+    const gy = Math.max(
+      0,
+      Math.min(maxGridIdx, ((y + 0.5) / height) * gridSize - 0.5),
+    );
     const y0 = Math.floor(gy);
     const y1 = Math.min(maxGridIdx, y0 + 1);
     const fy = gy - y0;
@@ -227,10 +297,10 @@ function enhanceCanvasCpuFallback(
         targetY = luma + (stretchedY - luma) * analysis.stretchBlend;
       }
 
-      const c0 = rowClahe[x0Lut[x] ?? 0] ?? 0.5;
-      const c1 = rowClahe[x1Lut[x] ?? 0] ?? 0.5;
+      const c0 = rowClahe[x0Lut[x] ?? 0] ?? CLAHE_NEUTRAL;
+      const c1 = rowClahe[x1Lut[x] ?? 0] ?? CLAHE_NEUTRAL;
       const claheVal = c0 + (c1 - c0) * (fxLut[x] ?? 0);
-      const localOffset = (claheVal - 0.5) * 0.35;
+      const localOffset = (claheVal - CLAHE_NEUTRAL) * 0.35;
       const shadowMask =
         smoothstep(0.015, 0.06, targetY) * (1 - smoothstep(0.12, 0.58, targetY));
       const midtoneMask =
@@ -263,25 +333,37 @@ function enhanceCanvasCpuFallback(
       }
 
       if (luma > 1e-4) {
-        const ratio = Math.min(targetY / luma, 2.2);
-        r = Math.min(1, Math.max(0, r * ratio));
-        g = Math.min(1, Math.max(0, g * ratio));
-        b = Math.min(1, Math.max(0, b * ratio));
+        const maxC0 = Math.max(r, g, b, 1e-4);
+        const ratio = Math.min(targetY / luma, 2.2, 1 / maxC0);
+        r *= ratio;
+        g *= ratio;
+        b *= ratio;
       }
 
-      const maxC = Math.max(r, g, b);
-      const avgC = (r + g + b) / 3;
-      const satMetric = Math.min(1, Math.max(0, (maxC - avgC) * 2));
-      const skinWarmth =
-        r >= g && g >= b
-          ? smoothstep(0.02, 0.16, r - g) * smoothstep(0.04, 0.25, r - b)
-          : 0;
-      const skinProtect = 1 - 0.8 * skinWarmth;
-      const amt = (1 - satMetric) * analysis.vibranceAmount * skinProtect;
+      if (analysis.vibranceAmount > 0.0001) {
+        const maxC = Math.max(r, g, b);
+        const avgC = (r + g + b) / 3;
+        const satMetric = Math.min(1, Math.max(0, (maxC - avgC) * 2));
+        const skinWarmth =
+          r >= g && g >= b
+            ? smoothstep(0.02, 0.16, r - g) * smoothstep(0.04, 0.25, r - b)
+            : 0;
+        const skinProtect = 1 - 0.8 * skinWarmth;
+        const amt = (1 - satMetric) * analysis.vibranceAmount * skinProtect;
 
-      r = Math.min(1, Math.max(0, r + (r - maxC) * amt));
-      g = Math.min(1, Math.max(0, g + (g - maxC) * amt));
-      b = Math.min(1, Math.max(0, b + (b - maxC) * amt));
+        const yv = 0.299 * r + 0.587 * g + 0.114 * b;
+        const satScale = 1 + amt;
+        r = Math.min(1, Math.max(0, yv + (r - yv) * satScale));
+        g = Math.min(1, Math.max(0, yv + (g - yv) * satScale));
+        b = Math.min(1, Math.max(0, yv + (b - yv) * satScale));
+      }
+
+      if (applyDitherDirect) {
+        const d = ditherDelta(x, y);
+        r = Math.min(1, Math.max(0, r + d));
+        g = Math.min(1, Math.max(0, g + d));
+        b = Math.min(1, Math.max(0, b + d));
+      }
 
       data[idx] = Math.round(r * 255);
       data[idx + 1] = Math.round(g * 255);
@@ -289,7 +371,7 @@ function enhanceCanvasCpuFallback(
     }
   }
 
-  // 3. Luminance-driven FidelityFX CAS (skipped when mks2013 already sharpened)
+  // 3. Luminance-driven FidelityFX CAS + triangular dither
   if (sharpness > 0.01) {
     const src = new Uint8ClampedArray(data);
     const stride = width * 4;
@@ -319,14 +401,15 @@ function enhanceCanvasCpuFallback(
         );
         const w = amp * peak;
         const normFactor = 1 / (1 + 4 * w);
+        const d = ditherDelta(x, y) * 255;
 
         for (let c = 0; c < 3; c++) {
           const b = src[idx - stride + c] ?? 0;
-          const d = src[idx - 4 + c] ?? 0;
+          const dVal = src[idx - 4 + c] ?? 0;
           const e = src[idx + c] ?? 0;
           const f = src[idx + 4 + c] ?? 0;
           const h = src[idx + stride + c] ?? 0;
-          const sharpened = (e + w * (b + d + f + h)) * normFactor;
+          const sharpened = (e + w * (b + dVal + f + h)) * normFactor + d;
           data[idx + c] = Math.min(255, Math.max(0, Math.round(sharpened)));
         }
       }
@@ -334,6 +417,75 @@ function enhanceCanvasCpuFallback(
   }
 
   ctx.putImageData(imageData, 0, 0);
+}
+
+function exceedsSafety(before: ImageAnalysis, after: ImageAnalysis): boolean {
+  return (
+    Math.abs(after.medianNorm - before.medianNorm) > 0.025 ||
+    after.clipHigh - before.clipHigh > 0.004 ||
+    after.clipLow - before.clipLow > 0.004
+  );
+}
+
+function scaleToneStrength(
+  analysis: ImageAnalysis,
+  factor: number,
+): ImageAnalysis {
+  if (factor === 1) return analysis;
+  if (factor === 0) {
+    return {
+      ...analysis,
+      stretchBlend: 0,
+      shadowLift: 0,
+      contrastAmount: 0,
+      vibranceAmount: 0,
+      claheGrid: new Uint8Array(
+        analysis.claheGridSize * analysis.claheGridSize,
+      ).fill(128),
+    };
+  }
+  const scaledGrid = new Uint8Array(analysis.claheGrid.length);
+  for (let i = 0; i < analysis.claheGrid.length; i++) {
+    const v = analysis.claheGrid[i] ?? 128;
+    scaledGrid[i] = Math.round(128 + (v - 128) * factor);
+  }
+  return {
+    ...analysis,
+    stretchBlend: analysis.stretchBlend * factor,
+    shadowLift: analysis.shadowLift * factor,
+    contrastAmount: analysis.contrastAmount * factor,
+    vibranceAmount: analysis.vibranceAmount * factor,
+    claheGrid: scaledGrid,
+  };
+}
+
+function renderEnhancedPass(
+  sourceCanvas: RenderCanvas,
+  analysis: ImageAnalysis,
+  sharpness: number,
+): { canvas: RenderCanvas; engine: 'webgl2' | 'cpu' } {
+  const glResult = enhanceCanvasWithWebGL2(sourceCanvas, analysis, sharpness);
+  if (glResult) {
+    return { canvas: glResult, engine: 'webgl2' };
+  }
+  const cpuCanvas = cloneCanvas(sourceCanvas);
+  enhanceCanvasCpuFallback(cpuCanvas, analysis, sharpness);
+  return { canvas: cpuCanvas, engine: 'cpu' };
+}
+
+function hasEffectiveChanges(
+  analysis: ImageAnalysis,
+  sharpness: number,
+): boolean {
+  return (
+    sharpness > 0.01 ||
+    analysis.denoiseAmount > 0.02 ||
+    analysis.chromaDenoiseAmount > 0.02 ||
+    analysis.stretchBlend > 0.001 ||
+    analysis.shadowLift > 0.001 ||
+    analysis.contrastAmount > 0.0001 ||
+    analysis.vibranceAmount > 0.0001
+  );
 }
 
 export async function enhanceGalleryImageCore(
@@ -349,112 +501,133 @@ export async function enhanceGalleryImageCore(
   });
 
   let bitmapClosed = false;
-  let srcCanvas: RenderCanvas | null = null;
+  const closeBitmap = () => {
+    if (!bitmapClosed) {
+      bitmap.close();
+      bitmapClosed = true;
+    }
+  };
+
   let resizedCanvas: RenderCanvas | null = null;
   let outputCanvas: RenderCanvas | null = null;
 
   try {
     const srcW = bitmap.width;
     const srcH = bitmap.height;
-    const { width, height, upscaled, needsResize } = computeTargetDimensions(
-      srcW,
-      srcH,
-    );
+    const preAnalysis = analyzeCanvasImage(bitmap);
 
-    const srcStage = createRenderCanvas(srcW, srcH, true);
-    srcStage.ctx.drawImage(bitmap, 0, 0);
-    bitmap.close();
-    bitmapClosed = true;
-    srcCanvas = srcStage.canvas;
+    // Real alpha images (logos/stickers/cutouts) bypass enhancement cleanly
+    if (preAnalysis.hasTransparency) {
+      closeBitmap();
+      return {
+        file,
+        width: srcW,
+        height: srcH,
+        originalWidth: srcW,
+        originalHeight: srcH,
+        durationMs: Math.round(performance.now() - startedAt),
+        resizeFilter: 'none',
+        wasEnhanced: false,
+      };
+    }
 
-    const preAnalysis = analyzeCanvasImage(srcCanvas);
+    const { width, height, needsResize } = computeTargetDimensions(srcW, srcH);
     const isNoisy = preAnalysis.denoiseAmount > 0.15;
 
-    let preDenoised = false;
-    // For noisy small images, denoise BEFORE upscaling so compression artifacts aren't enlarged
-    if (upscaled && isNoisy) {
-      const preDenoiseAnalysis: ImageAnalysis = {
-        ...preAnalysis,
-        stretchBlend: 0,
-        shadowLift: 0,
-        contrastAmount: 0,
-        vibranceAmount: 0,
-        claheGrid: new Uint8Array(
-          preAnalysis.claheGridSize * preAnalysis.claheGridSize,
-        ).fill(128),
-      };
-      const denoised = enhanceCanvasWithWebGL2(
-        srcCanvas,
-        preDenoiseAnalysis,
-        0,
+    let resizeFilter: 'mks2013' | 'lanczos3' | 'none' = 'none';
+
+    if (needsResize) {
+      const pica = getPicaInstance();
+      // mks2013 for clean downscale; lanczos3 for noisy downscale so WebGL2 handles CAS cleanly
+      const filter = isNoisy ? 'lanczos3' : 'mks2013';
+      resizeFilter = filter;
+
+      const dstStage = createRenderCanvas(width, height, true);
+      resizedCanvas = dstStage.canvas;
+      const resizeOpts = { filter, unsharpAmount: 0 };
+      try {
+        await pica.resize(bitmap, resizedCanvas, resizeOpts);
+      } catch {
+        const stage = createRenderCanvas(srcW, srcH, true);
+        stage.ctx.drawImage(bitmap, 0, 0);
+        try {
+          await pica.resize(stage.canvas, resizedCanvas, resizeOpts);
+        } finally {
+          releaseRenderCanvas(stage.canvas);
+        }
+      }
+      closeBitmap();
+    } else {
+      const stage = createRenderCanvas(srcW, srcH, true);
+      stage.ctx.drawImage(bitmap, 0, 0);
+      closeBitmap();
+      resizedCanvas = stage.canvas;
+    }
+
+    const analysis = needsResize
+      ? analyzeCanvasImage(resizedCanvas)
+      : preAnalysis;
+
+    // Avoid double-sharpening: skip CAS when Pica `mks2013` downscaled the image
+    const usedMks2013 = resizeFilter === 'mks2013';
+    const baseCas = usedMks2013 ? 0 : 0.22;
+    const noiseAttenuatedCas = baseCas * (1 - analysis.denoiseAmount * 0.65);
+
+    // "Do no harm" safety loop on WebGL2; single-pass on CPU fallback to keep low-end phones responsive
+    const toneFactors = [1, 0.5, 0] as const;
+    let engine: 'webgl2' | 'cpu' = 'webgl2';
+    let appliedToneFactor: 1 | 0.5 | 0 = 1;
+    let appliedAnalysis = analysis;
+
+    for (const factor of toneFactors) {
+      appliedToneFactor = factor;
+      appliedAnalysis = scaleToneStrength(analysis, factor);
+      const rendered = renderEnhancedPass(
+        resizedCanvas,
+        appliedAnalysis,
+        noiseAttenuatedCas,
       );
-      if (denoised) {
-        releaseRenderCanvas(srcCanvas);
-        srcCanvas = denoised;
-        preDenoised = true;
+      releaseRenderCanvas(outputCanvas);
+      outputCanvas = rendered.canvas;
+      engine = rendered.engine;
+
+      if (engine === 'cpu' || factor === 0) break;
+      const outStats = analyzeCanvasImage(outputCanvas, {
+        includeNoise: false,
+      });
+      if (!exceedsSafety(analysis, outStats)) {
+        break;
       }
     }
 
-    let resizeFilter: 'mks2013' | 'lanczos3' | 'none' = 'none';
-    if (needsResize) {
-      const dstStage = createRenderCanvas(width, height, true);
-      resizedCanvas = dstStage.canvas;
+    releaseRenderCanvas(resizedCanvas);
+    resizedCanvas = null;
 
-      const pica = getPicaInstance();
-      // Rule: mks2013 for clean downscale (includes built-in sharpening);
-      // lanczos3 (unsharpAmount: 0) for upscaling or noisy photos so WebGL2 handles CAS cleanly.
-      const filter = upscaled || isNoisy ? 'lanczos3' : 'mks2013';
-      resizeFilter = filter;
-      await pica.resize(srcCanvas, resizedCanvas, {
-        filter,
-        unsharpAmount: 0,
-      });
-
-      releaseRenderCanvas(srcCanvas);
-      srcCanvas = null;
-    } else {
-      resizedCanvas = srcCanvas;
-      srcCanvas = null;
+    if (
+      !needsResize &&
+      appliedToneFactor === 0 &&
+      !hasEffectiveChanges(appliedAnalysis, noiseAttenuatedCas)
+    ) {
+      return {
+        file,
+        width: srcW,
+        height: srcH,
+        originalWidth: srcW,
+        originalHeight: srcH,
+        durationMs: Math.round(performance.now() - startedAt),
+        resizeFilter: 'none',
+        wasEnhanced: false,
+      };
     }
 
-    const analysis =
-      needsResize || preDenoised
-        ? analyzeCanvasImage(resizedCanvas)
-        : preAnalysis;
-
-    // Avoid double-sharpening: skip CAS when Pica `mks2013` downscaled the image;
-    // keep CAS proportional to cleanliness for `lanczos3` / native sizes.
-    const usedMks2013 = resizeFilter === 'mks2013';
-    const baseCas = usedMks2013 ? 0 : upscaled ? 0.34 : 0.22;
-    const noiseAttenuatedCas = baseCas * (1 - analysis.denoiseAmount * 0.65);
-
-    const postAnalysis: ImageAnalysis = preDenoised
-      ? { ...analysis, denoiseAmount: 0 }
-      : analysis;
-
-    const glResult = enhanceCanvasWithWebGL2(
-      resizedCanvas,
-      postAnalysis,
-      noiseAttenuatedCas,
-    );
-
-    let engine: 'webgl2' | 'cpu';
-    if (glResult) {
-      releaseRenderCanvas(resizedCanvas);
-      resizedCanvas = null;
-      outputCanvas = glResult;
-      engine = 'webgl2';
-    } else {
-      enhanceCanvasCpuFallback(resizedCanvas, postAnalysis, noiseAttenuatedCas);
-      outputCanvas = resizedCanvas;
-      resizedCanvas = null;
-      engine = 'cpu';
-    }
-
-    const outputType = analysis.hasTransparency ? 'image/png' : 'image/jpeg';
-
+    let outputType = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
     let quality = INITIAL_JPEG_QUALITY;
     let blob = await canvasToBlob(outputCanvas, outputType, quality);
+
+    if (outputType === 'image/png' && blob.size > TARGET_PNG_MAX_BYTES) {
+      outputType = 'image/jpeg';
+      blob = await canvasToBlob(outputCanvas, outputType, quality);
+    }
 
     if (outputType === 'image/jpeg') {
       while (blob.size > TARGET_MAX_BYTES && quality > MIN_JPEG_QUALITY) {
@@ -482,10 +655,7 @@ export async function enhanceGalleryImageCore(
       wasEnhanced: true,
     };
   } finally {
-    if (!bitmapClosed) {
-      bitmap.close();
-    }
-    releaseRenderCanvas(srcCanvas);
+    closeBitmap();
     releaseRenderCanvas(resizedCanvas);
     releaseRenderCanvas(outputCanvas);
   }

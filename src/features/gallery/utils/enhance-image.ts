@@ -111,6 +111,9 @@ function runNextQueuedJob(): void {
       if (event.data.result) {
         resolve(event.data.result);
       } else {
+        if (event.data.error && import.meta.env.DEV) {
+          console.warn('[gallery-enhance]', event.data.error);
+        }
         // Avoid re-decoding a broken/corrupted file a second time on main thread
         resolve({ file, width: 0, height: 0, wasEnhanced: false });
       }

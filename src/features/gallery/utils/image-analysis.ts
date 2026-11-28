@@ -1,14 +1,19 @@
 export type RenderCanvas = OffscreenCanvas | HTMLCanvasElement;
 export type RenderContext =
   OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D;
+export type AnalysisSource = ImageBitmap | RenderCanvas;
 
 export interface ImageAnalysis {
   hasTransparency: boolean;
   lowNorm: number;
   highNorm: number;
+  medianNorm: number;
+  clipLow: number;
+  clipHigh: number;
   stretchBlend: number;
   shadowLift: number;
   denoiseAmount: number;
+  chromaDenoiseAmount: number;
   contrastAmount: number;
   vibranceAmount: number;
   claheGrid: Uint8Array;
@@ -66,10 +71,13 @@ export function releaseRenderCanvas(
 }
 
 /**
- * Estimates exposure bounds, noise level, and an 8x8 CLAHE-Lite local contrast
- * gain map from a <= 128px preview in < 1ms on CPU.
+ * Estimates exposure bounds, clipping ratios, noise level, and an 8x8 CLAHE-Lite
+ * gain map from a <= 128px preview (plus optional 1:1 center crop for noise).
  */
-export function analyzeCanvasImage(source: RenderCanvas): ImageAnalysis {
+export function analyzeCanvasImage(
+  source: AnalysisSource,
+  { includeNoise = true }: { includeNoise?: boolean } = {},
+): ImageAnalysis {
   const srcW = Math.max(1, source.width);
   const srcH = Math.max(1, source.height);
   const scale = Math.min(1, SAMPLE_MAX_EDGE / Math.max(srcW, srcH));
@@ -102,6 +110,17 @@ export function analyzeCanvasImage(source: RenderCanvas): ImageAnalysis {
     const bin = Math.min(255, Math.max(0, Math.round(y)));
     histogram[bin] = (histogram[bin] ?? 0) + 1;
   }
+
+  let clipLowCount = 0;
+  for (let i = 0; i <= 5; i++) {
+    clipLowCount += histogram[i] ?? 0;
+  }
+  let clipHighCount = 0;
+  for (let i = 250; i <= 255; i++) {
+    clipHighCount += histogram[i] ?? 0;
+  }
+  const clipLow = clipLowCount / pixelCount;
+  const clipHigh = clipHighCount / pixelCount;
 
   // Percentile auto-level bounds (0.5% - 99.5%)
   const lowTarget = Math.floor(pixelCount * 0.005);
@@ -138,70 +157,82 @@ export function analyzeCanvasImage(source: RenderCanvas): ImageAnalysis {
     : 1;
   const stretchBlend = isFlatLowContrast ? 0.1 : 0;
 
-  // Very gentle shadow lift ONLY for noticeably dark photos
+  // Very gentle shadow lift for dark photos, skipped on low-key scenes with bright highlights
   const medianNorm = medianBin / 255;
+  const isLowKeyScene = highBin > 240 && medianNorm < 0.2;
   const shadowLift =
-    medianNorm < 0.26 ? Math.min(0.05, (0.26 - medianNorm) * 0.22) : 0;
+    !isLowKeyScene && medianNorm < 0.26
+      ? Math.min(0.05, (0.26 - medianNorm) * 0.22)
+      : 0;
 
-  // High-frequency noise estimation on a 1:1 native center crop (avoids downscale blur/aliasing bias)
-  const cropW = Math.min(NOISE_CROP_MAX_EDGE, srcW);
-  const cropH = Math.min(NOISE_CROP_MAX_EDGE, srcH);
-  const cropX = Math.floor((srcW - cropW) / 2);
-  const cropY = Math.floor((srcH - cropH) / 2);
+  let denoiseAmount = 0;
+  if (includeNoise) {
+    // High-frequency noise estimation on a 1:1 native center crop (avoids downscale blur/aliasing bias)
+    const cropW = Math.min(NOISE_CROP_MAX_EDGE, srcW);
+    const cropH = Math.min(NOISE_CROP_MAX_EDGE, srcH);
+    const cropX = Math.floor((srcW - cropW) / 2);
+    const cropY = Math.floor((srcH - cropH) / 2);
 
-  const { canvas: noiseCanvas, ctx: noiseCtx } = createRenderCanvas(
-    cropW,
-    cropH,
-    true,
-  );
-  noiseCtx.imageSmoothingEnabled = false;
-  noiseCtx.drawImage(source, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
-  const noiseData = noiseCtx.getImageData(0, 0, cropW, cropH).data;
-  releaseRenderCanvas(noiseCanvas);
+    const { canvas: noiseCanvas, ctx: noiseCtx } = createRenderCanvas(
+      cropW,
+      cropH,
+      true,
+    );
+    noiseCtx.imageSmoothingEnabled = false;
+    noiseCtx.drawImage(source, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
+    const noiseData = noiseCtx.getImageData(0, 0, cropW, cropH).data;
+    releaseRenderCanvas(noiseCanvas);
 
-  const noiseCount = cropW * cropH;
-  const noiseLuma = new Float32Array(noiseCount);
-  for (let i = 0; i < noiseCount; i++) {
-    const off = i * 4;
-    noiseLuma[i] =
-      0.299 * (noiseData[off] ?? 0) +
-      0.587 * (noiseData[off + 1] ?? 0) +
-      0.114 * (noiseData[off + 2] ?? 0);
-  }
-
-  const edgeThreshold = Math.min(40, Math.max(18, (highBin - lowBin) * 0.15));
-  let residualSum = 0;
-  let residualCount = 0;
-  for (let y = 1; y < cropH - 1; y++) {
-    const row = y * cropW;
-    for (let x = 1; x < cropW - 1; x++) {
-      const idx = row + x;
-      const c = noiseLuma[idx] ?? 0;
-      const gx = Math.abs((noiseLuma[idx + 1] ?? c) - (noiseLuma[idx - 1] ?? c));
-      const gy = Math.abs(
-        (noiseLuma[idx + cropW] ?? c) - (noiseLuma[idx - cropW] ?? c),
-      );
-      // Ignore real structural edges so crisp textures aren't mistaken for noise
-      if (gx + gy > edgeThreshold) continue;
-
-      const laplacian =
-        4 * c -
-        (noiseLuma[idx - 1] ?? c) -
-        (noiseLuma[idx + 1] ?? c) -
-        (noiseLuma[idx - cropW] ?? c) -
-        (noiseLuma[idx + cropW] ?? c);
-      residualSum += Math.abs(laplacian);
-      residualCount++;
+    const noiseCount = cropW * cropH;
+    const noiseLuma = new Float32Array(noiseCount);
+    for (let i = 0; i < noiseCount; i++) {
+      const off = i * 4;
+      noiseLuma[i] =
+        0.299 * (noiseData[off] ?? 0) +
+        0.587 * (noiseData[off + 1] ?? 0) +
+        0.114 * (noiseData[off + 2] ?? 0);
     }
+
+    const edgeThreshold = Math.min(40, Math.max(18, (highBin - lowBin) * 0.15));
+    let residualSum = 0;
+    let residualCount = 0;
+    for (let y = 1; y < cropH - 1; y++) {
+      const row = y * cropW;
+      for (let x = 1; x < cropW - 1; x++) {
+        const idx = row + x;
+        const c = noiseLuma[idx] ?? 0;
+        const gx = Math.abs(
+          (noiseLuma[idx + 1] ?? c) - (noiseLuma[idx - 1] ?? c),
+        );
+        const gy = Math.abs(
+          (noiseLuma[idx + cropW] ?? c) - (noiseLuma[idx - cropW] ?? c),
+        );
+        // Ignore real structural edges so crisp textures aren't mistaken for noise
+        if (gx + gy > edgeThreshold) continue;
+
+        const laplacian =
+          4 * c -
+          (noiseLuma[idx - 1] ?? c) -
+          (noiseLuma[idx + 1] ?? c) -
+          (noiseLuma[idx - cropW] ?? c) -
+          (noiseLuma[idx + cropW] ?? c);
+        residualSum += Math.abs(laplacian);
+        residualCount++;
+      }
+    }
+
+    const meanResidual = residualCount > 32 ? residualSum / residualCount : 0;
+    denoiseAmount = Math.min(1, Math.max(0, (meanResidual - 4.0) / 14));
   }
 
-  const meanResidual = residualCount > 32 ? residualSum / residualCount : 0;
-  const denoiseAmount = Math.min(1, Math.max(0, (meanResidual - 4.0) / 14));
+  const chromaDenoiseAmount =
+    denoiseAmount > 0.04 ? Math.min(1, 0.15 + denoiseAmount * 1.1) : 0;
 
   // CLAHE-Lite: subtle local midtone micro-contrast map (0..255 centered at 128)
   const claheGrid = new Uint8Array(CLAHE_GRID_SIZE * CLAHE_GRID_SIZE);
   const tileW = w / CLAHE_GRID_SIZE;
   const tileH = h / CLAHE_GRID_SIZE;
+  const neutralNorm = 128 / 255;
 
   for (let ty = 0; ty < CLAHE_GRID_SIZE; ty++) {
     const y0 = Math.floor(ty * tileH);
@@ -220,13 +251,13 @@ export function analyzeCanvasImage(source: RenderCanvas): ImageAnalysis {
         }
       }
 
-      const tileMean = tileCount > 0 ? tileSum / tileCount / 255 : 0.5;
+      const tileMean = tileCount > 0 ? tileSum / tileCount / 255 : neutralNorm;
       // Pull tiles very slightly toward image's own median so exposure stays faithful
       const delta = (medianNorm - tileMean) * 0.06;
       const clampedDelta = Math.max(-0.03, Math.min(0.03, delta));
       claheGrid[ty * CLAHE_GRID_SIZE + tx] = Math.min(
         255,
-        Math.max(0, Math.round((0.5 + clampedDelta) * 255)),
+        Math.max(0, Math.round((neutralNorm + clampedDelta) * 255)),
       );
     }
   }
@@ -235,9 +266,13 @@ export function analyzeCanvasImage(source: RenderCanvas): ImageAnalysis {
     hasTransparency,
     lowNorm,
     highNorm,
+    medianNorm,
+    clipLow,
+    clipHigh,
     stretchBlend,
     shadowLift,
     denoiseAmount,
+    chromaDenoiseAmount,
     contrastAmount: 0.016,
     vibranceAmount: 0.05,
     claheGrid,

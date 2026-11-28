@@ -122,6 +122,7 @@ export function useGalleryMemberNames(groupId: string, enabled = true) {
     queryKey: galleryKeys.members(groupId),
     queryFn: ({ signal }) => getGroupMemberNames(groupId, signal),
     enabled: enabled && Boolean(groupId),
+    staleTime: 5 * 60_000,
   });
 }
 

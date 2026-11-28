@@ -14,7 +14,7 @@ void main() {
 }
 `;
 
-// Pass 1: Weber-contrast Edge-aware 3x3 Bilateral Denoise + Luminance Auto-Levels/CLAHE-Lite + Skin-safe Vibrance
+// Pass 1: sqrt-luma Bilateral Denoise + luma-guided 5x5 Chroma Denoise + Luminance Tone + Vibrance + optional Dither
 const TONE_DENOISE_VIBRANCE_FRAG = `#version 300 es
 precision highp float;
 
@@ -29,11 +29,22 @@ uniform float u_highNorm;
 uniform float u_stretchBlend;
 uniform float u_shadowLift;
 uniform float u_denoiseAmount;
+uniform float u_chroma;
 uniform float u_contrast;
 uniform float u_vibrance;
+uniform float u_dither;
 
 float luma(vec3 c) {
   return dot(c, vec3(0.299, 0.587, 0.114));
+}
+
+float hash12(vec2 p) {
+  return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+}
+
+vec3 applyDither(vec3 rgb, vec2 coord) {
+  float n = hash12(coord) + hash12(coord + 17.0) - 1.0;
+  return clamp(rgb + n * (0.5 / 255.0), 0.0, 1.0);
 }
 
 vec3 applyBilateralDenoise(vec2 uv, vec3 center) {
@@ -41,9 +52,8 @@ vec3 applyBilateralDenoise(vec2 uv, vec3 center) {
     return center;
   }
 
-  float centerLuma = luma(center);
-  float weberScale = max(0.18, centerLuma);
-  float sigmaRange = mix(0.08, 0.24, u_denoiseAmount);
+  float centerSqrt = sqrt(max(luma(center), 0.0));
+  float sigmaRange = mix(0.028, 0.078, u_denoiseAmount);
   float invTwoSigmaSq = 1.0 / (2.0 * sigmaRange * sigmaRange);
 
   vec3 sum = center;
@@ -54,7 +64,7 @@ vec3 applyBilateralDenoise(vec2 uv, vec3 center) {
       if (dx == 0 && dy == 0) continue;
       vec2 offset = vec2(float(dx), float(dy)) * u_texelSize;
       vec3 sampleRgb = texture(u_image, uv + offset).rgb;
-      float dL = (luma(sampleRgb) - centerLuma) / weberScale;
+      float dL = sqrt(max(luma(sampleRgb), 0.0)) - centerSqrt;
       float spatialWeight = (dx == 0 || dy == 0) ? 0.75 : 0.5;
       float rangeWeight = exp(-(dL * dL) * invTwoSigmaSq);
       float w = spatialWeight * rangeWeight;
@@ -67,9 +77,51 @@ vec3 applyBilateralDenoise(vec2 uv, vec3 center) {
   return mix(center, denoised, clamp(u_denoiseAmount * 0.85, 0.0, 0.85));
 }
 
+void accumChromaTap(
+  vec2 uv,
+  vec2 off,
+  float y0,
+  inout vec2 sum,
+  inout float ws
+) {
+  vec3 s = texture(u_image, uv + off * u_texelSize).rgb;
+  float ys = luma(s);
+  float d = (ys - y0) / 0.07;
+  float w = exp(-d * d) / (1.0 + 0.3 * dot(off, off));
+  sum += vec2(s.r - ys, s.b - ys) * w;
+  ws += w;
+}
+
+vec3 applyChromaDenoise(vec2 uv, vec3 rgb) {
+  if (u_chroma <= 0.02) {
+    return rgb;
+  }
+
+  float y0 = luma(rgb);
+  vec2 sum = vec2(rgb.r - y0, rgb.b - y0);
+  float ws = 1.0;
+
+  // Sparse 8-tap 5x5 coverage (+/-1 and +/-2 axial) cuts mobile GPU work 3x
+  accumChromaTap(uv, vec2(-1.0, 0.0), y0, sum, ws);
+  accumChromaTap(uv, vec2(1.0, 0.0), y0, sum, ws);
+  accumChromaTap(uv, vec2(0.0, -1.0), y0, sum, ws);
+  accumChromaTap(uv, vec2(0.0, 1.0), y0, sum, ws);
+  accumChromaTap(uv, vec2(-2.0, 0.0), y0, sum, ws);
+  accumChromaTap(uv, vec2(2.0, 0.0), y0, sum, ws);
+  accumChromaTap(uv, vec2(0.0, -2.0), y0, sum, ws);
+  accumChromaTap(uv, vec2(0.0, 2.0), y0, sum, ws);
+
+  vec2 c = mix(vec2(rgb.r - y0, rgb.b - y0), sum / ws, 0.75 * u_chroma);
+  float r = y0 + c.x;
+  float b = y0 + c.y;
+  float g = (y0 - 0.299 * r - 0.114 * b) / 0.587;
+  return clamp(vec3(r, g, b), 0.0, 1.0);
+}
+
 void main() {
   vec4 texel = texture(u_image, v_uv);
   vec3 rgb = applyBilateralDenoise(v_uv, texel.rgb);
+  rgb = applyChromaDenoise(v_uv, rgb);
 
   // Luminance-only tone adjustments so hue, skin tone, and highlights stay natural
   float y = luma(rgb);
@@ -81,50 +133,51 @@ void main() {
     targetY = mix(y, stretchedY, u_stretchBlend);
   }
 
-  // Subtle shadow lift & CLAHE-Lite midtone clarity (zero push on deep blacks or bright highlights)
+  // Subtle shadow lift & CLAHE-Lite midtone clarity (centered at exact 128/255 neutral)
   float claheSample = texture(u_clahe, vec2(v_uv.x, 1.0 - v_uv.y)).r;
-  float localOffset = (claheSample - 0.5) * 0.35;
+  float localOffset = (claheSample - (128.0 / 255.0)) * 0.35;
   float shadowMask = smoothstep(0.015, 0.06, targetY) * (1.0 - smoothstep(0.12, 0.58, targetY));
   float midtoneMask = smoothstep(0.08, 0.28, targetY) * (1.0 - smoothstep(0.55, 0.78, targetY));
 
-  targetY = clamp(
-    targetY + u_shadowLift * shadowMask + localOffset * midtoneMask,
-    0.0,
-    1.0,
-  );
+  targetY = clamp(targetY + u_shadowLift * shadowMask + localOffset * midtoneMask, 0.0, 1.0);
 
   // Subtle luminance-only micro S-curve (skipped during pre-denoise, faded near shadows & highlights)
   if (u_contrast > 0.0001) {
     float curveWeight = smoothstep(0.05, 0.25, targetY) * (1.0 - smoothstep(0.68, 0.90, targetY));
-    targetY = clamp(
-      targetY - u_contrast * curveWeight * sin(6.2831853 * targetY),
-      0.0,
-      1.0,
-    );
+    targetY = clamp(targetY - u_contrast * curveWeight * sin(6.2831853 * targetY), 0.0, 1.0);
   }
 
   if (y > 1e-4) {
+    float maxC0 = max(rgb.r, max(rgb.g, rgb.b));
     float ratio = min(targetY / y, 2.2);
-    rgb = clamp(rgb * ratio, 0.0, 1.0);
+    ratio = min(ratio, 1.0 / max(maxC0, 1e-4));
+    rgb *= ratio;
   }
 
-  // Gentle skin-safe Vibrance (no color cast)
-  float maxC = max(rgb.r, max(rgb.g, rgb.b));
-  float avgC = (rgb.r + rgb.g + rgb.b) / 3.0;
-  float satMetric = clamp((maxC - avgC) * 2.0, 0.0, 1.0);
+  // Gentle skin-safe Vibrance around luminance (no brightness drop or cast)
+  if (u_vibrance > 0.0001) {
+    float maxC = max(rgb.r, max(rgb.g, rgb.b));
+    float avgC = (rgb.r + rgb.g + rgb.b) / 3.0;
+    float satMetric = clamp((maxC - avgC) * 2.0, 0.0, 1.0);
 
-  float isWarm = step(rgb.g, rgb.r) * step(rgb.b, rgb.g);
-  float skinWarmth = isWarm * smoothstep(0.02, 0.16, rgb.r - rgb.g) * smoothstep(0.04, 0.25, rgb.r - rgb.b);
-  float skinProtect = mix(1.0, 0.2, clamp(skinWarmth, 0.0, 1.0));
+    float isWarm = step(rgb.g, rgb.r) * step(rgb.b, rgb.g);
+    float skinWarmth = isWarm * smoothstep(0.02, 0.16, rgb.r - rgb.g) * smoothstep(0.04, 0.25, rgb.r - rgb.b);
+    float skinProtect = mix(1.0, 0.2, clamp(skinWarmth, 0.0, 1.0));
 
-  float amt = (1.0 - satMetric) * u_vibrance * skinProtect;
-  rgb = clamp(rgb + (rgb - vec3(maxC)) * amt, 0.0, 1.0);
+    float amt = (1.0 - satMetric) * u_vibrance * skinProtect;
+    float yv = luma(rgb);
+    rgb = clamp(vec3(yv) + (rgb - vec3(yv)) * (1.0 + amt), 0.0, 1.0);
+  }
+
+  if (u_dither > 0.5) {
+    rgb = applyDither(rgb, gl_FragCoord.xy);
+  }
 
   fragColor = vec4(rgb, texel.a);
 }
 `;
 
-// Pass 2: Luminance-driven AMD FidelityFX Contrast Adaptive Sharpening (CAS) to avoid edge color fringing
+// Pass 2: Luminance-driven AMD FidelityFX Contrast Adaptive Sharpening (CAS) + final triangular dither
 const CAS_FRAG = `#version 300 es
 precision highp float;
 
@@ -137,6 +190,10 @@ uniform float u_sharpness;
 
 float luma(vec3 c) {
   return dot(c, vec3(0.299, 0.587, 0.114));
+}
+
+float hash12(vec2 p) {
+  return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
 }
 
 void main() {
@@ -161,9 +218,12 @@ void main() {
 
   float peak = -1.0 / mix(8.0, 5.0, clamp(u_sharpness, 0.0, 1.0));
   float w = amp * peak;
-  vec3 sharpened = (e + w * (b + d + f + h)) / (1.0 + 4.0 * w);
+  vec3 sharpened = clamp((e + w * (b + d + f + h)) / (1.0 + 4.0 * w), 0.0, 1.0);
 
-  fragColor = vec4(clamp(sharpened, 0.0, 1.0), centerTex.a);
+  float n = hash12(gl_FragCoord.xy) + hash12(gl_FragCoord.xy + 17.0) - 1.0;
+  sharpened = clamp(sharpened + n * (0.5 / 255.0), 0.0, 1.0);
+
+  fragColor = vec4(sharpened, centerTex.a);
 }
 `;
 
@@ -176,8 +236,10 @@ interface ToneUniforms {
   stretchBlend: WebGLUniformLocation | null;
   shadowLift: WebGLUniformLocation | null;
   denoiseAmount: WebGLUniformLocation | null;
+  chroma: WebGLUniformLocation | null;
   contrast: WebGLUniformLocation | null;
   vibrance: WebGLUniformLocation | null;
+  dither: WebGLUniformLocation | null;
 }
 
 interface CasUniforms {
@@ -198,6 +260,7 @@ interface GlPipelineState {
 }
 
 let cachedPipeline: GlPipelineState | null = null;
+let glBroken = false;
 
 function createGlContext(
   width: number,
@@ -277,23 +340,33 @@ function getOrCreatePipeline(
   width: number,
   height: number,
 ): GlPipelineState | null {
+  if (glBroken) return null;
+
   if (cachedPipeline && !cachedPipeline.gl.isContextLost()) {
     cachedPipeline.canvas.width = width;
     cachedPipeline.canvas.height = height;
     return cachedPipeline;
   }
 
+  let gl: WebGL2RenderingContext | null = null;
+  let canvas: RenderCanvas | null = null;
+  let toneProgram: WebGLProgram | null = null;
+  let casProgram: WebGLProgram | null = null;
+  let vao: WebGLVertexArrayObject | null = null;
+  let vbo: WebGLBuffer | null = null;
+
   try {
     const ctxResult = createGlContext(width, height);
     if (!ctxResult) return null;
-    const { canvas, gl } = ctxResult;
+    canvas = ctxResult.canvas;
+    gl = ctxResult.gl;
 
-    const toneProgram = createProgram(
+    toneProgram = createProgram(
       gl,
       VERTEX_SHADER,
       TONE_DENOISE_VIBRANCE_FRAG,
     );
-    const casProgram = createProgram(gl, VERTEX_SHADER, CAS_FRAG);
+    casProgram = createProgram(gl, VERTEX_SHADER, CAS_FRAG);
 
     const toneUniforms: ToneUniforms = {
       image: gl.getUniformLocation(toneProgram, 'u_image'),
@@ -304,8 +377,10 @@ function getOrCreatePipeline(
       stretchBlend: gl.getUniformLocation(toneProgram, 'u_stretchBlend'),
       shadowLift: gl.getUniformLocation(toneProgram, 'u_shadowLift'),
       denoiseAmount: gl.getUniformLocation(toneProgram, 'u_denoiseAmount'),
+      chroma: gl.getUniformLocation(toneProgram, 'u_chroma'),
       contrast: gl.getUniformLocation(toneProgram, 'u_contrast'),
       vibrance: gl.getUniformLocation(toneProgram, 'u_vibrance'),
+      dither: gl.getUniformLocation(toneProgram, 'u_dither'),
     };
 
     const casUniforms: CasUniforms = {
@@ -314,14 +389,10 @@ function getOrCreatePipeline(
       sharpness: gl.getUniformLocation(casProgram, 'u_sharpness'),
     };
 
-    const vao = gl.createVertexArray();
-    const vbo = gl.createBuffer();
+    vao = gl.createVertexArray();
+    vbo = gl.createBuffer();
     if (!vao || !vbo) {
-      if (vao) gl.deleteVertexArray(vao);
-      if (vbo) gl.deleteBuffer(vbo);
-      gl.deleteProgram(toneProgram);
-      gl.deleteProgram(casProgram);
-      return null;
+      throw new Error('Failed to create WebGL2 VAO/VBO');
     }
 
     gl.bindVertexArray(vao);
@@ -347,7 +418,19 @@ function getOrCreatePipeline(
       vbo,
     };
     return cachedPipeline;
-  } catch {
+  } catch (error) {
+    if (import.meta.env.DEV) {
+      console.error('[webgl-enhance]', error);
+    }
+    glBroken = true;
+    if (gl) {
+      if (toneProgram) gl.deleteProgram(toneProgram);
+      if (casProgram) gl.deleteProgram(casProgram);
+      if (vao) gl.deleteVertexArray(vao);
+      if (vbo) gl.deleteBuffer(vbo);
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+    }
+    releaseRenderCanvas(canvas);
     cachedPipeline = null;
     return null;
   }
@@ -369,8 +452,8 @@ function createTexture2D(
 
 /**
  * Enhances `source` on GPU via WebGL2:
- * Pass 1: Bilateral Denoise + Luminance Auto-Levels/CLAHE-Lite + Skin-safe Vibrance
- * Pass 2 (only when sharpness > 0.01): Luminance-driven FidelityFX CAS
+ * Pass 1: sqrt-luma Bilateral Denoise + Chroma Denoise + Luminance Tone + Vibrance
+ * Pass 2 (only when sharpness > 0.01): Luminance-driven FidelityFX CAS + Dither
  * Returns a fresh 2D canvas with the result, or null if WebGL2 is unavailable.
  */
 export function enhanceCanvasWithWebGL2(
@@ -461,7 +544,7 @@ export function enhanceCanvasWithWebGL2(
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     }
 
-    // Pass 1: Denoise + Luminance Tone + CLAHE-Lite + Vibrance
+    // Pass 1: Bilateral + Chroma Denoise + Luminance Tone + CLAHE-Lite + Vibrance
     gl.useProgram(toneProgram);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, srcTex);
@@ -475,12 +558,14 @@ export function enhanceCanvasWithWebGL2(
     gl.uniform1f(toneUniforms.stretchBlend, analysis.stretchBlend);
     gl.uniform1f(toneUniforms.shadowLift, analysis.shadowLift);
     gl.uniform1f(toneUniforms.denoiseAmount, analysis.denoiseAmount);
+    gl.uniform1f(toneUniforms.chroma, analysis.chromaDenoiseAmount);
     gl.uniform1f(toneUniforms.contrast, analysis.contrastAmount);
     gl.uniform1f(toneUniforms.vibrance, analysis.vibranceAmount);
+    gl.uniform1f(toneUniforms.dither, runCasPass ? 0.0 : 1.0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
     if (runCasPass && midTex) {
-      // Pass 2: Luminance-driven FidelityFX CAS -> default framebuffer
+      // Pass 2: Luminance-driven FidelityFX CAS + final dither -> default framebuffer
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.useProgram(casProgram);
       gl.activeTexture(gl.TEXTURE2);

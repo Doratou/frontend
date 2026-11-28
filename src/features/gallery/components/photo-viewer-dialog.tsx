@@ -218,12 +218,12 @@ export function PhotoViewerDialog({
                 ref={stageRef}
                 className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden"
               >
-                {/* Subtle ambient blurred backdrop so narrow/portrait photos blend naturally */}
+                {/* Subtle ambient blurred backdrop on desktop only (avoids 40px GPU blur on low-end mobile) */}
                 <img
                   src={photo.url}
                   alt=""
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 size-full scale-110 object-cover opacity-20 blur-2xl"
+                  className="pointer-events-none absolute inset-0 hidden size-full scale-110 object-cover opacity-20 blur-2xl sm:block"
                 />
                 <img
                   src={photo.url}
