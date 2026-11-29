@@ -102,7 +102,7 @@ export function PhotoUploadField({
 
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-button-sm font-bold text-primary-80">{label}</span>
+      <span className="text-button-sm font-bold text-foreground">{label}</span>
 
       <div
         onDragOver={(event) => {
@@ -113,23 +113,24 @@ export function PhotoUploadField({
         onDragLeave={() => setIsDragging(false)}
         onDrop={handleDrop}
         className={cn(
-          'flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-secondary-60 bg-secondary-10 p-5 text-center transition-colors',
-          isDragging && 'border-secondary-70 bg-secondary-20/60',
+          'flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-secondary-60 bg-secondary-10 p-5 text-center transition-colors dark:bg-secondary-80/30',
+          isDragging &&
+            'border-secondary-70 bg-secondary-20/60 dark:bg-secondary-80/55',
           error && 'border-danger-40',
           disabled && 'opacity-60',
         )}
       >
         <span
           aria-hidden="true"
-          className="grid size-12 place-items-center rounded-[14px] bg-secondary-20 text-secondary-70"
+          className="grid size-12 place-items-center rounded-[14px] bg-secondary-20 text-secondary-70 dark:bg-secondary-70/40 dark:text-secondary-20"
         >
           <ImageIcon className="size-6" />
         </span>
 
-        <p className="text-button-sm font-bold text-primary-80">
+        <p className="text-button-sm font-bold text-foreground">
           عکس‌ها را اینجا رها کنید
         </p>
-        <p className="text-caption text-neutral-60">
+        <p className="text-caption text-muted-foreground">
           JPG یا PNG، حداکثر ۱۰ مگابایت برای هر عکس
         </p>
 
@@ -167,14 +168,14 @@ export function PhotoUploadField({
       {files.length > 0 && (
         <div className="flex flex-col gap-2 pt-1">
           <div className="flex items-center justify-between text-caption">
-            <span className="text-neutral-70">
+            <span className="text-muted-foreground">
               {formatNumber(files.length)} عکس انتخاب شده
             </span>
             <button
               type="button"
               disabled={disabled}
               onClick={() => onFilesChange([])}
-              className="cursor-pointer text-danger-50 hover:underline disabled:cursor-not-allowed"
+              className="cursor-pointer text-danger-50 hover:underline disabled:cursor-not-allowed dark:text-danger-30"
             >
               حذف همه
             </button>
@@ -184,15 +185,15 @@ export function PhotoUploadField({
             {files.map((file, index) => (
               <li
                 key={`${file.name}-${file.size}-${file.lastModified}-${index}`}
-                className="flex items-center justify-between gap-3 rounded-xl border border-primary-20 bg-card p-2 ps-2 pe-4"
+                className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-2 ps-2 pe-4"
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <FileThumbnail file={file} />
                   <div className="min-w-0">
-                    <p className="truncate text-start text-paragraph-sm text-primary-80">
+                    <p className="truncate text-start text-paragraph-sm text-foreground">
                       <bdi dir="ltr">{file.name}</bdi>
                     </p>
-                    <p className="text-caption text-neutral-60">
+                    <p className="text-caption text-muted-foreground">
                       {formatFileSizeMb(file.size)}
                     </p>
                   </div>

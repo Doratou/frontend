@@ -90,7 +90,7 @@ export function PinterestMasonry({
           {column.map(({ photo, index }) => (
             <div
               key={photo.id}
-              className="group relative overflow-hidden rounded-2xl bg-neutral-20/40"
+              className="group relative overflow-hidden rounded-2xl bg-muted/40"
             >
               <button
                 type="button"
@@ -118,7 +118,7 @@ export function PinterestMasonry({
                 className="pointer-events-none absolute inset-0 flex items-end p-3 opacity-0 transition-opacity duration-200 group-focus-within:opacity-100 group-hover:opacity-100 motion-reduce:transition-none"
                 style={{ backgroundImage: GALLERY_OVERLAY_GRADIENT }}
               >
-                <span className="truncate text-caption font-medium text-white">
+                <span className="truncate pe-11 text-caption font-medium text-white">
                   <bdi>{photo.title}</bdi>
                 </span>
               </div>
@@ -128,8 +128,8 @@ export function PinterestMasonry({
                 aria-label={`دانلود ${photo.title}`}
                 onClick={() => onDownloadPhoto(photo)}
                 className={cn(
-                  'absolute end-2.5 bottom-2.5 z-10 grid size-9 cursor-pointer place-items-center rounded-full bg-white/95 text-primary-80 shadow-sm transition-all duration-200 hover:scale-105 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-70',
-                  'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 motion-reduce:transition-none',
+                  'absolute end-2.5 bottom-2.5 z-10 grid size-10 cursor-pointer place-items-center rounded-full bg-card/95 text-foreground shadow-sm transition-all duration-200 hover:scale-105 hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-70 sm:size-9',
+                  'opacity-100 sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100 motion-reduce:transition-none',
                 )}
               >
                 <Download className="size-4" />

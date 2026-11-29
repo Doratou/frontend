@@ -20,7 +20,6 @@ import {
 import type {
   GalleryAlbum,
   GalleryPhoto,
-  GalleryViewMode,
 } from '@/features/gallery/types';
 import { downloadPhotoFile } from '@/features/gallery/utils/download-photo';
 import { env } from '@/lib/api/env';
@@ -35,9 +34,9 @@ const EMPTY_ALBUMS: GalleryAlbum[] = [];
 
 function GallerySkeleton() {
   return (
-    <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
       {Array.from({ length: 6 }, (_, index) => (
-        <Skeleton key={index} className="h-50 rounded-[20px] sm:h-70" />
+        <Skeleton key={index} className="h-48 rounded-[20px] sm:h-56" />
       ))}
     </div>
   );
@@ -91,7 +90,6 @@ export function GalleryView({ mockup = false, basePath }: GalleryViewProps) {
   const { data: memberNames = {} } = useGalleryMemberNames(groupId, !isMockup);
   const deleteAttachment = useDeleteGalleryAttachment(groupId);
 
-  const [viewMode, setViewMode] = useState<GalleryViewMode>('masonry');
   const [isCreateAlbumOpen, setIsCreateAlbumOpen] = useState(false);
   const [isAddPhotoOpen, setIsAddPhotoOpen] = useState(false);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
@@ -214,7 +212,7 @@ export function GalleryView({ mockup = false, basePath }: GalleryViewProps) {
   const showError = !isMockup && isError && albums.length === 0;
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3 px-3 py-2.5 md:p-0">
       <GroupPageHeader
         title="گالری"
         logo={<ImageIcon className="size-6" />}
@@ -235,7 +233,7 @@ export function GalleryView({ mockup = false, basePath }: GalleryViewProps) {
         }
       />
 
-      <div className="flex flex-col gap-6 rounded-3xl border border-secondary-60 p-3 sm:p-6">
+      <div className="flex flex-col gap-6 rounded-2xl border border-secondary-60/70 bg-card p-3 sm:p-5 dark:border-secondary-60/50">
         {showLoading ? (
           <GallerySkeleton />
         ) : showError ? (
@@ -246,8 +244,12 @@ export function GalleryView({ mockup = false, basePath }: GalleryViewProps) {
           />
         ) : albumId && !activeAlbum ? (
           <EmptyState
+            icon={
+              <ImageIcon className="size-8 text-secondary-70 dark:text-secondary-30" />
+            }
             title="آلبوم مورد نظر پیدا نشد"
             description="ممکن است این آلبوم حذف شده باشد یا آدرس آن معتبر نباشد."
+            className="border-border/80 bg-muted/25"
             action={
               <Button tone="secondary" radius="md" onClick={backToAlbums}>
                 بازگشت به آلبوم‌ها
@@ -257,8 +259,6 @@ export function GalleryView({ mockup = false, basePath }: GalleryViewProps) {
         ) : activeAlbum ? (
           <AlbumDetailView
             album={activeAlbum}
-            viewMode={viewMode}
-            onViewModeChange={setViewMode}
             onBack={backToAlbums}
             onAddPhoto={() => setIsAddPhotoOpen(true)}
             onSelectPhoto={setViewerIndex}

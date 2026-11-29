@@ -172,21 +172,21 @@ export function PhotoViewerDialog({
                     >
                       <MoreHorizontal className="size-5" />
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent className="w-52 rounded-2xl border-primary-20 p-2">
+                    <DropdownMenuContent className="w-52 rounded-2xl border-border p-2">
                       <DropdownMenuItem onClick={() => onDownloadPhoto(photo)}>
-                        <Download className="size-4.5 text-primary-70" />
+                        <Download className="size-4.5 text-primary" />
                         <span>دانلود عکس</span>
                       </DropdownMenuItem>
                       <DropdownMenuItem
                         onClick={() => setRotation((r) => (r + 90) % 360)}
                       >
-                        <RotateCw className="size-4.5 text-primary-70" />
+                        <RotateCw className="size-4.5 text-primary" />
                         <span>چرخش عکس</span>
                       </DropdownMenuItem>
-                      <div className="my-1 h-px bg-primary-10" />
+                      <div className="my-1 h-px bg-border" />
                       <DropdownMenuItem
                         onClick={() => setConfirmDeleteOpen(true)}
-                        className="text-danger-50 data-highlighted:bg-danger-10"
+                        className="text-danger-50 data-highlighted:bg-danger-10 dark:text-danger-30 dark:data-highlighted:bg-danger-60/30"
                       >
                         <Trash2 className="size-4.5" />
                         <span>حذف عکس</span>
@@ -194,7 +194,7 @@ export function PhotoViewerDialog({
                     </DropdownMenuContent>
                   </DropdownMenu>
 
-                  <span className="rounded-xl border border-primary-20 bg-white px-3 py-1 text-caption text-primary-70">
+                  <span className="rounded-xl border border-white/15 bg-neutral-80/85 px-3 py-1 text-caption text-white backdrop-blur-xs">
                     {formatNumber(currentIndex + 1)} از{' '}
                     {formatNumber(photos.length)}
                   </span>

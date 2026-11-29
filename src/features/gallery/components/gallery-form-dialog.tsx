@@ -62,8 +62,8 @@ export function GalleryFormDialog({
         if (!isSubmitting) onOpenChange(next);
       }}
     >
-      <DialogContent className="max-w-140 border border-primary-20">
-        <header className="flex items-center justify-between gap-3 border-b border-secondary-70/35 bg-secondary-10 px-5 py-4.5">
+      <DialogContent className="max-w-140 border border-border">
+        <header className="flex items-center justify-between gap-3 border-b border-secondary-70/35 bg-secondary-10 px-5 py-4.5 dark:bg-secondary-80/40">
           <div className="flex min-w-0 items-center gap-3.5">
             <span
               aria-hidden="true"
@@ -72,10 +72,10 @@ export function GalleryFormDialog({
               <ImageIcon className="size-7" />
             </span>
             <div className="flex min-w-0 flex-col gap-0.5">
-              <DialogTitle className="text-heading-mobile-3 text-secondary-80 sm:text-heading-4">
+              <DialogTitle className="text-heading-mobile-3 text-secondary-80 sm:text-heading-4 dark:text-secondary-20">
                 {title}
               </DialogTitle>
-              <DialogDescription className="truncate text-paragraph-sm text-neutral-60">
+              <DialogDescription className="truncate text-paragraph-sm text-muted-foreground">
                 {description}
               </DialogDescription>
             </div>
@@ -89,7 +89,7 @@ export function GalleryFormDialog({
             aria-label="بستن"
             disabled={isSubmitting}
             onClick={() => onOpenChange(false)}
-            className="size-11 rounded-[14px] border-primary-20 bg-card text-primary-80"
+            className="size-11 rounded-[14px] border-border bg-card text-foreground"
           >
             <X className="size-5" />
           </Button>
@@ -144,7 +144,7 @@ export function GalleryFormDialog({
             {children}
           </div>
 
-          <footer className="flex items-center gap-4 border-t border-primary-20 bg-background px-6 pt-4 pb-6">
+          <footer className="flex items-center gap-4 border-t border-border bg-background px-6 pt-4 pb-6">
             <LoadingButton
               type="submit"
               tone="secondary"
