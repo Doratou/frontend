@@ -85,6 +85,14 @@ export const routes: RouteObject[] = [
         lazy: () => import('@/app/pages/group/dashboard'),
       },
       {
+        path: 'coins',
+        lazy: () => import('@/app/pages/group/dong'),
+      },
+      {
+        path: 'dong',
+        lazy: () => import('@/app/pages/group/dong'),
+      },
+      {
         path: 'poll',
         lazy: () => import('@/app/pages/poll'),
       },
