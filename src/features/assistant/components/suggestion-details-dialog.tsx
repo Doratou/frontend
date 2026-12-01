@@ -264,29 +264,6 @@ export function SuggestionDetailsDialog({
 
           {/* Selection Controls + Scope Segmented Filter */}
           <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={toggleAll}
-                className="inline-flex items-center gap-1.5 text-caption font-medium text-neutral-60 transition-colors hover:text-foreground"
-              >
-                <span
-                  className={cn(
-                    'grid size-4 place-items-center rounded border transition-colors',
-                    allSelected
-                      ? 'border-secondary-70 bg-secondary-70 text-white'
-                      : 'border-neutral-30 bg-white dark:bg-card',
-                  )}
-                >
-                  {allSelected && <Check className="size-3" />}
-                </span>
-                انتخاب همه ({toPersianDigits(suggestion.items.length)})
-              </button>
-              <span className="rounded-full border border-secondary-20 bg-secondary-10 px-2 py-0.5 text-label-md font-medium text-secondary-70 dark:border-secondary-80/50 dark:bg-secondary-80/30 dark:text-secondary-30">
-                {toPersianDigits(selectedIndices.length)} انتخاب
-              </span>
-            </div>
-
             <div
               role="tablist"
               aria-label="فیلتر نوع آیتم‌ها"
@@ -336,6 +313,29 @@ export function SuggestionDetailsDialog({
                 <User className="size-3" />
                 شخصی ({toPersianDigits(personalItems.length)})
               </button>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={toggleAll}
+                className="inline-flex items-center gap-1.5 text-caption font-medium text-neutral-60 transition-colors hover:text-foreground"
+              >
+                <span
+                  className={cn(
+                    'grid size-4 place-items-center rounded border transition-colors',
+                    allSelected
+                      ? 'border-secondary-70 bg-secondary-70 text-white'
+                      : 'border-neutral-30 bg-white dark:bg-card',
+                  )}
+                >
+                  {allSelected && <Check className="size-3" />}
+                </span>
+                انتخاب همه ({toPersianDigits(suggestion.items.length)})
+              </button>
+              <span className="rounded-full border border-secondary-20 bg-secondary-10 px-2 py-0.5 text-label-md font-medium text-secondary-70 dark:border-secondary-80/50 dark:bg-secondary-80/30 dark:text-secondary-30">
+                {toPersianDigits(selectedIndices.length)} انتخاب
+              </span>
             </div>
           </div>
 
