@@ -75,7 +75,9 @@ export function mapParticipantsToMembers(
       name: isMe ? `${p.name || 'کاربر'} (من)` : p.name || `عضو ${p.member_id}`,
       avatarUrl: p.avatar_url ?? undefined,
       isCurrentUser: isMe,
+      isFormerMember: p.status === 'INACTIVE' || Boolean(p.left_at),
       balance: balanceMap.get(p.member_id) ?? 0,
+      cardNumber: p.card_number ?? undefined,
     };
   });
 }
@@ -195,6 +197,40 @@ export function mapSettlementGraphToSuggestions(
   });
 }
 
+/**
+ * Merges full raw-graph nodes (which include former members) with simplified-graph
+ * nodes (which carry net balances) and participant leave flags.
+ */
+export function mergeApiGraphNodes(
+  rawNodes: ApiGraphNode[] = [],
+  minNodes: ApiGraphNode[] = [],
+  participants: ApiParticipant[] = [],
+): ApiGraphNode[] {
+  const minMap = new Map(minNodes.map((n) => [n.member_id, n]));
+  const participantMap = new Map(participants.map((p) => [p.member_id, p]));
+  const seen = new Set<number>();
+  const merged: ApiGraphNode[] = [];
+
+  for (const node of [...rawNodes, ...minNodes]) {
+    if (seen.has(node.member_id)) continue;
+    seen.add(node.member_id);
+    const minNode = minMap.get(node.member_id);
+    const participant = participantMap.get(node.member_id);
+    merged.push({
+      ...node,
+      net_amount_toman: minNode?.net_amount_toman ?? node.net_amount_toman ?? 0,
+      is_former_member: Boolean(
+        node.is_former_member ||
+          minNode?.is_former_member ||
+          participant?.status === 'INACTIVE' ||
+          participant?.left_at,
+      ),
+    });
+  }
+
+  return merged;
+}
+
 /** Places graph nodes in a clean circle on the 520x450 SVG canvas. */
 export function layoutGraphNodes(
   nodes: ApiGraphNode[],
@@ -216,6 +252,7 @@ export function layoutGraphNodes(
       y: Math.round(cy + ry * Math.sin(angle)),
       balance: node.net_amount_toman ?? 0,
       isCurrentUser: isMe,
+      isFormerMember: node.is_former_member,
     };
   });
 }

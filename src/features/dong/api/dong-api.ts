@@ -28,6 +28,7 @@ export interface ApiParticipant {
   name: string;
   avatar_attachment_id: number | null;
   avatar_url: string | null;
+  card_number?: string | null;
   status: 'ACTIVE' | 'INACTIVE';
   joined_at: string;
   left_at: string | null;

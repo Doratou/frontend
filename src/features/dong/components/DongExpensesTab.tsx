@@ -1,7 +1,15 @@
 import React, { useState } from 'react';
-import { Plus, Tag, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
+import {
+  Plus,
+  Tag,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+} from 'lucide-react';
 import { formatNumber, toPersianDigits } from '@/utils/format';
 import type { Expense } from '../types';
+import { DongSegmentedSwitch } from './DongSegmentedSwitch';
 
 interface DongExpensesTabProps {
   expenses: Expense[];
@@ -15,6 +23,14 @@ interface DongExpensesTabProps {
 
 type ExpenseFilter = 'all' | 'my_presence' | 'created_by_me';
 
+const PAGE_SIZE = 8;
+
+const FILTER_OPTIONS: { id: ExpenseFilter; label: string }[] = [
+  { id: 'all', label: 'همه‌ی هزینه‌ها' },
+  { id: 'my_presence', label: 'حضور من در هزینه‌ها' },
+  { id: 'created_by_me', label: 'ثبت‌شده توسط من' },
+];
+
 export const DongExpensesTab: React.FC<DongExpensesTabProps> = ({
   expenses,
   totalGroupExpenses,
@@ -27,276 +43,286 @@ export const DongExpensesTab: React.FC<DongExpensesTabProps> = ({
   const [filter, setFilter] = useState<ExpenseFilter>('all');
   const [currentPage, setCurrentPage] = useState(1);
 
+  const handleFilterChange = (nextFilter: ExpenseFilter) => {
+    setFilter(nextFilter);
+    setCurrentPage(1);
+  };
+
   const filteredExpenses = expenses.filter((e) => {
     if (filter === 'created_by_me') return e.payer.isCurrentUser;
     if (filter === 'my_presence') return e.myShare > 0;
     return true;
   });
 
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredExpenses.length / PAGE_SIZE),
+  );
+  const safePage = Math.min(currentPage, totalPages);
+  const startIndex = (safePage - 1) * PAGE_SIZE;
+  const paginatedExpenses = filteredExpenses.slice(
+    startIndex,
+    startIndex + PAGE_SIZE,
+  );
+
   return (
     <div className="flex flex-col gap-6">
-      {/* Top Banner + 3 Mini Stats */}
+      {/* Top CTA Banner + 3 Mini Stats */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        {/* 3 Stats (Left) */}
-        <div className="grid grid-cols-3 gap-3 lg:col-span-6">
-          <div className="flex flex-col justify-center rounded-2xl border border-secondary-20/70 bg-white p-4 shadow-xs text-center">
-            <span className="text-caption text-neutral-50 mb-1">
-              سهم من (تومان)
-            </span>
-            <span className="text-heading-6 font-bold text-primary-80">
-              {formatNumber(myShareTotal)}
-            </span>
-          </div>
-
-          <div className="flex flex-col justify-center rounded-2xl border border-secondary-20/70 bg-white p-4 shadow-xs text-center">
-            <span className="text-caption text-neutral-50 mb-1">
-              پرداختی من (تومان)
-            </span>
-            <span className="text-heading-6 font-bold text-primary-80">
-              {formatNumber(myPaidTotal)}
-            </span>
-          </div>
-
-          <div className="flex flex-col justify-center rounded-2xl border border-secondary-20/70 bg-white p-4 shadow-xs text-center">
-            <span className="text-caption text-neutral-50 mb-1">
-              کل هزینه‌ها (تومان)
-            </span>
-            <span className="text-heading-6 font-bold text-primary-80">
-              {formatNumber(totalGroupExpenses)}
-            </span>
-          </div>
-        </div>
-
-        {/* CTA Banner (Right) */}
-        <div className="relative flex flex-col sm:flex-row items-center justify-between overflow-hidden rounded-3xl bg-gradient-to-r from-[#005249] to-[#018576] p-6 text-white shadow-md lg:col-span-6 gap-4">
+        {/* CTA Banner (Right in RTL) */}
+        <div className="relative flex flex-col items-center justify-between gap-4 overflow-hidden rounded-3xl bg-gradient-to-r from-[#005249] to-[#018576] p-6 text-white shadow-md sm:flex-row lg:col-span-6">
           <div className="flex flex-col gap-1 text-right">
             <h3 className="text-heading-6 font-bold text-white">
               هزینه‌ای خرج کرده‌اید؟
             </h3>
-            <p className="text-caption text-white/80 max-w-md">
-              فاکتور را بارگذاری کنید و تعیین کنید هزینه بین چه کسانی و چطور تقسیم شود.
+            <p className="max-w-md text-caption text-white/80">
+              فاکتور را بارگذاری کنید و تعیین کنید هزینه بین چه کسانی و چطور
+              تقسیم شود.
             </p>
           </div>
 
           <button
             type="button"
             onClick={onRegisterNewExpense}
-            className="flex shrink-0 items-center gap-1.5 rounded-xl bg-accent-40 px-5 py-2.5 text-button-sm font-bold text-accent-80 shadow-md transition-all hover:bg-accent-30 active:scale-97 cursor-pointer"
+            className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-accent-40 px-5 py-2.5 text-button-sm font-bold text-accent-80 shadow-md transition-all hover:bg-accent-30 active:scale-97"
           >
             <Plus className="size-4" />
             ثبت هزینه‌ی جدید
           </button>
         </div>
+
+        {/* 3 Stats (Left in RTL) */}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:col-span-6">
+          <div className="flex flex-col justify-center rounded-2xl border border-secondary-20/70 bg-white p-4 text-center shadow-xs">
+            <span className="mb-1 text-caption text-neutral-50">
+              سهم من (تومان)
+            </span>
+            <span className="text-heading-6 font-bold text-primary-80 tabular-nums">
+              {formatNumber(myShareTotal)}
+            </span>
+          </div>
+
+          <div className="flex flex-col justify-center rounded-2xl border border-secondary-20/70 bg-white p-4 text-center shadow-xs">
+            <span className="mb-1 text-caption text-neutral-50">
+              پرداختی من (تومان)
+            </span>
+            <span className="text-heading-6 font-bold text-primary-80 tabular-nums">
+              {formatNumber(myPaidTotal)}
+            </span>
+          </div>
+
+          <div className="flex flex-col justify-center rounded-2xl border border-secondary-20/70 bg-white p-4 text-center shadow-xs">
+            <span className="mb-1 text-caption text-neutral-50">
+              کل هزینه‌ها (تومان)
+            </span>
+            <span className="text-heading-6 font-bold text-primary-80 tabular-nums">
+              {formatNumber(totalGroupExpenses)}
+            </span>
+          </div>
+        </div>
       </div>
 
       {/* Main Table Card */}
-      <div className="rounded-2xl border border-secondary-20/70 bg-white p-6 shadow-xs">
-        {/* Header row with Filters & Count */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pb-5 border-b border-neutral-20/70">
-          {/* Filter Pills */}
-          <div className="flex items-center gap-1.5 rounded-xl bg-neutral-10 p-1 border border-neutral-20">
-            <button
-              type="button"
-              onClick={() => setFilter('all')}
-              className={`rounded-lg px-3.5 py-1.5 text-caption font-bold transition-all cursor-pointer ${
-                filter === 'all'
-                  ? 'bg-secondary-70 text-white shadow-xs'
-                  : 'text-neutral-60 hover:text-neutral-80'
-              }`}
-            >
-              همه‌ی هزینه‌ها
-            </button>
-            <button
-              type="button"
-              onClick={() => setFilter('my_presence')}
-              className={`rounded-lg px-3.5 py-1.5 text-caption font-bold transition-all cursor-pointer ${
-                filter === 'my_presence'
-                  ? 'bg-secondary-70 text-white shadow-xs'
-                  : 'text-neutral-60 hover:text-neutral-80'
-              }`}
-            >
-              حضور من در هزینه‌ها
-            </button>
-            <button
-              type="button"
-              onClick={() => setFilter('created_by_me')}
-              className={`rounded-lg px-3.5 py-1.5 text-caption font-bold transition-all cursor-pointer ${
-                filter === 'created_by_me'
-                  ? 'bg-secondary-70 text-white shadow-xs'
-                  : 'text-neutral-60 hover:text-neutral-80'
-              }`}
-            >
-              ثبت‌شده توسط من
-            </button>
-          </div>
-
-          {/* Title & Count Badge */}
+      <div className="rounded-2xl border border-secondary-20/70 bg-white p-4 shadow-xs sm:p-6">
+        {/* Header row with Title & Filter Pills */}
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-neutral-20/70 pb-4">
+          {/* Title & Count Badge (RTL Start / Right) */}
           <div className="flex items-center gap-2">
-            <div className="flex size-7 items-center justify-center rounded-lg bg-secondary-10 text-secondary-70">
+            <div className="flex size-8 items-center justify-center rounded-xl bg-secondary-10 text-secondary-70">
               <Tag className="size-4" />
             </div>
-            <span className="text-caption font-bold text-primary-80">
+            <h3 className="text-heading-6 font-bold text-primary-80">
               لیست هزینه‌ها
-            </span>
-            <span className="rounded-full bg-secondary-10 border border-secondary-30 px-2.5 py-0.5 text-caption font-medium text-secondary-80">
+            </h3>
+            <span className="rounded-full bg-secondary-10 px-2.5 py-0.5 text-[11px] font-bold text-secondary-70 tabular-nums">
               {toPersianDigits(filteredExpenses.length)} هزینه
             </span>
           </div>
+
+          {/* Filter Pills (RTL End / Left) */}
+          <DongSegmentedSwitch
+            options={FILTER_OPTIONS}
+            value={filter}
+            onChange={handleFilterChange}
+            size="sm"
+            ariaLabel="فیلتر هزینه‌ها"
+          />
         </div>
 
-        {/* Expenses List / Table */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-right text-caption">
-            <thead>
-              <tr className="border-b border-neutral-20/60 text-neutral-50 text-[11px]">
-                <th className="py-3 px-2 font-medium">عنوان هزینه</th>
-                <th className="py-3 px-2 font-medium">پرداخت‌کننده</th>
-                <th className="py-3 px-2 font-medium text-center">تاریخ</th>
-                <th className="py-3 px-2 font-medium text-left">مبلغ کل</th>
-                <th className="py-3 px-2 font-medium text-left">سهم من</th>
-                <th className="py-3 px-2 font-medium text-center w-24">عملیات</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-neutral-20/60">
-              {filteredExpenses.map((expense) => (
-                <tr
-                  key={expense.id}
-                  className="hover:bg-neutral-10/40 transition-colors"
-                >
-                  {/* Title & Subtitle */}
-                  <td className="py-3.5 px-2">
-                    <div className="flex items-center gap-2.5">
-                      <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary-10 text-secondary-70">
-                        <Tag className="size-4" />
-                      </div>
-                      <div>
-                        <span className="font-bold text-neutral-80 block">
-                          {expense.title}
-                        </span>
-                        {expense.subtitle && (
-                          <span className="text-[11px] text-neutral-50 block">
-                            {expense.subtitle}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </td>
-
-                  {/* Payer */}
-                  <td className="py-3.5 px-2">
-                    <div className="flex items-center gap-2">
-                      <div className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-20 text-[10px] font-bold text-primary-80">
-                        {expense.payer.name[0]}
-                      </div>
-                      <span className="text-neutral-70 font-medium">
-                        {expense.payer.name}
-                      </span>
-                    </div>
-                  </td>
-
-                  {/* Date */}
-                  <td className="py-3.5 px-2 text-center text-neutral-60 font-medium">
-                    {toPersianDigits(expense.date)}
-                  </td>
-
-                  {/* Total Amount */}
-                  <td className="py-3.5 px-2 text-left font-bold text-primary-80">
-                    {formatNumber(expense.amount)}
-                  </td>
-
-                  {/* My Share */}
-                  <td className="py-3.5 px-2 text-left">
-                    <span className="rounded-lg bg-neutral-10 px-2.5 py-1 font-bold text-secondary-70">
-                      {formatNumber(expense.myShare)}
-                    </span>
-                  </td>
-
-                  {/* Actions */}
-                  <td className="py-3.5 px-2 text-center">
-                    <button
-                      type="button"
-                      onClick={() => onOpenExpenseDetails(expense)}
-                      className="rounded-lg border border-neutral-30 bg-white px-3 py-1 text-caption font-medium text-neutral-70 hover:bg-neutral-10 hover:text-neutral-90 transition-colors cursor-pointer"
-                    >
-                      جزئیات
-                    </button>
-                  </td>
+        {/* Expenses Table */}
+        {paginatedExpenses.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-secondary-20 bg-secondary-10/20 py-12 text-center text-caption text-neutral-50">
+            هزینه‌ای با این فیلتر یافت نشد.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-right text-caption">
+              <thead>
+                <tr className="border-b border-neutral-20/70 text-[11px] text-neutral-50">
+                  <th className="w-12 px-2 py-3 text-center font-semibold">
+                    ردیف
+                  </th>
+                  <th className="px-3 py-3 font-semibold">عنوان هزینه</th>
+                  <th className="px-3 py-3 font-semibold">پرداخت‌کننده</th>
+                  <th className="px-3 py-3 text-center font-semibold">تاریخ</th>
+                  <th className="px-3 py-3 text-left font-semibold">مبلغ کل</th>
+                  <th className="px-3 py-3 text-left font-semibold">سهم من</th>
+                  <th className="w-24 px-3 py-3 text-center font-semibold">
+                    عملیات
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-neutral-20/60">
+                {paginatedExpenses.map((expense, idx) => {
+                  const rowNumber = startIndex + idx + 1;
+                  return (
+                    <tr
+                      key={expense.id}
+                      onClick={() => onOpenExpenseDetails(expense)}
+                      className="cursor-pointer transition-colors hover:bg-secondary-10/25"
+                    >
+                      {/* Clean Row Number Badge (no icons) */}
+                      <td className="px-2 py-3.5 text-center">
+                        <span className="inline-flex size-7 items-center justify-center rounded-lg bg-secondary-10 text-xs font-extrabold text-secondary-80 tabular-nums">
+                          {toPersianDigits(rowNumber)}
+                        </span>
+                      </td>
+
+                      {/* Title & Subtitle */}
+                      <td className="px-3 py-3.5">
+                        <div className="flex flex-col">
+                          <span className="font-bold text-primary-80">
+                            {expense.title}
+                          </span>
+                          {expense.subtitle && (
+                            <span className="mt-0.5 text-[11px] text-neutral-50">
+                              {expense.subtitle}
+                            </span>
+                          )}
+                        </div>
+                      </td>
+
+                      {/* Payer */}
+                      <td className="px-3 py-3.5">
+                        <div className="flex items-center gap-2">
+                          <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-20/80 text-[11px] font-bold text-primary-80">
+                            {expense.payer.name[0]}
+                          </div>
+                          <span className="font-medium text-neutral-80">
+                            {expense.payer.name}
+                          </span>
+                        </div>
+                      </td>
+
+                      {/* Date */}
+                      <td className="px-3 py-3.5 text-center font-medium whitespace-nowrap text-neutral-60">
+                        {toPersianDigits(expense.date)}
+                      </td>
+
+                      {/* Total Amount */}
+                      <td className="px-3 py-3.5 text-left font-bold whitespace-nowrap text-primary-80 tabular-nums">
+                        {formatNumber(expense.amount)}{' '}
+                        <span className="text-[11px] font-medium text-neutral-50">
+                          تومان
+                        </span>
+                      </td>
+
+                      {/* My Share */}
+                      <td className="px-3 py-3.5 text-left whitespace-nowrap">
+                        <span className="inline-flex rounded-full bg-secondary-10 px-3 py-1 text-xs font-bold text-secondary-70 tabular-nums">
+                          {formatNumber(expense.myShare)} تومان
+                        </span>
+                      </td>
+
+                      {/* Actions */}
+                      <td className="px-3 py-3.5 text-center">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onOpenExpenseDetails(expense);
+                          }}
+                          className="cursor-pointer rounded-full border border-neutral-20 bg-white px-3.5 py-1 text-xs font-medium text-neutral-70 transition-colors hover:border-secondary-40 hover:bg-secondary-10/40 hover:text-primary-80"
+                        >
+                          جزئیات
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
 
         {/* Pagination Footer */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-6 border-t border-neutral-20/60 mt-4 text-caption text-neutral-50">
-          <span>
-            نمایش ۱ تا {toPersianDigits(filteredExpenses.length)} از{' '}
-            {toPersianDigits(totalCount ?? filteredExpenses.length)} هزینه
+        <div className="mt-4 flex flex-col items-center justify-between gap-3 border-t border-neutral-20/70 pt-4 text-caption text-neutral-50 sm:flex-row">
+          <span className="tabular-nums">
+            {filteredExpenses.length === 0
+              ? '۰ هزینه'
+              : `نمایش ${toPersianDigits(startIndex + 1)} تا ${toPersianDigits(
+                  Math.min(startIndex + PAGE_SIZE, filteredExpenses.length),
+                )} از ${toPersianDigits(totalCount ?? filteredExpenses.length)} هزینه`}
           </span>
 
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              className="flex size-8 items-center justify-center rounded-lg border border-neutral-20 text-neutral-60 hover:bg-neutral-10 disabled:opacity-40"
-              disabled
-            >
-              <ChevronsRight className="size-4" />
-            </button>
-            <button
-              type="button"
-              className="flex size-8 items-center justify-center rounded-lg border border-neutral-20 text-neutral-60 hover:bg-neutral-10 disabled:opacity-40"
-              disabled
-            >
-              <ChevronRight className="size-4" />
-            </button>
+          {totalPages > 1 && (
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                disabled={safePage <= 1}
+                onClick={() => setCurrentPage(1)}
+                aria-label="صفحه اول"
+                className="flex size-8 cursor-pointer items-center justify-center rounded-lg border border-neutral-20 text-neutral-60 transition-colors hover:bg-neutral-10 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <ChevronsRight className="size-4" />
+              </button>
+              <button
+                type="button"
+                disabled={safePage <= 1}
+                onClick={() => setCurrentPage(safePage - 1)}
+                aria-label="صفحه قبل"
+                className="flex size-8 cursor-pointer items-center justify-center rounded-lg border border-neutral-20 text-neutral-60 transition-colors hover:bg-neutral-10 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <ChevronRight className="size-4" />
+              </button>
 
-            <button
-              type="button"
-              onClick={() => setCurrentPage(1)}
-              className={`flex size-8 items-center justify-center rounded-lg font-bold text-caption ${
-                currentPage === 1
-                  ? 'bg-secondary-70 text-white'
-                  : 'border border-neutral-20 text-neutral-70 hover:bg-neutral-10'
-              }`}
-            >
-              ۱
-            </button>
-            <button
-              type="button"
-              onClick={() => setCurrentPage(2)}
-              className={`flex size-8 items-center justify-center rounded-lg font-bold text-caption ${
-                currentPage === 2
-                  ? 'bg-secondary-70 text-white'
-                  : 'border border-neutral-20 text-neutral-70 hover:bg-neutral-10'
-              }`}
-            >
-              ۲
-            </button>
-            <button
-              type="button"
-              onClick={() => setCurrentPage(3)}
-              className={`flex size-8 items-center justify-center rounded-lg font-bold text-caption ${
-                currentPage === 3
-                  ? 'bg-secondary-70 text-white'
-                  : 'border border-neutral-20 text-neutral-70 hover:bg-neutral-10'
-              }`}
-            >
-              ۳
-            </button>
+              {Array.from({ length: totalPages }, (_, idx) => idx + 1).map(
+                (page) => (
+                  <button
+                    key={page}
+                    type="button"
+                    onClick={() => setCurrentPage(page)}
+                    className={`flex size-8 cursor-pointer items-center justify-center rounded-lg text-caption font-bold tabular-nums transition-colors ${
+                      page === safePage
+                        ? 'bg-secondary-70 text-white shadow-2xs'
+                        : 'border border-neutral-20 text-neutral-70 hover:bg-neutral-10'
+                    }`}
+                  >
+                    {toPersianDigits(page)}
+                  </button>
+                ),
+              )}
 
-            <button
-              type="button"
-              className="flex size-8 items-center justify-center rounded-lg border border-neutral-20 text-neutral-60 hover:bg-neutral-10"
-            >
-              <ChevronLeft className="size-4" />
-            </button>
-            <button
-              type="button"
-              className="flex size-8 items-center justify-center rounded-lg border border-neutral-20 text-neutral-60 hover:bg-neutral-10"
-            >
-              <ChevronsLeft className="size-4" />
-            </button>
-          </div>
+              <button
+                type="button"
+                disabled={safePage >= totalPages}
+                onClick={() => setCurrentPage(safePage + 1)}
+                aria-label="صفحه بعد"
+                className="flex size-8 cursor-pointer items-center justify-center rounded-lg border border-neutral-20 text-neutral-60 transition-colors hover:bg-neutral-10 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <ChevronLeft className="size-4" />
+              </button>
+              <button
+                type="button"
+                disabled={safePage >= totalPages}
+                onClick={() => setCurrentPage(totalPages)}
+                aria-label="صفحه آخر"
+                className="flex size-8 cursor-pointer items-center justify-center rounded-lg border border-neutral-20 text-neutral-60 transition-colors hover:bg-neutral-10 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <ChevronsLeft className="size-4" />
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>

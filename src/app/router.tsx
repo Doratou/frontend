@@ -10,6 +10,16 @@ import { DashboardLayout } from './layouts/AppLayout';
 import GroupLayout from './layouts/GroupLayout';
 
 export const routes: RouteObject[] = [
+  ...(import.meta.env.DEV
+    ? [
+        {
+          path: '/dev',
+          ErrorBoundary: RouteError,
+          HydrateFallback: PageLoading,
+          lazy: () => import('@/app/pages/dev/dong-preview'),
+        },
+      ]
+    : []),
   {
     path: '/',
     Component: PublicLayout,

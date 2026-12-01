@@ -14,36 +14,42 @@ export const MOCK_MEMBERS: DongMember[] = [
     isCurrentUser: true,
     balance: -450000,
     phone: '۰۹۱۲۳۴۵۶۷۸۹',
+    cardNumber: '6274129145678901',
   },
   {
     id: 'm2',
     name: 'مریم احمدی',
     balance: 1200000,
     phone: '۰۹۱۸۲۳۴۵۶۷۸',
+    cardNumber: '6037997123456789',
   },
   {
     id: 'm3',
     name: 'سارا محمدی',
     balance: 750000,
     phone: '۰۹۱۹۳۴۵۶۷۸۹',
+    cardNumber: '6219861045129034',
   },
   {
     id: 'm4',
     name: 'رضا موسوی',
     balance: -800000,
     phone: '۰۹۳۵۳۴۵۶۷۸۹',
+    cardNumber: '6104337856408821',
   },
   {
     id: 'm5',
     name: 'نگار حسینی',
     balance: -300000,
     phone: '۰۹۳۶۳۴۵۶۷۸۹',
+    cardNumber: '5022291077811205',
   },
   {
     id: 'm6',
     name: 'محمد جعفری',
     balance: -400000,
     phone: '۰۹۳۷۳۴۵۶۷۸۹',
+    cardNumber: '6221061234567890',
   },
 ];
 
@@ -379,6 +385,14 @@ export const MOCK_GRAPH_NODES: GraphNode[] = [
   },
   { id: 'm4', name: 'رضا', x: 260, y: 400, balance: -800000 },
   { id: 'm5', name: 'نگار', x: 400, y: 350, balance: -300000 },
+  {
+    id: 'm7',
+    name: 'سهراب',
+    x: 200,
+    y: 120,
+    balance: 0,
+    isFormerMember: true,
+  },
 ];
 
 export const MOCK_FULL_LINKS: GraphLink[] = [
@@ -390,6 +404,8 @@ export const MOCK_FULL_LINKS: GraphLink[] = [
   { id: 'l6', from: 'm6', to: 'm2', amount: 300000 },
   { id: 'l7', from: 'm6', to: 'm3', amount: 100000 },
   { id: 'l8', from: 'm5', to: 'm3', amount: 300000 },
+  { id: 'l9', from: 'm7', to: 'm2', amount: 220000 },
+  { id: 'l10', from: 'm1', to: 'm7', amount: 180000, isMyPayment: true },
 ];
 
 export const MOCK_SIMPLIFIED_LINKS: GraphLink[] = [

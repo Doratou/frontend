@@ -1,8 +1,6 @@
-import React from 'react';
-import { Receipt as ReceiptIcon, Calendar, User, FileText } from 'lucide-react';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
-import { DialogTitleBar } from '@/components/custom/dialog-title-bar';
-import { Button } from '@/components/ui/button';
+import React, { useMemo } from 'react';
+import { Calendar, FileText, Paperclip, User, X } from 'lucide-react';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { formatNumber, toPersianDigits } from '@/utils/format';
 import type { DongMember, Expense } from '../types';
 
@@ -13,141 +11,274 @@ interface ExpenseDetailsModalProps {
   onOpenChange: (open: boolean) => void;
 }
 
+const PAPER_BG = '#f5f2e9';
+
+function ReceiptScallopedEdge({ flip = false }: { flip?: boolean }) {
+  const teeth = Array.from({ length: 24 }, (_, i) => {
+    const x = i * 20;
+    return `L ${x + 4} 0 A 6 6 0 0 0 ${x + 16} 0 L ${x + 20} 0`;
+  }).join(' ');
+
+  return (
+    <svg
+      viewBox="0 0 480 10"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      className={`block h-[10px] w-full shrink-0 text-[#f5f2e9] ${
+        flip ? 'scale-y-[-1]' : ''
+      }`}
+    >
+      <path d={`M 0 10 L 0 0 ${teeth} L 480 10 Z`} fill="currentColor" />
+    </svg>
+  );
+}
+
+function buildBarcodePattern(seed: string): { x: number; width: number }[] {
+  let hash = 2166136261;
+  for (let i = 0; i < seed.length; i += 1) {
+    hash ^= seed.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+
+  let state = (hash >>> 0) || 9482749;
+  const nextRand = () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return state;
+  };
+
+  const bars: { x: number; width: number }[] = [];
+  let cursor = 2;
+  const totalWidth = 216;
+  const widths = [1.4, 2.2, 3.4, 1.6, 2.8];
+
+  while (cursor < totalWidth - 4) {
+    const r = nextRand();
+    const w = widths[r % widths.length]!;
+    const gap = 1.6 + ((r >>> 4) % 3) * 1.1;
+    if (cursor + w <= totalWidth) {
+      bars.push({ x: cursor, width: w });
+    }
+    cursor += w + gap;
+  }
+
+  return bars;
+}
+
 export const ExpenseDetailsModal: React.FC<ExpenseDetailsModalProps> = ({
   expense,
   members = [],
   open,
   onOpenChange,
 }) => {
+  const membersById = useMemo(
+    () => new Map(members.map((m) => [m.id, m])),
+    [members],
+  );
+
+  const barcodeBars = useMemo(
+    () => buildBarcodePattern(expense?.id ?? 'default'),
+    [expense?.id],
+  );
+
   if (!expense) return null;
-  const membersById = new Map(members.map((m) => [m.id, m]));
+
+  const isPaidByMe = Boolean(
+    expense.payer.isCurrentUser ||
+      members.some((m) => m.isCurrentUser && m.id === expense.payerId),
+  );
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
-        <DialogTitleBar
-          icon={<ReceiptIcon className="size-5 text-white" />}
-          title={expense.title}
-          description={expense.subtitle ?? 'جزئیات فاکتور و تقسیم دنگ'}
-          onClose={() => onOpenChange(false)}
-          tone="secondary"
-        />
+      <DialogContent className="max-h-[92dvh] max-w-[430px] overflow-visible rounded-none border-0 bg-transparent p-0 shadow-none">
+        <div
+          className="relative flex max-h-[92dvh] w-full flex-col drop-shadow-[0_22px_40px_rgba(16,20,38,0.34)]"
+          style={{ color: '#24221d' }}
+        >
+          {/* Serrated Paper Top Edge */}
+          <ReceiptScallopedEdge />
 
-        <div className="flex max-h-[75vh] flex-col gap-4 overflow-y-auto p-5">
-          {/* Main Info Card */}
-          <div className="flex items-center justify-between rounded-2xl border border-secondary-20/60 bg-secondary-10/40 p-4">
-            <div>
-              <span className="block text-caption text-neutral-60">
-                مبلغ کل هزینه
+          {/* Receipt Paper Body */}
+          <div
+            className="relative min-h-0 flex-1 overflow-y-auto px-5 pt-3 pb-4 [scrollbar-color:rgba(160,152,135,0.6)_transparent] [scrollbar-width:thin] sm:px-6"
+            style={{ backgroundColor: PAPER_BG }}
+          >
+            {/* Subtle Close Button (Top Right in RTL) */}
+            <button
+              type="button"
+              onClick={() => onOpenChange(false)}
+              aria-label="بستن"
+              className="absolute top-2.5 right-4 z-10 flex size-8 cursor-pointer items-center justify-center rounded-full border border-[#ddd7c8] bg-white/80 text-[#4c4840] transition-colors hover:bg-white hover:text-[#1e1c18]"
+            >
+              <X className="size-4" />
+            </button>
+
+            {/* Tilted Ink Stamp: PAID (green) or NOT PAID (red) */}
+            <div
+              aria-hidden="true"
+              className={`pointer-events-none absolute top-2 left-4 flex size-15 -rotate-12 items-center justify-center rounded-full border-2 border-dashed select-none ${
+                isPaidByMe
+                  ? 'border-[#4b8a5b]/65 bg-[#dcecdf]/55 text-[#387549]/90'
+                  : 'border-[#c94a4a]/65 bg-[#f7dcdc]/60 text-[#b83232]/90'
+              }`}
+            >
+              <div
+                className={`flex size-12 items-center justify-center rounded-full border ${
+                  isPaidByMe ? 'border-[#4b8a5b]/60' : 'border-[#c94a4a]/60'
+                }`}
+              >
+                <span
+                  dir="ltr"
+                  className={`text-center font-black uppercase ${
+                    isPaidByMe
+                      ? 'text-[11px] tracking-widest'
+                      : 'text-[9px] leading-tight tracking-wider'
+                  }`}
+                >
+                  {isPaidByMe ? 'PAID' : 'NOT PAID'}
+                </span>
+              </div>
+            </div>
+
+            {/* Receipt Header */}
+            <div className="mt-3 mb-4 px-8 text-center">
+              <DialogTitle className="text-base font-extrabold tracking-tight text-[#1e1d19] sm:text-[17px]">
+                صورتحساب و رسید پرداخت
+              </DialogTitle>
+              <p className="mt-1 truncate text-xs font-medium text-[#5c584f]">
+                {expense.title}
+                {expense.subtitle ? ` / ${expense.subtitle}` : ''}
+              </p>
+            </div>
+
+            {/* Dashed Amount Summary Box */}
+            <div className="mb-4 rounded-2xl border-[1.5px] border-dashed border-[#6b665b]/75 px-3.5 py-3 text-center">
+              <span className="block text-xs font-semibold text-[#47443d]">
+                مبلغ کل هزینه:
               </span>
-              <span className="text-heading-4 font-bold text-primary-80">
+              <span className="mt-1 block text-2xl font-extrabold tracking-tight text-[#1a1915] tabular-nums">
                 {formatNumber(expense.amount)} تومان
               </span>
-            </div>
-            <div className="text-left">
-              <span className="block text-caption text-neutral-60">سهم من</span>
-              <span className="text-heading-5 font-bold text-secondary-70">
-                {formatNumber(expense.myShare)} تومان
-              </span>
-            </div>
-          </div>
 
-          {/* Details Row */}
-          <div className="grid grid-cols-2 gap-3 text-caption">
-            <div className="flex items-center gap-2 rounded-xl border border-neutral-20 p-2.5">
-              <User className="size-4 text-secondary-60" />
-              <div>
-                <span className="block text-[11px] text-neutral-50">
-                  پرداخت‌کننده
+              <div className="mt-2.5 rounded-xl border border-dashed border-[#497a54]/65 bg-[#cbe4cc]/85 px-3 py-1.5 text-caption font-bold text-[#1d3b22] tabular-nums">
+                سهم من: {formatNumber(expense.myShare)} تومان
+              </div>
+            </div>
+
+            {/* Date & Payer Metadata */}
+            <div className="flex flex-col gap-2 border-b border-dashed border-[#8c8678]/60 pb-3.5 text-caption">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 font-medium text-[#4a463f]">
+                  <Calendar className="size-3.5 text-[#5c584f]" />
+                  تاریخ ثبت:
                 </span>
-                <span className="font-bold text-neutral-80">
+                <span className="font-bold text-[#1f1e1a] tabular-nums">
+                  {toPersianDigits(expense.date)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 font-medium text-[#4a463f]">
+                  <User className="size-3.5 text-[#5c584f]" />
+                  پرداخت‌کننده:
+                </span>
+                <span className="font-bold text-[#1f1e1a]">
                   {expense.payer.name}
                 </span>
               </div>
             </div>
-            <div className="flex items-center gap-2 rounded-xl border border-neutral-20 p-2.5">
-              <Calendar className="size-4 text-secondary-60" />
-              <div>
-                <span className="block text-[11px] text-neutral-50">
-                  تاریخ ثبت
+
+            {/* Description */}
+            {expense.description && (
+              <div className="border-b border-dashed border-[#8c8678]/60 py-3.5 text-caption">
+                <span className="mb-1 block font-bold text-[#2b2924]">
+                  توضیحات فاکتور:
                 </span>
-                <span className="font-bold text-neutral-80">
-                  {toPersianDigits(expense.date)}
+                <p className="text-xs leading-relaxed text-[#4f4c44]">
+                  — {expense.description}
+                </p>
+              </div>
+            )}
+
+            {/* Attachments with Paperclip Slips */}
+            {expense.attachments && expense.attachments.length > 0 && (
+              <div className="border-b border-dashed border-[#8c8678]/60 py-3.5">
+                <span className="mb-3 block text-caption font-bold text-[#2b2924]">
+                  فاکتورهای پیوست‌شده (
+                  {toPersianDigits(expense.attachments.length)})
                 </span>
-              </div>
-            </div>
-          </div>
-
-          {expense.description && (
-            <div className="rounded-xl border border-neutral-20 bg-neutral-10 p-3 text-caption text-neutral-70">
-              <span className="mb-1 block font-bold text-neutral-80">
-                توضیحات فاکتور:
-              </span>
-              <p>{expense.description}</p>
-            </div>
-          )}
-
-          {/* Attachments */}
-          {expense.attachments && expense.attachments.length > 0 && (
-            <div className="flex flex-col gap-1.5">
-              <span className="text-caption font-bold text-neutral-80">
-                فاکتورهای پیوست‌شده (
-                {toPersianDigits(expense.attachments.length)})
-              </span>
-              <div className="flex flex-wrap gap-2">
-                {expense.attachments.map((file, i) => (
-                  <div
-                    key={i}
-                    className="flex items-center gap-1.5 rounded-xl border border-secondary-30 bg-secondary-10/40 px-3 py-1.5 text-caption text-secondary-80"
-                  >
-                    <FileText className="size-4 text-secondary-60" />
-                    <span className="max-w-[150px] truncate">{file}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Split Breakdown */}
-          <div className="flex flex-col gap-2">
-            <span className="text-caption font-bold text-neutral-80">
-              اعضای مشمول و سهم هر نفر
-            </span>
-            <div className="divide-y divide-neutral-20 overflow-hidden rounded-2xl border border-neutral-20 bg-white">
-              {expense.participants.map((p, idx) => {
-                const member = membersById.get(p.memberId);
-                const memberName = member?.name ?? `عضو ${p.memberId}`;
-                return (
-                  <div
-                    key={idx}
-                    className="flex items-center justify-between p-3 text-caption"
-                  >
-                    <div className="flex items-center gap-2">
-                      <div className="flex size-7 items-center justify-center rounded-full bg-primary-20 text-[11px] font-bold text-primary-80">
-                        {memberName[0]}
-                      </div>
-                      <span className="font-medium text-neutral-80">
-                        {memberName}
+                <div className="flex flex-wrap gap-2.5 pt-0.5">
+                  {expense.attachments.map((file, i) => (
+                    <div
+                      key={i}
+                      className="relative inline-flex items-center gap-1.5 rounded-lg border border-[#dfd9cb] bg-[#fcfbf7] px-3 py-2 text-[11px] font-medium text-[#2c2a24] shadow-[0_3px_8px_rgba(34,30,22,0.10)]"
+                    >
+                      <Paperclip
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -top-2 left-2 size-3.5 -rotate-12 text-[#5a564e]"
+                      />
+                      <FileText className="size-3.5 shrink-0 text-[#5a564e]" />
+                      <span dir="ltr" className="max-w-[145px] truncate">
+                        {file}
                       </span>
                     </div>
-                    <span className="font-bold text-primary-80">
-                      {formatNumber(p.share)} تومان
-                    </span>
-                  </div>
-                );
-              })}
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Split Breakdown */}
+            <div className="py-3.5">
+              <span className="mb-2 block text-caption font-bold text-[#2b2924]">
+                اعضای مشمول و سهم هر نفر
+              </span>
+              <div className="divide-y divide-dashed divide-[#8c8678]/50">
+                {expense.participants.map((p, idx) => {
+                  const member = membersById.get(p.memberId);
+                  const memberName = member?.name ?? `عضو ${p.memberId}`;
+                  return (
+                    <div
+                      key={idx}
+                      className="flex items-center justify-between py-2 text-caption"
+                    >
+                      <div className="flex min-w-0 items-center gap-2">
+                        <div className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#b4aa95] text-[10px] font-bold text-white">
+                          {memberName.trim()[0] ?? 'ک'}
+                        </div>
+                        <span className="truncate font-medium text-[#2b2924]">
+                          {memberName}
+                        </span>
+                      </div>
+                      <span className="shrink-0 font-bold text-[#1e1d19] tabular-nums">
+                        {formatNumber(p.share)} تومان
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Barcode */}
+            <div className="border-t border-dashed border-[#8c8678]/60 pt-3.5 text-center">
+              <svg
+                viewBox="0 0 220 34"
+                aria-hidden="true"
+                className="mx-auto h-8.5 w-[210px] text-[#1e1d1a]"
+              >
+                {barcodeBars.map((bar, idx) => (
+                  <rect
+                    key={idx}
+                    x={bar.x}
+                    y={0}
+                    width={bar.width}
+                    height={34}
+                    fill="currentColor"
+                  />
+                ))}
+              </svg>
             </div>
           </div>
 
-          <div className="mt-2 flex justify-end">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-            >
-              بستن
-            </Button>
-          </div>
+          {/* Serrated Paper Bottom Edge */}
+          <ReceiptScallopedEdge flip />
         </div>
       </DialogContent>
     </Dialog>

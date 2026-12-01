@@ -162,11 +162,35 @@
     max-width: calc(100% - var(--field-label-offset) - 0.75rem);
   }
 
+  .dorato-floating-field[data-multiline] {
+    height: auto;
+    min-height: 6rem;
+    align-items: flex-start;
+  }
+
+  .dorato-floating-field[data-multiline] .dorato-floating-control {
+    min-height: 6rem;
+    padding-block: 0.75rem;
+    resize: none;
+  }
+
+  .dorato-floating-field[data-multiline] .dorato-status-icon {
+    margin-top: 0.875rem;
+  }
+
+  .dorato-floating-field[data-multiline]:not(
+      :is([data-float], :focus-within, :has(textarea:not(:placeholder-shown)))
+    )
+    .dorato-floating-label {
+    top: 1.375rem;
+  }
+
   /* DOM selectors also cover RHF setValue and autofill without mirroring value in React state. */
   .dorato-floating-field:is(
     [data-float],
     :focus-within,
     :has(input:not(:placeholder-shown)),
+    :has(textarea:not(:placeholder-shown)),
     :has(input:autofill),
     :has(input:-webkit-autofill)
   ) {
@@ -183,6 +207,7 @@
       [data-float],
       :focus-within,
       :has(input:not(:placeholder-shown)),
+      :has(textarea:not(:placeholder-shown)),
       :has(input:autofill),
       :has(input:-webkit-autofill)
     ) {
@@ -193,6 +218,7 @@
       [data-float],
       :focus-within,
       :has(input:not(:placeholder-shown)),
+      :has(textarea:not(:placeholder-shown)),
       :has(input:autofill),
       :has(input:-webkit-autofill)
     )

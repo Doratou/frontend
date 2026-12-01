@@ -5,8 +5,10 @@ export interface DongMember {
   name: string;
   avatarUrl?: string;
   isCurrentUser?: boolean;
+  isFormerMember?: boolean;
   balance: number; // positive = creditor (طلبکار), negative = debtor (بدهکار)
   phone?: string;
+  cardNumber?: string;
 }
 
 export interface SettlementSuggestion {
@@ -65,6 +67,7 @@ export interface GraphNode {
   y: number;
   balance: number;
   isCurrentUser?: boolean;
+  isFormerMember?: boolean;
 }
 
 export interface GraphLink {

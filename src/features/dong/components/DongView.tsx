@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { motion } from 'motion/react';
 import { ErrorState } from '@/components/custom/error-state';
 import { PageLoading } from '@/components/custom/page-loading';
 import { toast } from '@/components/custom/toast';
@@ -25,6 +26,7 @@ import {
   mapRawGraphLinks,
   mapSettlementGraphToSuggestions,
   mapSimplifiedGraphLinks,
+  mergeApiGraphNodes,
 } from '../mappers';
 import type { DongTab, Expense, Receipt } from '../types';
 import { DongExpensesTab } from './DongExpensesTab';
@@ -143,10 +145,19 @@ export const DongView: React.FC<DongViewProps> = ({ groupName = 'اکیپ' }) =>
   const graphNodes = useMemo(
     () =>
       layoutGraphNodes(
-        minGraphQuery.data?.nodes ?? rawGraphQuery.data?.nodes ?? [],
+        mergeApiGraphNodes(
+          rawGraphQuery.data?.nodes,
+          minGraphQuery.data?.nodes,
+          participantsQuery.data?.items,
+        ),
         viewerMemberId,
       ),
-    [minGraphQuery.data?.nodes, rawGraphQuery.data?.nodes, viewerMemberId],
+    [
+      rawGraphQuery.data?.nodes,
+      minGraphQuery.data?.nodes,
+      participantsQuery.data?.items,
+      viewerMemberId,
+    ],
   );
 
   const fullGraphLinks = useMemo(
@@ -253,11 +264,7 @@ export const DongView: React.FC<DongViewProps> = ({ groupName = 'اکیپ' }) =>
 
   return (
     <div className="flex flex-col gap-3 p-4 md:p-0">
-      <DongHeader
-        onCreateExpense={
-          isRegisteringExpense ? undefined : () => setIsRegisteringExpense(true)
-        }
-      />
+      <DongHeader />
 
       <div className="flex flex-col gap-6 rounded-3xl border border-secondary-60 p-3 sm:p-6">
         {isRegisteringExpense ? (
@@ -281,60 +288,66 @@ export const DongView: React.FC<DongViewProps> = ({ groupName = 'اکیپ' }) =>
                 setActiveTab(tab);
                 setIsRegisteringExpense(false);
               }}
-              groupName={groupName}
             />
 
-            {activeTab === 'overview' && (
-              <DongOverviewTab
-                groupName={groupName}
-                members={members}
-                settlements={settlements}
-                recentExpenses={expenses}
-                pendingReceipts={pendingReceived}
-                totalGroupExpenses={totalGroupExpenses}
-                myShareTotal={myShareTotal}
-                myPaidTotal={myPaidTotal}
-                myNetBalance={myNetBalance}
-                onOpenRegisterReceipt={handleOpenRegisterReceipt}
-                onOpenExpenseDetails={handleOpenExpenseDetails}
-                onViewReports={() => setActiveTab('reports')}
-                onViewAllExpenses={() => setActiveTab('expenses')}
-                onApproveReceipt={(r) => void handleApproveReceipt(r)}
-                onRejectReceipt={(r) => void handleRejectReceipt(r)}
-              />
-            )}
+            <motion.div
+              key={activeTab}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {activeTab === 'overview' && (
+                <DongOverviewTab
+                  groupName={groupName}
+                  members={members}
+                  settlements={settlements}
+                  recentExpenses={expenses}
+                  pendingReceipts={pendingReceived}
+                  totalGroupExpenses={totalGroupExpenses}
+                  myShareTotal={myShareTotal}
+                  myPaidTotal={myPaidTotal}
+                  myNetBalance={myNetBalance}
+                  onOpenRegisterReceipt={handleOpenRegisterReceipt}
+                  onOpenExpenseDetails={handleOpenExpenseDetails}
+                  onViewReports={() => setActiveTab('reports')}
+                  onViewAllExpenses={() => setActiveTab('expenses')}
+                  onApproveReceipt={(r) => void handleApproveReceipt(r)}
+                  onRejectReceipt={(r) => void handleRejectReceipt(r)}
+                />
+              )}
 
-            {activeTab === 'expenses' && (
-              <DongExpensesTab
-                expenses={expenses}
-                totalGroupExpenses={totalGroupExpenses}
-                myShareTotal={myShareTotal}
-                myPaidTotal={myPaidTotal}
-                totalCount={expensesQuery.data?.pagination.total}
-                onRegisterNewExpense={() => setIsRegisteringExpense(true)}
-                onOpenExpenseDetails={handleOpenExpenseDetails}
-              />
-            )}
+              {activeTab === 'expenses' && (
+                <DongExpensesTab
+                  expenses={expenses}
+                  totalGroupExpenses={totalGroupExpenses}
+                  myShareTotal={myShareTotal}
+                  myPaidTotal={myPaidTotal}
+                  totalCount={expensesQuery.data?.pagination.total}
+                  onRegisterNewExpense={() => setIsRegisteringExpense(true)}
+                  onOpenExpenseDetails={handleOpenExpenseDetails}
+                />
+              )}
 
-            {activeTab === 'receipts' && (
-              <DongReceiptsTab
-                receivedReceipts={receivedReceipts}
-                sentReceipts={sentReceipts}
-                onRegisterNewReceipt={() => handleOpenRegisterReceipt()}
-                onOpenReceiptDetails={handleOpenReceiptDetails}
-                onApproveReceipt={(r) => void handleApproveReceipt(r)}
-                onRejectReceipt={(r) => void handleRejectReceipt(r)}
-              />
-            )}
+              {activeTab === 'receipts' && (
+                <DongReceiptsTab
+                  receivedReceipts={receivedReceipts}
+                  sentReceipts={sentReceipts}
+                  onRegisterNewReceipt={() => handleOpenRegisterReceipt()}
+                  onOpenReceiptDetails={handleOpenReceiptDetails}
+                  onApproveReceipt={(r) => void handleApproveReceipt(r)}
+                  onRejectReceipt={(r) => void handleRejectReceipt(r)}
+                />
+              )}
 
-            {activeTab === 'reports' && (
-              <DongReportsTab
-                nodes={graphNodes}
-                fullLinks={fullGraphLinks}
-                simplifiedLinks={simplifiedGraphLinks}
-                myNetBalance={myNetBalance}
-              />
-            )}
+              {activeTab === 'reports' && (
+                <DongReportsTab
+                  nodes={graphNodes}
+                  fullLinks={fullGraphLinks}
+                  simplifiedLinks={simplifiedGraphLinks}
+                  myNetBalance={myNetBalance}
+                />
+              )}
+            </motion.div>
           </>
         )}
       </div>
