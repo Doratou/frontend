@@ -4,3 +4,9 @@ export const hamyarCitiesPath = (groupId: string) =>
 
 export const hamyarWeatherPath = (groupId: string) =>
   `/groups/${encodeURIComponent(groupId)}/hamyar/weather`;
+
+export const hamyarTripSuggestionsPath = (groupId: string) =>
+  `/groups/${encodeURIComponent(groupId)}/hamyar/trip-suggestions`;
+
+export const groupChecklistItemsPath = (groupId: string) =>
+  `/groups/${encodeURIComponent(groupId)}/checklist/items`;

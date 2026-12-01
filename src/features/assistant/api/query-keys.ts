@@ -14,4 +14,6 @@ export const assistantKeys = {
       params.startDate,
       params.endDate,
     ] as const,
+  suggestions: (groupId: string, page: number, limit: number) =>
+    [...assistantKeys.group(groupId), 'suggestions', page, limit] as const,
 };

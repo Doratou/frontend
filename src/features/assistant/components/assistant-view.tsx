@@ -1,18 +1,23 @@
 import { useMemo, useState } from 'react';
-import { CheckSquare, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { ErrorState } from '@/components/custom/error-state';
 import { GroupPageHeader } from '@/components/custom/group-page-header';
 import { cn } from '@/lib/utils';
 import { useAssistantGroupId } from '../hooks/use-assistant-group-id';
 import { usePopularCities } from '../hooks/use-popular-cities';
+import { useTripSuggestions } from '../hooks/use-trip-suggestions';
 import { useWeatherForecast } from '../hooks/use-weather-forecast';
-import { getForecastBounds } from '../utils';
 import type {
   AssistantTab,
+  TripSuggestion,
   WeatherLocation,
   WeatherQueryParams,
 } from '../types';
+import { getForecastBounds } from '../utils';
+import { ChecklistOverview } from './checklist-overview';
+import { CreateSuggestionView } from './create-suggestion-view';
 import { ForecastParamsCard } from './forecast-params-card';
+import { SuggestionDetailsDialog } from './suggestion-details-dialog';
 import { WeatherMapPicker } from './weather-map-picker';
 import { WeatherResults } from './weather-results';
 
@@ -24,6 +29,8 @@ const ASSISTANT_TABS: { value: AssistantTab; label: string }[] = [
 export function AssistantView() {
   const groupId = useAssistantGroupId();
   const [activeTab, setActiveTab] = useState<AssistantTab>('weather');
+
+  // Weather tab state
   const [location, setLocation] = useState<WeatherLocation | null>(null);
   const [startDate, setStartDate] = useState<string | null>(null);
   const [endDate, setEndDate] = useState<string | null>(null);
@@ -31,9 +38,16 @@ export function AssistantView() {
     null,
   );
 
+  // Checklist tab state
+  const [isCreatingSuggestion, setIsCreatingSuggestion] = useState(false);
+  const [suggestionsPage, setSuggestionsPage] = useState(1);
+  const [selectedSuggestion, setSelectedSuggestion] =
+    useState<TripSuggestion | null>(null);
+
   const { minDateApi, maxDateApi } = useMemo(() => getForecastBounds(), []);
   const { cities } = usePopularCities(groupId);
   const weatherQuery = useWeatherForecast(groupId, queryParams);
+  const suggestionsQuery = useTripSuggestions(groupId, suggestionsPage, 6);
 
   const handleStartDateChange = (nextStart: string | null) => {
     setStartDate(nextStart);
@@ -59,43 +73,49 @@ export function AssistantView() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 px-3 py-2.5 sm:px-4 sm:py-3 xl:p-0">
       <GroupPageHeader title="همیار" logo={<Sparkles className="size-6" />} />
 
       <div className="flex flex-col gap-4 rounded-2xl border border-secondary-60/30 bg-white p-4 md:p-5 dark:border-border dark:bg-card">
-        {/* Segmented Tab Switcher */}
-        <div className="flex items-center">
-          <div
-            role="tablist"
-            aria-label="بخش‌های همیار"
-            className="grid w-full grid-cols-2 items-center gap-1 rounded-xl border border-secondary-20/70 bg-secondary-10/60 p-1 sm:inline-flex sm:w-auto dark:border-secondary-80/50 dark:bg-secondary-80/25"
-          >
-            {ASSISTANT_TABS.map((tab) => {
-              const isSelected = activeTab === tab.value;
-              return (
-                <button
-                  key={tab.value}
-                  type="button"
-                  role="tab"
-                  aria-selected={isSelected}
-                  onClick={() => setActiveTab(tab.value)}
-                  className={cn(
-                    'rounded-lg px-4 py-2 text-center text-button-sm transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-60 sm:py-1.5',
-                    isSelected
-                      ? 'bg-secondary-70 text-white shadow-xs'
-                      : 'text-secondary-70 hover:bg-secondary-20/50 dark:text-secondary-30',
-                  )}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
+        {/* Segmented Tab Switcher (hidden while creating a new suggestion) */}
+        {!(activeTab === 'checklist' && isCreatingSuggestion) && (
+          <div className="flex items-center">
+            <div
+              role="tablist"
+              aria-label="بخش‌های همیار"
+              className="grid w-full grid-cols-2 items-center gap-1 rounded-xl border border-secondary-20/70 bg-secondary-10/60 p-1 sm:inline-flex sm:w-auto dark:border-secondary-80/50 dark:bg-secondary-80/25"
+            >
+              {ASSISTANT_TABS.map((tab) => {
+                const isSelected = activeTab === tab.value;
+                return (
+                  <button
+                    key={tab.value}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    onClick={() => {
+                      setActiveTab(tab.value);
+                      if (tab.value === 'weather') {
+                        setIsCreatingSuggestion(false);
+                      }
+                    }}
+                    className={cn(
+                      'rounded-lg px-4 py-2 text-center text-button-sm transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-60 sm:py-1.5',
+                      isSelected
+                        ? 'bg-secondary-70 text-white shadow-xs'
+                        : 'text-secondary-70 hover:bg-secondary-20/50 dark:text-secondary-30',
+                    )}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </div>
+        )}
 
         {activeTab === 'weather' ? (
           <div className="flex flex-col gap-4">
-            {/* Upper Row: Map Picker (Right/Start) + Forecast Params (Left/End) */}
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
               <div className="lg:col-span-7">
                 <WeatherMapPicker
@@ -119,7 +139,6 @@ export function AssistantView() {
               </div>
             </div>
 
-            {/* Lower Row: Empty / Loading / Error / Forecast Results */}
             <WeatherResults
               forecast={weatherQuery.data ?? null}
               isLoading={weatherQuery.isFetching}
@@ -128,27 +147,36 @@ export function AssistantView() {
               onRetry={() => void weatherQuery.refetch()}
             />
           </div>
+        ) : isCreatingSuggestion ? (
+          <CreateSuggestionView
+            groupId={groupId}
+            cities={cities}
+            onBackToOverview={() => setIsCreatingSuggestion(false)}
+          />
         ) : (
-          <section
-            aria-label="چک لیست هوشمند"
-            className="flex min-h-72 flex-col items-center justify-center rounded-2xl border border-neutral-20 bg-neutral-10/60 px-6 py-16 text-center dark:border-border dark:bg-card/50"
-          >
-            <span
-              aria-hidden="true"
-              className="mb-3 grid size-12 place-items-center rounded-xl bg-secondary-20/70 text-secondary-70 dark:bg-secondary-80/50 dark:text-secondary-30"
-            >
-              <CheckSquare className="size-6" />
-            </span>
-            <h2 className="text-heading-6 text-foreground">
-              بخش چک‌لیست به‌زودی اضافه می‌شود
-            </h2>
-            <p className="mt-1.5 max-w-md text-caption leading-relaxed text-neutral-50">
-              در این بخش می‌توانید چک‌لیست هوشمند سفر و وسایل موردنیاز اکیپ را
-              بر اساس مقصد و وضعیت آب‌وهوا بسازید.
-            </p>
-          </section>
+          <ChecklistOverview
+            data={suggestionsQuery.data}
+            isLoading={suggestionsQuery.isFetching}
+            isError={suggestionsQuery.isError}
+            error={suggestionsQuery.error}
+            page={suggestionsPage}
+            onPageChange={setSuggestionsPage}
+            onRetry={() => void suggestionsQuery.refetch()}
+            onCreateNew={() => setIsCreatingSuggestion(true)}
+            onOpenDetails={setSelectedSuggestion}
+          />
         )}
       </div>
+
+      <SuggestionDetailsDialog
+        key={selectedSuggestion?.id ?? 'empty'}
+        groupId={groupId}
+        suggestion={selectedSuggestion}
+        open={selectedSuggestion !== null}
+        onOpenChange={(open) => {
+          if (!open) setSelectedSuggestion(null);
+        }}
+      />
     </div>
   );
 }

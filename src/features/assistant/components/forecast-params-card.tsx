@@ -129,7 +129,7 @@ export function ForecastParamsCard({
                   type="button"
                   aria-label="تاریخ شروع"
                   className={cn(
-                    'flex h-10 w-full items-center gap-2 rounded-lg border bg-white px-3 text-right text-caption transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary-20 dark:bg-card',
+                    'flex h-10 w-full items-center justify-between gap-2 rounded-lg border bg-white px-3 text-right text-caption transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary-20 dark:bg-card',
                     startDateError
                       ? 'border-danger-40 text-danger-50'
                       : value
@@ -137,6 +137,9 @@ export function ForecastParamsCard({
                         : 'border-neutral-20 text-neutral-50 hover:border-neutral-30',
                   )}
                 >
+                  <span className="truncate">
+                    {value ? formatJalaliTriggerDate(value) : 'انتخاب تاریخ'}
+                  </span>
                   <CalendarDays
                     className={cn(
                       'size-4 shrink-0',
@@ -147,9 +150,6 @@ export function ForecastParamsCard({
                           : 'text-neutral-50',
                     )}
                   />
-                  <span className="truncate">
-                    {value ? formatJalaliTriggerDate(value) : 'انتخاب تاریخ'}
-                  </span>
                 </button>
               )}
             />
@@ -171,7 +171,7 @@ export function ForecastParamsCard({
                   type="button"
                   aria-label="تاریخ پایان"
                   className={cn(
-                    'flex h-10 w-full items-center gap-2 rounded-lg border bg-white px-3 text-right text-caption transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary-20 dark:bg-card',
+                    'flex h-10 w-full items-center justify-between gap-2 rounded-lg border bg-white px-3 text-right text-caption transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary-20 dark:bg-card',
                     endDateError
                       ? 'border-danger-40 text-danger-50'
                       : value
@@ -179,6 +179,9 @@ export function ForecastParamsCard({
                         : 'border-neutral-20 text-neutral-50 hover:border-neutral-30',
                   )}
                 >
+                  <span className="truncate">
+                    {value ? formatJalaliTriggerDate(value) : 'انتخاب تاریخ'}
+                  </span>
                   <CalendarDays
                     className={cn(
                       'size-4 shrink-0',
@@ -189,9 +192,6 @@ export function ForecastParamsCard({
                           : 'text-neutral-50',
                     )}
                   />
-                  <span className="truncate">
-                    {value ? formatJalaliTriggerDate(value) : 'انتخاب تاریخ'}
-                  </span>
                 </button>
               )}
             />

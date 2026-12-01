@@ -33,6 +33,47 @@ export const hamyarWeatherResponseSchema = z.object({
   }),
 });
 
+export const suggestedItemSchema = z.object({
+  name: z.string(),
+  priority: z.string(),
+  reason: z.string(),
+});
+
+export const tripSuggestionRecordSchema = z.object({
+  id: z.number(),
+  group_id: z.number(),
+  latitude: z.number(),
+  longitude: z.number(),
+  start_date: z.string(),
+  end_date: z.string(),
+  people_count: z.number(),
+  input: z
+    .object({
+      city_name: z.string().optional(),
+      trip_type: z.string().optional(),
+      accommodation: z.string().optional(),
+    })
+    .passthrough()
+    .optional(),
+  summary: z.string(),
+  items: z.array(suggestedItemSchema),
+  created_at: z.string(),
+});
+
+export const tripSuggestionsListResponseSchema = z.object({
+  items: z.array(tripSuggestionRecordSchema),
+  pagination: z.object({
+    page: z.number(),
+    limit: z.number(),
+    total: z.number(),
+  }),
+});
+
+export const createTripSuggestionResponseSchema = z.object({
+  summary: z.string(),
+  items: z.array(suggestedItemSchema),
+});
+
 export type HamyarCitiesResponse = z.infer<typeof hamyarCitiesResponseSchema>;
 export type HamyarWeatherResponse = z.infer<typeof hamyarWeatherResponseSchema>;
 
