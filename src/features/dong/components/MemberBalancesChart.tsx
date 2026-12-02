@@ -11,7 +11,7 @@ import {
 } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
 import { Users } from 'lucide-react';
-import { formatNumber } from '@/utils/format';
+import { formatNumber, toPersianDigits } from '@/utils/format';
 import type { DongMember } from '../types';
 
 echarts.use([
@@ -115,6 +115,7 @@ export const MemberBalancesChart: React.FC<MemberBalancesChartProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<echarts.ECharts | null>(null);
   const [containerWidth, setContainerWidth] = useState(520);
+  const [inspectedId, setInspectedId] = useState<string | null>(null);
 
   // Order rows top-to-bottom: current user first, then descending balance
   const orderedMembers = useMemo(
@@ -440,20 +441,20 @@ export const MemberBalancesChart: React.FC<MemberBalancesChartProps> = ({
   }, [option]);
 
   return (
-    <div className="flex flex-col justify-between rounded-2xl border border-secondary-20/70 bg-white p-5 shadow-xs @4xl/overview:col-span-6">
+    <div className="flex flex-col justify-between rounded-2xl border border-secondary-20/70 bg-white p-3.5 shadow-xs sm:p-5 @4xl/overview:col-span-6">
       {/* Header + Inline Legend */}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <div className="flex size-7 items-center justify-center rounded-lg bg-secondary-10 text-secondary-70">
             <Users className="size-4" />
           </div>
-          <h3 className="text-heading-6 font-bold text-primary-80">
+          <h3 className="text-sm font-bold text-primary-80 sm:text-heading-6">
             تراز اعضا
           </h3>
         </div>
 
-        <div className="flex items-center gap-3">
-          <div className="hidden items-center gap-2.5 text-[11px] font-medium text-neutral-60 sm:flex">
+        <div className="flex items-center gap-2.5 sm:gap-3">
+          <div className="flex items-center gap-2 text-[10.5px] font-medium text-neutral-60 sm:gap-2.5 sm:text-[11px]">
             <span className="inline-flex items-center gap-1">
               <span
                 aria-hidden="true"
@@ -473,26 +474,210 @@ export const MemberBalancesChart: React.FC<MemberBalancesChartProps> = ({
           <button
             type="button"
             onClick={onViewReports}
-            className="cursor-pointer text-caption font-medium text-secondary-70 hover:underline"
+            className="cursor-pointer text-xs font-bold text-secondary-70 hover:underline sm:text-caption sm:font-medium"
           >
             مشاهده گزارش
           </button>
         </div>
       </div>
 
-      {/* ECharts Container */}
+      {/* Empty State */}
       {members.length === 0 ? (
         <div className="flex flex-1 items-center justify-center py-10 text-caption text-neutral-50">
           هنوز عضوی در محاسبات تراز وجود ندارد.
         </div>
       ) : (
-        <div
-          ref={containerRef}
-          style={{ height: `${chartHeight}px` }}
-          className="w-full min-w-0"
-          aria-label="نمودار تراز اعضای اکیپ"
-        />
+        <>
+          {/* Mobile-First Interactive Diverging Balance Bars (< sm) */}
+          <MobileDivergingBalances
+            members={orderedMembers}
+            inspectedId={inspectedId}
+            onToggleInspect={(id) =>
+              setInspectedId((prev) => (prev === id ? null : id))
+            }
+            onViewReports={onViewReports}
+          />
+
+          {/* Desktop ECharts Canvas (>= sm) */}
+          <div
+            ref={containerRef}
+            style={{ height: `${chartHeight}px` }}
+            className="hidden w-full min-w-0 sm:block"
+            aria-label="نمودار تراز اعضای اکیپ"
+          />
+        </>
       )}
+    </div>
+  );
+};
+
+interface MobileDivergingBalancesProps {
+  members: DongMember[];
+  inspectedId: string | null;
+  onToggleInspect: (id: string) => void;
+  onViewReports: () => void;
+}
+
+const MobileDivergingBalances: React.FC<MobileDivergingBalancesProps> = ({
+  members,
+  inspectedId,
+  onToggleInspect,
+  onViewReports,
+}) => {
+  const maxAbs = Math.max(1, ...members.map((m) => Math.abs(m.balance)));
+  const totalPositive = members.reduce(
+    (sum, m) => (m.balance > 0 ? sum + m.balance : sum),
+    0,
+  );
+  const totalNegative = members.reduce(
+    (sum, m) => (m.balance < 0 ? sum + Math.abs(m.balance) : sum),
+    0,
+  );
+
+  return (
+    <div className="flex flex-col gap-2 sm:hidden">
+      {/* Zero-Axis Scale Guide (Tricount/SplitPro mobile pattern) */}
+      <div className="flex items-center justify-between px-1 text-[10px] font-medium text-neutral-40 tabular-nums">
+        <span>طلبکار (+)</span>
+        <span>خط صفر</span>
+        <span>بدهکار (-)</span>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        {members.map((member) => {
+          const isPositive = member.balance > 0;
+          const isNegative = member.balance < 0;
+          const absVal = Math.abs(member.balance);
+          const pct =
+            member.balance === 0
+              ? 0
+              : Math.max(10, Math.round((absVal / maxAbs) * 100));
+          const sharePct = isPositive
+            ? totalPositive > 0
+              ? Math.round((absVal / totalPositive) * 100)
+              : 0
+            : isNegative && totalNegative > 0
+              ? Math.round((absVal / totalNegative) * 100)
+              : 0;
+          const isInspected = inspectedId === member.id;
+
+          return (
+            <div
+              key={member.id}
+              className={`flex w-full flex-col gap-2 rounded-xl border p-2.5 transition-colors ${
+                isInspected
+                  ? 'border-secondary-50/80 bg-secondary-10/40'
+                  : member.isCurrentUser
+                    ? 'border-secondary-30/70 bg-secondary-10/20'
+                    : 'border-neutral-20/70 bg-neutral-10/30'
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() => onToggleInspect(member.id)}
+                aria-expanded={isInspected}
+                className="flex w-full cursor-pointer flex-col gap-2 text-start"
+              >
+                {/* Top Row: Avatar + Name + Full Crisp Amount */}
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span
+                      className={`flex size-6 shrink-0 items-center justify-center rounded-full text-[10.5px] font-bold ${
+                        member.isCurrentUser
+                          ? 'bg-secondary-20 text-secondary-80'
+                          : 'bg-primary-20/80 text-primary-80'
+                      }`}
+                    >
+                      {member.name.trim()[0] ?? 'ک'}
+                    </span>
+                    <span
+                      className={`truncate text-xs font-bold ${
+                        member.isCurrentUser
+                          ? 'text-secondary-70'
+                          : 'text-primary-80'
+                      }`}
+                    >
+                      {member.name}
+                    </span>
+                  </div>
+
+                  <span
+                    dir="ltr"
+                    className={`shrink-0 text-xs font-extrabold tabular-nums ${
+                      isPositive
+                        ? 'text-secondary-70'
+                        : isNegative
+                          ? 'text-danger-50'
+                          : 'text-neutral-50'
+                    }`}
+                  >
+                    {member.balance === 0
+                      ? 'تسویه'
+                      : `${isPositive ? '+' : '-'}${formatNumber(absVal)} ت`}
+                  </span>
+                </div>
+
+                {/* Diverging Center-Zero Dual-Track Bar */}
+                <div className="relative flex h-2.5 w-full items-center overflow-hidden rounded-full bg-white ring-1 ring-neutral-20/70">
+                  {/* RTL Start (Right half = Positive / Creditor) */}
+                  <div className="flex h-full flex-1 justify-end overflow-hidden">
+                    {isPositive && (
+                      <span
+                        style={{ width: `${pct}%` }}
+                        className="h-full rounded-r-full bg-gradient-to-l from-[#14b8a6] to-[#018576] transition-all duration-300"
+                      />
+                    )}
+                  </div>
+
+                  {/* Center Zero Baseline */}
+                  <span
+                    aria-hidden="true"
+                    className="z-10 h-full w-0.5 shrink-0 bg-primary-20"
+                  />
+
+                  {/* RTL End (Left half = Negative / Debtor) */}
+                  <div className="flex h-full flex-1 justify-start overflow-hidden">
+                    {isNegative && (
+                      <span
+                        style={{ width: `${pct}%` }}
+                        className="h-full rounded-l-full bg-gradient-to-r from-[#ff585d] to-[#d93a3f] transition-all duration-300"
+                      />
+                    )}
+                  </div>
+                </div>
+              </button>
+
+              {/* Tap-to-Inspect Drilldown Insight */}
+              {isInspected && (
+                <div className="flex items-center justify-between gap-2 border-t border-secondary-20/60 pt-1.5 text-[11px]">
+                  <span
+                    className={`font-semibold ${
+                      isPositive
+                        ? 'text-secondary-80'
+                        : isNegative
+                          ? 'text-danger-50'
+                          : 'text-neutral-60'
+                    }`}
+                  >
+                    {member.balance === 0
+                      ? 'حساب این عضو کاملاً تسویه است'
+                      : isPositive
+                        ? `طلبکار (${toPersianDigits(sharePct)}٪ از کل طلب اکیپ)`
+                        : `بدهکار (${toPersianDigits(sharePct)}٪ از کل بدهی اکیپ)`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={onViewReports}
+                    className="cursor-pointer font-bold text-secondary-70 hover:underline"
+                  >
+                    جزئیات گزارش
+                  </button>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 };

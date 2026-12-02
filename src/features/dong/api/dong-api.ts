@@ -3,10 +3,20 @@ import { unwrapEnvelope } from '@/lib/api/envelope';
 
 // --- Backend DTO Types (from Doratou API Docs) ---
 
+export type ApiGroupStatus = 'ACTIVE' | 'SETTLING' | 'CLOSED';
 export type ApiSplitType = 'EQUAL' | 'EXACT' | 'PERCENTAGE' | 'WEIGHTED';
-export type ApiExpenseScope = 'all' | 'created_by_me' | 'owed_by_me';
+export type ApiExpenseScope =
+  | 'all'
+  | 'created_by_me'
+  | 'participated_by_me'
+  | 'owed_by_me';
 export type ApiSettlementStatus = 'PENDING' | 'SUCCESS' | 'REJECT' | 'CANCELED';
 export type ApiSettlementDirection = 'all' | 'incoming' | 'outgoing';
+
+/** Both EXPENSE_RECEIPT and SETTLEMENT_RECEIPT enforce a 5 MiB limit (413 FILE_TOO_LARGE). */
+export const MAX_RECEIPT_FILE_BYTES = 5 * 1024 * 1024;
+export const MAX_SETTLEMENT_NOTE_LENGTH = 2000;
+export const MAX_EXPENSE_ATTACHMENTS = 5;
 
 export interface ApiPagination {
   page: number;
@@ -32,12 +42,24 @@ export interface ApiParticipant {
   status: 'ACTIVE' | 'INACTIVE';
   joined_at: string;
   left_at: string | null;
+  is_former_member?: boolean;
+}
+
+export interface ApiActiveRecipient {
+  member_id: number;
+  user_id: number;
+  name: string;
+  role: 'OWNER' | 'MEMBER';
+  joined_at: string;
+  avatar_attachment_id: number | null;
+  avatar_url: string | null;
 }
 
 export interface ApiExpenseShare {
   member_id: number;
   value: number;
   share_amount_toman: number;
+  member?: ApiParticipant;
 }
 
 export interface ApiExpense {
@@ -45,6 +67,7 @@ export interface ApiExpense {
   group_id: number;
   created_by_member_id: number;
   paid_by_member_id: number;
+  paid_by_member?: ApiParticipant;
   title: string;
   description: string | null;
   total_amount_toman: number;
@@ -72,12 +95,27 @@ export interface CreateExpensePayload {
   attachment_ids?: number[] | null;
 }
 
+export type UpdateExpensePayload = CreateExpensePayload;
+export type PatchExpensePayload = Partial<CreateExpensePayload>;
+
 export interface ApiSettlementMember {
   member_id: number;
   user_id: number;
   name: string;
   avatar_url: string | null;
   is_former_member?: boolean;
+}
+
+export interface ApiSettlementWarning {
+  code: string;
+  message: string;
+}
+
+export interface ApiSettlementDirectionCounts {
+  pending: number;
+  confirmed: number;
+  rejected: number;
+  canceled: number;
 }
 
 export interface ApiSettlement {
@@ -103,6 +141,16 @@ export interface ApiSettlement {
   can_delete: boolean;
   attachment_ids: number[];
   attachments: ApiAttachment[];
+  warnings?: ApiSettlementWarning[];
+}
+
+export interface ApiSettlementListResponse {
+  items: ApiSettlement[];
+  pagination: ApiPagination;
+  counts?: {
+    incoming: ApiSettlementDirectionCounts;
+    outgoing: ApiSettlementDirectionCounts;
+  };
 }
 
 export interface CreateSettlementPayload {
@@ -122,6 +170,11 @@ export interface ApiGraphNode {
   net_amount_toman?: number;
 }
 
+export interface ApiGraphSummary {
+  count: number;
+  total_amount_toman: number;
+}
+
 export interface ApiRawExpenseEdge {
   from_member_id: number;
   to_member_id: number;
@@ -130,6 +183,17 @@ export interface ApiRawExpenseEdge {
   expense_id: number;
   expense_title: string;
   occurred_at: string | null;
+  type?: 'EXPENSE_SHARE';
+}
+
+export interface ApiRawSettlementEdge {
+  from_member_id: number;
+  to_member_id: number;
+  amount_toman: number;
+  settlement_id: number;
+  type: 'CONFIRMED_SETTLEMENT';
+  paid_at: string;
+  confirmed_at: string;
 }
 
 export interface ApiSettlementGraphEdge {
@@ -140,22 +204,30 @@ export interface ApiSettlementGraphEdge {
 
 export interface ApiRawExpenseGraph {
   group_id: number;
-  group_status: 'ACTIVE' | 'SETTLING' | 'CLOSED';
+  group_status: ApiGroupStatus;
   viewer_member_id: number;
   currency: string;
   nodes: ApiGraphNode[];
   edges: ApiRawExpenseEdge[];
+  settlement_edges?: ApiRawSettlementEdge[];
+  summary?: {
+    expense_shares: ApiGraphSummary;
+    confirmed_settlements: ApiGraphSummary;
+  };
 }
 
 export interface ApiMinimumSettlementGraph {
   group_id: number;
-  group_status: 'ACTIVE' | 'SETTLING' | 'CLOSED';
+  group_status: ApiGroupStatus;
   viewer_member_id: number;
   currency: string;
   balance_revision: string;
   can_register_payments: boolean;
+  is_optimal?: boolean;
+  is_final?: boolean;
   nodes: ApiGraphNode[];
   edges: ApiSettlementGraphEdge[];
+  summary?: ApiGraphSummary;
 }
 
 export interface ApiSettlementPlanItem {
@@ -167,16 +239,59 @@ export interface ApiSettlementPlanItem {
 
 export interface ApiMySettlementPlan {
   group_id: number;
-  group_status: 'ACTIVE' | 'SETTLING' | 'CLOSED';
+  group_status: ApiGroupStatus;
   viewer_member_id: number;
   currency: string;
   balance_revision: string;
   can_register_payments: boolean;
+  is_optimal?: boolean;
+  is_final?: boolean;
   outgoing: ApiSettlementPlanItem[];
   incoming: ApiSettlementPlanItem[];
   net_amount_toman: number;
   total_to_pay_toman: number;
   total_to_receive_toman: number;
+}
+
+export interface ApiExpenseShareReportItem {
+  from_member_id: number;
+  to_member_id: number;
+  amount_toman: number;
+  share_id: number;
+  expense_id: number;
+  expense_title: string;
+  occurred_at: string | null;
+  counterparty: ApiSettlementMember;
+}
+
+export interface ApiExpenseSharesReportResponse {
+  group_id: number;
+  group_status: ApiGroupStatus;
+  viewer_member_id: number;
+  currency: string;
+  items: ApiExpenseShareReportItem[];
+  pagination: ApiPagination;
+}
+
+export interface ApiFinancialOverview {
+  group_id: number;
+  group_status: ApiGroupStatus;
+  viewer_member_id: number;
+  currency: string;
+  group_expenses_toman: number;
+  my_expense_share_toman: number;
+  my_expense_paid_toman: number;
+  my_confirmed_sent_toman: number;
+  my_confirmed_received_toman: number;
+  my_net_paid_toman: number;
+  net_amount_toman: number;
+  receipt_counts: {
+    incoming: ApiSettlementDirectionCounts;
+    outgoing: ApiSettlementDirectionCounts;
+  };
+  can_create_expenses: boolean;
+  can_register_payments: boolean;
+  settlement_deadline_at: string | null;
 }
 
 // --- API Functions ---
@@ -239,11 +354,45 @@ export async function createExpense(
   return unwrapEnvelope(res.data) as ApiExpense;
 }
 
+export async function updateExpense(
+  groupId: string,
+  expenseId: number,
+  payload: UpdateExpensePayload,
+): Promise<ApiExpense> {
+  const res = await apiClient.put<unknown>(
+    `${groupBase(groupId)}/expenses/${expenseId}`,
+    payload,
+  );
+  return unwrapEnvelope(res.data) as ApiExpense;
+}
+
+export async function patchExpense(
+  groupId: string,
+  expenseId: number,
+  payload: PatchExpensePayload,
+): Promise<ApiExpense> {
+  const res = await apiClient.patch<unknown>(
+    `${groupBase(groupId)}/expenses/${expenseId}`,
+    payload,
+  );
+  return unwrapEnvelope(res.data) as ApiExpense;
+}
+
 export async function deleteExpense(
   groupId: string,
   expenseId: number,
 ): Promise<void> {
   await apiClient.delete(`${groupBase(groupId)}/expenses/${expenseId}`);
+}
+
+export async function getActiveRecipients(
+  groupId: string,
+  signal?: AbortSignal,
+): Promise<ApiActiveRecipient[]> {
+  const res = await apiClient.get<unknown>(`${groupBase(groupId)}/members`, {
+    signal,
+  });
+  return unwrapEnvelope(res.data) as ApiActiveRecipient[];
 }
 
 export async function getSettlements(
@@ -255,15 +404,24 @@ export async function getSettlements(
     status?: ApiSettlementStatus;
   } = {},
   signal?: AbortSignal,
-): Promise<{ items: ApiSettlement[]; pagination: ApiPagination }> {
+): Promise<ApiSettlementListResponse> {
   const res = await apiClient.get<unknown>(
     `${groupBase(groupId)}/settlements`,
     { params, signal },
   );
-  return unwrapEnvelope(res.data) as {
-    items: ApiSettlement[];
-    pagination: ApiPagination;
-  };
+  return unwrapEnvelope(res.data) as ApiSettlementListResponse;
+}
+
+export async function getSettlement(
+  groupId: string,
+  settlementId: number,
+  signal?: AbortSignal,
+): Promise<ApiSettlement> {
+  const res = await apiClient.get<unknown>(
+    `${groupBase(groupId)}/settlements/${settlementId}`,
+    { signal },
+  );
+  return unwrapEnvelope(res.data) as ApiSettlement;
 }
 
 export async function createSettlement(
@@ -335,4 +493,39 @@ export async function getMySettlementPlan(
     { signal },
   );
   return unwrapEnvelope(res.data) as ApiMySettlementPlan;
+}
+
+export async function getFinancialOverview(
+  groupId: string,
+  signal?: AbortSignal,
+): Promise<ApiFinancialOverview> {
+  const res = await apiClient.get<unknown>(
+    `${groupBase(groupId)}/reports/overview`,
+    { signal },
+  );
+  return unwrapEnvelope(res.data) as ApiFinancialOverview;
+}
+
+export async function getSharesOwedByMe(
+  groupId: string,
+  params: { page?: number; limit?: number } = {},
+  signal?: AbortSignal,
+): Promise<ApiExpenseSharesReportResponse> {
+  const res = await apiClient.get<unknown>(
+    `${groupBase(groupId)}/reports/expenses/owed-by-me`,
+    { params, signal },
+  );
+  return unwrapEnvelope(res.data) as ApiExpenseSharesReportResponse;
+}
+
+export async function getSharesOwedToMe(
+  groupId: string,
+  params: { page?: number; limit?: number } = {},
+  signal?: AbortSignal,
+): Promise<ApiExpenseSharesReportResponse> {
+  const res = await apiClient.get<unknown>(
+    `${groupBase(groupId)}/reports/expenses/owed-to-me`,
+    { params, signal },
+  );
+  return unwrapEnvelope(res.data) as ApiExpenseSharesReportResponse;
 }

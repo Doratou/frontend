@@ -17,6 +17,7 @@ interface DongExpensesTabProps {
   myShareTotal: number;
   myPaidTotal: number;
   totalCount?: number;
+  canCreateExpenses?: boolean;
   onRegisterNewExpense: () => void;
   onOpenExpenseDetails: (expense: Expense) => void;
 }
@@ -37,6 +38,7 @@ export const DongExpensesTab: React.FC<DongExpensesTabProps> = ({
   myShareTotal,
   myPaidTotal,
   totalCount,
+  canCreateExpenses = true,
   onRegisterNewExpense,
   onOpenExpenseDetails,
 }) => {
@@ -50,7 +52,7 @@ export const DongExpensesTab: React.FC<DongExpensesTabProps> = ({
 
   const filteredExpenses = expenses.filter((e) => {
     if (filter === 'created_by_me') return e.payer.isCurrentUser;
-    if (filter === 'my_presence') return e.myShare > 0;
+    if (filter === 'my_presence') return e.viewerParticipated ?? e.myShare > 0;
     return true;
   });
 
@@ -66,9 +68,31 @@ export const DongExpensesTab: React.FC<DongExpensesTabProps> = ({
   );
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* Top CTA Banner + 3 Mini Stats */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+    <div className="flex flex-col gap-4 sm:gap-6">
+      {/* Mobile Compact Contextual Action Header (< sm) */}
+      <div className="flex items-center justify-between gap-2 rounded-2xl border border-secondary-20/80 bg-secondary-10/55 px-3.5 py-2.5 sm:hidden">
+        <div className="min-w-0">
+          <h3 className="text-sm font-bold text-primary-80">
+            هزینه‌های اکیپ
+          </h3>
+          <span className="block text-[11px] font-medium text-neutral-60 tabular-nums">
+            {toPersianDigits(totalCount ?? expenses.length)} هزینه • سهم من{' '}
+            {formatNumber(myShareTotal)} ت
+          </span>
+        </div>
+        <button
+          type="button"
+          disabled={!canCreateExpenses}
+          onClick={onRegisterNewExpense}
+          className="flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-[10px] bg-gradient-to-b from-[#ffd966] to-[#f4b738] px-3.5 text-xs font-bold text-[#281e62] shadow-[0_3px_10px_rgba(40,30,98,0.12)] transition-all hover:brightness-105 active:scale-97 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <Plus className="size-4" />
+          <span>هزینه جدید</span>
+        </button>
+      </div>
+
+      {/* Desktop Top CTA Banner + 3 Mini Stats (>= sm) */}
+      <div className="hidden grid-cols-1 gap-4 sm:grid lg:grid-cols-12">
         {/* CTA Banner (Right in RTL) */}
         <div className="relative flex flex-col items-center justify-between gap-4 overflow-hidden rounded-3xl bg-gradient-to-r from-[#005249] to-[#018576] p-6 text-white shadow-md sm:flex-row lg:col-span-6">
           <div className="flex flex-col gap-1 text-right">
@@ -83,8 +107,9 @@ export const DongExpensesTab: React.FC<DongExpensesTabProps> = ({
 
           <button
             type="button"
+            disabled={!canCreateExpenses}
             onClick={onRegisterNewExpense}
-            className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-accent-40 px-5 py-2.5 text-button-sm font-bold text-accent-80 shadow-md transition-all hover:bg-accent-30 active:scale-97"
+            className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[10px] bg-gradient-to-b from-[#ffd966] to-[#f4b738] px-5 py-2.5 text-button-sm font-bold text-[#281e62] shadow-[0_4px_12px_rgba(0,0,0,0.16)] transition-all hover:brightness-105 active:scale-97 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Plus className="size-4" />
             ثبت هزینه‌ی جدید
@@ -155,7 +180,48 @@ export const DongExpensesTab: React.FC<DongExpensesTabProps> = ({
             هزینه‌ای با این فیلتر یافت نشد.
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+            {/* Mobile 2-Line Touch Cards (< sm, Zero Horizontal Scroll) */}
+          <div className="divide-y divide-neutral-20/70 sm:hidden">
+            {paginatedExpenses.map((expense, idx) => {
+              const rowNumber = startIndex + idx + 1;
+              return (
+                <button
+                  key={expense.id}
+                  type="button"
+                  onClick={() => onOpenExpenseDetails(expense)}
+                  className="flex min-h-[64px] w-full cursor-pointer flex-col gap-1.5 py-3 text-start transition-colors active:bg-secondary-10/30"
+                >
+                  <div className="flex w-full items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-lg bg-secondary-10 text-[11px] font-extrabold text-secondary-80 tabular-nums">
+                        {toPersianDigits(rowNumber)}
+                      </span>
+                      <span className="truncate text-caption font-bold text-primary-80">
+                        {expense.title}
+                      </span>
+                    </div>
+                    <span className="shrink-0 text-xs font-extrabold text-primary-80 tabular-nums">
+                      {formatNumber(expense.amount)} تومان
+                    </span>
+                  </div>
+
+                  <div className="flex w-full items-center justify-between gap-2 ps-8">
+                    <span className="truncate text-[11px] text-neutral-50">
+                      پرداخت: {expense.payer.name} •{' '}
+                      {toPersianDigits(expense.date)}
+                    </span>
+                    <span className="shrink-0 rounded-full bg-secondary-10 px-2.5 py-0.5 text-[11px] font-bold text-secondary-70 tabular-nums">
+                      سهم من: {formatNumber(expense.myShare)} ت
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Desktop Expenses Table (>= sm) */}
+          <div className="hidden overflow-x-auto sm:block">
             <table className="w-full text-right text-caption">
               <thead>
                 <tr className="border-b border-neutral-20/70 text-[11px] text-neutral-50">
@@ -253,6 +319,7 @@ export const DongExpensesTab: React.FC<DongExpensesTabProps> = ({
               </tbody>
             </table>
           </div>
+          </>
         )}
 
         {/* Pagination Footer */}

@@ -1,5 +1,5 @@
-import React, { useMemo } from 'react';
-import { Calendar, FileText, Paperclip, User, X } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Calendar, FileText, Paperclip, Pencil, Trash2, User, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { formatNumber, toPersianDigits } from '@/utils/format';
 import type { DongMember, Expense } from '../types';
@@ -9,6 +9,9 @@ interface ExpenseDetailsModalProps {
   members?: DongMember[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onEdit?: (expense: Expense) => void;
+  onDelete?: (expense: Expense) => Promise<void> | void;
+  isDeleting?: boolean;
 }
 
 const PAPER_BG = '#f5f2e9';
@@ -69,7 +72,17 @@ export const ExpenseDetailsModal: React.FC<ExpenseDetailsModalProps> = ({
   members = [],
   open,
   onOpenChange,
+  onEdit,
+  onDelete,
+  isDeleting = false,
 }) => {
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen) setConfirmingDelete(false);
+    onOpenChange(nextOpen);
+  };
+
   const membersById = useMemo(
     () => new Map(members.map((m) => [m.id, m])),
     [members],
@@ -86,9 +99,11 @@ export const ExpenseDetailsModal: React.FC<ExpenseDetailsModalProps> = ({
     expense.payer.isCurrentUser ||
       members.some((m) => m.isCurrentUser && m.id === expense.payerId),
   );
+  const showEdit = Boolean(onEdit && expense.canEdit);
+  const showDelete = Boolean(onDelete && expense.canDelete);
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="max-h-[92dvh] max-w-[430px] overflow-visible rounded-none border-0 bg-transparent p-0 shadow-none">
         <div
           className="relative flex max-h-[92dvh] w-full flex-col drop-shadow-[0_22px_40px_rgba(16,20,38,0.34)]"
@@ -255,6 +270,67 @@ export const ExpenseDetailsModal: React.FC<ExpenseDetailsModalProps> = ({
                 })}
               </div>
             </div>
+
+            {/* Edit / Delete Actions (only when permitted by server flags) */}
+            {(showEdit || showDelete) && (
+              <div className="border-t border-dashed border-[#8c8678]/60 pt-3.5 pb-1">
+                {confirmingDelete ? (
+                  <div className="flex flex-col gap-2 rounded-xl border border-danger-30 bg-danger-10/60 p-2.5 text-center">
+                    <span className="text-xs font-bold text-danger-50">
+                      این هزینه به‌طور کامل حذف شود؟
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={isDeleting}
+                        onClick={() => {
+                          void Promise.resolve(onDelete?.(expense)).then(() => {
+                            setConfirmingDelete(false);
+                          });
+                        }}
+                        className="flex h-9 flex-1 cursor-pointer items-center justify-center rounded-lg bg-danger-50 text-xs font-bold text-white transition-colors hover:bg-danger-60 disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {isDeleting ? 'در حال حذف...' : 'تأیید حذف'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isDeleting}
+                        onClick={() => setConfirmingDelete(false)}
+                        className="flex h-9 flex-1 cursor-pointer items-center justify-center rounded-lg border border-[#cfc8b6] bg-white text-xs font-bold text-[#3b3830] hover:bg-[#faf8f3]"
+                      >
+                        انصراف
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    {showEdit && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          handleOpenChange(false);
+                          onEdit?.(expense);
+                        }}
+                        className="flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#cfc8b6] bg-white text-xs font-bold text-[#24221d] shadow-2xs transition-colors hover:bg-[#faf8f3]"
+                      >
+                        <Pencil className="size-3.5" />
+                        <span>ویرایش هزینه</span>
+                      </button>
+                    )}
+                    {showDelete && (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmingDelete(true)}
+                        className="flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-danger-30 bg-danger-10/60 text-xs font-bold text-danger-50 transition-colors hover:bg-danger-10"
+                      >
+                        <Trash2 className="size-3.5" />
+                        <span>حذف هزینه</span>
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Barcode */}
             <div className="border-t border-dashed border-[#8c8678]/60 pt-3.5 text-center">

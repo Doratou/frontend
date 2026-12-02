@@ -7,19 +7,26 @@ import { useGroupId } from '@/hooks/use-group-id';
 import { getApiErrorMessage } from '@/lib/api/error';
 import { formatNumber } from '@/utils/format';
 import {
+  useActiveRecipients,
   useConfirmSettlement,
   useCreateExpense,
   useCreateSettlement,
+  useDeleteExpense,
+  useDeleteSettlement,
   useExpenseParticipants,
   useExpenses,
+  useFinancialOverview,
   useMinimumSettlementGraph,
   useMySettlementPlan,
   useRawExpenseGraph,
   useRejectSettlement,
+  useSettlement,
   useSettlements,
+  useUpdateExpense,
 } from '../hooks/use-dong';
 import {
   layoutGraphNodes,
+  mapActiveRecipientsToMembers,
   mapApiExpense,
   mapApiSettlementToReceipt,
   mapParticipantsToMembers,
@@ -62,9 +69,12 @@ export const DongView: React.FC<DongViewProps> = ({ groupName = 'اکیپ' }) =>
 
   const [selectedExpense, setSelectedExpense] = useState<Expense | null>(null);
   const [expenseDetailsOpen, setExpenseDetailsOpen] = useState(false);
+  const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
 
   // API Queries
+  const overviewQuery = useFinancialOverview(groupId);
   const participantsQuery = useExpenseParticipants(groupId);
+  const activeRecipientsQuery = useActiveRecipients(groupId);
   const expensesQuery = useExpenses(groupId, 'all', 1, 100);
   const incomingSettlementsQuery = useSettlements(
     groupId,
@@ -83,14 +93,23 @@ export const DongView: React.FC<DongViewProps> = ({ groupName = 'اکیپ' }) =>
   const minGraphQuery = useMinimumSettlementGraph(groupId);
   const rawGraphQuery = useRawExpenseGraph(groupId);
   const myPlanQuery = useMySettlementPlan(groupId);
+  const selectedSettlementQuery = useSettlement(
+    groupId,
+    selectedReceipt ? Number(selectedReceipt.id) : null,
+    receiptDetailsOpen && Boolean(selectedReceipt),
+  );
 
   // Mutations
   const createExpenseMutation = useCreateExpense(groupId);
+  const updateExpenseMutation = useUpdateExpense(groupId);
+  const deleteExpenseMutation = useDeleteExpense(groupId);
   const createSettlementMutation = useCreateSettlement(groupId);
   const confirmSettlementMutation = useConfirmSettlement(groupId);
   const rejectSettlementMutation = useRejectSettlement(groupId);
+  const deleteSettlementMutation = useDeleteSettlement(groupId);
 
   const viewerMemberId =
+    overviewQuery.data?.viewer_member_id ??
     myPlanQuery.data?.viewer_member_id ??
     minGraphQuery.data?.viewer_member_id ??
     rawGraphQuery.data?.viewer_member_id;
@@ -105,6 +124,25 @@ export const DongView: React.FC<DongViewProps> = ({ groupName = 'اکیپ' }) =>
     [participantsQuery.data?.items, minGraphQuery.data?.nodes, viewerMemberId],
   );
 
+  const activeRecipientMembers = useMemo(
+    () =>
+      activeRecipientsQuery.data
+        ? mapActiveRecipientsToMembers(
+            activeRecipientsQuery.data,
+            participantsQuery.data?.items ?? [],
+            minGraphQuery.data?.nodes ?? [],
+            viewerMemberId,
+          )
+        : members.filter((m) => !m.isFormerMember),
+    [
+      activeRecipientsQuery.data,
+      participantsQuery.data?.items,
+      minGraphQuery.data?.nodes,
+      members,
+      viewerMemberId,
+    ],
+  );
+
   const membersById = useMemo(
     () => new Map(members.map((m) => [m.id, m])),
     [members],
@@ -113,9 +151,9 @@ export const DongView: React.FC<DongViewProps> = ({ groupName = 'اکیپ' }) =>
   const expenses = useMemo(
     () =>
       (expensesQuery.data?.items ?? []).map((item) =>
-        mapApiExpense(item, membersById),
+        mapApiExpense(item, membersById, viewerMemberId),
       ),
-    [expensesQuery.data?.items, membersById],
+    [expensesQuery.data?.items, membersById, viewerMemberId],
   );
 
   const receivedReceipts = useMemo(
@@ -171,16 +209,16 @@ export const DongView: React.FC<DongViewProps> = ({ groupName = 'اکیپ' }) =>
     [minGraphQuery.data],
   );
 
-  // Totals
-  const totalGroupExpenses = useMemo(
+  // Totals & Permissions (prefer server financial overview across all pages)
+  const fallbackTotalExpenses = useMemo(
     () => expenses.reduce((sum, e) => sum + e.amount, 0),
     [expenses],
   );
-  const myShareTotal = useMemo(
+  const fallbackMyShare = useMemo(
     () => expenses.reduce((sum, e) => sum + e.myShare, 0),
     [expenses],
   );
-  const myPaidTotal = useMemo(
+  const fallbackMyPaid = useMemo(
     () =>
       expenses
         .filter(
@@ -189,13 +227,84 @@ export const DongView: React.FC<DongViewProps> = ({ groupName = 'اکیپ' }) =>
         .reduce((sum, e) => sum + e.amount, 0),
     [expenses, viewerMemberId],
   );
-  const myNetBalance = myPlanQuery.data?.net_amount_toman ?? 0;
+
+  const totalGroupExpenses =
+    overviewQuery.data?.group_expenses_toman ?? fallbackTotalExpenses;
+  const myShareTotal =
+    overviewQuery.data?.my_expense_share_toman ?? fallbackMyShare;
+  const myPaidTotal =
+    overviewQuery.data?.my_expense_paid_toman ?? fallbackMyPaid;
+  const myNetPaidTotal =
+    overviewQuery.data?.my_net_paid_toman ?? fallbackMyPaid;
+  const myNetBalance =
+    overviewQuery.data?.net_amount_toman ??
+    myPlanQuery.data?.net_amount_toman ??
+    0;
+
+  const canCreateExpenses = overviewQuery.data?.can_create_expenses ?? true;
+  const canRegisterPayments =
+    overviewQuery.data?.can_register_payments ??
+    myPlanQuery.data?.can_register_payments ??
+    true;
+
+  const resolvedSelectedReceipt = useMemo(
+    () =>
+      selectedSettlementQuery.data
+        ? mapApiSettlementToReceipt(selectedSettlementQuery.data, viewerMemberId)
+        : selectedReceipt,
+    [selectedSettlementQuery.data, selectedReceipt, viewerMemberId],
+  );
 
   // Handlers
   const handleOpenRegisterReceipt = (receiverId?: string, amount?: number) => {
+    if (!canRegisterPayments) {
+      toast.info('امکان ثبت رسید جدید در وضعیت فعلی اکیپ وجود ندارد.');
+      return;
+    }
     setRegisterReceiptReceiverId(receiverId);
     setRegisterReceiptAmount(amount);
     setRegisterReceiptOpen(true);
+  };
+
+  const handleOpenRegisterExpense = () => {
+    if (!canCreateExpenses) {
+      toast.info('امکان ثبت هزینه جدید در وضعیت فعلی اکیپ وجود ندارد.');
+      return;
+    }
+    setEditingExpense(null);
+    setIsRegisteringExpense(true);
+  };
+
+  const handleEditExpense = (expense: Expense) => {
+    setEditingExpense(expense);
+    setIsRegisteringExpense(true);
+  };
+
+  const handleDeleteExpense = async (expense: Expense) => {
+    try {
+      await deleteExpenseMutation.mutateAsync(Number(expense.id));
+      setExpenseDetailsOpen(false);
+      toast.success('هزینه حذف شد', {
+        description: `هزینه «${expense.title}» با موفقیت حذف گردید.`,
+      });
+    } catch (err) {
+      toast.error(
+        getApiErrorMessage(err, { fallback: 'حذف هزینه انجام نشد.' }),
+      );
+    }
+  };
+
+  const handleDeleteReceipt = async (receipt: Receipt) => {
+    try {
+      await deleteSettlementMutation.mutateAsync(Number(receipt.id));
+      toast.success('رسید لغو و حذف شد', {
+        description: `رسید مبلغ ${formatNumber(receipt.amount)} تومان حذف گردید.`,
+      });
+    } catch (err) {
+      toast.error(
+        getApiErrorMessage(err, { fallback: 'حذف رسید انجام نشد.' }),
+      );
+    }
   };
 
   const handleOpenReceiptDetails = (receipt: Receipt) => {
@@ -210,12 +319,26 @@ export const DongView: React.FC<DongViewProps> = ({ groupName = 'اکیپ' }) =>
 
   const handleApproveReceipt = async (receipt: Receipt) => {
     try {
-      await confirmSettlementMutation.mutateAsync(Number(receipt.id));
+      const confirmed = await confirmSettlementMutation.mutateAsync(
+        Number(receipt.id),
+      );
       toast.success('رسید تأیید شد', {
         description: `رسید مبلغ ${formatNumber(receipt.amount)} تومان با موفقیت تأیید گردید.`,
       });
+      if (
+        confirmed.warnings?.some(
+          (w) => w.code === 'SETTLEMENT_BALANCE_CHANGED',
+        )
+      ) {
+        toast.info('تراز گروه به‌روزرسانی شد', {
+          description:
+            'پس از ثبت این رسید تراز اعضا تغییر کرده بود؛ برنامه تسویه با ارقام جدید به‌روز شد.',
+        });
+      }
     } catch (err) {
-      toast.error(getApiErrorMessage(err, 'تأیید رسید انجام نشد.'));
+      toast.error(
+        getApiErrorMessage(err, { fallback: 'تأیید رسید انجام نشد.' }),
+      );
     }
   };
 
@@ -226,17 +349,23 @@ export const DongView: React.FC<DongViewProps> = ({ groupName = 'اکیپ' }) =>
         description: `رسید مبلغ ${formatNumber(receipt.amount)} تومان رد گردید.`,
       });
     } catch (err) {
-      toast.error(getApiErrorMessage(err, 'رد رسید انجام نشد.'));
+      toast.error(
+        getApiErrorMessage(err, { fallback: 'رد رسید انجام نشد.' }),
+      );
     }
   };
 
   const isLoading =
+    overviewQuery.isLoading ||
     participantsQuery.isLoading ||
     expensesQuery.isLoading ||
     myPlanQuery.isLoading;
 
   const firstError =
-    participantsQuery.error ?? expensesQuery.error ?? myPlanQuery.error;
+    overviewQuery.error ??
+    participantsQuery.error ??
+    expensesQuery.error ??
+    myPlanQuery.error;
 
   if (isLoading) {
     return <PageLoading />;
@@ -245,14 +374,18 @@ export const DongView: React.FC<DongViewProps> = ({ groupName = 'اکیپ' }) =>
   if (firstError) {
     return (
       <ErrorState
-        message={getApiErrorMessage(
-          firstError,
-          'خطا در دریافت اطلاعات دنگ و هزینه‌های اکیپ.',
-        )}
+        error={firstError}
+        title="خطا در دریافت اطلاعات دنگ و هزینه‌های اکیپ"
         onRetry={() => {
+          void overviewQuery.refetch();
           void participantsQuery.refetch();
+          void activeRecipientsQuery.refetch();
           void expensesQuery.refetch();
           void myPlanQuery.refetch();
+          void minGraphQuery.refetch();
+          void rawGraphQuery.refetch();
+          void incomingSettlementsQuery.refetch();
+          void outgoingSettlementsQuery.refetch();
         }}
       />
     );
@@ -261,22 +394,34 @@ export const DongView: React.FC<DongViewProps> = ({ groupName = 'اکیپ' }) =>
   const pendingReceived = receivedReceipts.filter(
     (r) => r.status === 'pending',
   );
+  const pendingIncomingCount =
+    overviewQuery.data?.receipt_counts.incoming.pending ??
+    pendingReceived.length;
 
   return (
-    <div className="flex flex-col gap-3 p-4 md:p-0">
+    <div className="flex flex-col gap-3 p-2.5 sm:p-4 md:p-0">
       <DongHeader />
 
-      <div className="flex flex-col gap-6 rounded-3xl border border-secondary-60 p-3 sm:p-6">
+      <div className="flex flex-col gap-4 rounded-2xl border border-secondary-60/75 p-2.5 sm:gap-6 sm:rounded-3xl sm:border-secondary-60 sm:p-6">
         {isRegisteringExpense ? (
           <DongRegisterExpenseView
+            key={editingExpense?.id ?? 'new-expense'}
             groupId={groupId}
             members={members}
-            onBack={() => setIsRegisteringExpense(false)}
+            initialExpense={editingExpense}
+            onBack={() => {
+              setIsRegisteringExpense(false);
+              setEditingExpense(null);
+            }}
             onCreateExpense={(payload) =>
               createExpenseMutation.mutateAsync(payload)
             }
+            onUpdateExpense={(expenseId, payload) =>
+              updateExpenseMutation.mutateAsync({ expenseId, payload })
+            }
             onSubmitSuccess={() => {
               setIsRegisteringExpense(false);
+              setEditingExpense(null);
               setActiveTab('expenses');
             }}
           />
@@ -303,11 +448,15 @@ export const DongView: React.FC<DongViewProps> = ({ groupName = 'اکیپ' }) =>
                   settlements={settlements}
                   recentExpenses={expenses}
                   pendingReceipts={pendingReceived}
+                  pendingReceiptsCount={pendingIncomingCount}
                   totalGroupExpenses={totalGroupExpenses}
                   myShareTotal={myShareTotal}
-                  myPaidTotal={myPaidTotal}
+                  myPaidTotal={myNetPaidTotal}
                   myNetBalance={myNetBalance}
+                  canCreateExpenses={canCreateExpenses}
+                  canRegisterPayments={canRegisterPayments}
                   onOpenRegisterReceipt={handleOpenRegisterReceipt}
+                  onRegisterNewExpense={handleOpenRegisterExpense}
                   onOpenExpenseDetails={handleOpenExpenseDetails}
                   onViewReports={() => setActiveTab('reports')}
                   onViewAllExpenses={() => setActiveTab('expenses')}
@@ -323,7 +472,8 @@ export const DongView: React.FC<DongViewProps> = ({ groupName = 'اکیپ' }) =>
                   myShareTotal={myShareTotal}
                   myPaidTotal={myPaidTotal}
                   totalCount={expensesQuery.data?.pagination.total}
-                  onRegisterNewExpense={() => setIsRegisteringExpense(true)}
+                  canCreateExpenses={canCreateExpenses}
+                  onRegisterNewExpense={handleOpenRegisterExpense}
                   onOpenExpenseDetails={handleOpenExpenseDetails}
                 />
               )}
@@ -332,10 +482,12 @@ export const DongView: React.FC<DongViewProps> = ({ groupName = 'اکیپ' }) =>
                 <DongReceiptsTab
                   receivedReceipts={receivedReceipts}
                   sentReceipts={sentReceipts}
+                  canRegisterPayments={canRegisterPayments}
                   onRegisterNewReceipt={() => handleOpenRegisterReceipt()}
                   onOpenReceiptDetails={handleOpenReceiptDetails}
                   onApproveReceipt={(r) => void handleApproveReceipt(r)}
                   onRejectReceipt={(r) => void handleRejectReceipt(r)}
+                  onDeleteReceipt={(r) => void handleDeleteReceipt(r)}
                 />
               )}
 
@@ -358,7 +510,7 @@ export const DongView: React.FC<DongViewProps> = ({ groupName = 'اکیپ' }) =>
         open={registerReceiptOpen}
         onOpenChange={setRegisterReceiptOpen}
         groupId={groupId}
-        members={members}
+        members={activeRecipientMembers}
         defaultReceiverId={registerReceiptReceiverId}
         defaultAmount={registerReceiptAmount}
         onCreateSettlement={(payload) =>
@@ -367,11 +519,13 @@ export const DongView: React.FC<DongViewProps> = ({ groupName = 'اکیپ' }) =>
       />
 
       <ReceiptDetailsModal
-        receipt={selectedReceipt}
+        receipt={resolvedSelectedReceipt}
         open={receiptDetailsOpen}
         onOpenChange={setReceiptDetailsOpen}
         onApprove={(r) => void handleApproveReceipt(r)}
         onReject={(r) => void handleRejectReceipt(r)}
+        onDelete={(r) => handleDeleteReceipt(r)}
+        isDeleting={deleteSettlementMutation.isPending}
       />
 
       <ExpenseDetailsModal
@@ -379,6 +533,9 @@ export const DongView: React.FC<DongViewProps> = ({ groupName = 'اکیپ' }) =>
         members={members}
         open={expenseDetailsOpen}
         onOpenChange={setExpenseDetailsOpen}
+        onEdit={handleEditExpense}
+        onDelete={handleDeleteExpense}
+        isDeleting={deleteExpenseMutation.isPending}
       />
     </div>
   );

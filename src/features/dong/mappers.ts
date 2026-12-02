@@ -1,5 +1,6 @@
 import { formatDate } from '@/utils/date';
 import type {
+  ApiActiveRecipient,
   ApiExpense,
   ApiGraphNode,
   ApiMinimumSettlementGraph,
@@ -59,6 +60,34 @@ export function mapSettlementStatus(status: ApiSettlementStatus): ReceiptStatus 
   }
 }
 
+function formatMemberDisplayName(
+  name: string | undefined | null,
+  memberId: number,
+  isCurrentUser: boolean,
+): string {
+  const base = name?.trim() || `عضو ${memberId}`;
+  return isCurrentUser ? `${base} (من)` : base;
+}
+
+function mapParticipantProfile(
+  p: ApiParticipant,
+  balance = 0,
+  viewerMemberId?: number,
+): DongMember {
+  const isMe = viewerMemberId != null && p.member_id === viewerMemberId;
+  return {
+    id: String(p.member_id),
+    name: formatMemberDisplayName(p.name, p.member_id, isMe),
+    avatarUrl: p.avatar_url ?? undefined,
+    isCurrentUser: isMe,
+    isFormerMember: Boolean(
+      p.is_former_member || p.status === 'INACTIVE' || p.left_at,
+    ),
+    balance,
+    cardNumber: p.card_number ?? undefined,
+  };
+}
+
 export function mapParticipantsToMembers(
   participants: ApiParticipant[],
   graphNodes: ApiGraphNode[] = [],
@@ -68,16 +97,41 @@ export function mapParticipantsToMembers(
     graphNodes.map((n) => [n.member_id, n.net_amount_toman ?? 0]),
   );
 
-  return participants.map((p) => {
-    const isMe = viewerMemberId != null && p.member_id === viewerMemberId;
+  return participants.map((p) =>
+    mapParticipantProfile(
+      p,
+      balanceMap.get(p.member_id) ?? 0,
+      viewerMemberId,
+    ),
+  );
+}
+
+/**
+ * Maps active recipients from GET /groups/:groupId/members while enriching
+ * card_number and net balance when already fetched from participants/graph.
+ */
+export function mapActiveRecipientsToMembers(
+  recipients: ApiActiveRecipient[],
+  participants: ApiParticipant[] = [],
+  graphNodes: ApiGraphNode[] = [],
+  viewerMemberId?: number,
+): DongMember[] {
+  const participantMap = new Map(participants.map((p) => [p.member_id, p]));
+  const balanceMap = new Map(
+    graphNodes.map((n) => [n.member_id, n.net_amount_toman ?? 0]),
+  );
+
+  return recipients.map((r) => {
+    const isMe = viewerMemberId != null && r.member_id === viewerMemberId;
+    const participant = participantMap.get(r.member_id);
     return {
-      id: String(p.member_id),
-      name: isMe ? `${p.name || 'کاربر'} (من)` : p.name || `عضو ${p.member_id}`,
-      avatarUrl: p.avatar_url ?? undefined,
+      id: String(r.member_id),
+      name: formatMemberDisplayName(r.name, r.member_id, isMe),
+      avatarUrl: r.avatar_url ?? undefined,
       isCurrentUser: isMe,
-      isFormerMember: p.status === 'INACTIVE' || Boolean(p.left_at),
-      balance: balanceMap.get(p.member_id) ?? 0,
-      cardNumber: p.card_number ?? undefined,
+      isFormerMember: false,
+      balance: balanceMap.get(r.member_id) ?? 0,
+      cardNumber: participant?.card_number ?? undefined,
     };
   });
 }
@@ -85,15 +139,28 @@ export function mapParticipantsToMembers(
 export function mapApiExpense(
   item: ApiExpense,
   membersById: Map<string, DongMember>,
+  viewerMemberId?: number,
 ): Expense {
   const payerId = String(item.paid_by_member_id);
-  const payer = membersById.get(payerId) ?? {
-    id: payerId,
-    name: `عضو ${payerId}`,
-    balance: 0,
-  };
+  const isPayerMe =
+    viewerMemberId != null && item.paid_by_member_id === viewerMemberId;
+  const payer =
+    membersById.get(payerId) ??
+    (item.paid_by_member
+      ? mapParticipantProfile(item.paid_by_member, 0, viewerMemberId)
+      : {
+          id: payerId,
+          name: formatMemberDisplayName(null, item.paid_by_member_id, isPayerMe),
+          isCurrentUser: isPayerMe,
+          balance: 0,
+        });
 
   const dateSource = item.occurred_at ?? item.created_at;
+  const viewerParticipated =
+    viewerMemberId != null
+      ? item.paid_by_member_id === viewerMemberId ||
+        item.shares.some((s) => s.member_id === viewerMemberId)
+      : item.my_share_amount_toman > 0;
 
   return {
     id: String(item.id),
@@ -103,11 +170,17 @@ export function mapApiExpense(
     payerId,
     payer,
     date: formatDate(dateSource, { month: 'long', day: 'numeric' }),
+    occurredAt: item.occurred_at,
     myShare: item.my_share_amount_toman,
     attachments: item.attachments
       .map((a) => a.original_filename ?? `فایل #${a.id}`)
       .filter(Boolean),
+    attachmentIds: item.attachment_ids,
     splitMethod: mapSplitTypeFromApi(item.split_type),
+    canEdit: item.can_edit,
+    canDelete: item.can_delete,
+    isFrozen: item.is_frozen,
+    viewerParticipated,
     participants: item.shares.map((s) => ({
       memberId: String(s.member_id),
       share: s.share_amount_toman,
@@ -128,21 +201,27 @@ export function mapApiSettlementToReceipt(
 
   const sender: DongMember = {
     id: String(item.from_member.member_id),
-    name: isSenderMe
-      ? `${item.from_member.name} (من)`
-      : item.from_member.name || `عضو ${item.from_member_id}`,
+    name: formatMemberDisplayName(
+      item.from_member.name,
+      item.from_member_id,
+      isSenderMe,
+    ),
     avatarUrl: item.from_member.avatar_url ?? undefined,
     isCurrentUser: isSenderMe,
+    isFormerMember: item.from_member.is_former_member,
     balance: 0,
   };
 
   const receiver: DongMember = {
     id: String(item.to_member.member_id),
-    name: isReceiverMe
-      ? `${item.to_member.name} (من)`
-      : item.to_member.name || `عضو ${item.to_member_id}`,
+    name: formatMemberDisplayName(
+      item.to_member.name,
+      item.to_member_id,
+      isReceiverMe,
+    ),
     avatarUrl: item.to_member.avatar_url ?? undefined,
     isCurrentUser: isReceiverMe,
+    isFormerMember: item.to_member.is_former_member,
     balance: 0,
   };
 
@@ -155,9 +234,16 @@ export function mapApiSettlementToReceipt(
     amount: item.amount_toman,
     date: formatDate(item.paid_at, { month: 'long', day: 'numeric' }),
     status: mapSettlementStatus(item.status),
+    rawStatus: item.status,
     imageUrl: item.attachments[0]?.access_url ?? undefined,
     trackingCode: `#${item.id}`,
     note: item.note ?? undefined,
+    canConfirm: item.can_confirm,
+    canReject: item.can_reject,
+    canDelete: item.can_delete,
+    isFrozen: item.is_frozen,
+    isExternal: item.is_external,
+    warnings: item.warnings,
   };
 }
 
@@ -258,13 +344,27 @@ export function layoutGraphNodes(
 }
 
 export function mapRawGraphLinks(graph: ApiRawExpenseGraph): GraphLink[] {
-  return graph.edges.map((e) => ({
-    id: `raw-${e.share_id}`,
+  const expenseLinks: GraphLink[] = graph.edges.map((e) => ({
+    id: `raw-share-${e.share_id}`,
     from: String(e.from_member_id),
     to: String(e.to_member_id),
     amount: e.amount_toman,
     isMyPayment: e.from_member_id === graph.viewer_member_id,
+    kind: 'expense_share',
   }));
+
+  const settlementLinks: GraphLink[] = (graph.settlement_edges ?? []).map(
+    (s) => ({
+      id: `raw-settlement-${s.settlement_id}`,
+      from: String(s.from_member_id),
+      to: String(s.to_member_id),
+      amount: s.amount_toman,
+      isMyPayment: s.from_member_id === graph.viewer_member_id,
+      kind: 'confirmed_settlement',
+    }),
+  );
+
+  return [...expenseLinks, ...settlementLinks];
 }
 
 export function mapSimplifiedGraphLinks(

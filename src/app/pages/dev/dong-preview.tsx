@@ -203,17 +203,31 @@ export function Component() {
     toast.info(`رسید ${receipt.sender.name} در حالت پیش‌نمایش رد شد.`);
   };
 
-  const handleMockCreateExpense = async (payload: CreateExpensePayload) => {
-    const payer =
-      MOCK_MEMBERS.find((m) => m.id === payload.paid_by_member_id) ??
-      MOCK_MEMBERS[0]!;
-    const myParticipant = payload.participants.find(
-      (p) => p.member_id === 'm1',
+  const handleMockCreateExpense = (payload: CreateExpensePayload) => {
+    const payer = MOCK_MEMBERS[0]!;
+    const myShareEntry = payload.shares.find(
+      (s) => String(s.member_id) === payer.id,
     );
-    const totalParticipants = Math.max(payload.participants.length, 1);
-    const estimatedShare =
-      myParticipant?.exact_amount_toman ??
-      Math.round(payload.total_amount_toman / totalParticipants);
+    const totalParticipants = Math.max(payload.shares.length, 1);
+    const totalWeight = payload.shares.reduce(
+      (sum, s) => sum + (s.value ?? 1),
+      0,
+    );
+    const computeShare = (value?: number | null) => {
+      if (payload.split_type === 'EXACT') return value ?? 0;
+      if (payload.split_type === 'PERCENTAGE') {
+        return Math.round((payload.total_amount_toman * (value ?? 0)) / 100);
+      }
+      if (payload.split_type === 'WEIGHTED') {
+        return totalWeight > 0
+          ? Math.round((payload.total_amount_toman * (value ?? 1)) / totalWeight)
+          : 0;
+      }
+      return Math.round(payload.total_amount_toman / totalParticipants);
+    };
+    const estimatedShare = myShareEntry
+      ? computeShare(myShareEntry.value)
+      : 0;
 
     const nextExpense: Expense = {
       id: `mock-exp-${Date.now()}`,
@@ -224,26 +238,33 @@ export function Component() {
       payerId: payer.id,
       payer,
       date: 'امروز',
-      myShare: myParticipant ? estimatedShare : 0,
+      myShare: estimatedShare,
       category: 'سایر',
-      splitMethod: 'equal',
-      participants: payload.participants.map((p) => ({
-        memberId: p.member_id,
-        share:
-          p.exact_amount_toman ??
-          Math.round(payload.total_amount_toman / totalParticipants),
+      splitMethod:
+        payload.split_type === 'EXACT'
+          ? 'amount'
+          : payload.split_type === 'PERCENTAGE'
+            ? 'percentage'
+            : payload.split_type === 'WEIGHTED'
+              ? 'weight'
+              : 'equal',
+      participants: payload.shares.map((s) => ({
+        memberId: String(s.member_id),
+        share: computeShare(s.value),
+        percentage:
+          payload.split_type === 'PERCENTAGE' ? (s.value ?? undefined) : undefined,
+        weight:
+          payload.split_type === 'WEIGHTED' ? (s.value ?? undefined) : undefined,
       })),
     };
 
     setExpenses((prev) => [nextExpense, ...prev]);
-    return nextExpense;
+    return Promise.resolve(nextExpense);
   };
 
-  const handleMockCreateSettlement = async (
-    payload: CreateSettlementPayload,
-  ) => {
+  const handleMockCreateSettlement = (payload: CreateSettlementPayload) => {
     const receiver =
-      MOCK_MEMBERS.find((m) => m.id === payload.to_member_id) ??
+      MOCK_MEMBERS.find((m) => Number(m.id) === payload.to_member_id) ??
       MOCK_MEMBERS[2]!;
     const nextReceipt: Receipt = {
       id: `mock-sent-${Date.now()}`,
@@ -256,11 +277,11 @@ export function Component() {
       time: toPersianDigits('18:30'),
       status: 'pending',
       trackingCode: `TRX-${Math.floor(100000 + Math.random() * 899999)}`,
-      note: payload.note,
+      note: payload.note ?? undefined,
     };
 
     setSentReceipts((prev) => [nextReceipt, ...prev]);
-    return nextReceipt;
+    return Promise.resolve(nextReceipt);
   };
 
   const handleResetMock = () => {
@@ -284,10 +305,10 @@ export function Component() {
 
       <main className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5">
         <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain xl:p-2.5">
-          <div className="flex flex-col gap-3 p-4 md:p-0">
+          <div className="flex flex-col gap-3 p-2.5 sm:p-4 md:p-0">
             <DongHeader />
 
-            <div className="flex flex-col gap-6 rounded-3xl border border-secondary-60 p-3 sm:p-6">
+            <div className="flex flex-col gap-4 rounded-2xl border border-secondary-60/75 p-2.5 sm:gap-6 sm:rounded-3xl sm:border-secondary-60 sm:p-6">
               {isRegisteringExpense ? (
                 <DongRegisterExpenseView
                   groupId="dev-mock-group"
@@ -328,6 +349,7 @@ export function Component() {
                         myNetBalance={preset.netBalance}
                         settlementInstruction={preset.instruction}
                         onOpenRegisterReceipt={handleOpenRegisterReceipt}
+                        onRegisterNewExpense={() => setIsRegisteringExpense(true)}
                         onOpenExpenseDetails={(expense) => {
                           setSelectedExpense(expense);
                           setExpenseDetailsOpen(true);

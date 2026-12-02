@@ -154,8 +154,8 @@ export const PayerSelectionGrid: React.FC<PayerSelectionGridProps> = ({
   selectedPayerId,
   onSelectPayer,
 }) => {
+  const gridId = useId();
   const [burst, setBurst] = useState<{ id: string; key: number } | null>(null);
-  const selectedName = members.find((m) => m.id === selectedPayerId)?.name;
 
   const handleClick = (id: string) => {
     onSelectPayer(id);
@@ -164,21 +164,13 @@ export const PayerSelectionGrid: React.FC<PayerSelectionGridProps> = ({
 
   return (
     <div className="flex flex-col gap-2.5 pt-1">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
-          <span className="flex size-5 items-center justify-center rounded-md bg-secondary-10 text-secondary-70">
-            <Wallet className="size-3.5" />
-          </span>
-          <label className="text-caption font-bold text-primary-80">
-            پرداخت‌کننده (ثبت‌کننده)
-          </label>
-        </div>
-
-        {selectedName && (
-          <span className="rounded-full bg-secondary-10 px-2.5 py-0.5 text-[11px] font-bold text-secondary-70">
-            پرداخت توسط {selectedName}
-          </span>
-        )}
+      <div className="flex items-center gap-1.5">
+        <span className="flex size-5 items-center justify-center rounded-md bg-secondary-10 text-secondary-70">
+          <Wallet className="size-3.5" />
+        </span>
+        <label className="text-caption font-bold text-primary-80">
+          پرداخت‌کننده (ثبت‌کننده)
+        </label>
       </div>
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -207,7 +199,7 @@ export const PayerSelectionGrid: React.FC<PayerSelectionGridProps> = ({
               {/* Gliding active background */}
               {isSelected && (
                 <motion.span
-                  layoutId="payer-active-card-bg"
+                  layoutId={`payer-active-card-bg-${gridId}`}
                   transition={{ type: 'spring', stiffness: 420, damping: 32 }}
                   aria-hidden="true"
                   className="absolute inset-0 rounded-[11px] bg-gradient-to-l from-secondary-70 to-[#0e9f8e]"

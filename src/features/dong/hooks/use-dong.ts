@@ -5,25 +5,50 @@ import {
   createSettlement,
   deleteExpense,
   deleteSettlement,
+  getActiveRecipients,
   getExpenseParticipants,
   getExpenses,
+  getFinancialOverview,
   getMinimumSettlementGraph,
   getMySettlementPlan,
   getRawExpenseGraph,
+  getSettlement,
   getSettlements,
+  getSharesOwedByMe,
+  getSharesOwedToMe,
+  patchExpense,
   rejectSettlement,
+  updateExpense,
   type ApiExpenseScope,
   type ApiSettlementDirection,
   type ApiSettlementStatus,
   type CreateExpensePayload,
   type CreateSettlementPayload,
+  type PatchExpensePayload,
+  type UpdateExpensePayload,
 } from '../api/dong-api';
 import { dongKeys } from '../api/query-keys';
+
+export function useFinancialOverview(groupId: string) {
+  return useQuery({
+    queryKey: dongKeys.overview(groupId),
+    queryFn: ({ signal }) => getFinancialOverview(groupId, signal),
+    enabled: Boolean(groupId),
+  });
+}
 
 export function useExpenseParticipants(groupId: string) {
   return useQuery({
     queryKey: dongKeys.participants(groupId),
     queryFn: ({ signal }) => getExpenseParticipants(groupId, 1, 100, signal),
+    enabled: Boolean(groupId),
+  });
+}
+
+export function useActiveRecipients(groupId: string) {
+  return useQuery({
+    queryKey: dongKeys.activeRecipients(groupId),
+    queryFn: ({ signal }) => getActiveRecipients(groupId, signal),
     enabled: Boolean(groupId),
   });
 }
@@ -53,6 +78,38 @@ export function useCreateExpense(groupId: string) {
   });
 }
 
+export function useUpdateExpense(groupId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      expenseId,
+      payload,
+    }: {
+      expenseId: number;
+      payload: UpdateExpensePayload;
+    }) => updateExpense(groupId, expenseId, payload),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: dongKeys.group(groupId) });
+    },
+  });
+}
+
+export function usePatchExpense(groupId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      expenseId,
+      payload,
+    }: {
+      expenseId: number;
+      payload: PatchExpensePayload;
+    }) => patchExpense(groupId, expenseId, payload),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: dongKeys.group(groupId) });
+    },
+  });
+}
+
 export function useDeleteExpense(groupId: string) {
   const qc = useQueryClient();
   return useMutation({
@@ -75,6 +132,19 @@ export function useSettlements(
     queryFn: ({ signal }) =>
       getSettlements(groupId, { page, limit, direction, status }, signal),
     enabled: Boolean(groupId),
+  });
+}
+
+export function useSettlement(
+  groupId: string,
+  settlementId: number | null | undefined,
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: dongKeys.settlement(groupId, settlementId ?? 0),
+    queryFn: ({ signal }) =>
+      getSettlement(groupId, settlementId as number, signal),
+    enabled: Boolean(groupId) && Boolean(settlementId) && enabled,
   });
 }
 
@@ -142,6 +212,24 @@ export function useMySettlementPlan(groupId: string) {
   return useQuery({
     queryKey: dongKeys.mySettlementPlan(groupId),
     queryFn: ({ signal }) => getMySettlementPlan(groupId, signal),
+    enabled: Boolean(groupId),
+  });
+}
+
+export function useSharesOwedByMe(groupId: string, page = 1, limit = 20) {
+  return useQuery({
+    queryKey: dongKeys.sharesOwedByMe(groupId, page),
+    queryFn: ({ signal }) =>
+      getSharesOwedByMe(groupId, { page, limit }, signal),
+    enabled: Boolean(groupId),
+  });
+}
+
+export function useSharesOwedToMe(groupId: string, page = 1, limit = 20) {
+  return useQuery({
+    queryKey: dongKeys.sharesOwedToMe(groupId, page),
+    queryFn: ({ signal }) =>
+      getSharesOwedToMe(groupId, { page, limit }, signal),
     enabled: Boolean(groupId),
   });
 }

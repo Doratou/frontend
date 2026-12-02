@@ -35,15 +35,26 @@ export interface Expense {
   payerId: string;
   payer: DongMember;
   date: string; // e.g. "۲۸ آبان"
+  occurredAt?: string | null;
   myShare: number;
   category?: string;
   subtitle?: string;
   attachments?: string[];
+  attachmentIds?: number[];
   participants: ExpenseParticipant[];
   splitMethod: SplitMethod;
+  canEdit?: boolean;
+  canDelete?: boolean;
+  isFrozen?: boolean;
+  viewerParticipated?: boolean;
 }
 
 export type ReceiptStatus = 'pending' | 'approved' | 'rejected';
+
+export interface ReceiptWarning {
+  code: string;
+  message: string;
+}
 
 export interface Receipt {
   id: string;
@@ -55,9 +66,16 @@ export interface Receipt {
   date: string;
   time?: string;
   status: ReceiptStatus;
+  rawStatus?: 'PENDING' | 'SUCCESS' | 'REJECT' | 'CANCELED';
   imageUrl?: string;
   trackingCode?: string;
   note?: string;
+  canConfirm?: boolean;
+  canReject?: boolean;
+  canDelete?: boolean;
+  isFrozen?: boolean;
+  isExternal?: boolean;
+  warnings?: ReceiptWarning[];
 }
 
 export interface GraphNode {
@@ -76,4 +94,5 @@ export interface GraphLink {
   to: string;
   amount: number;
   isMyPayment?: boolean;
+  kind?: 'expense_share' | 'confirmed_settlement';
 }

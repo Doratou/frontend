@@ -16,10 +16,12 @@ import { DongSegmentedSwitch } from './DongSegmentedSwitch';
 interface DongReceiptsTabProps {
   receivedReceipts: Receipt[];
   sentReceipts: Receipt[];
+  canRegisterPayments?: boolean;
   onRegisterNewReceipt: () => void;
   onOpenReceiptDetails: (receipt: Receipt) => void;
   onApproveReceipt: (receipt: Receipt) => void;
   onRejectReceipt: (receipt: Receipt) => void;
+  onDeleteReceipt?: (receipt: Receipt) => void;
 }
 
 type TabFilter = 'all' | 'approved' | 'rejected' | 'pending';
@@ -234,18 +236,36 @@ function ReceiptSummaryGroup({
   );
 }
 
+const STATUS_PRIORITY: Record<Receipt['status'], number> = {
+  pending: 0,
+  approved: 1,
+  rejected: 2,
+};
+
+function sortPendingFirst(items: Receipt[]): Receipt[] {
+  return [...items].sort(
+    (a, b) => STATUS_PRIORITY[a.status] - STATUS_PRIORITY[b.status],
+  );
+}
+
 export const DongReceiptsTab: React.FC<DongReceiptsTabProps> = ({
   receivedReceipts,
   sentReceipts,
+  canRegisterPayments = true,
   onRegisterNewReceipt,
   onOpenReceiptDetails,
   onApproveReceipt,
   onRejectReceipt,
+  onDeleteReceipt,
 }) => {
+  const [mobileDirection, setMobileDirection] = useState<'received' | 'sent'>(
+    'received',
+  );
   const [receivedFilter, setReceivedFilter] = useState<TabFilter>('all');
   const [sentFilter, setSentFilter] = useState<TabFilter>('all');
   const [receivedPage, setReceivedPage] = useState(1);
   const [sentPage, setSentPage] = useState(1);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const handleReceivedFilterChange = (filter: TabFilter) => {
     setReceivedFilter(filter);
@@ -257,12 +277,16 @@ export const DongReceiptsTab: React.FC<DongReceiptsTabProps> = ({
     setSentPage(1);
   };
 
-  const filteredReceived = receivedReceipts.filter((r) =>
-    receivedFilter === 'all' ? true : r.status === receivedFilter,
+  const filteredReceived = sortPendingFirst(
+    receivedReceipts.filter((r) =>
+      receivedFilter === 'all' ? true : r.status === receivedFilter,
+    ),
   );
 
-  const filteredSent = sentReceipts.filter((r) =>
-    sentFilter === 'all' ? true : r.status === sentFilter,
+  const filteredSent = sortPendingFirst(
+    sentReceipts.filter((r) =>
+      sentFilter === 'all' ? true : r.status === sentFilter,
+    ),
   );
 
   const receivedTotalPages = Math.max(
@@ -285,10 +309,284 @@ export const DongReceiptsTab: React.FC<DongReceiptsTabProps> = ({
     safeSentPage * PAGE_SIZE,
   );
 
+  const activeMobileReceipts =
+    mobileDirection === 'received' ? receivedReceipts : sentReceipts;
+  const activeMobileFilter =
+    mobileDirection === 'received' ? receivedFilter : sentFilter;
+  const setActiveMobileFilter =
+    mobileDirection === 'received'
+      ? handleReceivedFilterChange
+      : handleSentFilterChange;
+  const activeMobileFiltered =
+    mobileDirection === 'received' ? filteredReceived : filteredSent;
+  const activeMobilePaginated =
+    mobileDirection === 'received' ? paginatedReceived : paginatedSent;
+  const activeMobilePage =
+    mobileDirection === 'received' ? safeReceivedPage : safeSentPage;
+  const setActiveMobilePage =
+    mobileDirection === 'received' ? setReceivedPage : setSentPage;
+
+  const mobileCounts: Record<TabFilter, number> = {
+    all: activeMobileReceipts.length,
+    pending: activeMobileReceipts.filter((r) => r.status === 'pending').length,
+    approved: activeMobileReceipts.filter((r) => r.status === 'approved').length,
+    rejected: activeMobileReceipts.filter((r) => r.status === 'rejected').length,
+  };
+
+  const pendingReceivedCount = receivedReceipts.filter(
+    (r) => r.status === 'pending',
+  ).length;
+
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5 sm:gap-6">
+      {/* ==================== MOBILE RECEIPTS VIEW (< sm) ==================== */}
+      <div className="flex flex-col gap-3.5 sm:hidden">
+        {/* Compact Contextual Action Bar */}
+        <div className="flex items-center justify-between gap-2 rounded-2xl border border-secondary-20/80 bg-secondary-10/55 px-3.5 py-2.5">
+          <div className="min-w-0">
+            <h3 className="text-sm font-bold text-primary-80">رسیدهای اکیپ</h3>
+            <span className="block text-[11px] font-medium text-neutral-60 tabular-nums">
+              {pendingReceivedCount > 0
+                ? `${toPersianDigits(pendingReceivedCount)} رسید نیازمند بررسی شما`
+                : 'تمام رسیدهای دریافتی بررسی شده‌اند'}
+            </span>
+          </div>
+          <button
+            type="button"
+            disabled={!canRegisterPayments}
+            onClick={onRegisterNewReceipt}
+            className="flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-[10px] bg-gradient-to-b from-[#ffd966] to-[#f4b738] px-3.5 text-xs font-bold text-[#281e62] shadow-[0_3px_10px_rgba(40,30,98,0.12)] transition-all hover:brightness-105 active:scale-97 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Plus className="size-4" />
+            <span>رسید جدید</span>
+          </button>
+        </div>
+
+        {/* Direction Switcher: Received vs Sent */}
+        <DongSegmentedSwitch
+          options={[
+            {
+              id: 'received' as const,
+              label: `دریافتی (${toPersianDigits(receivedReceipts.length)})`,
+            },
+            {
+              id: 'sent' as const,
+              label: `ارسالی (${toPersianDigits(sentReceipts.length)})`,
+            },
+          ]}
+          value={mobileDirection}
+          onChange={setMobileDirection}
+          fullWidthMobile
+          ariaLabel="نوع رسیدها"
+        />
+
+        {/* Horizontal Filter Chips with Counts */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {(
+            [
+              { id: 'all', label: 'همه' },
+              { id: 'pending', label: 'در انتظار' },
+              { id: 'approved', label: 'تأیید شده' },
+              { id: 'rejected', label: 'رد شده' },
+            ] as const
+          ).map((chip) => {
+            const isActive = activeMobileFilter === chip.id;
+            return (
+              <button
+                key={chip.id}
+                type="button"
+                onClick={() => setActiveMobileFilter(chip.id)}
+                className={`flex min-h-[38px] shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold whitespace-nowrap transition-colors ${
+                  isActive
+                    ? 'border-secondary-70 bg-secondary-70 text-white'
+                    : 'border-neutral-20 bg-white text-neutral-70'
+                }`}
+              >
+                <span>{chip.label}</span>
+                <span
+                  className={`rounded-full px-1.5 py-0.2 text-[10px] tabular-nums ${
+                    isActive
+                      ? 'bg-white/20 text-white'
+                      : 'bg-neutral-10 text-neutral-60'
+                  }`}
+                >
+                  {toPersianDigits(mobileCounts[chip.id])}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Mobile Receipt Cards */}
+        {activeMobilePaginated.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-secondary-20 bg-secondary-10/20 py-10 text-center text-caption text-neutral-50">
+            رسیدی با این وضعیت وجود ندارد.
+          </div>
+        ) : (
+          <div className="flex flex-col gap-2.5">
+            {activeMobilePaginated.map((receipt) => {
+              const counterpart =
+                mobileDirection === 'received'
+                  ? receipt.sender
+                  : receipt.receiver;
+              const canApprove =
+                receipt.canConfirm ??
+                (mobileDirection === 'received' &&
+                  receipt.status === 'pending');
+              const canReject =
+                receipt.canReject ??
+                (mobileDirection === 'received' &&
+                  receipt.status === 'pending');
+              const isReceivedPending =
+                mobileDirection === 'received' &&
+                receipt.status === 'pending' &&
+                (canApprove || canReject);
+
+              return (
+                <div
+                  key={receipt.id}
+                  className={`flex flex-col gap-3 rounded-2xl border p-3.5 ${
+                    isReceivedPending
+                      ? 'border-accent-30/80 bg-accent-10/25'
+                      : 'border-neutral-20/80 bg-white'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2.5">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <div className="flex size-9.5 shrink-0 items-center justify-center rounded-full bg-primary-20/80 text-xs font-bold text-primary-80">
+                        {counterpart.name[0]}
+                      </div>
+                      <div className="min-w-0">
+                        <span className="block truncate text-caption font-bold text-primary-80">
+                          {counterpart.name}
+                        </span>
+                        <span className="mt-0.5 block truncate text-[11px] text-neutral-50">
+                          {mobileDirection === 'received'
+                            ? 'ارسال از طرف عضو'
+                            : 'ارسال به'}
+                          {' • '}
+                          {toPersianDigits(receipt.date)}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="shrink-0 text-end">
+                      <span className="block text-sm font-extrabold text-primary-80 tabular-nums">
+                        {formatNumber(receipt.amount)}{' '}
+                        <span className="text-[11px] font-medium text-neutral-50">
+                          تومان
+                        </span>
+                      </span>
+                      {!isReceivedPending && (
+                        <span
+                          className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            receipt.status === 'approved'
+                              ? 'bg-success-10 text-success-60'
+                              : receipt.status === 'rejected'
+                                ? 'bg-danger-10 text-danger-50'
+                                : 'bg-warning-10 text-warning-50'
+                          }`}
+                        >
+                          {receipt.status === 'approved'
+                            ? 'تأیید شده'
+                            : receipt.status === 'rejected'
+                              ? 'رد شده'
+                              : 'در انتظار'}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Compact Touch Action Row */}
+                  {isReceivedPending ? (
+                    <div className="flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => onOpenReceiptDetails(receipt)}
+                        className="inline-flex h-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-neutral-20 bg-white px-3 text-[11px] font-medium text-neutral-70"
+                      >
+                        جزئیات
+                      </button>
+                      <div className="flex items-center gap-1.5">
+                        {canReject && (
+                          <button
+                            type="button"
+                            onClick={() => onRejectReceipt(receipt)}
+                            className="inline-flex h-8 cursor-pointer items-center justify-center rounded-lg border border-danger-30 bg-white px-3.5 text-[11px] font-bold text-danger-50 active:scale-97"
+                          >
+                            رد رسید
+                          </button>
+                        )}
+                        {canApprove && (
+                          <button
+                            type="button"
+                            onClick={() => onApproveReceipt(receipt)}
+                            className="inline-flex h-8 cursor-pointer items-center justify-center rounded-lg bg-success-50 px-3.5 text-[11px] font-bold text-white active:scale-97"
+                          >
+                            تأیید رسید
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-end gap-1.5">
+                      {mobileDirection === 'sent' &&
+                        onDeleteReceipt &&
+                        (receipt.canDelete ?? receipt.status === 'pending') &&
+                        (confirmDeleteId === receipt.id ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setConfirmDeleteId(null);
+                                onDeleteReceipt(receipt);
+                              }}
+                              className="inline-flex h-8 cursor-pointer items-center justify-center rounded-lg bg-danger-50 px-3 text-[11px] font-bold text-white active:scale-97"
+                            >
+                              تأیید حذف
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(null)}
+                              className="inline-flex h-8 cursor-pointer items-center justify-center rounded-lg border border-neutral-20 bg-white px-2.5 text-[11px] font-medium text-neutral-70"
+                            >
+                              انصراف
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(receipt.id)}
+                            className="inline-flex h-8 cursor-pointer items-center justify-center rounded-lg border border-danger-30 bg-danger-10/40 px-3 text-[11px] font-bold text-danger-50 active:scale-97"
+                          >
+                            لغو و حذف
+                          </button>
+                        ))}
+                      <button
+                        type="button"
+                        onClick={() => onOpenReceiptDetails(receipt)}
+                        className="inline-flex h-8 cursor-pointer items-center justify-center rounded-lg border border-neutral-20 bg-neutral-10/60 px-3.5 text-[11px] font-semibold text-primary-80 active:bg-secondary-10/40"
+                      >
+                        مشاهده جزئیات
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        <ReceiptPagination
+          page={activeMobilePage}
+          totalItems={activeMobileFiltered.length}
+          onPageChange={setActiveMobilePage}
+        />
+      </div>
+
+      {/* ==================== DESKTOP RECEIPTS VIEW (>= sm) ==================== */}
       {/* Top CTA Banner + Sent/Received Summary Cards */}
-      <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12">
+      <div className="hidden grid-cols-1 items-stretch gap-4 sm:grid lg:grid-cols-12">
         {/* CTA Banner (Right in RTL) */}
         <div className="relative flex flex-col justify-between gap-5 overflow-hidden rounded-3xl bg-gradient-to-br from-[#018576] to-[#005249] p-6 text-white shadow-md lg:col-span-5">
           <span
@@ -317,8 +615,9 @@ export const DongReceiptsTab: React.FC<DongReceiptsTabProps> = ({
           <div className="relative z-10 flex items-center">
             <button
               type="button"
+              disabled={!canRegisterPayments}
               onClick={onRegisterNewReceipt}
-              className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-gradient-to-b from-[#ffd966] to-[#f4b738] px-5 py-2.5 text-button-sm font-bold text-[#281e62] shadow-[0_6px_18px_rgba(244,183,56,0.3)] transition-all hover:brightness-105 active:scale-97 sm:w-auto"
+              className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-[10px] bg-gradient-to-b from-[#ffd966] to-[#f4b738] px-5 py-2.5 text-button-sm font-bold text-[#281e62] shadow-[0_4px_12px_rgba(0,0,0,0.16)] transition-all hover:brightness-105 active:scale-97 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
             >
               <Plus className="size-4" />
               ثبت رسید جدید
@@ -346,7 +645,7 @@ export const DongReceiptsTab: React.FC<DongReceiptsTabProps> = ({
       </div>
 
       {/* Two Columns Grid: Received (Right in RTL) + Sent (Left in RTL) */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+      <div className="hidden grid-cols-1 gap-5 sm:grid lg:grid-cols-2">
         {/* Column 1: Received Receipts */}
         <div className="flex flex-col justify-between rounded-2xl border border-secondary-20/70 bg-white p-5 shadow-xs">
           <div>
@@ -414,37 +713,45 @@ export const DongReceiptsTab: React.FC<DongReceiptsTabProps> = ({
 
                     {/* Review result / Action (RTL End / Left): Approve first, then Reject, then Details */}
                     <div className="ms-auto flex shrink-0 items-center gap-1.5 sm:ms-0">
-                      {receipt.status === 'pending' ? (
+                      {receipt.status === 'pending' &&
+                      (receipt.canConfirm ?? true) &&
+                      (receipt.canReject ?? true) ? (
                         <>
                           <button
                             type="button"
                             onClick={() => onApproveReceipt(receipt)}
-                            className="cursor-pointer rounded-full bg-success-50 px-3 py-1.5 text-[11px] font-bold text-white shadow-2xs transition-all hover:bg-success-60 active:scale-97"
+                            className="cursor-pointer rounded-[8px] bg-success-50 px-3 py-1.5 text-[11px] font-bold text-white shadow-2xs transition-all hover:bg-success-60 active:scale-97"
                           >
                             تأیید
                           </button>
                           <button
                             type="button"
                             onClick={() => onRejectReceipt(receipt)}
-                            className="cursor-pointer rounded-full border border-danger-30 bg-white px-3 py-1.5 text-[11px] font-bold text-danger-50 transition-all hover:bg-danger-10 active:scale-97"
+                            className="cursor-pointer rounded-[8px] border border-danger-30 bg-white px-3 py-1.5 text-[11px] font-bold text-danger-50 transition-all hover:bg-danger-10 active:scale-97"
                           >
                             رد
                           </button>
                         </>
+                      ) : receipt.status === 'pending' ? (
+                        <span className="rounded-full bg-warning-10 px-2.5 py-1 text-[11px] font-bold text-warning-50">
+                          در انتظار
+                        </span>
                       ) : receipt.status === 'approved' ? (
                         <span className="rounded-full bg-success-10 px-2.5 py-1 text-[11px] font-bold text-success-60">
                           تأیید کردید
                         </span>
                       ) : (
                         <span className="rounded-full bg-danger-10 px-2.5 py-1 text-[11px] font-bold text-danger-50">
-                          رد کردید
+                          {receipt.rawStatus === 'CANCELED'
+                            ? 'لغو شده'
+                            : 'رد کردید'}
                         </span>
                       )}
 
                       <button
                         type="button"
                         onClick={() => onOpenReceiptDetails(receipt)}
-                        className="cursor-pointer rounded-full border border-neutral-20 bg-white px-3 py-1.5 text-[11px] font-medium text-neutral-70 transition-colors hover:border-secondary-40 hover:bg-secondary-10/40 hover:text-primary-80"
+                        className="cursor-pointer rounded-[8px] border border-neutral-20 bg-white px-3 py-1.5 text-[11px] font-medium text-neutral-70 transition-colors hover:border-secondary-40 hover:bg-secondary-10/40 hover:text-primary-80"
                       >
                         جزئیات
                       </button>
@@ -541,14 +848,48 @@ export const DongReceiptsTab: React.FC<DongReceiptsTabProps> = ({
                         {receipt.status === 'approved'
                           ? 'تأیید شده'
                           : receipt.status === 'rejected'
-                            ? 'رد شده'
+                            ? receipt.rawStatus === 'CANCELED'
+                              ? 'لغو شده'
+                              : 'رد شده'
                             : 'در انتظار'}
                       </span>
+
+                      {onDeleteReceipt &&
+                        (receipt.canDelete ?? receipt.status === 'pending') &&
+                        (confirmDeleteId === receipt.id ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setConfirmDeleteId(null);
+                                onDeleteReceipt(receipt);
+                              }}
+                              className="cursor-pointer rounded-[8px] bg-danger-50 px-2.5 py-1.5 text-[11px] font-bold text-white transition-colors hover:bg-danger-60"
+                            >
+                              تأیید حذف
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(null)}
+                              className="cursor-pointer rounded-[8px] border border-neutral-20 bg-white px-2.5 py-1.5 text-[11px] font-medium text-neutral-70"
+                            >
+                              انصراف
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(receipt.id)}
+                            className="cursor-pointer rounded-[8px] border border-danger-30 bg-danger-10/40 px-2.5 py-1.5 text-[11px] font-bold text-danger-50 transition-colors hover:bg-danger-10"
+                          >
+                            لغو و حذف
+                          </button>
+                        ))}
 
                       <button
                         type="button"
                         onClick={() => onOpenReceiptDetails(receipt)}
-                        className="cursor-pointer rounded-full border border-neutral-20 bg-white px-3 py-1.5 text-[11px] font-medium text-neutral-70 transition-colors hover:border-secondary-40 hover:bg-secondary-10/40 hover:text-primary-80"
+                        className="cursor-pointer rounded-[8px] border border-neutral-20 bg-white px-3 py-1.5 text-[11px] font-medium text-neutral-70 transition-colors hover:border-secondary-40 hover:bg-secondary-10/40 hover:text-primary-80"
                       >
                         جزئیات
                       </button>

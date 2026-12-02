@@ -35,6 +35,7 @@ interface DebtEdgeData extends Record<string, unknown> {
   amount: number;
   isMyPayment?: boolean;
   isFormerEdge?: boolean;
+  isConfirmedSettlement?: boolean;
   curveOffset: number;
   labelT: number;
   isHighlighted?: boolean;
@@ -229,6 +230,7 @@ const DebtEdge: React.FC<EdgeProps<DebtFlowEdgeType>> = ({
   const amount = data?.amount ?? 0;
   const isMyPayment = data?.isMyPayment ?? false;
   const isFormerEdge = data?.isFormerEdge ?? false;
+  const isConfirmedSettlement = data?.isConfirmedSettlement ?? false;
   const isHighlighted = (data?.isHighlighted ?? false) || hovered;
   const isDimmed = (data?.isDimmed ?? false) && !hovered;
 
@@ -247,12 +249,18 @@ const DebtEdge: React.FC<EdgeProps<DebtFlowEdgeType>> = ({
 
   const { x: labelX, y: labelY } = evalBezier(labelT, sx, sy, cx, cy, tx, ty);
 
-  const strokeColor = isFormerEdge
-    ? '#9ca3af'
-    : isMyPayment
-      ? '#d93a3f'
-      : '#018576';
-  const strokeWidth = isHighlighted ? 3.2 : isMyPayment && !isFormerEdge ? 2.5 : 2.1;
+  const strokeColor = isConfirmedSettlement
+    ? '#16a34a'
+    : isFormerEdge
+      ? '#9ca3af'
+      : isMyPayment
+        ? '#d93a3f'
+        : '#018576';
+  const strokeWidth = isHighlighted
+    ? 3.2
+    : isMyPayment && !isFormerEdge
+      ? 2.5
+      : 2.1;
 
   return (
     <>
@@ -272,6 +280,7 @@ const DebtEdge: React.FC<EdgeProps<DebtFlowEdgeType>> = ({
         fill="none"
         stroke={strokeColor}
         strokeWidth={strokeWidth}
+        strokeDasharray={isConfirmedSettlement ? '6 5' : undefined}
         strokeLinecap="round"
         strokeOpacity={
           isDimmed ? 0.16 : isHighlighted ? 1 : isFormerEdge ? 0.8 : 0.88
@@ -291,14 +300,18 @@ const DebtEdge: React.FC<EdgeProps<DebtFlowEdgeType>> = ({
             zIndex: hovered || isHighlighted ? 30 : 10,
           }}
           className={`nodrag nopan cursor-pointer rounded-full border-[1.5px] px-2.5 py-0.5 text-[11px] font-extrabold whitespace-nowrap transition-all duration-150 tabular-nums ${
-            isFormerEdge
-              ? 'border-[#d1d5db] bg-[#f3f4f6] text-[#6b7280] shadow-[0_2px_8px_rgba(107,114,128,0.12)]'
-              : isMyPayment
-                ? 'border-danger-40 bg-[#fff3f4] text-danger-50 shadow-[0_3px_10px_rgba(217,58,63,0.16)]'
-                : 'border-secondary-60 bg-white text-secondary-80 shadow-[0_3px_10px_rgba(1,133,118,0.12)]'
+            isConfirmedSettlement
+              ? 'border-[#86efac] bg-[#f0fdf4] text-[#15803d] shadow-[0_3px_10px_rgba(22,163,74,0.14)]'
+              : isFormerEdge
+                ? 'border-[#d1d5db] bg-[#f3f4f6] text-[#6b7280] shadow-[0_2px_8px_rgba(107,114,128,0.12)]'
+                : isMyPayment
+                  ? 'border-danger-40 bg-[#fff3f4] text-danger-50 shadow-[0_3px_10px_rgba(217,58,63,0.16)]'
+                  : 'border-secondary-60 bg-white text-secondary-80 shadow-[0_3px_10px_rgba(1,133,118,0.12)]'
           } ${isDimmed ? 'opacity-20' : 'opacity-100'}`}
         >
-          {formatCompactToman(amount)}
+          {isConfirmedSettlement
+            ? `تسویه ${formatCompactToman(amount)}`
+            : formatCompactToman(amount)}
         </div>
       </EdgeLabelRenderer>
     </>
@@ -312,6 +325,9 @@ interface DebtFlowGraphProps {
   nodes: GraphNode[];
   links: GraphLink[];
   graphKey: string;
+  selectedMemberId?: string | null;
+  onSelectMemberId?: (memberId: string | null) => void;
+  className?: string;
 }
 
 const LABEL_T_CANDIDATES = [0.5, 0.36, 0.64, 0.28, 0.72, 0.42, 0.58];
@@ -384,7 +400,7 @@ function buildFlowElements(
   for (const group of pairGroups.values()) {
     const total = group.length;
     group.forEach((link, idx) => {
-      let curveOffset = 0;
+      let curveOffset: number;
       if (total > 1) {
         const baseOrder = idx - (total - 1) / 2;
         const canonicalSign = link.from < link.to ? 1 : -1;
@@ -464,6 +480,7 @@ function buildFlowElements(
 
       const isFormerEdge =
         formerNodeIds.has(link.from) || formerNodeIds.has(link.to);
+      const isConfirmedSettlement = link.kind === 'confirmed_settlement';
       const isConnected =
         effectiveSelectedId !== null &&
         (link.from === effectiveSelectedId || link.to === effectiveSelectedId);
@@ -477,16 +494,19 @@ function buildFlowElements(
           type: MarkerType.ArrowClosed,
           width: 18,
           height: 18,
-          color: isFormerEdge
-            ? '#9ca3af'
-            : link.isMyPayment
-              ? '#d93a3f'
-              : '#018576',
+          color: isConfirmedSettlement
+            ? '#16a34a'
+            : isFormerEdge
+              ? '#9ca3af'
+              : link.isMyPayment
+                ? '#d93a3f'
+                : '#018576',
         },
         data: {
           amount: link.amount,
           isMyPayment: link.isMyPayment,
           isFormerEdge,
+          isConfirmedSettlement,
           curveOffset,
           labelT: bestT,
           isHighlighted: isConnected,
@@ -503,11 +523,31 @@ const DebtFlowCanvas: React.FC<DebtFlowGraphProps> = ({
   nodes: rawNodes,
   links,
   graphKey,
+  selectedMemberId: controlledSelectedId,
+  onSelectMemberId,
+  className,
 }) => {
   const [selection, setSelection] = useState<{ key: string; id: string } | null>(
     null,
   );
-  const selectedNodeId = selection?.key === graphKey ? selection.id : null;
+  const selectedNodeId =
+    controlledSelectedId !== undefined
+      ? controlledSelectedId
+      : selection?.key === graphKey
+        ? selection.id
+        : null;
+
+  const updateSelectedNodeId = useCallback(
+    (nextId: string | null) => {
+      if (onSelectMemberId) {
+        onSelectMemberId(nextId);
+      } else {
+        setSelection(nextId ? { key: graphKey, id: nextId } : null);
+      }
+    },
+    [graphKey, onSelectMemberId],
+  );
+
   const { fitView } = useReactFlow();
 
   const { flowNodes, flowEdges } = useMemo(
@@ -532,19 +572,18 @@ const DebtFlowCanvas: React.FC<DebtFlowGraphProps> = ({
 
   const handleNodeClick = useCallback(
     (_: React.MouseEvent, node: MemberFlowNodeType) => {
-      setSelection((prev) =>
-        prev?.key === graphKey && prev.id === node.id
-          ? null
-          : { key: graphKey, id: node.id },
-      );
+      updateSelectedNodeId(selectedNodeId === node.id ? null : node.id);
     },
-    [graphKey],
+    [selectedNodeId, updateSelectedNodeId],
   );
 
   return (
     <div
       dir="ltr"
-      className="relative h-[460px] w-full overflow-hidden rounded-2xl border border-secondary-20/80 bg-white sm:h-[510px]"
+      className={`relative w-full overflow-hidden bg-white ${
+        className ??
+        'h-[460px] rounded-2xl border border-secondary-20/80 sm:h-[510px]'
+      }`}
     >
       <ReactFlow
         colorMode="light"
@@ -553,12 +592,12 @@ const DebtFlowCanvas: React.FC<DebtFlowGraphProps> = ({
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onNodeClick={handleNodeClick}
-        onPaneClick={() => setSelection(null)}
+        onPaneClick={() => updateSelectedNodeId(null)}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
         fitView
         fitViewOptions={{ padding: 0.22 }}
-        minZoom={0.5}
+        minZoom={0.4}
         maxZoom={1.75}
         proOptions={{ hideAttribution: true }}
         nodesConnectable={false}
@@ -579,10 +618,57 @@ const DebtFlowCanvas: React.FC<DebtFlowGraphProps> = ({
         />
       </ReactFlow>
 
-      {/* Interactive Hint Badge */}
+      {/* Mobile Touch Member Filter Pill Bar (< lg) */}
       <div
         dir="rtl"
-        className="pointer-events-none absolute top-3 right-3 z-10 rounded-full border border-secondary-20 bg-secondary-10/90 px-3 py-1 text-[10px] font-semibold text-secondary-80 shadow-2xs backdrop-blur-xs"
+        className="absolute inset-x-0 top-2.5 z-10 flex items-center gap-1.5 overflow-x-auto px-3 [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden"
+      >
+        <button
+          type="button"
+          onClick={() => updateSelectedNodeId(null)}
+          className={`flex h-8 shrink-0 cursor-pointer items-center rounded-full border px-3 text-[11px] font-bold whitespace-nowrap shadow-2xs backdrop-blur-xs transition-colors ${
+            selectedNodeId === null
+              ? 'border-secondary-70 bg-secondary-70 text-white'
+              : 'border-neutral-20 bg-white/95 text-neutral-70'
+          }`}
+        >
+          همه اعضا
+        </button>
+        {rawNodes.map((n) => {
+          const isActive = selectedNodeId === n.id;
+          return (
+            <button
+              key={n.id}
+              type="button"
+              onClick={() => updateSelectedNodeId(isActive ? null : n.id)}
+              className={`flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[11px] font-bold whitespace-nowrap shadow-2xs backdrop-blur-xs transition-colors ${
+                isActive
+                  ? 'border-secondary-70 bg-secondary-70 text-white'
+                  : 'border-neutral-20 bg-white/95 text-primary-80'
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className={`size-1.5 rounded-full ${
+                  isActive
+                    ? 'bg-white'
+                    : n.balance > 0
+                      ? 'bg-secondary-60'
+                      : n.balance < 0
+                        ? 'bg-danger-40'
+                        : 'bg-neutral-40'
+                }`}
+              />
+              <span>{n.name}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Desktop Interactive Hint Badge */}
+      <div
+        dir="rtl"
+        className="pointer-events-none absolute top-3 right-3 z-10 hidden rounded-full border border-secondary-20 bg-secondary-10/90 px-3 py-1 text-[10px] font-semibold text-secondary-80 shadow-2xs backdrop-blur-xs lg:block"
       >
         {selectedNodeId
           ? 'برای نمایش همه، روی فضای خالی کلیک کنید'

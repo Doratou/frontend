@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, Clock, ExternalLink, FileText, X } from 'lucide-react';
+import { Check, Clock, ExternalLink, FileText, Trash2, X } from 'lucide-react';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { formatNumber, toPersianDigits } from '@/utils/format';
@@ -12,6 +12,8 @@ interface ReceiptDetailsModalProps {
   onOpenChange: (open: boolean) => void;
   onApprove?: (receipt: Receipt) => void;
   onReject?: (receipt: Receipt) => void;
+  onDelete?: (receipt: Receipt) => Promise<void> | void;
+  isDeleting?: boolean;
 }
 
 export const ReceiptDetailsModal: React.FC<ReceiptDetailsModalProps> = ({
@@ -20,13 +22,31 @@ export const ReceiptDetailsModal: React.FC<ReceiptDetailsModalProps> = ({
   onOpenChange,
   onApprove,
   onReject,
+  onDelete,
+  isDeleting = false,
 }) => {
   const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen) setConfirmingDelete(false);
+    onOpenChange(nextOpen);
+  };
 
   if (!receipt) return null;
 
-  const isPendingReceived =
-    receipt.status === 'pending' && receipt.receiver.isCurrentUser;
+  const canApprove =
+    receipt.canConfirm ??
+    (receipt.status === 'pending' && receipt.receiver.isCurrentUser);
+  const canReject =
+    receipt.canReject ??
+    (receipt.status === 'pending' && receipt.receiver.isCurrentUser);
+  const canDelete = Boolean(
+    onDelete &&
+      (receipt.canDelete ??
+        (receipt.status === 'pending' && receipt.sender.isCurrentUser)),
+  );
+  const isCanceled = receipt.rawStatus === 'CANCELED';
 
   const showUploadedImage =
     Boolean(receipt.imageUrl) && failedImageUrl !== receipt.imageUrl;
@@ -43,8 +63,8 @@ export const ReceiptDetailsModal: React.FC<ReceiptDetailsModalProps> = ({
         }
       : receipt.status === 'rejected'
         ? {
-            label: 'رد شده',
-            proofTag: 'رد شده',
+            label: isCanceled ? 'لغو شده' : 'رد شده',
+            proofTag: isCanceled ? 'لغو شده' : 'رد شده',
             pillClass: 'border-danger-30 bg-danger-10 text-danger-50',
             proofIconBg: 'bg-danger-20 text-danger-50',
             proofIcon: <X className="size-4 stroke-[2.5]" />,
@@ -68,13 +88,13 @@ export const ReceiptDetailsModal: React.FC<ReceiptDetailsModalProps> = ({
     : `رسید ارسال‌شده برای ${receipt.receiver.name}`;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="flex max-h-[92dvh] max-w-2xl flex-col overflow-hidden">
         <DongModalHeader
           icon={<FileText className="size-5 text-white" />}
           title={titleText}
           description={descriptionText}
-          onClose={() => onOpenChange(false)}
+          onClose={() => handleOpenChange(false)}
         />
 
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5 [scrollbar-color:rgba(190,192,222,0.7)_transparent] [scrollbar-width:thin]">
@@ -152,6 +172,20 @@ export const ReceiptDetailsModal: React.FC<ReceiptDetailsModalProps> = ({
                   {statusMeta.label}
                 </span>
               </div>
+
+              {receipt.warnings && receipt.warnings.length > 0 && (
+                <div className="rounded-2xl border border-warning-30 bg-warning-10/60 p-3 text-start text-xs leading-relaxed text-warning-60">
+                  {receipt.warnings.map((w) => (
+                    <p key={w.code}>
+                      {w.code === 'SETTLEMENT_BALANCE_CHANGED'
+                        ? 'تراز یا اعضای گروه پس از ثبت این رسید تغییر کرده‌اند. پیش از تأیید مبلغ را بررسی کنید.'
+                        : w.code === 'PAYMENT_EXCEEDS_CURRENT_DEBT'
+                          ? 'مبلغ این رسید از بدهی فعلی بیشتر است.'
+                          : w.message}
+                    </p>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Left Column: Proof Slip Preview */}
@@ -243,38 +277,91 @@ export const ReceiptDetailsModal: React.FC<ReceiptDetailsModalProps> = ({
 
           {/* Bottom Actions */}
           <div className="mt-1 flex items-center gap-2.5">
-            {isPendingReceived ? (
+            {canApprove || canReject ? (
               <>
-                <Button
-                  type="button"
-                  className="h-11 flex-1 cursor-pointer rounded-xl bg-success-60 text-button font-bold text-white shadow-sm hover:bg-success-50"
-                  onClick={() => {
-                    onApprove?.(receipt);
-                    onOpenChange(false);
-                  }}
-                >
-                  <Check className="ml-1.5 size-4" />
-                  تأیید رسید
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="h-11 flex-1 cursor-pointer rounded-xl border-danger-30 bg-danger-10/50 text-button font-bold text-danger-50 hover:bg-danger-10"
-                  onClick={() => {
-                    onReject?.(receipt);
-                    onOpenChange(false);
-                  }}
-                >
-                  <X className="ml-1.5 size-4" />
-                  رد رسید
-                </Button>
+                {canApprove && (
+                  <Button
+                    type="button"
+                    className="h-11 flex-1 cursor-pointer rounded-xl bg-success-60 text-button font-bold text-white shadow-sm hover:bg-success-50"
+                    onClick={() => {
+                      onApprove?.(receipt);
+                      handleOpenChange(false);
+                    }}
+                  >
+                    <Check className="ml-1.5 size-4" />
+                    تأیید رسید
+                  </Button>
+                )}
+                {canReject && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-11 flex-1 cursor-pointer rounded-xl border-danger-30 bg-danger-10/50 text-button font-bold text-danger-50 hover:bg-danger-10"
+                    onClick={() => {
+                      onReject?.(receipt);
+                      handleOpenChange(false);
+                    }}
+                  >
+                    <X className="ml-1.5 size-4" />
+                    رد رسید
+                  </Button>
+                )}
               </>
+            ) : canDelete ? (
+              confirmingDelete ? (
+                <div className="flex w-full items-center gap-2 rounded-xl border border-danger-30 bg-danger-10/50 p-2">
+                  <span className="flex-1 text-xs font-bold text-danger-50">
+                    این رسید لغو و حذف شود؟
+                  </span>
+                  <Button
+                    type="button"
+                    disabled={isDeleting}
+                    className="h-9 cursor-pointer rounded-lg bg-danger-50 px-4 text-xs font-bold text-white hover:bg-danger-60"
+                    onClick={() => {
+                      void Promise.resolve(onDelete?.(receipt)).then(() => {
+                        handleOpenChange(false);
+                      });
+                    }}
+                  >
+                    {isDeleting ? 'در حال حذف...' : 'تأیید حذف'}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={isDeleting}
+                    className="h-9 cursor-pointer rounded-lg px-3 text-xs"
+                    onClick={() => setConfirmingDelete(false)}
+                  >
+                    انصراف
+                  </Button>
+                </div>
+              ) : (
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-10 cursor-pointer rounded-xl border-danger-30 bg-danger-10/40 px-4 text-xs font-bold text-danger-50 hover:bg-danger-10"
+                    onClick={() => setConfirmingDelete(true)}
+                  >
+                    <Trash2 className="ml-1.5 size-4" />
+                    لغو و حذف رسید
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="ms-auto h-10 cursor-pointer rounded-xl px-6"
+                    onClick={() => handleOpenChange(false)}
+                  >
+                    بستن
+                  </Button>
+                </>
+              )
             ) : (
               <Button
                 type="button"
                 variant="outline"
                 className="ms-auto h-10 cursor-pointer rounded-xl px-6"
-                onClick={() => onOpenChange(false)}
+                onClick={() => handleOpenChange(false)}
               >
                 بستن
               </Button>
