@@ -25,12 +25,12 @@ export const DongTabsBar: React.FC<
   Pick<DongHeaderProps, 'activeTab' | 'onTabChange'>
 > = ({ activeTab, onTabChange }) => {
   return (
-    <div className="sticky top-0 z-30 -mx-1 flex items-center justify-start bg-white/95 px-1 py-1.5 backdrop-blur-sm md:static md:mx-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
+    <div className="sticky top-0 z-30 -mx-1 flex items-center justify-start bg-background/95 px-1 py-1.5 backdrop-blur-sm md:static md:mx-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
       <DongSegmentedSwitch
         options={TABS}
         value={activeTab}
         onChange={onTabChange}
-        fullWidthMobile
+        mobileLayout="fill"
         ariaLabel="بخش‌های دنگ"
       />
     </div>

@@ -1,30 +1,95 @@
 import React, { useId, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
-import { Banknote, Wallet } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { Banknote, Lock, Wallet } from 'lucide-react';
 import { UserAvatar } from '@/components/custom/user-avatar';
 import type { DongMember } from '../types';
 
 interface PayerSelectionGridProps {
   members: DongMember[];
   selectedPayerId: string;
-  onSelectPayer: (id: string) => void;
 }
 
 const BILL_PARTICLES = [
-  { x: [-12, -34, -20, -42], y: [14, -22, 34, 96], rot: [-10, -26, 18, -22], delay: 0, dur: 1.38 },
-  { x: [14, 38, 22, 46], y: [14, -26, 38, 102], rot: [12, 28, -20, 24], delay: 0.05, dur: 1.42 },
-  { x: [0, -14, 16, -6], y: [10, -32, 44, 114], rot: [-6, 22, -24, 14], delay: 0.1, dur: 1.48 },
-  { x: [-24, -52, -38, -56], y: [18, -10, 48, 92], rot: [-18, 14, -28, 16], delay: 0.15, dur: 1.32 },
-  { x: [24, 52, 36, 54], y: [18, -14, 42, 98], rot: [16, -18, 26, -14], delay: 0.19, dur: 1.36 },
+  {
+    x: [-12, -34, -20, -42],
+    y: [14, -22, 34, 96],
+    rot: [-10, -26, 18, -22],
+    delay: 0,
+    dur: 1.38,
+  },
+  {
+    x: [14, 38, 22, 46],
+    y: [14, -26, 38, 102],
+    rot: [12, 28, -20, 24],
+    delay: 0.05,
+    dur: 1.42,
+  },
+  {
+    x: [0, -14, 16, -6],
+    y: [10, -32, 44, 114],
+    rot: [-6, 22, -24, 14],
+    delay: 0.1,
+    dur: 1.48,
+  },
+  {
+    x: [-24, -52, -38, -56],
+    y: [18, -10, 48, 92],
+    rot: [-18, 14, -28, 16],
+    delay: 0.15,
+    dur: 1.32,
+  },
+  {
+    x: [24, 52, 36, 54],
+    y: [18, -14, 42, 98],
+    rot: [16, -18, 26, -14],
+    delay: 0.19,
+    dur: 1.36,
+  },
 ] as const;
 
 const COIN_PARTICLES = [
-  { x: [-6, -24, -32, -38], y: [14, -28, 36, 112], spinY: 720, delay: 0.02, dur: 1.22 },
-  { x: [8, 26, 34, 42], y: [14, -30, 40, 118], spinY: -720, delay: 0.07, dur: 1.26 },
-  { x: [-18, -44, -54, -62], y: [18, -14, 52, 104], spinY: 540, delay: 0.12, dur: 1.16 },
-  { x: [18, 44, 54, 62], y: [18, -16, 48, 108], spinY: -540, delay: 0.16, dur: 1.2 },
-  { x: [2, -8, -4, -10], y: [10, -36, 46, 126], spinY: 720, delay: 0.1, dur: 1.3 },
-  { x: [-4, 12, 16, 20], y: [12, -24, 56, 120], spinY: -540, delay: 0.21, dur: 1.18 },
+  {
+    x: [-6, -24, -32, -38],
+    y: [14, -28, 36, 112],
+    spinY: 720,
+    delay: 0.02,
+    dur: 1.22,
+  },
+  {
+    x: [8, 26, 34, 42],
+    y: [14, -30, 40, 118],
+    spinY: -720,
+    delay: 0.07,
+    dur: 1.26,
+  },
+  {
+    x: [-18, -44, -54, -62],
+    y: [18, -14, 52, 104],
+    spinY: 540,
+    delay: 0.12,
+    dur: 1.16,
+  },
+  {
+    x: [18, 44, 54, 62],
+    y: [18, -16, 48, 108],
+    spinY: -540,
+    delay: 0.16,
+    dur: 1.2,
+  },
+  {
+    x: [2, -8, -4, -10],
+    y: [10, -36, 46, 126],
+    spinY: 720,
+    delay: 0.1,
+    dur: 1.3,
+  },
+  {
+    x: [-4, 12, 16, 20],
+    y: [12, -24, 56, 120],
+    spinY: -540,
+    delay: 0.21,
+    dur: 1.18,
+  },
 ] as const;
 
 const SPARKLE_PARTICLES = [
@@ -152,48 +217,69 @@ function GoldCoinArt() {
 export const PayerSelectionGrid: React.FC<PayerSelectionGridProps> = ({
   members,
   selectedPayerId,
-  onSelectPayer,
 }) => {
   const gridId = useId();
+  const labelId = useId();
+  const shouldReduceMotion = useReducedMotion();
   const [burst, setBurst] = useState<{ id: string; key: number } | null>(null);
 
   const handleClick = (id: string) => {
-    onSelectPayer(id);
-    setBurst((prev) => ({ id, key: (prev?.key ?? 0) + 1 }));
+    if (!shouldReduceMotion) {
+      setBurst((prev) => ({ id, key: (prev?.key ?? 0) + 1 }));
+    }
   };
 
   return (
     <div className="flex flex-col gap-2.5 pt-1">
-      <div className="flex items-center gap-1.5">
-        <span className="flex size-5 items-center justify-center rounded-md bg-secondary-10 text-secondary-70">
-          <Wallet className="size-3.5" />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5">
+          <span className="flex size-5 items-center justify-center rounded-md bg-secondary-10 text-secondary-70">
+            <Wallet className="size-3.5" />
+          </span>
+          <span
+            id={labelId}
+            className="text-caption font-bold text-primary-80"
+          >
+            پرداخت‌کننده (ثبت‌کننده)
+          </span>
+        </div>
+        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-neutral-60">
+          <Lock className="size-3" aria-hidden="true" />
+          ثبت هزینه با نام حساب شما انجام می‌شود
         </span>
-        <label className="text-caption font-bold text-primary-80">
-          پرداخت‌کننده (ثبت‌کننده)
-        </label>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <div
+        role="group"
+        aria-labelledby={labelId}
+        className="grid grid-cols-2 gap-2 sm:grid-cols-3"
+      >
         {members.map((m) => {
           const isSelected = selectedPayerId === m.id;
-          const showBurst = burst?.id === m.id;
+          const showBurst = !shouldReduceMotion && burst?.id === m.id;
 
           return (
             <motion.button
               key={m.id}
               type="button"
+              disabled={!isSelected}
+              aria-pressed={isSelected}
               onClick={() => handleClick(m.id)}
-              whileTap={{ scale: 0.95 }}
+              whileTap={
+                isSelected && !shouldReduceMotion ? { scale: 0.95 } : undefined
+              }
               animate={
-                showBurst ? { scale: [1, 0.96, 1.04, 1] } : { scale: 1 }
+                showBurst && !shouldReduceMotion
+                  ? { scale: [1, 0.96, 1.04, 1] }
+                  : { scale: 1 }
               }
               transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
-              className={`relative flex cursor-pointer items-center justify-between gap-2 overflow-visible rounded-xl border px-3 py-2.5 text-start transition-colors duration-200 ${
+              className={`relative flex min-h-11 items-center justify-between gap-2 overflow-visible rounded-xl border px-3 py-2 text-start transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-h-0 sm:py-2.5 ${
                 showBurst ? 'z-30' : isSelected ? 'z-10' : 'z-0'
               } ${
                 isSelected
-                  ? 'border-secondary-70 text-white shadow-[0_6px_18px_rgba(1,133,118,0.24)]'
-                  : 'border-neutral-20/90 bg-neutral-10/45 text-primary-80 hover:border-secondary-40 hover:bg-secondary-10/30'
+                  ? 'cursor-pointer border-secondary-70 text-white shadow-[0_6px_18px_rgba(1,133,118,0.24)]'
+                  : 'cursor-not-allowed border-neutral-20/70 bg-neutral-10/35 text-neutral-60 opacity-55'
               }`}
             >
               {/* Gliding active background */}
@@ -202,7 +288,7 @@ export const PayerSelectionGrid: React.FC<PayerSelectionGridProps> = ({
                   layoutId={`payer-active-card-bg-${gridId}`}
                   transition={{ type: 'spring', stiffness: 420, damping: 32 }}
                   aria-hidden="true"
-                  className="absolute inset-0 rounded-[11px] bg-gradient-to-l from-secondary-70 to-[#0e9f8e]"
+                  className="absolute inset-0 rounded-[11px] bg-linear-to-l from-secondary-70 to-[#0e9f8e]"
                 />
               )}
 

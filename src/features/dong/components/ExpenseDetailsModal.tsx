@@ -1,5 +1,13 @@
 import React, { useMemo, useState } from 'react';
-import { Calendar, FileText, Paperclip, Pencil, Trash2, User, X } from 'lucide-react';
+import {
+  Calendar,
+  FileText,
+  Paperclip,
+  Pencil,
+  Trash2,
+  User,
+  X,
+} from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { formatNumber, toPersianDigits } from '@/utils/format';
 import type { DongMember, Expense } from '../types';
@@ -43,7 +51,7 @@ function buildBarcodePattern(seed: string): { x: number; width: number }[] {
     hash = Math.imul(hash, 16777619);
   }
 
-  let state = (hash >>> 0) || 9482749;
+  let state = hash >>> 0 || 9482749;
   const nextRand = () => {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
     return state;
@@ -97,7 +105,7 @@ export const ExpenseDetailsModal: React.FC<ExpenseDetailsModalProps> = ({
 
   const isPaidByMe = Boolean(
     expense.payer.isCurrentUser ||
-      members.some((m) => m.isCurrentUser && m.id === expense.payerId),
+    members.some((m) => m.isCurrentUser && m.id === expense.payerId),
   );
   const showEdit = Boolean(onEdit && expense.canEdit);
   const showDelete = Boolean(onDelete && expense.canDelete);
@@ -114,7 +122,7 @@ export const ExpenseDetailsModal: React.FC<ExpenseDetailsModalProps> = ({
 
           {/* Receipt Paper Body */}
           <div
-            className="relative min-h-0 flex-1 overflow-y-auto px-5 pt-3 pb-4 [scrollbar-color:rgba(160,152,135,0.6)_transparent] [scrollbar-width:thin] sm:px-6"
+            className="relative min-h-0 flex-1 [scrollbar-width:thin] [scrollbar-color:rgba(160,152,135,0.6)_transparent] overflow-y-auto px-5 pt-3 pb-4 sm:px-6"
             style={{ backgroundColor: PAPER_BG }}
           >
             {/* Subtle Close Button (Top Right in RTL) */}

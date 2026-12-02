@@ -6,10 +6,7 @@ import { unwrapEnvelope } from '@/lib/api/envelope';
 export type ApiGroupStatus = 'ACTIVE' | 'SETTLING' | 'CLOSED';
 export type ApiSplitType = 'EQUAL' | 'EXACT' | 'PERCENTAGE' | 'WEIGHTED';
 export type ApiExpenseScope =
-  | 'all'
-  | 'created_by_me'
-  | 'participated_by_me'
-  | 'owed_by_me';
+  'all' | 'created_by_me' | 'participated_by_me' | 'owed_by_me';
 export type ApiSettlementStatus = 'PENDING' | 'SUCCESS' | 'REJECT' | 'CANCELED';
 export type ApiSettlementDirection = 'all' | 'incoming' | 'outgoing';
 

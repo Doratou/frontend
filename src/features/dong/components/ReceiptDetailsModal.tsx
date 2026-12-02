@@ -43,8 +43,8 @@ export const ReceiptDetailsModal: React.FC<ReceiptDetailsModalProps> = ({
     (receipt.status === 'pending' && receipt.receiver.isCurrentUser);
   const canDelete = Boolean(
     onDelete &&
-      (receipt.canDelete ??
-        (receipt.status === 'pending' && receipt.sender.isCurrentUser)),
+    (receipt.canDelete ??
+      (receipt.status === 'pending' && receipt.sender.isCurrentUser)),
   );
   const isCanceled = receipt.rawStatus === 'CANCELED';
 
@@ -56,8 +56,7 @@ export const ReceiptDetailsModal: React.FC<ReceiptDetailsModalProps> = ({
       ? {
           label: 'تأیید شده',
           proofTag: 'موفق',
-          pillClass:
-            'border-success-30 bg-success-10 text-success-60',
+          pillClass: 'border-success-30 bg-success-10 text-success-60',
           proofIconBg: 'bg-success-20 text-success-60',
           proofIcon: <Check className="size-4 stroke-[2.5]" />,
         }
@@ -74,8 +73,7 @@ export const ReceiptDetailsModal: React.FC<ReceiptDetailsModalProps> = ({
               ? 'در انتظار بررسی شما'
               : 'در انتظار بررسی',
             proofTag: 'موفق',
-            pillClass:
-              'border-warning-30 bg-warning-10 text-warning-50',
+            pillClass: 'border-warning-30 bg-warning-10 text-warning-60',
             proofIconBg: 'bg-success-20 text-success-60',
             proofIcon: <Check className="size-4 stroke-[2.5]" />,
           };
@@ -97,7 +95,7 @@ export const ReceiptDetailsModal: React.FC<ReceiptDetailsModalProps> = ({
           onClose={() => handleOpenChange(false)}
         />
 
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5 [scrollbar-color:rgba(190,192,222,0.7)_transparent] [scrollbar-width:thin]">
+        <div className="flex min-h-0 flex-1 [scrollbar-width:thin] [scrollbar-color:rgba(190,192,222,0.7)_transparent] flex-col gap-4 overflow-y-auto p-5">
           {/* Two-Column Body: Details (Right in RTL) + Transfer Proof Slip (Left in RTL) */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-12">
             {/* Right Column: Amount, Parties, Date, Note, Status */}
@@ -115,7 +113,7 @@ export const ReceiptDetailsModal: React.FC<ReceiptDetailsModalProps> = ({
               {/* Receiver & Sender */}
               <div className="grid grid-cols-2 gap-3 text-caption">
                 <div className="rounded-2xl border border-primary-20/80 bg-white p-3.5 text-start">
-                  <span className="mb-1 block text-[11px] text-neutral-50">
+                  <span className="mb-1 block text-[11px] text-neutral-60">
                     گیرنده
                   </span>
                   <span className="block truncate font-bold text-primary-80">
@@ -123,7 +121,7 @@ export const ReceiptDetailsModal: React.FC<ReceiptDetailsModalProps> = ({
                   </span>
                 </div>
                 <div className="rounded-2xl border border-primary-20/80 bg-white p-3.5 text-start">
-                  <span className="mb-1 block text-[11px] text-neutral-50">
+                  <span className="mb-1 block text-[11px] text-neutral-60">
                     فرستنده
                   </span>
                   <span className="block truncate font-bold text-primary-80">
@@ -135,7 +133,7 @@ export const ReceiptDetailsModal: React.FC<ReceiptDetailsModalProps> = ({
               {/* Date & Time */}
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-primary-20/80 bg-white p-3.5 text-caption">
                 <div className="text-start">
-                  <span className="mb-1 block text-[11px] text-neutral-50">
+                  <span className="mb-1 block text-[11px] text-neutral-60">
                     تاریخ و ساعت
                   </span>
                   <span className="font-bold text-primary-80 tabular-nums">
@@ -144,7 +142,10 @@ export const ReceiptDetailsModal: React.FC<ReceiptDetailsModalProps> = ({
                   </span>
                 </div>
                 {receipt.trackingCode && (
-                  <span className="rounded-full bg-primary-10 px-2.5 py-1 text-[11px] font-bold text-primary-70 tabular-nums">
+                  <span
+                    dir="ltr"
+                    className="rounded-full bg-primary-10 px-2.5 py-1 text-[11px] font-bold text-primary-70 tabular-nums"
+                  >
                     {toPersianDigits(receipt.trackingCode)}
                   </span>
                 )}
@@ -152,7 +153,7 @@ export const ReceiptDetailsModal: React.FC<ReceiptDetailsModalProps> = ({
 
               {/* Sender Note */}
               <div className="rounded-2xl border border-primary-20/80 bg-white p-3.5 text-start text-caption">
-                <span className="mb-1 block text-[11px] text-neutral-50">
+                <span className="mb-1 block text-[11px] text-neutral-60">
                   توضیحات فرستنده
                 </span>
                 <p className="leading-relaxed font-medium text-neutral-80">
@@ -191,12 +192,13 @@ export const ReceiptDetailsModal: React.FC<ReceiptDetailsModalProps> = ({
             {/* Left Column: Proof Slip Preview */}
             <div className="flex flex-col sm:col-span-5">
               {showUploadedImage && receipt.imageUrl ? (
-                <div className="relative flex h-full min-h-[240px] flex-col justify-between overflow-hidden rounded-2xl border border-primary-20/80 bg-neutral-10/40 p-3">
+                <div className="relative flex h-full min-h-60 flex-col justify-between overflow-hidden rounded-2xl border border-primary-20/80 bg-neutral-10/40 p-3">
                   <img
                     src={receipt.imageUrl}
                     alt="تصویر فیش واریز"
+                    loading="lazy"
                     onError={() => setFailedImageUrl(receipt.imageUrl ?? null)}
-                    className="h-full max-h-[280px] w-full flex-1 rounded-xl object-contain"
+                    className="h-full max-h-70 w-full flex-1 rounded-xl object-contain"
                   />
                   <a
                     href={receipt.imageUrl}
@@ -209,7 +211,7 @@ export const ReceiptDetailsModal: React.FC<ReceiptDetailsModalProps> = ({
                   </a>
                 </div>
               ) : (
-                <div className="flex h-full min-h-[240px] flex-col justify-between rounded-2xl border border-primary-20/80 bg-white p-4 shadow-2xs">
+                <div className="flex h-full min-h-60 flex-col justify-between rounded-2xl border border-primary-20/80 bg-white p-4 shadow-2xs">
                   {/* Top Header */}
                   <div className="flex flex-col items-center gap-2 text-center">
                     <div className="flex items-center gap-2">
@@ -240,34 +242,37 @@ export const ReceiptDetailsModal: React.FC<ReceiptDetailsModalProps> = ({
                   {/* Receipt Details Lines */}
                   <div className="my-3 flex flex-col divide-y divide-neutral-20/70 text-[11px]">
                     <div className="flex items-center justify-between py-2">
-                      <span className="text-neutral-50">مبدأ</span>
+                      <span className="text-neutral-60">مبدأ</span>
                       <span className="font-bold text-primary-80">
                         {receipt.sender.name}
                       </span>
                     </div>
                     <div className="flex items-center justify-between py-2">
-                      <span className="text-neutral-50">مقصد</span>
+                      <span className="text-neutral-60">مقصد</span>
                       <span className="font-bold text-primary-80">
                         {receipt.receiver.name}
                       </span>
                     </div>
                     <div className="flex items-center justify-between py-2">
-                      <span className="text-neutral-50">تاریخ</span>
+                      <span className="text-neutral-60">تاریخ</span>
                       <span className="font-semibold text-neutral-70 tabular-nums">
                         {toPersianDigits(receipt.date)}
                       </span>
                     </div>
                     {receipt.trackingCode && (
                       <div className="flex items-center justify-between py-2">
-                        <span className="text-neutral-50">کد پیگیری</span>
-                        <span className="font-bold text-secondary-70 tabular-nums">
+                        <span className="text-neutral-60">کد پیگیری</span>
+                        <span
+                          dir="ltr"
+                          className="font-bold text-secondary-70 tabular-nums"
+                        >
                           {toPersianDigits(receipt.trackingCode)}
                         </span>
                       </div>
                     )}
                   </div>
 
-                  <div className="rounded-xl bg-neutral-10/70 py-2 text-center text-[10px] font-medium text-neutral-50">
+                  <div className="rounded-xl bg-neutral-10/70 py-2 text-center text-[11px] font-medium text-neutral-60">
                     فیش انتقال کارت‌به‌کارت
                   </div>
                 </div>
@@ -282,13 +287,13 @@ export const ReceiptDetailsModal: React.FC<ReceiptDetailsModalProps> = ({
                 {canApprove && (
                   <Button
                     type="button"
-                    className="h-11 flex-1 cursor-pointer rounded-xl bg-success-60 text-button font-bold text-white shadow-sm hover:bg-success-50"
+                    className="text-button h-11 flex-1 cursor-pointer rounded-xl bg-success-60 font-bold text-white shadow-sm hover:bg-success-50"
                     onClick={() => {
                       onApprove?.(receipt);
                       handleOpenChange(false);
                     }}
                   >
-                    <Check className="ml-1.5 size-4" />
+                    <Check className="me-1.5 size-4" />
                     تأیید رسید
                   </Button>
                 )}
@@ -296,13 +301,13 @@ export const ReceiptDetailsModal: React.FC<ReceiptDetailsModalProps> = ({
                   <Button
                     type="button"
                     variant="outline"
-                    className="h-11 flex-1 cursor-pointer rounded-xl border-danger-30 bg-danger-10/50 text-button font-bold text-danger-50 hover:bg-danger-10"
+                    className="text-button h-11 flex-1 cursor-pointer rounded-xl border-danger-30 bg-danger-10/50 font-bold text-danger-50 hover:bg-danger-10"
                     onClick={() => {
                       onReject?.(receipt);
                       handleOpenChange(false);
                     }}
                   >
-                    <X className="ml-1.5 size-4" />
+                    <X className="me-1.5 size-4" />
                     رد رسید
                   </Button>
                 )}
@@ -343,7 +348,7 @@ export const ReceiptDetailsModal: React.FC<ReceiptDetailsModalProps> = ({
                     className="h-10 cursor-pointer rounded-xl border-danger-30 bg-danger-10/40 px-4 text-xs font-bold text-danger-50 hover:bg-danger-10"
                     onClick={() => setConfirmingDelete(true)}
                   >
-                    <Trash2 className="ml-1.5 size-4" />
+                    <Trash2 className="me-1.5 size-4" />
                     لغو و حذف رسید
                   </Button>
                   <Button

@@ -1,6 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, MotionConfig, motion } from 'motion/react';
+import {
+  AnimatePresence,
+  MotionConfig,
+  motion,
+  useReducedMotion,
+} from 'motion/react';
 import piggyIdleImg from '@/assets/dong/stat-my-share.webp';
 import piggyMidImg from '@/assets/dong/stat-my-share-mid.webp';
 import piggyUpImg from '@/assets/dong/stat-my-share-up.webp';
@@ -44,7 +49,10 @@ export const PiggyBankEasterEggTrigger: React.FC<
   const [isCharging, setIsCharging] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [activeFrame, setActiveFrame] = useState<PiggyFrame>('idle');
+  const shouldReduceMotion = useReducedMotion();
 
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const chargeTimerRef = useRef<number | null>(null);
   const openTimerRef = useRef<number | null>(null);
   const preloadedRef = useRef(false);
@@ -70,8 +78,22 @@ export const PiggyBankEasterEggTrigger: React.FC<
     }
   };
 
+  const closeStage = () => {
+    setIsOpen(false);
+    window.requestAnimationFrame(() => {
+      triggerRef.current?.focus();
+    });
+  };
+
+  const openStageNow = () => {
+    preloadFrames();
+    clearHoverTimers();
+    setActiveFrame(shouldReduceMotion ? 'wink' : 'idle');
+    setIsOpen(true);
+  };
+
   const handlePointerEnter = () => {
-    if (isOpen) return;
+    if (isOpen || shouldReduceMotion) return;
     preloadFrames();
     clearHoverTimers();
 
@@ -100,49 +122,59 @@ export const PiggyBankEasterEggTrigger: React.FC<
   useEffect(() => {
     if (!isOpen) return;
 
+    dialogRef.current?.focus();
+
     const timers: number[] = [];
-    const at = (ms: number, fn: () => void) => {
-      timers.push(window.setTimeout(fn, ms));
-    };
+    let idleWinkInterval: number | null = null;
 
-    at(340, () => setActiveFrame('mid'));
-    at(480, () => setActiveFrame('up'));
-    at(720, () => setActiveFrame('wink'));
-    at(1380, () => setActiveFrame('up'));
-    at(1620, () => setActiveFrame('wink'));
-    at(2350, () => setActiveFrame('up'));
+    if (!shouldReduceMotion) {
+      const at = (ms: number, fn: () => void) => {
+        timers.push(window.setTimeout(fn, ms));
+      };
 
-    const idleWinkInterval = window.setInterval(() => {
-      setActiveFrame('wink');
-      const revertId = window.setTimeout(() => setActiveFrame('up'), 560);
-      timers.push(revertId);
-    }, 2800);
+      at(340, () => setActiveFrame('mid'));
+      at(480, () => setActiveFrame('up'));
+      at(720, () => setActiveFrame('wink'));
+      at(1380, () => setActiveFrame('up'));
+      at(1620, () => setActiveFrame('wink'));
+      at(2350, () => setActiveFrame('up'));
+
+      idleWinkInterval = window.setInterval(() => {
+        setActiveFrame('wink');
+        const revertId = window.setTimeout(() => setActiveFrame('up'), 560);
+        timers.push(revertId);
+      }, 2800);
+    }
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setIsOpen(false);
+        closeStage();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
       for (const id of timers) window.clearTimeout(id);
-      window.clearInterval(idleWinkInterval);
+      if (idleWinkInterval !== null) window.clearInterval(idleWinkInterval);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen]);
+  }, [isOpen, shouldReduceMotion]);
 
   return (
     <MotionConfig reducedMotion="user">
       {/* Interactive card spot piggy */}
-      <motion.div
+      <motion.button
+        ref={triggerRef}
+        type="button"
+        aria-label="نمایش انیمیشن قلک پس‌انداز"
+        onClick={openStageNow}
         onPointerEnter={handlePointerEnter}
         onPointerLeave={handlePointerLeave}
         onTouchStart={handlePointerEnter}
         onTouchEnd={handlePointerLeave}
         onTouchCancel={handlePointerLeave}
         animate={
-          isCharging
+          isCharging && !shouldReduceMotion
             ? {
                 rotate: [0, -3, 3, -2.5, 2, 0],
                 scale: [1, 1.05, 1.03, 1.08, 1.05],
@@ -152,12 +184,12 @@ export const PiggyBankEasterEggTrigger: React.FC<
         }
         transition={{
           duration: 0.5,
-          repeat: isCharging ? Infinity : 0,
+          repeat: isCharging && !shouldReduceMotion ? Infinity : 0,
           ease: 'easeInOut',
         }}
-        className="relative shrink-0 cursor-pointer select-none"
+        className="relative shrink-0 cursor-pointer rounded-xl select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
-        {isCharging && (
+        {isCharging && !shouldReduceMotion && (
           <span
             aria-hidden="true"
             className="pointer-events-none absolute inset-1 rounded-full bg-accent-40/30 blur-md"
@@ -172,7 +204,7 @@ export const PiggyBankEasterEggTrigger: React.FC<
           draggable={false}
           className={className}
         />
-      </motion.div>
+      </motion.button>
 
       {/* Dark Spotlight Easter Egg Portal */}
       {typeof document !== 'undefined' &&
@@ -180,16 +212,24 @@ export const PiggyBankEasterEggTrigger: React.FC<
           <AnimatePresence>
             {isOpen && (
               <motion.div
+                ref={dialogRef}
                 key="piggy-easter-egg-overlay"
                 role="dialog"
                 aria-modal="true"
                 aria-label="انیمیشن قلک"
+                tabIndex={-1}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.28 }}
-                onClick={() => setIsOpen(false)}
-                className="fixed inset-0 z-50 flex cursor-pointer items-center justify-center bg-[#060919]/84 p-6 backdrop-blur-[4px] select-none"
+                onClick={closeStage}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    closeStage();
+                  }
+                }}
+                className="fixed inset-0 z-50 flex cursor-pointer items-center justify-center bg-[#060919]/84 p-6 backdrop-blur-xs outline-none select-none"
               >
                 {/* Centered Spotlight Stage */}
                 <motion.div
@@ -213,35 +253,36 @@ export const PiggyBankEasterEggTrigger: React.FC<
                   />
 
                   {/* Subtle Floating Wink Sparkles */}
-                  {STAGE_SPARKLES.map((sparkle, idx) => (
-                    <motion.span
-                      key={idx}
-                      aria-hidden="true"
-                      style={{
-                        left: `calc(50% + ${sparkle.x})`,
-                        top: `calc(46% + ${sparkle.y})`,
-                        width: sparkle.size,
-                        height: sparkle.size,
-                      }}
-                      initial={{ scale: 0, opacity: 0 }}
-                      animate={{
-                        scale: [0, 1.25, 0.85, 1.15, 0],
-                        opacity: [0, 1, 0.75, 1, 0],
-                        rotate: [0, 25, -15, 35],
-                      }}
-                      transition={{
-                        duration: 1.6,
-                        delay: sparkle.delay,
-                        repeat: Infinity,
-                        repeatDelay: 1.2,
-                      }}
-                      className="pointer-events-none absolute text-accent-30 drop-shadow-[0_0_8px_rgba(255,217,102,0.85)]"
-                    >
-                      <svg viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M12 1L14.9 9.1L23 12L14.9 14.9L12 23L9.1 14.9L1 12L9.1 9.1L12 1Z" />
-                      </svg>
-                    </motion.span>
-                  ))}
+                  {!shouldReduceMotion &&
+                    STAGE_SPARKLES.map((sparkle, idx) => (
+                      <motion.span
+                        key={idx}
+                        aria-hidden="true"
+                        style={{
+                          left: `calc(50% + ${sparkle.x})`,
+                          top: `calc(46% + ${sparkle.y})`,
+                          width: sparkle.size,
+                          height: sparkle.size,
+                        }}
+                        initial={{ scale: 0, opacity: 0 }}
+                        animate={{
+                          scale: [0, 1.25, 0.85, 1.15, 0],
+                          opacity: [0, 1, 0.75, 1, 0],
+                          rotate: [0, 25, -15, 35],
+                        }}
+                        transition={{
+                          duration: 1.6,
+                          delay: sparkle.delay,
+                          repeat: Infinity,
+                          repeatDelay: 1.2,
+                        }}
+                        className="pointer-events-none absolute text-accent-30 drop-shadow-[0_0_8px_rgba(255,217,102,0.85)]"
+                      >
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                          <path d="M12 1L14.9 9.1L23 12L14.9 14.9L12 23L9.1 14.9L1 12L9.1 9.1L12 1Z" />
+                        </svg>
+                      </motion.span>
+                    ))}
 
                   {/* Cel Frame Stack (all 4 frames stacked cleanly for zero-flicker playback) */}
                   <motion.div

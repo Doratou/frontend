@@ -47,7 +47,9 @@ export function mapSplitMethodToApi(method: SplitMethod): ApiSplitType {
   }
 }
 
-export function mapSettlementStatus(status: ApiSettlementStatus): ReceiptStatus {
+export function mapSettlementStatus(
+  status: ApiSettlementStatus,
+): ReceiptStatus {
   switch (status) {
     case 'SUCCESS':
       return 'approved';
@@ -98,11 +100,7 @@ export function mapParticipantsToMembers(
   );
 
   return participants.map((p) =>
-    mapParticipantProfile(
-      p,
-      balanceMap.get(p.member_id) ?? 0,
-      viewerMemberId,
-    ),
+    mapParticipantProfile(p, balanceMap.get(p.member_id) ?? 0, viewerMemberId),
   );
 }
 
@@ -150,7 +148,11 @@ export function mapApiExpense(
       ? mapParticipantProfile(item.paid_by_member, 0, viewerMemberId)
       : {
           id: payerId,
-          name: formatMemberDisplayName(null, item.paid_by_member_id, isPayerMe),
+          name: formatMemberDisplayName(
+            null,
+            item.paid_by_member_id,
+            isPayerMe,
+          ),
           isCurrentUser: isPayerMe,
           balance: 0,
         });
@@ -307,9 +309,9 @@ export function mergeApiGraphNodes(
       net_amount_toman: minNode?.net_amount_toman ?? node.net_amount_toman ?? 0,
       is_former_member: Boolean(
         node.is_former_member ||
-          minNode?.is_former_member ||
-          participant?.status === 'INACTIVE' ||
-          participant?.left_at,
+        minNode?.is_former_member ||
+        participant?.status === 'INACTIVE' ||
+        participant?.left_at,
       ),
     });
   }

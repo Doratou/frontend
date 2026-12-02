@@ -1,17 +1,15 @@
 import { useMemo, useState } from 'react';
-import { motion } from 'motion/react';
+import { MotionConfig, motion } from 'motion/react';
 import { Link } from 'react-router';
 import { RotateCcw, SlidersHorizontal, X } from 'lucide-react';
+import { ConfirmDialog } from '@/components/custom/confirm-dialog';
 import { toast } from '@/components/custom/toast';
 import type {
   CreateExpensePayload,
   CreateSettlementPayload,
 } from '@/features/dong/api/dong-api';
 import { DongExpensesTab } from '@/features/dong/components/DongExpensesTab';
-import {
-  DongHeader,
-  DongTabsBar,
-} from '@/features/dong/components/DongHeader';
+import { DongHeader, DongTabsBar } from '@/features/dong/components/DongHeader';
 import { DongOverviewTab } from '@/features/dong/components/DongOverviewTab';
 import { DongReceiptsTab } from '@/features/dong/components/DongReceiptsTab';
 import { DongRegisterExpenseView } from '@/features/dong/components/DongRegisterExpenseView';
@@ -29,7 +27,12 @@ import {
   MOCK_SETTLEMENTS,
   MOCK_SIMPLIFIED_LINKS,
 } from '@/features/dong/mock-data';
-import type { DongMember, DongTab, Expense, Receipt } from '@/features/dong/types';
+import type {
+  DongMember,
+  DongTab,
+  Expense,
+  Receipt,
+} from '@/features/dong/types';
 import { Sidebar } from '@/features/sidebar/components/Sidebar';
 import { toPersianDigits } from '@/utils/format';
 
@@ -37,11 +40,36 @@ const EXTRA_DEV_RECEIVER_MEMBERS: DongMember[] = [
   { id: 'm8', name: 'زهرا کریمی', balance: 0, cardNumber: '6037997144112233' },
   { id: 'm9', name: 'حسین رضوان', balance: 0, cardNumber: '6219861077223344' },
   { id: 'm10', name: 'پویا شریفی', balance: 0, cardNumber: '6104337811998877' },
-  { id: 'm11', name: 'نازنین طاهری', balance: 0, cardNumber: '5022291066554433' },
-  { id: 'm12', name: 'سینا محمدپور', balance: 0, cardNumber: '6221061299887766' },
-  { id: 'm13', name: 'المیرا نادری', balance: 0, cardNumber: '5892101133445566' },
-  { id: 'm14', name: 'کیوان صالحی', balance: 0, cardNumber: '6274129188776655' },
-  { id: 'm15', name: 'فرناز عباسی', balance: 0, cardNumber: '6037701022334455' },
+  {
+    id: 'm11',
+    name: 'نازنین طاهری',
+    balance: 0,
+    cardNumber: '5022291066554433',
+  },
+  {
+    id: 'm12',
+    name: 'سینا محمدپور',
+    balance: 0,
+    cardNumber: '6221061299887766',
+  },
+  {
+    id: 'm13',
+    name: 'المیرا نادری',
+    balance: 0,
+    cardNumber: '5892101133445566',
+  },
+  {
+    id: 'm14',
+    name: 'کیوان صالحی',
+    balance: 0,
+    cardNumber: '6274129188776655',
+  },
+  {
+    id: 'm15',
+    name: 'فرناز عباسی',
+    balance: 0,
+    cardNumber: '6037701022334455',
+  },
 ];
 
 type DevScenario = 'debtor' | 'creditor' | 'large' | 'settled';
@@ -147,6 +175,10 @@ export function Component() {
 
   const [selectedExpense, setSelectedExpense] = useState<Expense | null>(null);
   const [expenseDetailsOpen, setExpenseDetailsOpen] = useState(false);
+  const [pendingReceiptConfirm, setPendingReceiptConfirm] = useState<{
+    action: 'approve' | 'reject';
+    receipt: Receipt;
+  } | null>(null);
 
   const preset = SCENARIO_PRESETS[scenario];
 
@@ -220,14 +252,14 @@ export function Component() {
       }
       if (payload.split_type === 'WEIGHTED') {
         return totalWeight > 0
-          ? Math.round((payload.total_amount_toman * (value ?? 1)) / totalWeight)
+          ? Math.round(
+              (payload.total_amount_toman * (value ?? 1)) / totalWeight,
+            )
           : 0;
       }
       return Math.round(payload.total_amount_toman / totalParticipants);
     };
-    const estimatedShare = myShareEntry
-      ? computeShare(myShareEntry.value)
-      : 0;
+    const estimatedShare = myShareEntry ? computeShare(myShareEntry.value) : 0;
 
     const nextExpense: Expense = {
       id: `mock-exp-${Date.now()}`,
@@ -252,9 +284,13 @@ export function Component() {
         memberId: String(s.member_id),
         share: computeShare(s.value),
         percentage:
-          payload.split_type === 'PERCENTAGE' ? (s.value ?? undefined) : undefined,
+          payload.split_type === 'PERCENTAGE'
+            ? (s.value ?? undefined)
+            : undefined,
         weight:
-          payload.split_type === 'WEIGHTED' ? (s.value ?? undefined) : undefined,
+          payload.split_type === 'WEIGHTED'
+            ? (s.value ?? undefined)
+            : undefined,
       })),
     };
 
@@ -295,208 +331,276 @@ export function Component() {
   };
 
   return (
-    <div
-      dir="rtl"
-      className="fixed inset-0 box-border flex h-dvh w-full items-stretch overflow-hidden overscroll-none bg-white p-0 md:gap-2.5 md:p-2"
-    >
-      <div className="h-full min-h-0 shrink-0">
-        <Sidebar page="group" />
-      </div>
+    <MotionConfig reducedMotion="user">
+      <div
+        dir="rtl"
+        className="fixed inset-0 box-border flex h-dvh w-full items-stretch overflow-hidden overscroll-none bg-white p-0 md:gap-2.5 md:p-2"
+      >
+        <div className="h-full min-h-0 shrink-0">
+          <Sidebar page="group" />
+        </div>
 
-      <main className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5">
-        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain xl:p-2.5">
-          <div className="flex flex-col gap-3 p-2.5 sm:p-4 md:p-0">
-            <DongHeader />
+        <main className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5">
+          <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain xl:p-2.5">
+            <div className="flex flex-col gap-3 p-2.5 sm:p-4 md:p-0">
+              <DongHeader />
 
-            <div className="flex flex-col gap-4 rounded-2xl border border-secondary-60/75 p-2.5 sm:gap-6 sm:rounded-3xl sm:border-secondary-60 sm:p-6">
-              {isRegisteringExpense ? (
-                <DongRegisterExpenseView
-                  groupId="dev-mock-group"
-                  members={MOCK_MEMBERS}
-                  onBack={() => setIsRegisteringExpense(false)}
-                  onCreateExpense={handleMockCreateExpense}
-                  onSubmitSuccess={() => {
-                    setIsRegisteringExpense(false);
-                    setActiveTab('expenses');
-                  }}
-                />
-              ) : (
-                <>
-                  <DongTabsBar
-                    activeTab={activeTab}
-                    onTabChange={(tab) => {
-                      setActiveTab(tab);
+              <div className="flex flex-col gap-4 rounded-2xl border border-secondary-60/75 p-2.5 sm:gap-6 sm:rounded-3xl sm:border-secondary-60 sm:p-6">
+                {isRegisteringExpense ? (
+                  <DongRegisterExpenseView
+                    groupId="dev-mock-group"
+                    members={MOCK_MEMBERS}
+                    onBack={() => setIsRegisteringExpense(false)}
+                    onCreateExpense={handleMockCreateExpense}
+                    onSubmitSuccess={() => {
                       setIsRegisteringExpense(false);
+                      setActiveTab('expenses');
                     }}
                   />
+                ) : (
+                  <>
+                    <DongTabsBar
+                      activeTab={activeTab}
+                      onTabChange={(tab) => {
+                        setActiveTab(tab);
+                        setIsRegisteringExpense(false);
+                      }}
+                    />
 
-                  <motion.div
-                    key={activeTab}
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                  >
-                    {activeTab === 'overview' && (
-                      <DongOverviewTab
-                        groupName={preset.groupName}
-                        members={MOCK_MEMBERS}
-                        settlements={activeSettlements}
-                        recentExpenses={expenses}
-                        pendingReceipts={pendingReceived}
-                        totalGroupExpenses={totalGroupExpenses}
-                        myShareTotal={myShareTotal}
-                        myPaidTotal={myPaidTotal}
-                        myNetBalance={preset.netBalance}
-                        settlementInstruction={preset.instruction}
-                        onOpenRegisterReceipt={handleOpenRegisterReceipt}
-                        onRegisterNewExpense={() => setIsRegisteringExpense(true)}
-                        onOpenExpenseDetails={(expense) => {
-                          setSelectedExpense(expense);
-                          setExpenseDetailsOpen(true);
-                        }}
-                        onViewReports={() => setActiveTab('reports')}
-                        onViewAllExpenses={() => setActiveTab('expenses')}
-                        onApproveReceipt={handleApproveReceipt}
-                        onRejectReceipt={handleRejectReceipt}
-                      />
-                    )}
+                    <motion.div
+                      key={activeTab}
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                    >
+                      {activeTab === 'overview' && (
+                        <DongOverviewTab
+                          groupName={preset.groupName}
+                          members={MOCK_MEMBERS}
+                          settlements={activeSettlements}
+                          recentExpenses={expenses}
+                          pendingReceipts={pendingReceived}
+                          totalGroupExpenses={totalGroupExpenses}
+                          myShareTotal={myShareTotal}
+                          myPaidTotal={myPaidTotal}
+                          myNetBalance={preset.netBalance}
+                          settlementInstruction={preset.instruction}
+                          onOpenRegisterReceipt={handleOpenRegisterReceipt}
+                          onRegisterNewExpense={() =>
+                            setIsRegisteringExpense(true)
+                          }
+                          onOpenExpenseDetails={(expense) => {
+                            setSelectedExpense(expense);
+                            setExpenseDetailsOpen(true);
+                          }}
+                          onOpenReceiptDetails={(receipt) => {
+                            setSelectedReceipt(receipt);
+                            setReceiptDetailsOpen(true);
+                          }}
+                          onViewReports={() => setActiveTab('reports')}
+                          onViewAllExpenses={() => setActiveTab('expenses')}
+                          onApproveReceipt={(receipt) =>
+                            setPendingReceiptConfirm({
+                              action: 'approve',
+                              receipt,
+                            })
+                          }
+                          onRejectReceipt={(receipt) =>
+                            setPendingReceiptConfirm({
+                              action: 'reject',
+                              receipt,
+                            })
+                          }
+                        />
+                      )}
 
-                    {activeTab === 'expenses' && (
-                      <DongExpensesTab
-                        expenses={expenses}
-                        totalGroupExpenses={totalGroupExpenses}
-                        myShareTotal={myShareTotal}
-                        myPaidTotal={myPaidTotal}
-                        totalCount={expenses.length}
-                        onRegisterNewExpense={() => setIsRegisteringExpense(true)}
-                        onOpenExpenseDetails={(expense) => {
-                          setSelectedExpense(expense);
-                          setExpenseDetailsOpen(true);
-                        }}
-                      />
-                    )}
+                      {activeTab === 'expenses' && (
+                        <DongExpensesTab
+                          expenses={expenses}
+                          totalGroupExpenses={totalGroupExpenses}
+                          myShareTotal={myShareTotal}
+                          myPaidTotal={myPaidTotal}
+                          totalCount={expenses.length}
+                          onRegisterNewExpense={() =>
+                            setIsRegisteringExpense(true)
+                          }
+                          onOpenExpenseDetails={(expense) => {
+                            setSelectedExpense(expense);
+                            setExpenseDetailsOpen(true);
+                          }}
+                        />
+                      )}
 
-                    {activeTab === 'receipts' && (
-                      <DongReceiptsTab
-                        receivedReceipts={
-                          preset.hidePending
-                            ? receivedReceipts.filter(
-                                (r) => r.status !== 'pending',
-                              )
-                            : receivedReceipts
-                        }
-                        sentReceipts={sentReceipts}
-                        onRegisterNewReceipt={() => handleOpenRegisterReceipt()}
-                        onOpenReceiptDetails={(receipt) => {
-                          setSelectedReceipt(receipt);
-                          setReceiptDetailsOpen(true);
-                        }}
-                        onApproveReceipt={handleApproveReceipt}
-                        onRejectReceipt={handleRejectReceipt}
-                      />
-                    )}
+                      {activeTab === 'receipts' && (
+                        <DongReceiptsTab
+                          receivedReceipts={
+                            preset.hidePending
+                              ? receivedReceipts.filter(
+                                  (r) => r.status !== 'pending',
+                                )
+                              : receivedReceipts
+                          }
+                          sentReceipts={sentReceipts}
+                          onRegisterNewReceipt={() =>
+                            handleOpenRegisterReceipt()
+                          }
+                          onOpenReceiptDetails={(receipt) => {
+                            setSelectedReceipt(receipt);
+                            setReceiptDetailsOpen(true);
+                          }}
+                          onApproveReceipt={(receipt) =>
+                            setPendingReceiptConfirm({
+                              action: 'approve',
+                              receipt,
+                            })
+                          }
+                          onRejectReceipt={(receipt) =>
+                            setPendingReceiptConfirm({
+                              action: 'reject',
+                              receipt,
+                            })
+                          }
+                        />
+                      )}
 
-                    {activeTab === 'reports' && (
-                      <DongReportsTab
-                        nodes={MOCK_GRAPH_NODES}
-                        fullLinks={MOCK_FULL_LINKS}
-                        simplifiedLinks={MOCK_SIMPLIFIED_LINKS}
-                        myNetBalance={preset.netBalance}
-                      />
-                    )}
-                  </motion.div>
-                </>
-              )}
+                      {activeTab === 'reports' && (
+                        <DongReportsTab
+                          nodes={MOCK_GRAPH_NODES}
+                          fullLinks={MOCK_FULL_LINKS}
+                          simplifiedLinks={MOCK_SIMPLIFIED_LINKS}
+                          myNetBalance={preset.netBalance}
+                        />
+                      )}
+                    </motion.div>
+                  </>
+                )}
+              </div>
+
+              <RegisterReceiptModal
+                key={`${registerReceiptReceiverId ?? ''}-${registerReceiptAmount ?? ''}-${scenario}-${String(registerReceiptOpen)}`}
+                open={registerReceiptOpen}
+                onOpenChange={setRegisterReceiptOpen}
+                groupId="dev-mock-group"
+                members={
+                  scenario === 'large'
+                    ? [...MOCK_MEMBERS, ...EXTRA_DEV_RECEIVER_MEMBERS]
+                    : MOCK_MEMBERS
+                }
+                defaultReceiverId={registerReceiptReceiverId}
+                defaultAmount={registerReceiptAmount}
+                onCreateSettlement={handleMockCreateSettlement}
+              />
+
+              <ReceiptDetailsModal
+                receipt={selectedReceipt}
+                open={receiptDetailsOpen}
+                onOpenChange={setReceiptDetailsOpen}
+                onApprove={handleApproveReceipt}
+                onReject={handleRejectReceipt}
+              />
+
+              <ExpenseDetailsModal
+                expense={selectedExpense}
+                members={MOCK_MEMBERS}
+                open={expenseDetailsOpen}
+                onOpenChange={setExpenseDetailsOpen}
+              />
             </div>
-
-            <RegisterReceiptModal
-              key={`${registerReceiptReceiverId ?? ''}-${registerReceiptAmount ?? ''}-${scenario}-${String(registerReceiptOpen)}`}
-              open={registerReceiptOpen}
-              onOpenChange={setRegisterReceiptOpen}
-              groupId="dev-mock-group"
-              members={
-                scenario === 'large'
-                  ? [...MOCK_MEMBERS, ...EXTRA_DEV_RECEIVER_MEMBERS]
-                  : MOCK_MEMBERS
-              }
-              defaultReceiverId={registerReceiptReceiverId}
-              defaultAmount={registerReceiptAmount}
-              onCreateSettlement={handleMockCreateSettlement}
-            />
-
-            <ReceiptDetailsModal
-              receipt={selectedReceipt}
-              open={receiptDetailsOpen}
-              onOpenChange={setReceiptDetailsOpen}
-              onApprove={handleApproveReceipt}
-              onReject={handleRejectReceipt}
-            />
-
-            <ExpenseDetailsModal
-              expense={selectedExpense}
-              members={MOCK_MEMBERS}
-              open={expenseDetailsOpen}
-              onOpenChange={setExpenseDetailsOpen}
-            />
           </div>
-        </div>
-      </main>
+        </main>
 
-      {/* Floating Dev Scenario Switcher */}
-      <div className="fixed bottom-3 left-3 z-40">
-        {devToolbarOpen ? (
-          <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-primary-30 bg-white/95 p-2 shadow-lg backdrop-blur-md">
-            <span className="px-1.5 text-[11px] font-bold text-primary-80">
-              حالت تست:
-            </span>
-            {(Object.keys(SCENARIO_PRESETS) as DevScenario[]).map((key) => (
+        {/* Floating Dev Scenario Switcher */}
+        <div className="fixed bottom-3 left-3 z-40">
+          {devToolbarOpen ? (
+            <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-primary-30 bg-white/95 p-2 shadow-lg backdrop-blur-md">
+              <span className="px-1.5 text-[11px] font-bold text-primary-80">
+                حالت تست:
+              </span>
+              {(Object.keys(SCENARIO_PRESETS) as DevScenario[]).map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setScenario(key)}
+                  className={`cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                    scenario === key
+                      ? 'bg-secondary-70 text-white'
+                      : 'bg-neutral-10 text-neutral-70 hover:bg-secondary-10'
+                  }`}
+                >
+                  {SCENARIO_PRESETS[key].label}
+                </button>
+              ))}
               <button
-                key={key}
                 type="button"
-                onClick={() => setScenario(key)}
-                className={`cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                  scenario === key
-                    ? 'bg-secondary-70 text-white'
-                    : 'bg-neutral-10 text-neutral-70 hover:bg-secondary-10'
-                }`}
+                onClick={handleResetMock}
+                title="بازنشانی داده‌ها"
+                className="flex size-7 cursor-pointer items-center justify-center rounded-lg border border-neutral-20 text-neutral-60 hover:bg-neutral-10"
               >
-                {SCENARIO_PRESETS[key].label}
+                <RotateCcw className="size-3.5" />
               </button>
-            ))}
+              <Link
+                to="/dev/components"
+                className="rounded-lg border border-primary-20 bg-primary-10 px-2.5 py-1 text-[11px] font-medium text-primary-80 hover:bg-primary-20/60"
+              >
+                کامپوننت‌ها
+              </Link>
+              <button
+                type="button"
+                onClick={() => setDevToolbarOpen(false)}
+                aria-label="بستن نوار تست"
+                className="flex size-7 cursor-pointer items-center justify-center rounded-lg text-neutral-50 hover:bg-neutral-10"
+              >
+                <X className="size-3.5" />
+              </button>
+            </div>
+          ) : (
             <button
               type="button"
-              onClick={handleResetMock}
-              title="بازنشانی داده‌ها"
-              className="flex size-7 cursor-pointer items-center justify-center rounded-lg border border-neutral-20 text-neutral-60 hover:bg-neutral-10"
+              onClick={() => setDevToolbarOpen(true)}
+              className="flex cursor-pointer items-center gap-1.5 rounded-full border border-secondary-60/40 bg-white/95 px-3 py-1.5 text-xs font-bold text-secondary-80 shadow-md backdrop-blur-md hover:bg-secondary-10"
             >
-              <RotateCcw className="size-3.5" />
+              <SlidersHorizontal className="size-3.5" />
+              حالت تست
             </button>
-            <Link
-              to="/dev/components"
-              className="rounded-lg border border-primary-20 bg-primary-10 px-2.5 py-1 text-[11px] font-medium text-primary-80 hover:bg-primary-20/60"
-            >
-              کامپوننت‌ها
-            </Link>
-            <button
-              type="button"
-              onClick={() => setDevToolbarOpen(false)}
-              aria-label="بستن نوار تست"
-              className="flex size-7 cursor-pointer items-center justify-center rounded-lg text-neutral-50 hover:bg-neutral-10"
-            >
-              <X className="size-3.5" />
-            </button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setDevToolbarOpen(true)}
-            className="flex cursor-pointer items-center gap-1.5 rounded-full border border-secondary-60/40 bg-white/95 px-3 py-1.5 text-xs font-bold text-secondary-80 shadow-md backdrop-blur-md hover:bg-secondary-10"
-          >
-            <SlidersHorizontal className="size-3.5" />
-            حالت تست
-          </button>
-        )}
+          )}
+        </div>
+
+        <ConfirmDialog
+          open={Boolean(pendingReceiptConfirm)}
+          onOpenChange={(nextOpen) => {
+            if (!nextOpen) setPendingReceiptConfirm(null);
+          }}
+          title={
+            pendingReceiptConfirm?.action === 'approve'
+              ? 'تأیید رسید پرداخت؟'
+              : 'رد رسید پرداخت؟'
+          }
+          description={
+            pendingReceiptConfirm
+              ? pendingReceiptConfirm.action === 'approve'
+                ? `آیا رسید از طرف «${pendingReceiptConfirm.receipt.sender.name}» را تأیید می‌کنید؟`
+                : `آیا رسید از طرف «${pendingReceiptConfirm.receipt.sender.name}» رد شود؟`
+              : ''
+          }
+          confirmLabel={
+            pendingReceiptConfirm?.action === 'approve'
+              ? 'تأیید نهایی رسید'
+              : 'رد کردن رسید'
+          }
+          tone={
+            pendingReceiptConfirm?.action === 'reject' ? 'danger' : 'primary'
+          }
+          onConfirm={() => {
+            if (!pendingReceiptConfirm) return;
+            if (pendingReceiptConfirm.action === 'approve') {
+              handleApproveReceipt(pendingReceiptConfirm.receipt);
+            } else {
+              handleRejectReceipt(pendingReceiptConfirm.receipt);
+            }
+            setPendingReceiptConfirm(null);
+          }}
+        />
       </div>
-    </div>
+    </MotionConfig>
   );
 }
