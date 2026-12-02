@@ -1,6 +1,7 @@
 import React from 'react';
 import { Check, Tag, Trash2, UploadCloud } from 'lucide-react';
 import { toPersianDigits } from '@/utils/format';
+import { RECEIPT_FILE_ACCEPT } from '../../utils/receipt-file';
 import type { PendingFile } from './expense-split-utils';
 
 interface ExpenseAttachmentsBoxProps {
@@ -33,7 +34,7 @@ export const ExpenseAttachmentsBox: React.FC<ExpenseAttachmentsBoxProps> = ({
           <input
             type="file"
             multiple
-            accept="image/*,.pdf"
+            accept={RECEIPT_FILE_ACCEPT}
             className="hidden"
             onChange={(e) => {
               onAddFiles(e.target.files);
@@ -99,7 +100,7 @@ export const ExpenseAttachmentsBox: React.FC<ExpenseAttachmentsBoxProps> = ({
           <input
             type="file"
             multiple
-            accept="image/*,.pdf"
+            accept={RECEIPT_FILE_ACCEPT}
             className="hidden"
             onChange={(e) => {
               onAddFiles(e.target.files);

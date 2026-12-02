@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { Check, ChevronLeft, FileText } from 'lucide-react';
 import { ConfirmDialog } from '@/components/custom/confirm-dialog';
@@ -9,12 +9,12 @@ import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { uploadAttachment } from '@/lib/api/attachments';
 import { getApiErrorMessage } from '@/lib/api/error';
 import { serializePicker } from '@/lib/persian-date';
+import { copyToClipboard } from '@/utils/clipboard';
+import { toSafeApiTimestamp } from '@/utils/date';
 import { toEnglishDigits } from '@/utils/format';
-import {
-  MAX_RECEIPT_FILE_BYTES,
-  type CreateSettlementPayload,
-} from '../api/dong-api';
+import type { CreateSettlementPayload } from '../api/dong-api';
 import type { DongMember } from '../types';
+import { validateAndNormalizeReceiptFile } from '../utils/receipt-file';
 import { DongModalHeader } from './DongModalHeader';
 import { ReceiptStepAmountDate } from './register-receipt/ReceiptStepAmountDate';
 import { ReceiptStepRecipient } from './register-receipt/ReceiptStepRecipient';
@@ -27,6 +27,7 @@ interface RegisterReceiptModalProps {
   members: DongMember[];
   defaultReceiverId?: string;
   defaultAmount?: number;
+  onUploadAttachment?: (file: File) => Promise<{ id: number }>;
   onCreateSettlement: (payload: CreateSettlementPayload) => Promise<unknown>;
   onSuccess?: () => void;
 }
@@ -55,6 +56,7 @@ export const RegisterReceiptModal: React.FC<RegisterReceiptModalProps> = ({
   members,
   defaultReceiverId,
   defaultAmount = 0,
+  onUploadAttachment,
   onCreateSettlement,
   onSuccess,
 }) => {
@@ -85,6 +87,15 @@ export const RegisterReceiptModal: React.FC<RegisterReceiptModalProps> = ({
   const [isLoading, setIsLoading] = useState(false);
   const [step2Submitted, setStep2Submitted] = useState(false);
   const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   const previewUrl = useMemo(() => {
     if (!selectedFile || !selectedFile.type.startsWith('image/')) return null;
@@ -182,12 +193,15 @@ export const RegisterReceiptModal: React.FC<RegisterReceiptModalProps> = ({
 
   const handleCopyCard = async (cardNumber: string) => {
     const cleanDigits = toEnglishDigits(cardNumber).replace(/\D/g, '');
-    try {
-      await navigator.clipboard.writeText(cleanDigits || cardNumber);
+    const copied = await copyToClipboard(cleanDigits || cardNumber);
+    if (copied) {
       setCopiedCard(true);
       toast.success('شماره کارت کپی شد');
-      window.setTimeout(() => setCopiedCard(false), 1800);
-    } catch {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => setCopiedCard(false), 1800);
+    } else {
       toast.error('کپی شماره کارت انجام نشد');
     }
   };
@@ -197,11 +211,12 @@ export const RegisterReceiptModal: React.FC<RegisterReceiptModalProps> = ({
       setSelectedFile(null);
       return;
     }
-    if (file.size > MAX_RECEIPT_FILE_BYTES) {
-      toast.error('حجم فایل نباید بیشتر از ۵ مگابایت باشد.');
+    const result = validateAndNormalizeReceiptFile(file);
+    if (!result.ok) {
+      toast.error(result.error);
       return;
     }
-    setSelectedFile(file);
+    setSelectedFile(result.file);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -226,11 +241,13 @@ export const RegisterReceiptModal: React.FC<RegisterReceiptModalProps> = ({
     try {
       const attachmentIds: number[] = [];
       if (selectedFile) {
-        const uploaded = await uploadAttachment({
-          file: selectedFile,
-          type: 'SETTLEMENT_RECEIPT',
-          groupId,
-        });
+        const uploaded = onUploadAttachment
+          ? await onUploadAttachment(selectedFile)
+          : await uploadAttachment({
+              file: selectedFile,
+              type: 'SETTLEMENT_RECEIPT',
+              groupId,
+            });
         attachmentIds.push(uploaded.id);
       }
 
@@ -238,7 +255,7 @@ export const RegisterReceiptModal: React.FC<RegisterReceiptModalProps> = ({
         to_member_id: Number(receiverId),
         amount_toman: numericAmount,
         note: note.trim() || null,
-        paid_at: `${paidDate}T12:00:00Z`,
+        paid_at: toSafeApiTimestamp(paidDate),
         attachment_ids: attachmentIds.length > 0 ? attachmentIds : null,
       });
 

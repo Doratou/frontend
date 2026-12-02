@@ -267,28 +267,32 @@ export function useDongWorkspace(groupId: string) {
     setIsRegisteringExpense(true);
   };
 
-  const handleDeleteExpense = async (expense: Expense) => {
+  const handleDeleteExpense = async (expense: Expense): Promise<boolean> => {
     try {
       await deleteExpenseMutation.mutateAsync(Number(expense.id));
       setExpenseDetailsOpen(false);
       toast.success('هزینه حذف شد', {
         description: `هزینه «${expense.title}» با موفقیت حذف گردید.`,
       });
+      return true;
     } catch (err) {
       toast.error(
         getApiErrorMessage(err, { fallback: 'حذف هزینه انجام نشد.' }),
       );
+      return false;
     }
   };
 
-  const handleDeleteReceipt = async (receipt: Receipt) => {
+  const handleDeleteReceipt = async (receipt: Receipt): Promise<boolean> => {
     try {
       await deleteSettlementMutation.mutateAsync(Number(receipt.id));
       toast.success('رسید لغو و حذف شد', {
         description: `رسید مبلغ ${formatNumber(receipt.amount)} تومان حذف گردید.`,
       });
+      return true;
     } catch (err) {
       toast.error(getApiErrorMessage(err, { fallback: 'حذف رسید انجام نشد.' }));
+      return false;
     }
   };
 
@@ -302,54 +306,63 @@ export function useDongWorkspace(groupId: string) {
     setExpenseDetailsOpen(true);
   };
 
-  const setReceiptBusy = (id: string, busy: boolean) => {
+  const runBusyReceiptAction = async (
+    receiptId: string,
+    action: () => Promise<void>,
+  ) => {
     setBusyReceiptIds((prev) => {
       const next = new Set(prev);
-      if (busy) next.add(id);
-      else next.delete(id);
+      next.add(receiptId);
       return next;
     });
+    try {
+      await action();
+    } finally {
+      setBusyReceiptIds((prev) => {
+        const next = new Set(prev);
+        next.delete(receiptId);
+        return next;
+      });
+    }
   };
 
-  const handleApproveReceipt = async (receipt: Receipt) => {
-    setReceiptBusy(receipt.id, true);
-    try {
-      const confirmed = await confirmSettlementMutation.mutateAsync(
-        Number(receipt.id),
-      );
-      toast.success('رسید تأیید شد', {
-        description: `رسید مبلغ ${formatNumber(receipt.amount)} تومان با موفقیت تأیید گردید.`,
-      });
-      if (
-        confirmed.warnings?.some((w) => w.code === 'SETTLEMENT_BALANCE_CHANGED')
-      ) {
-        toast.info('تراز گروه به‌روزرسانی شد', {
-          description:
-            'پس از ثبت این رسید تراز اعضا تغییر کرده بود؛ برنامه تسویه با ارقام جدید به‌روز شد.',
+  const handleApproveReceipt = (receipt: Receipt) =>
+    runBusyReceiptAction(receipt.id, async () => {
+      try {
+        const confirmed = await confirmSettlementMutation.mutateAsync(
+          Number(receipt.id),
+        );
+        toast.success('رسید تأیید شد', {
+          description: `رسید مبلغ ${formatNumber(receipt.amount)} تومان با موفقیت تأیید گردید.`,
         });
+        if (
+          confirmed.warnings?.some(
+            (w) => w.code === 'SETTLEMENT_BALANCE_CHANGED',
+          )
+        ) {
+          toast.info('تراز گروه به‌روزرسانی شد', {
+            description:
+              'پس از ثبت این رسید تراز اعضا تغییر کرده بود؛ برنامه تسویه با ارقام جدید به‌روز شد.',
+          });
+        }
+      } catch (err) {
+        toast.error(
+          getApiErrorMessage(err, { fallback: 'تأیید رسید انجام نشد.' }),
+        );
       }
-    } catch (err) {
-      toast.error(
-        getApiErrorMessage(err, { fallback: 'تأیید رسید انجام نشد.' }),
-      );
-    } finally {
-      setReceiptBusy(receipt.id, false);
-    }
-  };
+    });
 
-  const handleRejectReceipt = async (receipt: Receipt) => {
-    setReceiptBusy(receipt.id, true);
-    try {
-      await rejectSettlementMutation.mutateAsync(Number(receipt.id));
-      toast.info('رسید رد شد', {
-        description: `رسید مبلغ ${formatNumber(receipt.amount)} تومان رد گردید.`,
-      });
-    } catch (err) {
-      toast.error(getApiErrorMessage(err, { fallback: 'رد رسید انجام نشد.' }));
-    } finally {
-      setReceiptBusy(receipt.id, false);
-    }
-  };
+  const handleRejectReceipt = (receipt: Receipt) =>
+    runBusyReceiptAction(receipt.id, async () => {
+      try {
+        await rejectSettlementMutation.mutateAsync(Number(receipt.id));
+        toast.info('رسید رد شد', {
+          description: `رسید مبلغ ${formatNumber(receipt.amount)} تومان رد گردید.`,
+        });
+      } catch (err) {
+        toast.error(getApiErrorMessage(err, { fallback: 'رد رسید انجام نشد.' }));
+      }
+    });
 
   const requestApproveReceipt = (receipt: Receipt) => {
     setPendingReceiptConfirm({ action: 'approve', receipt });

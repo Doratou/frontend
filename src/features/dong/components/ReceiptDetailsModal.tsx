@@ -3,6 +3,7 @@ import { Check, Clock, ExternalLink, FileText, Trash2, X } from 'lucide-react';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { formatNumber, toPersianDigits } from '@/utils/format';
+import { sanitizeExternalUrl } from '@/utils/url';
 import type { Receipt } from '../types';
 import { DongModalHeader } from './DongModalHeader';
 
@@ -12,7 +13,7 @@ interface ReceiptDetailsModalProps {
   onOpenChange: (open: boolean) => void;
   onApprove?: (receipt: Receipt) => void;
   onReject?: (receipt: Receipt) => void;
-  onDelete?: (receipt: Receipt) => Promise<void> | void;
+  onDelete?: (receipt: Receipt) => Promise<boolean | void> | boolean | void;
   isDeleting?: boolean;
 }
 
@@ -48,8 +49,9 @@ export const ReceiptDetailsModal: React.FC<ReceiptDetailsModalProps> = ({
   );
   const isCanceled = receipt.rawStatus === 'CANCELED';
 
+  const safeImageUrl = sanitizeExternalUrl(receipt.imageUrl);
   const showUploadedImage =
-    Boolean(receipt.imageUrl) && failedImageUrl !== receipt.imageUrl;
+    Boolean(safeImageUrl) && failedImageUrl !== safeImageUrl;
 
   const statusMeta =
     receipt.status === 'approved'
@@ -131,24 +133,14 @@ export const ReceiptDetailsModal: React.FC<ReceiptDetailsModalProps> = ({
               </div>
 
               {/* Date & Time */}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-primary-20/80 bg-white p-3.5 text-caption">
-                <div className="text-start">
-                  <span className="mb-1 block text-[11px] text-neutral-60">
-                    تاریخ و ساعت
-                  </span>
-                  <span className="font-bold text-primary-80 tabular-nums">
-                    {toPersianDigits(receipt.date)}
-                    {receipt.time ? ` • ${toPersianDigits(receipt.time)}` : ''}
-                  </span>
-                </div>
-                {receipt.trackingCode && (
-                  <span
-                    dir="ltr"
-                    className="rounded-full bg-primary-10 px-2.5 py-1 text-[11px] font-bold text-primary-70 tabular-nums"
-                  >
-                    {toPersianDigits(receipt.trackingCode)}
-                  </span>
-                )}
+              <div className="rounded-2xl border border-primary-20/80 bg-white p-3.5 text-start text-caption">
+                <span className="mb-1 block text-[11px] text-neutral-60">
+                  تاریخ و ساعت
+                </span>
+                <span className="font-bold text-primary-80 tabular-nums">
+                  {toPersianDigits(receipt.date)}
+                  {receipt.time ? ` • ${toPersianDigits(receipt.time)}` : ''}
+                </span>
               </div>
 
               {/* Sender Note */}
@@ -191,19 +183,19 @@ export const ReceiptDetailsModal: React.FC<ReceiptDetailsModalProps> = ({
 
             {/* Left Column: Proof Slip Preview */}
             <div className="flex flex-col sm:col-span-5">
-              {showUploadedImage && receipt.imageUrl ? (
+              {showUploadedImage && safeImageUrl ? (
                 <div className="relative flex h-full min-h-60 flex-col justify-between overflow-hidden rounded-2xl border border-primary-20/80 bg-neutral-10/40 p-3">
                   <img
-                    src={receipt.imageUrl}
+                    src={safeImageUrl}
                     alt="تصویر فیش واریز"
                     loading="lazy"
-                    onError={() => setFailedImageUrl(receipt.imageUrl ?? null)}
+                    onError={() => setFailedImageUrl(safeImageUrl)}
                     className="h-full max-h-70 w-full flex-1 rounded-xl object-contain"
                   />
                   <a
-                    href={receipt.imageUrl}
+                    href={safeImageUrl}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="mt-2 inline-flex items-center justify-center gap-1.5 rounded-xl border border-secondary-30 bg-white py-1.5 text-xs font-bold text-secondary-70 transition-colors hover:bg-secondary-10"
                   >
                     <ExternalLink className="size-3.5" />
@@ -323,8 +315,10 @@ export const ReceiptDetailsModal: React.FC<ReceiptDetailsModalProps> = ({
                     disabled={isDeleting}
                     className="h-9 cursor-pointer rounded-lg bg-danger-50 px-4 text-xs font-bold text-white hover:bg-danger-60"
                     onClick={() => {
-                      void Promise.resolve(onDelete?.(receipt)).then(() => {
-                        handleOpenChange(false);
+                      void Promise.resolve(onDelete?.(receipt)).then((ok) => {
+                        if (ok !== false) {
+                          handleOpenChange(false);
+                        }
                       });
                     }}
                   >

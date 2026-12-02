@@ -65,11 +65,24 @@ const DebtFlowCanvas: React.FC<DebtFlowGraphProps> = ({
 
   const [nodes, setNodes, onNodesChange] = useNodesState(flowNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(flowEdges);
+  const prevGraphKeyRef = useRef(graphKey);
 
   useEffect(() => {
-    setNodes(flowNodes);
+    const graphChanged = prevGraphKeyRef.current !== graphKey;
+    prevGraphKeyRef.current = graphKey;
+
+    setNodes((prevNodes) => {
+      if (graphChanged) return flowNodes;
+      const prevPosById = new Map(
+        prevNodes.map((n) => [n.id, n.position] as const),
+      );
+      return flowNodes.map((node) => ({
+        ...node,
+        position: prevPosById.get(node.id) ?? node.position,
+      }));
+    });
     setEdges(flowEdges);
-  }, [flowNodes, flowEdges, setNodes, setEdges]);
+  }, [flowNodes, flowEdges, graphKey, setNodes, setEdges]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {

@@ -1,4 +1,5 @@
 import { formatDate } from '@/utils/date';
+import { sanitizeExternalUrl } from '@/utils/url';
 import type {
   ApiActiveRecipient,
   ApiExpense,
@@ -237,7 +238,7 @@ export function mapApiSettlementToReceipt(
     date: formatDate(item.paid_at, { month: 'long', day: 'numeric' }),
     status: mapSettlementStatus(item.status),
     rawStatus: item.status,
-    imageUrl: item.attachments[0]?.access_url ?? undefined,
+    imageUrl: sanitizeExternalUrl(item.attachments[0]?.access_url),
     trackingCode: `#${item.id}`,
     note: item.note ?? undefined,
     canConfirm: item.can_confirm,

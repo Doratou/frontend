@@ -5,16 +5,11 @@ import { formatPersianLongDate } from '@/lib/persian-date';
 import { formatNumber, toPersianDigits } from '@/utils/format';
 import { MAX_SETTLEMENT_NOTE_LENGTH } from '../../api/dong-api';
 import type { DongMember } from '../../types';
+import {
+  RECEIPT_FILE_ACCEPT,
+  formatReceiptFileSize,
+} from '../../utils/receipt-file';
 import { formatCardNumber } from './ReceiptStepRecipient';
-
-function formatFileSize(bytes: number): string {
-  if (bytes >= 1024 * 1024) {
-    const mb = Math.round((bytes / (1024 * 1024)) * 10) / 10;
-    return `${formatNumber(mb)} مگابایت`;
-  }
-  const kb = Math.max(1, Math.round(bytes / 1024));
-  return `${formatNumber(kb)} کیلوبایت`;
-}
 
 interface ReceiptStepUploadNoteProps {
   selectedReceiver?: DongMember;
@@ -122,7 +117,7 @@ export const ReceiptStepUploadNote: React.FC<ReceiptStepUploadNoteProps> = ({
           </span>
           <input
             type="file"
-            accept="image/*,.pdf"
+            accept={RECEIPT_FILE_ACCEPT}
             className="hidden"
             onChange={(e) => {
               onFileSelect(e.target.files?.[0] ?? null);
@@ -153,7 +148,7 @@ export const ReceiptStepUploadNote: React.FC<ReceiptStepUploadNoteProps> = ({
                   {selectedFile.name}
                 </span>
                 <span className="block text-[11px] text-neutral-60 tabular-nums">
-                  {toPersianDigits(formatFileSize(selectedFile.size))}
+                  {toPersianDigits(formatReceiptFileSize(selectedFile.size))}
                 </span>
               </div>
             </div>

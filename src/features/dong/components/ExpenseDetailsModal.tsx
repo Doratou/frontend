@@ -18,7 +18,7 @@ interface ExpenseDetailsModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onEdit?: (expense: Expense) => void;
-  onDelete?: (expense: Expense) => Promise<void> | void;
+  onDelete?: (expense: Expense) => Promise<boolean | void> | boolean | void;
   isDeleting?: boolean;
 }
 
@@ -292,9 +292,11 @@ export const ExpenseDetailsModal: React.FC<ExpenseDetailsModalProps> = ({
                         type="button"
                         disabled={isDeleting}
                         onClick={() => {
-                          void Promise.resolve(onDelete?.(expense)).then(() => {
-                            setConfirmingDelete(false);
-                          });
+                          void Promise.resolve(onDelete?.(expense)).then(
+                            (ok) => {
+                              if (ok !== false) setConfirmingDelete(false);
+                            },
+                          );
                         }}
                         className="flex h-9 flex-1 cursor-pointer items-center justify-center rounded-lg bg-danger-50 text-xs font-bold text-white transition-colors hover:bg-danger-60 disabled:cursor-not-allowed disabled:opacity-60"
                       >

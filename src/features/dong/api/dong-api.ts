@@ -297,6 +297,13 @@ function groupBase(groupId: string) {
   return `/groups/${encodeURIComponent(groupId)}`;
 }
 
+function safeId(id: number, label: string): string {
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    throw new Error(`Invalid ${label}`);
+  }
+  return encodeURIComponent(String(id));
+}
+
 export async function getExpenseParticipants(
   groupId: string,
   page = 1,
@@ -334,7 +341,7 @@ export async function getExpense(
   signal?: AbortSignal,
 ): Promise<ApiExpense> {
   const res = await apiClient.get<unknown>(
-    `${groupBase(groupId)}/expenses/${expenseId}`,
+    `${groupBase(groupId)}/expenses/${safeId(expenseId, 'expenseId')}`,
     { signal },
   );
   return unwrapEnvelope(res.data) as ApiExpense;
@@ -357,7 +364,7 @@ export async function updateExpense(
   payload: UpdateExpensePayload,
 ): Promise<ApiExpense> {
   const res = await apiClient.put<unknown>(
-    `${groupBase(groupId)}/expenses/${expenseId}`,
+    `${groupBase(groupId)}/expenses/${safeId(expenseId, 'expenseId')}`,
     payload,
   );
   return unwrapEnvelope(res.data) as ApiExpense;
@@ -369,7 +376,7 @@ export async function patchExpense(
   payload: PatchExpensePayload,
 ): Promise<ApiExpense> {
   const res = await apiClient.patch<unknown>(
-    `${groupBase(groupId)}/expenses/${expenseId}`,
+    `${groupBase(groupId)}/expenses/${safeId(expenseId, 'expenseId')}`,
     payload,
   );
   return unwrapEnvelope(res.data) as ApiExpense;
@@ -379,7 +386,9 @@ export async function deleteExpense(
   groupId: string,
   expenseId: number,
 ): Promise<void> {
-  await apiClient.delete(`${groupBase(groupId)}/expenses/${expenseId}`);
+  await apiClient.delete(
+    `${groupBase(groupId)}/expenses/${safeId(expenseId, 'expenseId')}`,
+  );
 }
 
 export async function getActiveRecipients(
@@ -415,7 +424,7 @@ export async function getSettlement(
   signal?: AbortSignal,
 ): Promise<ApiSettlement> {
   const res = await apiClient.get<unknown>(
-    `${groupBase(groupId)}/settlements/${settlementId}`,
+    `${groupBase(groupId)}/settlements/${safeId(settlementId, 'settlementId')}`,
     { signal },
   );
   return unwrapEnvelope(res.data) as ApiSettlement;
@@ -437,7 +446,7 @@ export async function confirmSettlement(
   settlementId: number,
 ): Promise<ApiSettlement> {
   const res = await apiClient.patch<unknown>(
-    `${groupBase(groupId)}/settlements/${settlementId}/confirm`,
+    `${groupBase(groupId)}/settlements/${safeId(settlementId, 'settlementId')}/confirm`,
   );
   return unwrapEnvelope(res.data) as ApiSettlement;
 }
@@ -447,7 +456,7 @@ export async function rejectSettlement(
   settlementId: number,
 ): Promise<ApiSettlement> {
   const res = await apiClient.patch<unknown>(
-    `${groupBase(groupId)}/settlements/${settlementId}/reject`,
+    `${groupBase(groupId)}/settlements/${safeId(settlementId, 'settlementId')}/reject`,
   );
   return unwrapEnvelope(res.data) as ApiSettlement;
 }
@@ -456,7 +465,9 @@ export async function deleteSettlement(
   groupId: string,
   settlementId: number,
 ): Promise<void> {
-  await apiClient.delete(`${groupBase(groupId)}/settlements/${settlementId}`);
+  await apiClient.delete(
+    `${groupBase(groupId)}/settlements/${safeId(settlementId, 'settlementId')}`,
+  );
 }
 
 export async function getRawExpenseGraph(

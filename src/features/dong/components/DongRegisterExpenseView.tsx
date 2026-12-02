@@ -6,19 +6,24 @@ import { toast } from '@/components/custom/toast';
 import { uploadAttachment } from '@/lib/api/attachments';
 import { getApiErrorMessage } from '@/lib/api/error';
 import { serializePicker } from '@/lib/persian-date';
+import { toSafeApiTimestamp } from '@/utils/date';
 import { toPersianDigits } from '@/utils/format';
 import {
   MAX_EXPENSE_ATTACHMENTS,
-  MAX_RECEIPT_FILE_BYTES,
   type CreateExpensePayload,
   type UpdateExpensePayload,
 } from '../api/dong-api';
 import { mapSplitMethodToApi } from '../mappers';
 import type { DongMember, Expense, SplitMethod } from '../types';
+import {
+  formatReceiptFileSize,
+  validateAndNormalizeReceiptFile,
+} from '../utils/receipt-file';
 import { DesktopExpenseSections } from './register-expense/DesktopExpenseSections';
 import { MobileExpenseWizard } from './register-expense/MobileExpenseWizard';
 import {
   buildEqualPercentages,
+  buildExpenseSharesPayload,
   round2,
   type PendingFile,
 } from './register-expense/expense-split-utils';
@@ -28,6 +33,7 @@ interface DongRegisterExpenseViewProps {
   members: DongMember[];
   initialExpense?: Expense | null;
   onBack: () => void;
+  onUploadAttachment?: (file: File) => Promise<{ id: number }>;
   onCreateExpense: (payload: CreateExpensePayload) => Promise<unknown>;
   onUpdateExpense?: (
     expenseId: number,
@@ -43,6 +49,7 @@ export const DongRegisterExpenseView: React.FC<
   members,
   initialExpense,
   onBack,
+  onUploadAttachment,
   onCreateExpense,
   onUpdateExpense,
   onSubmitSuccess,
@@ -123,6 +130,9 @@ export const DongRegisterExpenseView: React.FC<
     ? title !== (initialExpense?.title ?? '') ||
       description !== (initialExpense?.description ?? '') ||
       totalAmount !== String(initialExpense?.amount ?? '') ||
+      date !== (initialExpense?.occurredAt?.slice(0, 10) ?? null) ||
+      splitMethod !== (initialExpense?.splitMethod ?? 'equal') ||
+      selectedMemberIds.length !== (initialExpense?.participants.length ?? 0) ||
       files.length > 0
     : Boolean(
         title.trim() || description.trim() || totalAmount || files.length > 0,
@@ -271,6 +281,10 @@ export const DongRegisterExpenseView: React.FC<
       toast.error('مبلغ معتبری برای هزینه وارد کنید.');
       return;
     }
+    if (!date) {
+      toast.error('لطفاً تاریخ هزینه را انتخاب کنید.');
+      return;
+    }
     if (selectedMemberIds.length === 0) {
       toast.error('حداقل یک نفر باید مشمول هزینه باشد.');
       return;
@@ -286,26 +300,22 @@ export const DongRegisterExpenseView: React.FC<
       const attachmentIds: number[] = [...existingAttachmentIds];
       for (const item of files) {
         if (attachmentIds.length >= MAX_EXPENSE_ATTACHMENTS) break;
-        const uploaded = await uploadAttachment({
-          file: item.file,
-          type: 'EXPENSE_RECEIPT',
-          groupId,
-        });
+        const uploaded = onUploadAttachment
+          ? await onUploadAttachment(item.file)
+          : await uploadAttachment({
+              file: item.file,
+              type: 'EXPENSE_RECEIPT',
+              groupId,
+            });
         attachmentIds.push(uploaded.id);
       }
 
-      const shares = selectedMemberIds.map((id) => {
-        const memberId = Number(id);
-        if (splitMethod === 'equal') {
-          return { member_id: memberId };
-        }
-        if (splitMethod === 'percentage') {
-          return { member_id: memberId, value: percentages[id] || 0 };
-        }
-        if (splitMethod === 'weight') {
-          return { member_id: memberId, value: weights[id] ?? 1 };
-        }
-        return { member_id: memberId, value: customAmounts[id] || 0 };
+      const shares = buildExpenseSharesPayload({
+        selectedMemberIds,
+        splitMethod,
+        percentages,
+        weights,
+        customAmounts,
       });
 
       const payload: CreateExpensePayload = {
@@ -313,7 +323,7 @@ export const DongRegisterExpenseView: React.FC<
         description: description.trim() || null,
         total_amount_toman: numTotal,
         split_type: mapSplitMethodToApi(splitMethod),
-        occurred_at: date ? `${date}T12:00:00Z` : undefined,
+        occurred_at: date ? toSafeApiTimestamp(date) : undefined,
         shares,
         attachment_ids:
           attachmentIds.length > 0
@@ -362,15 +372,16 @@ export const DongRegisterExpenseView: React.FC<
 
     const accepted: PendingFile[] = [];
     for (const file of incoming) {
-      if (file.size > MAX_RECEIPT_FILE_BYTES) {
-        toast.error(`حجم فایل ${file.name} بیشتر از ۵ مگابایت است.`);
+      if (accepted.length >= remainingSlots) break;
+      const checked = validateAndNormalizeReceiptFile(file);
+      if (!checked.ok) {
+        toast.error(checked.error);
         continue;
       }
-      if (accepted.length >= remainingSlots) break;
       accepted.push({
-        file,
-        name: file.name,
-        size: `${(file.size / (1024 * 1024)).toFixed(1)} مگابایت`,
+        file: checked.file,
+        name: checked.file.name,
+        size: formatReceiptFileSize(checked.file.size),
       });
     }
 
@@ -398,6 +409,10 @@ export const DongRegisterExpenseView: React.FC<
       }
       if (numTotal <= 0) {
         toast.error('لطفاً مبلغ کل معتبری وارد کنید.');
+        return;
+      }
+      if (!date) {
+        toast.error('لطفاً تاریخ هزینه را انتخاب کنید.');
         return;
       }
       setHasAttemptedSubmit(false);

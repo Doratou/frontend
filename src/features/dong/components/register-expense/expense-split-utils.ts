@@ -28,6 +28,33 @@ export function buildEqualPercentages(ids: string[]): Record<string, number> {
   return next;
 }
 
+export function buildExpenseSharesPayload(params: {
+  selectedMemberIds: string[];
+  splitMethod: SplitMethod;
+  percentages: Record<string, number>;
+  weights: Record<string, number>;
+  customAmounts: Record<string, number>;
+}) {
+  const {
+    selectedMemberIds,
+    splitMethod,
+    percentages,
+    weights,
+    customAmounts,
+  } = params;
+  return selectedMemberIds.map((id) => {
+    const member_id = Number(id);
+    if (splitMethod === 'equal') return { member_id };
+    if (splitMethod === 'percentage') {
+      return { member_id, value: percentages[id] || 0 };
+    }
+    if (splitMethod === 'weight') {
+      return { member_id, value: weights[id] ?? 1 };
+    }
+    return { member_id, value: customAmounts[id] || 0 };
+  });
+}
+
 export function calculateMemberShare(params: {
   memberId: string;
   splitMethod: SplitMethod;
