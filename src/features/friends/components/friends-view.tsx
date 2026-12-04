@@ -21,7 +21,12 @@ function closeTarget(target: FriendDialogTarget | null) {
   return target && { ...target, open: false };
 }
 
-export function FriendsView() {
+interface FriendsViewProps {
+  currentUserId: string | null;
+  friendCode: string | null;
+}
+
+export function FriendsView({ currentUserId, friendCode }: FriendsViewProps) {
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [sharedGroups, setSharedGroups] = useState<FriendDialogTarget | null>(
     null,
@@ -55,7 +60,7 @@ export function FriendsView() {
           >
             افزودن دوست
           </Button>
-          <FriendCodeCard />
+          <FriendCodeCard friendCode={friendCode} />
           <FriendRequestsCard direction="incoming" />
           <FriendRequestsCard direction="outgoing" />
         </aside>
@@ -68,7 +73,11 @@ export function FriendsView() {
         />
       </div>
 
-      <AddFriendDialog open={isAddOpen} onOpenChange={setIsAddOpen} />
+      <AddFriendDialog
+        open={isAddOpen}
+        onOpenChange={setIsAddOpen}
+        currentUserId={currentUserId}
+      />
 
       {sharedGroups && (
         <SharedGroupsDialog

@@ -2,12 +2,10 @@ import { useId } from 'react';
 import { Copy } from 'lucide-react';
 import { toast } from '@/components/custom/toast';
 import { Button } from '@/components/ui/button';
-import { useAuthStore } from '@/features/auth/stores/auth-store';
 
 /** Shows the current user's own friend code with a copy button. */
-export function FriendCodeCard() {
+export function FriendCodeCard({ friendCode }: { friendCode: string | null }) {
   const titleId = useId();
-  const friendCode = useAuthStore((state) => state.user?.friendCode ?? null);
 
   async function copyCode() {
     if (!friendCode) return;
