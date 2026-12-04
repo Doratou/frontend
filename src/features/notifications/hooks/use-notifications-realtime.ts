@@ -15,6 +15,19 @@ const INITIAL_RECONNECT_MS = 1_000;
 const MAX_RECONNECT_MS = 30_000;
 const SYNC_DEBOUNCE_MS = 180;
 
+function extractEventGroupId(
+  data: Record<string, unknown> | undefined,
+): string | null {
+  const rawGroupId = data?.group_id;
+  if (typeof rawGroupId === 'number' && Number.isFinite(rawGroupId)) {
+    return String(rawGroupId);
+  }
+  if (typeof rawGroupId === 'string' && rawGroupId.trim()) {
+    return rawGroupId.trim();
+  }
+  return null;
+}
+
 export function useNotificationsRealtime({
   accessToken,
   enabled = true,
@@ -135,6 +148,17 @@ export function useNotificationsRealtime({
           void queryClient.invalidateQueries({
             queryKey: notificationKeys.groupsAll,
           });
+          if (
+            event === 'group.member_joined' ||
+            event === 'group.member_left'
+          ) {
+            const groupId = extractEventGroupId(data);
+            void queryClient.invalidateQueries({
+              queryKey: groupId
+                ? notificationKeys.dongGroup(groupId)
+                : notificationKeys.dongAll,
+            });
+          }
         } else if (
           event === 'friend_request.received' ||
           event === 'friend_request.responded'
@@ -143,13 +167,7 @@ export function useNotificationsRealtime({
             queryKey: notificationKeys.friendsAll,
           });
         } else if (event === 'settlement.paid') {
-          const rawGroupId = data?.group_id;
-          const groupId =
-            typeof rawGroupId === 'number' && Number.isFinite(rawGroupId)
-              ? String(rawGroupId)
-              : typeof rawGroupId === 'string' && rawGroupId.trim()
-                ? rawGroupId.trim()
-                : null;
+          const groupId = extractEventGroupId(data);
           void queryClient.invalidateQueries({
             queryKey: groupId
               ? notificationKeys.dongGroup(groupId)

@@ -149,23 +149,32 @@ export const DongView: React.FC<DongViewProps> = ({ groupName = 'اکیپ' }) =>
                   </div>
                 )}
 
-                {ws.activeTab === 'expenses' && (
-                  <DongExpensesTab
-                    expenses={ws.expenses}
-                    totalGroupExpenses={ws.totalGroupExpenses}
-                    myShareTotal={ws.myShareTotal}
-                    myPaidTotal={ws.myPaidTotal}
-                    totalCount={ws.totalExpensesCount}
-                    page={ws.expensePage}
-                    filter={ws.expenseFilter}
-                    isFetching={ws.isExpensesFetching}
-                    canCreateExpenses={ws.canCreateExpenses}
-                    onFilterChange={ws.handleExpenseFilterChange}
-                    onPageChange={ws.setExpensePage}
-                    onRegisterNewExpense={ws.handleOpenRegisterExpense}
-                    onOpenExpenseDetails={ws.handleOpenExpenseDetails}
-                  />
-                )}
+                {ws.activeTab === 'expenses' &&
+                  (ws.expensesLoading ? (
+                    <PageLoading />
+                  ) : ws.expensesError ? (
+                    <ErrorState
+                      error={ws.expensesError}
+                      title="خطا در دریافت لیست هزینه‌های اکیپ"
+                      onRetry={ws.refetchExpenses}
+                    />
+                  ) : (
+                    <DongExpensesTab
+                      expenses={ws.expenses}
+                      totalGroupExpenses={ws.totalGroupExpenses}
+                      myShareTotal={ws.myShareTotal}
+                      myPaidTotal={ws.myPaidTotal}
+                      totalCount={ws.totalExpensesCount}
+                      page={ws.expensePage}
+                      filter={ws.expenseFilter}
+                      isFetching={ws.isExpensesFetching}
+                      canCreateExpenses={ws.canCreateExpenses}
+                      onFilterChange={ws.handleExpenseFilterChange}
+                      onPageChange={ws.setExpensePage}
+                      onRegisterNewExpense={ws.handleOpenRegisterExpense}
+                      onOpenExpenseDetails={ws.handleOpenExpenseDetails}
+                    />
+                  ))}
 
                 {ws.activeTab === 'receipts' &&
                   (ws.receiptsLoading ? (

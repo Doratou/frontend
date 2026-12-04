@@ -16,6 +16,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
+import { useGroupMembersCache } from '@/hooks/use-group-members-cache';
 import { getApiErrorMessage } from '@/lib/api/error';
 import { cn } from '@/lib/utils';
 import { formatNumber } from '@/utils/format';
@@ -387,20 +388,36 @@ export function GroupSettingsDialog({
     error,
     refetch,
   } = useGroupSettings(groupId, open);
+  const { byMemberId: cachedMembersById } = useGroupMembersCache(groupId);
 
   const group = useMemo(() => {
-    if (!rawGroup || !currentUserId || !currentUserAvatarAttachmentId) {
-      return rawGroup;
-    }
+    if (!rawGroup) return rawGroup;
     return {
       ...rawGroup,
-      members: rawGroup.members.map((member) =>
-        member.userId === currentUserId && !member.avatarAttachmentId
-          ? { ...member, avatarAttachmentId: currentUserAvatarAttachmentId }
-          : member,
-      ),
+      members: rawGroup.members.map((member) => {
+        const cached = cachedMembersById.get(member.memberId);
+        const avatarAttachmentId =
+          member.avatarAttachmentId ??
+          cached?.avatarAttachmentId ??
+          (member.userId === currentUserId
+            ? currentUserAvatarAttachmentId
+            : null);
+        const avatarSrc = member.avatarSrc ?? cached?.avatarUrl;
+        if (
+          avatarAttachmentId === member.avatarAttachmentId &&
+          avatarSrc === member.avatarSrc
+        ) {
+          return member;
+        }
+        return { ...member, avatarAttachmentId, avatarSrc };
+      }),
     };
-  }, [rawGroup, currentUserId, currentUserAvatarAttachmentId]);
+  }, [
+    rawGroup,
+    cachedMembersById,
+    currentUserId,
+    currentUserAvatarAttachmentId,
+  ]);
 
   const isOwner = useMemo(
     () =>

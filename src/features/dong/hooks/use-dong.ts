@@ -58,12 +58,13 @@ export function useExpenses(
   scope: ApiExpenseScope = 'all',
   page = 1,
   limit = 20,
+  enabled = true,
 ) {
   return useQuery({
     queryKey: dongKeys.expenses(groupId, scope, page, limit),
     queryFn: ({ signal }) =>
       getExpenses(groupId, { page, limit, scope }, signal),
-    enabled: Boolean(groupId),
+    enabled: Boolean(groupId) && enabled,
     refetchOnWindowFocus: true,
   });
 }
@@ -200,11 +201,11 @@ export function useMinimumSettlementGraph(groupId: string) {
   });
 }
 
-export function useRawExpenseGraph(groupId: string) {
+export function useRawExpenseGraph(groupId: string, enabled = true) {
   return useQuery({
     queryKey: dongKeys.rawExpenseGraph(groupId),
     queryFn: ({ signal }) => getRawExpenseGraph(groupId, signal),
-    enabled: Boolean(groupId),
+    enabled: Boolean(groupId) && enabled,
     refetchOnWindowFocus: true,
   });
 }

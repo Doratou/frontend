@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from '@/components/custom/toast';
 import { useBatchAttachmentUrls } from '@/hooks/use-batch-attachment-urls';
@@ -31,7 +31,6 @@ import {
   useExpenses,
   useFinancialOverview,
   useMinimumSettlementGraph,
-  useMySettlementPlan,
   useRawExpenseGraph,
   useRejectSettlement,
   useSettlement,
@@ -133,6 +132,7 @@ export function useDongWorkspace(groupId: string) {
     mapExpenseFilterToScope(expenseFilter),
     expensePage,
     EXPENSES_PAGE_SIZE,
+    activeTab === 'expenses',
   );
   const pendingIncomingQuery = useSettlements(
     groupId,
@@ -147,6 +147,7 @@ export function useDongWorkspace(groupId: string) {
     mapReceiptFilterToStatus(receivedFilter),
     receivedPage,
     RECEIPTS_PAGE_SIZE,
+    activeTab === 'receipts',
   );
   const outgoingSettlementsQuery = useSettlements(
     groupId,
@@ -154,10 +155,10 @@ export function useDongWorkspace(groupId: string) {
     mapReceiptFilterToStatus(sentFilter),
     sentPage,
     RECEIPTS_PAGE_SIZE,
+    activeTab === 'receipts',
   );
   const minGraphQuery = useMinimumSettlementGraph(groupId);
-  const rawGraphQuery = useRawExpenseGraph(groupId);
-  const myPlanQuery = useMySettlementPlan(groupId);
+  const rawGraphQuery = useRawExpenseGraph(groupId, activeTab === 'reports');
 
   const selectedExpenseQuery = useExpense(
     groupId,
@@ -175,20 +176,6 @@ export function useDongWorkspace(groupId: string) {
     Boolean(pendingReceiptConfirm),
   );
 
-  // Reconcile if the minimum settlement graph and personal settlement plan
-  // ever arrived across a ledger mutation with different balance_revision values.
-  const syncedRevisionRef = useRef<string | null>(null);
-  const minRev = minGraphQuery.data?.balance_revision;
-  const planRev = myPlanQuery.data?.balance_revision;
-  useEffect(() => {
-    if (!minRev || !planRev || minRev === planRev) return;
-    const pairKey = `${minRev}:${planRev}`;
-    if (syncedRevisionRef.current === pairKey) return;
-    syncedRevisionRef.current = pairKey;
-    void qc.invalidateQueries({ queryKey: dongKeys.settlementGraph(groupId) });
-    void qc.invalidateQueries({ queryKey: dongKeys.mySettlementPlan(groupId) });
-  }, [groupId, minRev, planRev, qc]);
-
   const createExpenseMutation = useCreateExpense(groupId);
   const updateExpenseMutation = useUpdateExpense(groupId);
   const deleteExpenseMutation = useDeleteExpense(groupId);
@@ -199,7 +186,6 @@ export function useDongWorkspace(groupId: string) {
 
   const viewerMemberId =
     overviewQuery.data?.viewer_member_id ??
-    myPlanQuery.data?.viewer_member_id ??
     minGraphQuery.data?.viewer_member_id ??
     rawGraphQuery.data?.viewer_member_id;
 
@@ -218,7 +204,6 @@ export function useDongWorkspace(groupId: string) {
   }, [hasSharedGroupMembers, sharedGroupMembers]);
   const rawGraphNodes = rawGraphQuery.data?.nodes;
   const minGraphNodes = minGraphQuery.data?.nodes;
-  const myPlanData = myPlanQuery.data;
   const recentExpenseItems = recentExpensesQuery.data?.items;
   const expenseItems = expensesQuery.data?.items;
   const pendingIncomingItems = pendingIncomingQuery.data?.items;
@@ -231,7 +216,6 @@ export function useDongWorkspace(groupId: string) {
       activeRecipients: activeRecipientsData,
       rawNodes: rawGraphNodes,
       minNodes: minGraphNodes,
-      myPlan: myPlanData,
       expenses: [...(recentExpenseItems ?? []), ...(expenseItems ?? [])],
       settlements: [
         ...(pendingIncomingItems ?? []),
@@ -244,7 +228,6 @@ export function useDongWorkspace(groupId: string) {
       activeRecipientsData,
       rawGraphNodes,
       minGraphNodes,
-      myPlanData,
       recentExpenseItems,
       expenseItems,
       pendingIncomingItems,
@@ -424,26 +407,31 @@ export function useDongWorkspace(groupId: string) {
     overviewQuery.data?.my_expense_share_toman ?? fallbackMyShare;
   const myPaidTotal =
     overviewQuery.data?.my_expense_paid_toman ?? fallbackMyPaid;
-  const myNetBalance =
-    overviewQuery.data?.net_amount_toman ??
-    myPlanQuery.data?.net_amount_toman ??
-    0;
+  const myNetBalance = overviewQuery.data?.net_amount_toman ?? 0;
 
   const groupStatus = overviewQuery.data?.group_status;
   const settlementDeadlineAt =
     overviewQuery.data?.settlement_deadline_at ?? null;
   const canCreateExpenses = overviewQuery.data?.can_create_expenses ?? true;
-  const canRegisterPayments =
-    overviewQuery.data?.can_register_payments ??
-    myPlanQuery.data?.can_register_payments ??
-    true;
+  const canRegisterPayments = overviewQuery.data?.can_register_payments ?? true;
 
   const resolvedSelectedExpense = useMemo(
     () =>
       selectedExpenseQuery.data
-        ? mapApiExpense(selectedExpenseQuery.data, membersById, viewerMemberId)
+        ? mapApiExpense(
+            selectedExpenseQuery.data,
+            membersById,
+            viewerMemberId,
+            avatarLookup,
+          )
         : selectedExpense,
-    [selectedExpenseQuery.data, selectedExpense, membersById, viewerMemberId],
+    [
+      selectedExpenseQuery.data,
+      selectedExpense,
+      membersById,
+      viewerMemberId,
+      avatarLookup,
+    ],
   );
 
   const resolvedSelectedReceipt = useMemo(
@@ -452,9 +440,15 @@ export function useDongWorkspace(groupId: string) {
         ? mapApiSettlementToReceipt(
             selectedSettlementQuery.data,
             viewerMemberId,
+            avatarLookup,
           )
         : selectedReceipt,
-    [selectedSettlementQuery.data, selectedReceipt, viewerMemberId],
+    [
+      selectedSettlementQuery.data,
+      selectedReceipt,
+      viewerMemberId,
+      avatarLookup,
+    ],
   );
 
   const resolvedPendingConfirmReceipt = useMemo(() => {
@@ -463,12 +457,14 @@ export function useDongWorkspace(groupId: string) {
       ? mapApiSettlementToReceipt(
           pendingConfirmSettlementQuery.data,
           viewerMemberId,
+          avatarLookup,
         )
       : pendingReceiptConfirm.receipt;
   }, [
     pendingReceiptConfirm,
     pendingConfirmSettlementQuery.data,
     viewerMemberId,
+    avatarLookup,
   ]);
 
   const handleExpenseFilterChange = (nextFilter: ExpenseFilter) => {
@@ -638,27 +634,28 @@ export function useDongWorkspace(groupId: string) {
   const isLoading =
     overviewQuery.isLoading ||
     participantsQuery.isLoading ||
-    recentExpensesQuery.isLoading ||
-    myPlanQuery.isLoading;
+    recentExpensesQuery.isLoading;
 
   const firstError =
-    overviewQuery.error ??
-    participantsQuery.error ??
-    recentExpensesQuery.error ??
-    myPlanQuery.error;
+    overviewQuery.error ?? participantsQuery.error ?? recentExpensesQuery.error;
 
   const refetchAll = () => {
     void overviewQuery.refetch();
     void participantsQuery.refetch();
     void refetchSharedGroupMembers();
     void recentExpensesQuery.refetch();
-    void expensesQuery.refetch();
-    void myPlanQuery.refetch();
+    if (activeTab === 'expenses') {
+      void expensesQuery.refetch();
+    }
     void minGraphQuery.refetch();
-    void rawGraphQuery.refetch();
+    if (activeTab === 'reports') {
+      void rawGraphQuery.refetch();
+    }
     void pendingIncomingQuery.refetch();
-    void incomingSettlementsQuery.refetch();
-    void outgoingSettlementsQuery.refetch();
+    if (activeTab === 'receipts') {
+      void incomingSettlementsQuery.refetch();
+      void outgoingSettlementsQuery.refetch();
+    }
   };
 
   const refetchOverviewSecondary = () => {
@@ -674,6 +671,10 @@ export function useDongWorkspace(groupId: string) {
   const refetchReports = () => {
     void minGraphQuery.refetch();
     void rawGraphQuery.refetch();
+  };
+
+  const refetchExpenses = () => {
+    void expensesQuery.refetch();
   };
 
   const pendingIncomingCount =
@@ -752,6 +753,8 @@ export function useDongWorkspace(groupId: string) {
     isLoading,
     firstError,
     overviewSecondaryError: minGraphQuery.error ?? pendingIncomingQuery.error,
+    expensesLoading: expensesQuery.isLoading,
+    expensesError: expensesQuery.error,
     receiptsLoading:
       incomingSettlementsQuery.isLoading || outgoingSettlementsQuery.isLoading,
     receiptsError:
@@ -782,6 +785,7 @@ export function useDongWorkspace(groupId: string) {
     handleConfirmPendingReceiptAction,
     refetchAll,
     refetchOverviewSecondary,
+    refetchExpenses,
     refetchReceipts,
     refetchReports,
   };
