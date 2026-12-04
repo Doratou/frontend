@@ -5,7 +5,9 @@ import statMyPaymentsImg from '@/assets/dong/stat-my-payments.webp';
 import statMyShareImg from '@/assets/dong/stat-my-share.webp';
 import statPendingReceiptsImg from '@/assets/dong/stat-pending-receipts.webp';
 import statTotalExpensesImg from '@/assets/dong/stat-total-expenses.webp';
+import { formatPersianDayMonthTime } from '@/lib/persian-date';
 import { formatNumber, toPersianDigits } from '@/utils/format';
+import type { ApiGroupStatus } from '../../api/dong-api';
 import type { SettlementSuggestion } from '../../types';
 import { PiggyBankEasterEggTrigger } from '../PiggyBankEasterEgg';
 import { SummaryStatCard } from './SummaryStatCard';
@@ -14,6 +16,8 @@ const HERO_ART_MASK = 'linear-gradient(to right, black 68%, transparent 99%)';
 
 interface DesktopOverviewHeroProps {
   groupName: string;
+  groupStatus?: ApiGroupStatus;
+  settlementDeadlineAt?: string | null;
   absNet: number;
   isDebtor: boolean;
   isCreditor: boolean;
@@ -32,6 +36,8 @@ interface DesktopOverviewHeroProps {
 
 export const DesktopOverviewHero: React.FC<DesktopOverviewHeroProps> = ({
   groupName,
+  groupStatus,
+  settlementDeadlineAt,
   absNet,
   isDebtor,
   isCreditor,
@@ -84,13 +90,24 @@ export const DesktopOverviewHero: React.FC<DesktopOverviewHeroProps> = ({
           />
 
           <div className="relative z-10 flex h-full flex-col justify-between gap-4 sm:gap-5 sm:pe-[46%] @xl/hero:pe-[288px] @2xl/hero:pe-[312px] @3xl/hero:pe-[340px] @4xl/hero:pe-[376px]">
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5">
               <div className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-secondary-60 shadow-xs sm:bg-white/15 sm:shadow-none sm:ring-1 sm:ring-white/20 sm:backdrop-blur-xs">
                 <Coins className="size-4 text-white" />
               </div>
               <span className="truncate text-caption font-medium text-white/95 @2xl/hero:text-sm">
                 تراز شما در اکیپ «{groupName}»
               </span>
+              {groupStatus === 'CLOSED' ? (
+                <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold text-white ring-1 ring-white/25">
+                  بسته‌شده
+                </span>
+              ) : groupStatus === 'SETTLING' ? (
+                <span className="rounded-full bg-[#ffd966]/20 px-2.5 py-0.5 text-[11px] font-bold text-[#ffeaa3] ring-1 ring-[#ffd966]/40">
+                  {settlementDeadlineAt
+                    ? `مهلت تسویه تا ${toPersianDigits(formatPersianDayMonthTime(settlementDeadlineAt))}`
+                    : 'در حال تسویه'}
+                </span>
+              ) : null}
             </div>
 
             <div className="flex flex-col items-start gap-2">
@@ -140,30 +157,14 @@ export const DesktopOverviewHero: React.FC<DesktopOverviewHeroProps> = ({
 
             <div className="flex items-center gap-2 pt-0.5 sm:flex-wrap sm:pt-1">
               {!isDebtor && onRegisterNewExpense ? (
-                <>
-                  <button
-                    type="button"
-                    disabled={!canCreateExpenses}
-                    onClick={onRegisterNewExpense}
-                    className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md bg-linear-to-b from-[#ffd966] to-[#f4b738] px-3 py-2.5 text-xs font-bold whitespace-nowrap text-[#281e62] shadow-[0_4px_12px_rgba(0,0,0,0.14)] transition-colors hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-97 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none sm:py-1.5 sm:text-caption @2xl/hero:px-4 @2xl/hero:py-2"
-                  >
-                    ثبت هزینه‌ی جدید
-                  </button>
-                  <button
-                    type="button"
-                    disabled={!canRegisterPayments}
-                    onClick={() =>
-                      onOpenRegisterReceipt(
-                        myFirstOutgoing?.toMember.id,
-                        myFirstOutgoing?.amount,
-                      )
-                    }
-                    className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-white/40 bg-[#003d49]/75 px-3 py-2.5 text-xs font-medium whitespace-nowrap text-white transition-colors hover:bg-[#003d49]/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-97 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none sm:py-1.5 sm:text-caption @2xl/hero:px-4 @2xl/hero:py-2"
-                  >
-                    <FileCheck className="size-3.5" />
-                    ثبت رسید پرداخت
-                  </button>
-                </>
+                <button
+                  type="button"
+                  disabled={!canCreateExpenses}
+                  onClick={onRegisterNewExpense}
+                  className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md bg-linear-to-b from-[#ffd966] to-[#f4b738] px-3 py-2.5 text-xs font-bold whitespace-nowrap text-[#281e62] shadow-[0_4px_12px_rgba(0,0,0,0.14)] transition-colors hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-97 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none sm:py-1.5 sm:text-caption @2xl/hero:px-4 @2xl/hero:py-2"
+                >
+                  ثبت هزینه‌ی جدید
+                </button>
               ) : (
                 <button
                   type="button"

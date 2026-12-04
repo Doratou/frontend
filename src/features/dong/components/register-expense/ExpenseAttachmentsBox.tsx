@@ -1,21 +1,34 @@
 import React from 'react';
-import { Check, Tag, Trash2, UploadCloud } from 'lucide-react';
+import {
+  Check,
+  ExternalLink,
+  Paperclip,
+  Tag,
+  Trash2,
+  UploadCloud,
+} from 'lucide-react';
 import { toPersianDigits } from '@/utils/format';
+import { sanitizeExternalUrl } from '@/utils/url';
+import type { ExpenseAttachment } from '../../types';
 import { RECEIPT_FILE_ACCEPT } from '../../utils/receipt-file';
 import type { PendingFile } from './expense-split-utils';
 
 interface ExpenseAttachmentsBoxProps {
   variant: 'mobile' | 'desktop';
+  existingAttachments?: ExpenseAttachment[];
   files: PendingFile[];
   onAddFiles: (files: FileList | null) => void;
   onRemoveFile: (index: number) => void;
+  onRemoveExistingAttachment?: (id: number) => void;
 }
 
 export const ExpenseAttachmentsBox: React.FC<ExpenseAttachmentsBoxProps> = ({
   variant,
+  existingAttachments = [],
   files,
   onAddFiles,
   onRemoveFile,
+  onRemoveExistingAttachment,
 }) => {
   if (variant === 'mobile') {
     return (
@@ -29,7 +42,7 @@ export const ExpenseAttachmentsBox: React.FC<ExpenseAttachmentsBoxProps> = ({
             انتخاب فایل فاکتور
           </span>
           <span className="mt-0.5 text-[11px] text-neutral-50">
-            حداکثر ۵ مگابایت • JPG, PNG یا PDF
+            حداکثر ۵ مگابایت • فایل تصویر (JPG، PNG، WebP)
           </span>
           <input
             type="file"
@@ -43,11 +56,54 @@ export const ExpenseAttachmentsBox: React.FC<ExpenseAttachmentsBoxProps> = ({
           />
         </label>
 
-        {files.length > 0 && (
+        {(existingAttachments.length > 0 || files.length > 0) && (
           <div className="flex flex-col gap-2">
+            {existingAttachments.map((att) => {
+              const safeUrl = sanitizeExternalUrl(att.accessUrl);
+              return (
+                <div
+                  key={`existing-${att.id}`}
+                  className="flex items-center justify-between gap-2 rounded-xl border border-secondary-30/70 bg-secondary-10/25 p-2.5"
+                >
+                  <div className="flex min-w-0 items-center gap-2">
+                    <Paperclip className="size-3.5 shrink-0 text-secondary-70" />
+                    {safeUrl ? (
+                      <a
+                        href={safeUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        dir="ltr"
+                        className="inline-flex max-w-48 items-center gap-1 truncate text-xs font-semibold text-secondary-80 underline"
+                      >
+                        <span className="truncate">{att.name}</span>
+                        <ExternalLink className="size-3 shrink-0" />
+                      </a>
+                    ) : (
+                      <span
+                        dir="ltr"
+                        className="max-w-48 truncate text-xs font-medium text-primary-80"
+                      >
+                        {att.name}
+                      </span>
+                    )}
+                  </div>
+                  {onRemoveExistingAttachment && (
+                    <button
+                      type="button"
+                      onClick={() => onRemoveExistingAttachment(att.id)}
+                      aria-label="حذف فایل قبلی"
+                      className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-danger-30 text-danger-50"
+                    >
+                      <Trash2 className="size-4" />
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+
             {files.map((file, idx) => (
               <div
-                key={idx}
+                key={`new-${idx}`}
                 className="flex items-center justify-between gap-2 rounded-xl border border-neutral-20 bg-neutral-10/40 p-2.5"
               >
                 <span
@@ -92,7 +148,7 @@ export const ExpenseAttachmentsBox: React.FC<ExpenseAttachmentsBoxProps> = ({
             فاکتور را اینجا رها کنید
           </span>
           <span className="mb-3 text-[11px] text-neutral-60">
-            حداکثر ۵ مگابایت • JPG, PNG یا PDF
+            حداکثر ۵ مگابایت • فایل تصویر (JPG، PNG، WebP)
           </span>
           <span className="rounded-xl border border-secondary-40 bg-white px-4 py-1.5 text-caption font-bold text-secondary-70 shadow-xs">
             انتخاب فایل
@@ -110,9 +166,60 @@ export const ExpenseAttachmentsBox: React.FC<ExpenseAttachmentsBoxProps> = ({
         </label>
 
         <div className="mt-1 flex flex-col gap-2">
+          {existingAttachments.map((att) => {
+            const safeUrl = sanitizeExternalUrl(att.accessUrl);
+            return (
+              <div
+                key={`existing-${att.id}`}
+                className="flex items-center justify-between gap-2 rounded-xl border border-secondary-30/70 bg-secondary-10/25 p-2.5"
+              >
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary-10 text-secondary-70">
+                    <Paperclip className="size-3.5" />
+                  </div>
+                  <div className="min-w-0 text-start">
+                    {safeUrl ? (
+                      <a
+                        href={safeUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        dir="ltr"
+                        className="inline-flex max-w-[175px] items-center gap-1 truncate text-caption font-semibold text-secondary-80 hover:underline"
+                      >
+                        <span className="truncate">{att.name}</span>
+                        <ExternalLink className="size-3 shrink-0" />
+                      </a>
+                    ) : (
+                      <span
+                        dir="ltr"
+                        className="block max-w-[175px] truncate text-caption font-medium text-neutral-80"
+                      >
+                        {att.name}
+                      </span>
+                    )}
+                    <span className="block text-[11px] text-neutral-60">
+                      پیوست موجود
+                    </span>
+                  </div>
+                </div>
+
+                {onRemoveExistingAttachment && (
+                  <button
+                    type="button"
+                    onClick={() => onRemoveExistingAttachment(att.id)}
+                    aria-label="حذف فایل قبلی"
+                    className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-danger-30 text-danger-50 transition-colors hover:bg-danger-10 focus-visible:outline-2 focus-visible:outline-ring"
+                  >
+                    <Trash2 className="size-3.5" />
+                  </button>
+                )}
+              </div>
+            );
+          })}
+
           {files.map((file, idx) => (
             <div
-              key={idx}
+              key={`new-${idx}`}
               className="flex items-center justify-between gap-2 rounded-xl border border-neutral-20 bg-neutral-10/40 p-2.5"
             >
               <div className="flex min-w-0 items-center gap-2.5">

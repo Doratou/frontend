@@ -7,8 +7,8 @@ export const dongKeys = {
     [...dongKeys.group(groupId), 'participants'] as const,
   activeRecipients: (groupId: string) =>
     [...dongKeys.group(groupId), 'active-recipients'] as const,
-  expenses: (groupId: string, scope?: string, page?: number) =>
-    [...dongKeys.group(groupId), 'expenses', { scope, page }] as const,
+  expenses: (groupId: string, scope?: string, page?: number, limit?: number) =>
+    [...dongKeys.group(groupId), 'expenses', { scope, page, limit }] as const,
   expense: (groupId: string, expenseId: number) =>
     [...dongKeys.group(groupId), 'expense', expenseId] as const,
   settlements: (
@@ -16,11 +16,12 @@ export const dongKeys = {
     direction?: string,
     status?: string,
     page?: number,
+    limit?: number,
   ) =>
     [
       ...dongKeys.group(groupId),
       'settlements',
-      { direction, status, page },
+      { direction, status, page, limit },
     ] as const,
   settlement: (groupId: string, settlementId: number) =>
     [...dongKeys.group(groupId), 'settlement', settlementId] as const,
@@ -30,8 +31,4 @@ export const dongKeys = {
     [...dongKeys.group(groupId), 'raw-expense-graph'] as const,
   mySettlementPlan: (groupId: string) =>
     [...dongKeys.group(groupId), 'my-settlement-plan'] as const,
-  sharesOwedByMe: (groupId: string, page?: number) =>
-    [...dongKeys.group(groupId), 'shares-owed-by-me', { page }] as const,
-  sharesOwedToMe: (groupId: string, page?: number) =>
-    [...dongKeys.group(groupId), 'shares-owed-to-me', { page }] as const,
 };

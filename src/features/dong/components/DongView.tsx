@@ -4,6 +4,7 @@ import { ConfirmDialog } from '@/components/custom/confirm-dialog';
 import { ErrorState } from '@/components/custom/error-state';
 import { PageLoading } from '@/components/custom/page-loading';
 import { useGroupId } from '@/hooks/use-group-id';
+import { getApiErrorMessage } from '@/lib/api/error';
 import { formatNumber } from '@/utils/format';
 import { useDongWorkspace } from '../hooks/use-dong-workspace';
 import { DongExpensesTab } from './DongExpensesTab';
@@ -56,6 +57,18 @@ export const DongView: React.FC<DongViewProps> = ({ groupName = 'اکیپ' }) =>
       />
     );
   }
+
+  const confirmTargetReceipt = ws.resolvedPendingConfirmReceipt;
+  const confirmAction = ws.pendingReceiptConfirm?.action;
+  const canExecutePendingConfirm = Boolean(
+    confirmTargetReceipt &&
+    !ws.isCheckingPendingReceipt &&
+    !ws.pendingConfirmError &&
+    confirmTargetReceipt.rawStatus === 'PENDING' &&
+    (confirmAction === 'approve'
+      ? (confirmTargetReceipt.canConfirm ?? true)
+      : (confirmTargetReceipt.canReject ?? true)),
+  );
 
   return (
     <MotionConfig reducedMotion="user">
@@ -110,14 +123,16 @@ export const DongView: React.FC<DongViewProps> = ({ groupName = 'اکیپ' }) =>
                     )}
                     <DongOverviewTab
                       groupName={groupName}
+                      groupStatus={ws.groupStatus}
+                      settlementDeadlineAt={ws.settlementDeadlineAt}
                       members={ws.members}
                       settlements={ws.settlements}
-                      recentExpenses={ws.expenses}
+                      recentExpenses={ws.recentExpenses}
                       pendingReceipts={ws.pendingReceived}
                       pendingReceiptsCount={ws.pendingIncomingCount}
                       totalGroupExpenses={ws.totalGroupExpenses}
                       myShareTotal={ws.myShareTotal}
-                      myPaidTotal={ws.myNetPaidTotal}
+                      myPaidTotal={ws.myPaidTotal}
                       myNetBalance={ws.myNetBalance}
                       canCreateExpenses={ws.canCreateExpenses}
                       canRegisterPayments={ws.canRegisterPayments}
@@ -141,7 +156,12 @@ export const DongView: React.FC<DongViewProps> = ({ groupName = 'اکیپ' }) =>
                     myShareTotal={ws.myShareTotal}
                     myPaidTotal={ws.myPaidTotal}
                     totalCount={ws.totalExpensesCount}
+                    page={ws.expensePage}
+                    filter={ws.expenseFilter}
+                    isFetching={ws.isExpensesFetching}
                     canCreateExpenses={ws.canCreateExpenses}
+                    onFilterChange={ws.handleExpenseFilterChange}
+                    onPageChange={ws.setExpensePage}
                     onRegisterNewExpense={ws.handleOpenRegisterExpense}
                     onOpenExpenseDetails={ws.handleOpenExpenseDetails}
                   />
@@ -160,8 +180,20 @@ export const DongView: React.FC<DongViewProps> = ({ groupName = 'اکیپ' }) =>
                     <DongReceiptsTab
                       receivedReceipts={ws.receivedReceipts}
                       sentReceipts={ws.sentReceipts}
+                      receivedTotalCount={ws.receivedTotalCount}
+                      sentTotalCount={ws.sentTotalCount}
+                      receivedCounts={ws.receivedCounts}
+                      sentCounts={ws.sentCounts}
+                      receivedFilter={ws.receivedFilter}
+                      sentFilter={ws.sentFilter}
+                      receivedPage={ws.receivedPage}
+                      sentPage={ws.sentPage}
                       canRegisterPayments={ws.canRegisterPayments}
                       busyReceiptIds={ws.busyReceiptIds}
+                      onReceivedFilterChange={ws.handleReceivedFilterChange}
+                      onSentFilterChange={ws.handleSentFilterChange}
+                      onReceivedPageChange={ws.setReceivedPage}
+                      onSentPageChange={ws.setSentPage}
                       onRegisterNewReceipt={() =>
                         ws.handleOpenRegisterReceipt()
                       }
@@ -188,6 +220,10 @@ export const DongView: React.FC<DongViewProps> = ({ groupName = 'اکیپ' }) =>
                         fullLinks={ws.fullGraphLinks}
                         simplifiedLinks={ws.simplifiedGraphLinks}
                         myNetBalance={ws.myNetBalance}
+                        rawSummary={ws.rawSummary}
+                        settlementSummary={ws.settlementSummary}
+                        isOptimal={ws.isOptimal}
+                        isFinal={ws.isFinal}
                       />
                     </Suspense>
                   ))}
@@ -229,7 +265,7 @@ export const DongView: React.FC<DongViewProps> = ({ groupName = 'اکیپ' }) =>
         {ws.expenseDetailsOpen && (
           <Suspense fallback={null}>
             <ExpenseDetailsModal
-              expense={ws.selectedExpense}
+              expense={ws.resolvedSelectedExpense}
               members={ws.members}
               open={ws.expenseDetailsOpen}
               onOpenChange={ws.setExpenseDetailsOpen}
@@ -246,31 +282,62 @@ export const DongView: React.FC<DongViewProps> = ({ groupName = 'اکیپ' }) =>
             if (!nextOpen) ws.setPendingReceiptConfirm(null);
           }}
           title={
-            ws.pendingReceiptConfirm?.action === 'approve'
+            confirmAction === 'approve'
               ? 'تأیید رسید پرداخت؟'
               : 'رد رسید پرداخت؟'
           }
           description={
-            ws.pendingReceiptConfirm ? (
-              <>
-                {ws.pendingReceiptConfirm.action === 'approve'
-                  ? `آیا رسید به مبلغ ${formatNumber(ws.pendingReceiptConfirm.receipt.amount)} تومان از طرف «${ws.pendingReceiptConfirm.receipt.sender.name}» را تأیید می‌کنید؟`
-                  : `آیا رسید به مبلغ ${formatNumber(ws.pendingReceiptConfirm.receipt.amount)} تومان از طرف «${ws.pendingReceiptConfirm.receipt.sender.name}» رد شود؟`}
-              </>
+            confirmTargetReceipt ? (
+              <span className="flex flex-col gap-2">
+                <span>
+                  {confirmAction === 'approve'
+                    ? `آیا رسید به مبلغ ${formatNumber(confirmTargetReceipt.amount)} تومان از طرف «${confirmTargetReceipt.sender.name}» را تأیید می‌کنید؟`
+                    : `آیا رسید به مبلغ ${formatNumber(confirmTargetReceipt.amount)} تومان از طرف «${confirmTargetReceipt.sender.name}» رد شود؟`}
+                </span>
+                {ws.isCheckingPendingReceipt && (
+                  <span className="text-xs text-neutral-60">
+                    در حال بررسی آخرین وضعیت رسید…
+                  </span>
+                )}
+                {ws.pendingConfirmError && (
+                  <span className="rounded-lg bg-danger-10/70 px-2.5 py-1.5 text-xs font-medium text-danger-50">
+                    {getApiErrorMessage(ws.pendingConfirmError, {
+                      fallback: 'دریافت آخرین وضعیت رسید انجام نشد.',
+                    })}
+                  </span>
+                )}
+                {!ws.isCheckingPendingReceipt &&
+                  !ws.pendingConfirmError &&
+                  !canExecutePendingConfirm && (
+                    <span className="rounded-lg bg-warning-10/75 px-2.5 py-1.5 text-xs font-medium text-warning-60">
+                      وضعیت این رسید تغییر کرده است و دیگر قابل{' '}
+                      {confirmAction === 'approve' ? 'تأیید' : 'رد'} نیست.
+                    </span>
+                  )}
+                {confirmTargetReceipt.warnings?.map((w) => (
+                  <span
+                    key={w.code}
+                    className="rounded-lg bg-warning-10/75 px-2.5 py-1.5 text-xs font-medium text-warning-60"
+                  >
+                    {w.code === 'SETTLEMENT_BALANCE_CHANGED'
+                      ? 'تراز یا اعضای اکیپ پس از ثبت این رسید تغییر کرده‌اند. پیش از تأیید مبلغ را بررسی کنید.'
+                      : w.code === 'PAYMENT_EXCEEDS_CURRENT_DEBT'
+                        ? 'مبلغ این رسید از بدهی فعلی بیشتر است.'
+                        : w.message}
+                  </span>
+                ))}
+              </span>
             ) : (
               ''
             )
           }
           confirmLabel={
-            ws.pendingReceiptConfirm?.action === 'approve'
-              ? 'تأیید نهایی رسید'
-              : 'رد کردن رسید'
+            confirmAction === 'approve' ? 'تأیید نهایی رسید' : 'رد کردن رسید'
           }
           loadingText="در حال ثبت..."
-          tone={
-            ws.pendingReceiptConfirm?.action === 'reject' ? 'danger' : 'primary'
-          }
+          tone={confirmAction === 'reject' ? 'danger' : 'primary'}
           isLoading={ws.isConfirmingOrRejectingReceipt}
+          confirmDisabled={!canExecutePendingConfirm}
           onConfirm={() => void ws.handleConfirmPendingReceiptAction()}
         />
       </div>

@@ -1,9 +1,13 @@
 import React, { useState } from 'react';
 import { Eye, EyeOff, FileCheck, Plus } from 'lucide-react';
+import { formatPersianDayMonthTime } from '@/lib/persian-date';
 import { formatNumber, toPersianDigits } from '@/utils/format';
+import type { ApiGroupStatus } from '../api/dong-api';
 
 interface MobileFinancialHeroProps {
   groupName: string;
+  groupStatus?: ApiGroupStatus;
+  settlementDeadlineAt?: string | null;
   myNetBalance: number;
   totalGroupExpenses: number;
   myShareTotal: number;
@@ -27,6 +31,8 @@ const MASKED_AMOUNT = '••••••';
  */
 export const MobileFinancialHero: React.FC<MobileFinancialHeroProps> = ({
   groupName,
+  groupStatus,
+  settlementDeadlineAt,
   myNetBalance,
   totalGroupExpenses,
   myShareTotal,
@@ -113,6 +119,15 @@ export const MobileFinancialHero: React.FC<MobileFinancialHeroProps> = ({
           <p className="mt-1.5 text-xs leading-relaxed font-medium text-white">
             {contextMessage}
           </p>
+          {(groupStatus === 'SETTLING' || groupStatus === 'CLOSED') && (
+            <span className="mt-2 inline-flex rounded-full bg-white/14 px-2.5 py-0.5 text-[11px] font-bold text-white/95">
+              {groupStatus === 'CLOSED'
+                ? 'وضعیت اکیپ: بسته‌شده'
+                : settlementDeadlineAt
+                  ? `مهلت تسویه تا ${toPersianDigits(formatPersianDayMonthTime(settlementDeadlineAt))}`
+                  : 'وضعیت اکیپ: در حال تسویه'}
+            </span>
+          )}
         </div>
 
         {/* Balanced Touch Actions (44px target height; contextual primary action) */}

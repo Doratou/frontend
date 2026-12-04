@@ -1,5 +1,6 @@
 import React from 'react';
 import { formatNumber } from '@/utils/format';
+import type { ApiGroupStatus } from '../api/dong-api';
 import type {
   DongMember,
   Expense,
@@ -12,6 +13,8 @@ import { MobileOverviewSection } from './overview/MobileOverviewSection';
 
 interface DongOverviewTabProps {
   groupName?: string;
+  groupStatus?: ApiGroupStatus;
+  settlementDeadlineAt?: string | null;
   members: DongMember[];
   settlements: SettlementSuggestion[];
   recentExpenses: Expense[];
@@ -37,6 +40,8 @@ interface DongOverviewTabProps {
 
 export const DongOverviewTab: React.FC<DongOverviewTabProps> = ({
   groupName = 'اکیپ',
+  groupStatus,
+  settlementDeadlineAt,
   members,
   settlements,
   recentExpenses,
@@ -80,6 +85,8 @@ export const DongOverviewTab: React.FC<DongOverviewTabProps> = ({
     <div className="@container/overview flex flex-col gap-5 sm:gap-6">
       <MobileOverviewSection
         groupName={groupName}
+        groupStatus={groupStatus}
+        settlementDeadlineAt={settlementDeadlineAt}
         members={members}
         settlements={settlements}
         recentExpenses={recentExpenses}
@@ -109,6 +116,8 @@ export const DongOverviewTab: React.FC<DongOverviewTabProps> = ({
 
       <DesktopOverviewHero
         groupName={groupName}
+        groupStatus={groupStatus}
+        settlementDeadlineAt={settlementDeadlineAt}
         absNet={absNet}
         isDebtor={isDebtor}
         isCreditor={isCreditor}

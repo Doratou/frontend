@@ -50,8 +50,20 @@ export const ReceiptDetailsModal: React.FC<ReceiptDetailsModalProps> = ({
   const isCanceled = receipt.rawStatus === 'CANCELED';
 
   const safeImageUrl = sanitizeExternalUrl(receipt.imageUrl);
+  const isPdfAttachment = Boolean(
+    safeImageUrl &&
+    (receipt.attachmentMimeType?.toLowerCase() === 'application/pdf' ||
+      receipt.attachmentFileName?.toLowerCase().endsWith('.pdf') ||
+      (!receipt.attachmentMimeType &&
+        safeImageUrl.split('?')[0]?.toLowerCase().endsWith('.pdf'))),
+  );
   const showUploadedImage =
-    Boolean(safeImageUrl) && failedImageUrl !== safeImageUrl;
+    Boolean(safeImageUrl) &&
+    !isPdfAttachment &&
+    failedImageUrl !== safeImageUrl;
+  const showUnpreviewableAttachment =
+    Boolean(safeImageUrl) &&
+    (isPdfAttachment || failedImageUrl === safeImageUrl);
 
   const statusMeta =
     receipt.status === 'approved'
@@ -200,6 +212,45 @@ export const ReceiptDetailsModal: React.FC<ReceiptDetailsModalProps> = ({
                   >
                     <ExternalLink className="size-3.5" />
                     مشاهده تصویر کامل
+                  </a>
+                </div>
+              ) : showUnpreviewableAttachment && safeImageUrl ? (
+                <div className="flex h-full min-h-60 flex-col items-center justify-between gap-3 rounded-2xl border border-primary-20/80 bg-neutral-10/40 p-4 text-center">
+                  <div className="flex flex-1 flex-col items-center justify-center gap-2.5">
+                    <div className="flex size-14 items-center justify-center rounded-2xl border border-secondary-30 bg-white text-secondary-70 shadow-2xs">
+                      <FileText className="size-7" />
+                    </div>
+                    <div className="space-y-1">
+                      <span className="block text-xs font-bold text-primary-80">
+                        {isPdfAttachment
+                          ? 'فایل PDF رسید پرداخت'
+                          : 'فایل رسید پیوست‌شده'}
+                      </span>
+                      {receipt.attachmentFileName && (
+                        <span
+                          dir="ltr"
+                          className="mx-auto block max-w-44 truncate text-[11px] font-medium text-neutral-60"
+                        >
+                          {receipt.attachmentFileName}
+                        </span>
+                      )}
+                      {!isPdfAttachment && (
+                        <span className="block text-[11px] text-neutral-60">
+                          پیش‌نمایش این فرمت در مرورگر پشتیبانی نمی‌شود.
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <a
+                    href={safeImageUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-secondary-30 bg-white py-2 text-xs font-bold text-secondary-70 transition-colors hover:bg-secondary-10"
+                  >
+                    <ExternalLink className="size-3.5" />
+                    {isPdfAttachment
+                      ? 'مشاهده / دانلود فایل PDF'
+                      : 'باز کردن / دانلود فایل'}
                   </a>
                 </div>
               ) : (

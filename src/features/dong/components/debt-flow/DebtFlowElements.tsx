@@ -7,6 +7,7 @@ import {
   type EdgeProps,
   type NodeProps,
 } from '@xyflow/react';
+import { UserAvatar } from '@/components/custom/user-avatar';
 import {
   HALF_H,
   HALF_W,
@@ -22,13 +23,14 @@ import {
 const MemberFlowNode: React.FC<NodeProps<MemberFlowNodeType>> = ({ data }) => {
   const {
     label,
+    avatarUrl,
+    fallbackAvatarUrl,
     balance,
     isCurrentUser,
     isFormerMember,
     isSelected,
     isDimmed,
   } = data;
-  const initial = label.trim()[0] ?? 'ک';
   const isPositive = balance > 0;
   const isNegative = balance < 0;
 
@@ -59,17 +61,19 @@ const MemberFlowNode: React.FC<NodeProps<MemberFlowNodeType>> = ({ data }) => {
         className="pointer-events-none! border-0! bg-transparent! opacity-0!"
       />
 
-      <div
-        className={`flex size-9 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold shadow-2xs ${
+      <UserAvatar
+        name={label}
+        avatarUrl={avatarUrl}
+        fallbackAvatarUrl={fallbackAvatarUrl}
+        size="lg"
+        className={`size-9 rounded-full shadow-2xs ring-2 ${
           isFormerMember
-            ? 'bg-neutral-20 text-neutral-70'
+            ? 'bg-neutral-20 text-neutral-70 ring-neutral-30/70'
             : isCurrentUser
-              ? 'bg-linear-to-br from-secondary-60 to-secondary-70 text-white'
-              : 'bg-linear-to-br from-primary-10 to-primary-20 text-primary-80'
+              ? 'ring-secondary-60/45'
+              : 'ring-primary-20/80'
         }`}
-      >
-        {initial}
-      </div>
+      />
 
       <div className="min-w-0 flex-1 text-start">
         <span

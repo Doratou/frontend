@@ -9,6 +9,7 @@ import {
 import { CanvasRenderer } from 'echarts/renderers';
 import { Users } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
+import { UserAvatar } from '@/components/custom/user-avatar';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import type { DongMember } from '../types';
 import { MobileDivergingBalances } from './balances-chart/MobileDivergingBalances';
@@ -38,6 +39,7 @@ export const MemberBalancesChart: React.FC<MemberBalancesChartProps> = ({
   const chartRef = useRef<echarts.ECharts | null>(null);
   const [containerWidth, setContainerWidth] = useState(520);
   const [inspectedId, setInspectedId] = useState<string | null>(null);
+  const [rowYById, setRowYById] = useState<Record<string, number>>({});
   const isDesktop = useMediaQuery('(min-width: 640px)');
   const shouldReduceMotion = Boolean(useReducedMotion());
 
@@ -95,11 +97,35 @@ export const MemberBalancesChart: React.FC<MemberBalancesChartProps> = ({
     [chartMembers, containerWidth, shouldReduceMotion],
   );
 
+  const avatarSize = containerWidth < 400 ? 22 : 24;
+
   useEffect(() => {
     const instance = chartRef.current;
-    if (!instance) return;
+    if (!isDesktop || !instance) return;
     instance.setOption(option, true);
-  }, [option]);
+
+    const syncRowY = () => {
+      const next: Record<string, number> = {};
+      for (let i = 0; i < chartMembers.length; i++) {
+        const member = chartMembers[i];
+        if (!member) continue;
+        const px: unknown = instance.convertToPixel({ yAxisIndex: 0 }, i);
+        const y: unknown = Array.isArray(px) ? (px as unknown[])[0] : px;
+        if (typeof y === 'number' && Number.isFinite(y)) {
+          next[member.id] = y;
+        }
+      }
+      setRowYById(next);
+    };
+
+    const rafId = requestAnimationFrame(syncRowY);
+    instance.on('finished', syncRowY);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      instance.off('finished', syncRowY);
+    };
+  }, [isDesktop, option, chartMembers]);
 
   return (
     <div className="flex flex-col justify-between rounded-2xl border border-secondary-20/70 bg-card p-3.5 shadow-xs sm:p-5 @4xl/overview:col-span-6">
@@ -159,12 +185,48 @@ export const MemberBalancesChart: React.FC<MemberBalancesChartProps> = ({
           )}
 
           {isDesktop && (
-            <div
-              ref={containerRef}
-              style={{ height: `${chartHeight}px` }}
-              className="w-full min-w-0"
-              aria-label="نمودار تراز اعضای اکیپ"
-            />
+            <div className="relative w-full min-w-0">
+              <div
+                ref={containerRef}
+                style={{ height: `${chartHeight}px` }}
+                className="w-full min-w-0"
+                aria-label="نمودار تراز اعضای اکیپ"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0"
+              >
+                {chartMembers.map((member) => {
+                  const y = rowYById[member.id];
+                  if (y == null) return null;
+                  return (
+                    <div
+                      key={member.id}
+                      style={{
+                        top: `${y}px`,
+                        right: '6px',
+                        width: `${avatarSize}px`,
+                        height: `${avatarSize}px`,
+                        transform: 'translateY(-50%)',
+                      }}
+                      className="absolute flex items-center justify-center"
+                    >
+                      <UserAvatar
+                        name={member.name}
+                        avatarUrl={member.avatarUrl}
+                        fallbackAvatarUrl={member.fallbackAvatarUrl}
+                        size="xs"
+                        className={`size-full text-[10px] ${
+                          member.isCurrentUser
+                            ? 'ring-2 ring-secondary-60/50'
+                            : 'ring-1 ring-primary-20/80'
+                        }`}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           )}
         </>
       )}

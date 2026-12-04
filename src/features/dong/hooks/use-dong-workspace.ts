@@ -1,7 +1,20 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { toast } from '@/components/custom/toast';
+import { useBatchAttachmentUrls } from '@/hooks/use-batch-attachment-urls';
 import { getApiErrorMessage } from '@/lib/api/error';
+import { resolveLightweightAvatarUrl } from '@/lib/avatar-cache';
 import { formatNumber } from '@/utils/format';
+import type { ApiExpenseScope, ApiSettlementStatus } from '../api/dong-api';
+import { dongKeys } from '../api/query-keys';
+import {
+  EXPENSES_PAGE_SIZE,
+  type ExpenseFilter,
+} from '../components/DongExpensesTab';
+import {
+  RECEIPTS_PAGE_SIZE,
+  type ReceiptTabFilter,
+} from '../components/receipts/receipt-filters';
 import {
   useActiveRecipients,
   useConfirmSettlement,
@@ -9,6 +22,7 @@ import {
   useCreateSettlement,
   useDeleteExpense,
   useDeleteSettlement,
+  useExpense,
   useExpenseParticipants,
   useExpenses,
   useFinancialOverview,
@@ -21,6 +35,8 @@ import {
   useUpdateExpense,
 } from './use-dong';
 import {
+  buildMemberAvatarLookup,
+  collectMissingAvatarAttachmentIds,
   layoutGraphNodes,
   mapActiveRecipientsToMembers,
   mapApiExpense,
@@ -30,12 +46,52 @@ import {
   mapSettlementGraphToSuggestions,
   mapSimplifiedGraphLinks,
   mergeApiGraphNodes,
+  type DongAvatarSources,
 } from '../mappers';
 import type { DongTab, Expense, Receipt } from '../types';
 
+function mapExpenseFilterToScope(filter: ExpenseFilter): ApiExpenseScope {
+  switch (filter) {
+    case 'created_by_me':
+      return 'created_by_me';
+    case 'my_presence':
+      return 'participated_by_me';
+    case 'all':
+    default:
+      return 'all';
+  }
+}
+
+function mapReceiptFilterToStatus(
+  filter: ReceiptTabFilter,
+): ApiSettlementStatus | undefined {
+  switch (filter) {
+    case 'pending':
+      return 'PENDING';
+    case 'approved':
+      return 'SUCCESS';
+    case 'rejected':
+      return 'REJECT';
+    case 'canceled':
+      return 'CANCELED';
+    case 'all':
+    default:
+      return undefined;
+  }
+}
+
 export function useDongWorkspace(groupId: string) {
+  const qc = useQueryClient();
   const [activeTab, setActiveTab] = useState<DongTab>('overview');
   const [isRegisteringExpense, setIsRegisteringExpense] = useState(false);
+
+  const [expenseFilter, setExpenseFilter] = useState<ExpenseFilter>('all');
+  const [expensePage, setExpensePage] = useState(1);
+
+  const [receivedFilter, setReceivedFilter] = useState<ReceiptTabFilter>('all');
+  const [receivedPage, setReceivedPage] = useState(1);
+  const [sentFilter, setSentFilter] = useState<ReceiptTabFilter>('all');
+  const [sentPage, setSentPage] = useState(1);
 
   const [registerReceiptOpen, setRegisterReceiptOpen] = useState(false);
   const [registerReceiptReceiverId, setRegisterReceiptReceiverId] = useState<
@@ -62,29 +118,67 @@ export function useDongWorkspace(groupId: string) {
   const overviewQuery = useFinancialOverview(groupId);
   const participantsQuery = useExpenseParticipants(groupId);
   const activeRecipientsQuery = useActiveRecipients(groupId);
-  const expensesQuery = useExpenses(groupId, 'all', 1, 100);
+  const recentExpensesQuery = useExpenses(groupId, 'all', 1, 4);
+  const expensesQuery = useExpenses(
+    groupId,
+    mapExpenseFilterToScope(expenseFilter),
+    expensePage,
+    EXPENSES_PAGE_SIZE,
+  );
+  const pendingIncomingQuery = useSettlements(
+    groupId,
+    'incoming',
+    'PENDING',
+    1,
+    20,
+  );
   const incomingSettlementsQuery = useSettlements(
     groupId,
     'incoming',
-    undefined,
-    1,
-    50,
+    mapReceiptFilterToStatus(receivedFilter),
+    receivedPage,
+    RECEIPTS_PAGE_SIZE,
   );
   const outgoingSettlementsQuery = useSettlements(
     groupId,
     'outgoing',
-    undefined,
-    1,
-    50,
+    mapReceiptFilterToStatus(sentFilter),
+    sentPage,
+    RECEIPTS_PAGE_SIZE,
   );
   const minGraphQuery = useMinimumSettlementGraph(groupId);
   const rawGraphQuery = useRawExpenseGraph(groupId);
   const myPlanQuery = useMySettlementPlan(groupId);
+
+  const selectedExpenseQuery = useExpense(
+    groupId,
+    selectedExpense ? Number(selectedExpense.id) : null,
+    expenseDetailsOpen && Boolean(selectedExpense),
+  );
   const selectedSettlementQuery = useSettlement(
     groupId,
     selectedReceipt ? Number(selectedReceipt.id) : null,
     receiptDetailsOpen && Boolean(selectedReceipt),
   );
+  const pendingConfirmSettlementQuery = useSettlement(
+    groupId,
+    pendingReceiptConfirm ? Number(pendingReceiptConfirm.receipt.id) : null,
+    Boolean(pendingReceiptConfirm),
+  );
+
+  // Reconcile if the minimum settlement graph and personal settlement plan
+  // ever arrived across a ledger mutation with different balance_revision values.
+  const syncedRevisionRef = useRef<string | null>(null);
+  const minRev = minGraphQuery.data?.balance_revision;
+  const planRev = myPlanQuery.data?.balance_revision;
+  useEffect(() => {
+    if (!minRev || !planRev || minRev === planRev) return;
+    const pairKey = `${minRev}:${planRev}`;
+    if (syncedRevisionRef.current === pairKey) return;
+    syncedRevisionRef.current = pairKey;
+    void qc.invalidateQueries({ queryKey: dongKeys.settlementGraph(groupId) });
+    void qc.invalidateQueries({ queryKey: dongKeys.mySettlementPlan(groupId) });
+  }, [groupId, minRev, planRev, qc]);
 
   const createExpenseMutation = useCreateExpense(groupId);
   const updateExpenseMutation = useUpdateExpense(groupId);
@@ -100,32 +194,84 @@ export function useDongWorkspace(groupId: string) {
     minGraphQuery.data?.viewer_member_id ??
     rawGraphQuery.data?.viewer_member_id;
 
+  const participantItems = participantsQuery.data?.items;
+  const activeRecipientsData = activeRecipientsQuery.data;
+  const rawGraphNodes = rawGraphQuery.data?.nodes;
+  const minGraphNodes = minGraphQuery.data?.nodes;
+  const myPlanData = myPlanQuery.data;
+  const recentExpenseItems = recentExpensesQuery.data?.items;
+  const expenseItems = expensesQuery.data?.items;
+  const pendingIncomingItems = pendingIncomingQuery.data?.items;
+  const incomingSettlementItems = incomingSettlementsQuery.data?.items;
+  const outgoingSettlementItems = outgoingSettlementsQuery.data?.items;
+
+  const avatarSources = useMemo<DongAvatarSources>(
+    () => ({
+      participants: participantItems,
+      activeRecipients: activeRecipientsData,
+      rawNodes: rawGraphNodes,
+      minNodes: minGraphNodes,
+      myPlan: myPlanData,
+      expenses: [...(recentExpenseItems ?? []), ...(expenseItems ?? [])],
+      settlements: [
+        ...(pendingIncomingItems ?? []),
+        ...(incomingSettlementItems ?? []),
+        ...(outgoingSettlementItems ?? []),
+      ],
+    }),
+    [
+      participantItems,
+      activeRecipientsData,
+      rawGraphNodes,
+      minGraphNodes,
+      myPlanData,
+      recentExpenseItems,
+      expenseItems,
+      pendingIncomingItems,
+      incomingSettlementItems,
+      outgoingSettlementItems,
+    ],
+  );
+
+  const missingAvatarAttachmentIds = useMemo(
+    () => collectMissingAvatarAttachmentIds(avatarSources),
+    [avatarSources],
+  );
+  const batchAvatarUrls = useBatchAttachmentUrls(missingAvatarAttachmentIds);
+  const avatarLookup = useMemo(
+    () => buildMemberAvatarLookup(avatarSources, batchAvatarUrls),
+    [avatarSources, batchAvatarUrls],
+  );
+
   const members = useMemo(
     () =>
       mapParticipantsToMembers(
-        participantsQuery.data?.items ?? [],
-        minGraphQuery.data?.nodes ?? [],
+        participantItems ?? [],
+        minGraphNodes ?? [],
         viewerMemberId,
+        avatarLookup,
       ),
-    [participantsQuery.data?.items, minGraphQuery.data?.nodes, viewerMemberId],
+    [participantItems, minGraphNodes, viewerMemberId, avatarLookup],
   );
 
   const activeRecipientMembers = useMemo(
     () =>
-      activeRecipientsQuery.data
+      activeRecipientsData
         ? mapActiveRecipientsToMembers(
-            activeRecipientsQuery.data,
-            participantsQuery.data?.items ?? [],
-            minGraphQuery.data?.nodes ?? [],
+            activeRecipientsData,
+            participantItems ?? [],
+            minGraphNodes ?? [],
             viewerMemberId,
+            avatarLookup,
           )
         : members.filter((m) => !m.isFormerMember),
     [
-      activeRecipientsQuery.data,
-      participantsQuery.data?.items,
-      minGraphQuery.data?.nodes,
+      activeRecipientsData,
+      participantItems,
+      minGraphNodes,
       members,
       viewerMemberId,
+      avatarLookup,
     ],
   );
 
@@ -134,53 +280,92 @@ export function useDongWorkspace(groupId: string) {
     [members],
   );
 
+  // Gently warm up to 16 active member 96x96 avatar thumbnails while idle so
+  // switching tabs, opening modals, or expanding mobile charts feels instant
+  // without competing with above-the-fold rendering.
+  useEffect(() => {
+    const targets = members
+      .slice(0, 16)
+      .map((m) => m.avatarUrl ?? m.fallbackAvatarUrl)
+      .filter((url): url is string => Boolean(url));
+    if (targets.length === 0) return;
+
+    const runWarmup = () => {
+      for (const targetUrl of targets) {
+        void resolveLightweightAvatarUrl(targetUrl, 'low');
+      }
+    };
+
+    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+      const idleId = window.requestIdleCallback(runWarmup, { timeout: 1000 });
+      return () => window.cancelIdleCallback(idleId);
+    }
+
+    const timerId = setTimeout(runWarmup, 350);
+    return () => clearTimeout(timerId);
+  }, [members]);
+
+  const recentExpenses = useMemo(
+    () =>
+      (recentExpenseItems ?? []).map((item) =>
+        mapApiExpense(item, membersById, viewerMemberId, avatarLookup),
+      ),
+    [recentExpenseItems, membersById, viewerMemberId, avatarLookup],
+  );
+
   const expenses = useMemo(
     () =>
-      (expensesQuery.data?.items ?? []).map((item) =>
-        mapApiExpense(item, membersById, viewerMemberId),
+      (expenseItems ?? []).map((item) =>
+        mapApiExpense(item, membersById, viewerMemberId, avatarLookup),
       ),
-    [expensesQuery.data?.items, membersById, viewerMemberId],
+    [expenseItems, membersById, viewerMemberId, avatarLookup],
+  );
+
+  const pendingReceived = useMemo(
+    () =>
+      (pendingIncomingItems ?? []).map((item) =>
+        mapApiSettlementToReceipt(item, viewerMemberId, avatarLookup),
+      ),
+    [pendingIncomingItems, viewerMemberId, avatarLookup],
   );
 
   const receivedReceipts = useMemo(
     () =>
-      (incomingSettlementsQuery.data?.items ?? []).map((item) =>
-        mapApiSettlementToReceipt(item, viewerMemberId),
+      (incomingSettlementItems ?? []).map((item) =>
+        mapApiSettlementToReceipt(item, viewerMemberId, avatarLookup),
       ),
-    [incomingSettlementsQuery.data?.items, viewerMemberId],
+    [incomingSettlementItems, viewerMemberId, avatarLookup],
   );
 
   const sentReceipts = useMemo(
     () =>
-      (outgoingSettlementsQuery.data?.items ?? []).map((item) =>
-        mapApiSettlementToReceipt(item, viewerMemberId),
+      (outgoingSettlementItems ?? []).map((item) =>
+        mapApiSettlementToReceipt(item, viewerMemberId, avatarLookup),
       ),
-    [outgoingSettlementsQuery.data?.items, viewerMemberId],
+    [outgoingSettlementItems, viewerMemberId, avatarLookup],
   );
 
   const settlements = useMemo(
     () =>
       minGraphQuery.data
-        ? mapSettlementGraphToSuggestions(minGraphQuery.data)
+        ? mapSettlementGraphToSuggestions(minGraphQuery.data, avatarLookup)
         : [],
-    [minGraphQuery.data],
+    [minGraphQuery.data, avatarLookup],
   );
 
   const graphNodes = useMemo(
     () =>
       layoutGraphNodes(
-        mergeApiGraphNodes(
-          rawGraphQuery.data?.nodes,
-          minGraphQuery.data?.nodes,
-          participantsQuery.data?.items,
-        ),
+        mergeApiGraphNodes(rawGraphNodes, minGraphNodes, participantItems),
         viewerMemberId,
+        avatarLookup,
       ),
     [
-      rawGraphQuery.data?.nodes,
-      minGraphQuery.data?.nodes,
-      participantsQuery.data?.items,
+      rawGraphNodes,
+      minGraphNodes,
+      participantItems,
       viewerMemberId,
+      avatarLookup,
     ],
   );
 
@@ -196,21 +381,21 @@ export function useDongWorkspace(groupId: string) {
   );
 
   const fallbackTotalExpenses = useMemo(
-    () => expenses.reduce((sum, e) => sum + e.amount, 0),
-    [expenses],
+    () => recentExpenses.reduce((sum, e) => sum + e.amount, 0),
+    [recentExpenses],
   );
   const fallbackMyShare = useMemo(
-    () => expenses.reduce((sum, e) => sum + e.myShare, 0),
-    [expenses],
+    () => recentExpenses.reduce((sum, e) => sum + e.myShare, 0),
+    [recentExpenses],
   );
   const fallbackMyPaid = useMemo(
     () =>
-      expenses
+      recentExpenses
         .filter(
           (e) => viewerMemberId != null && e.payerId === String(viewerMemberId),
         )
         .reduce((sum, e) => sum + e.amount, 0),
-    [expenses, viewerMemberId],
+    [recentExpenses, viewerMemberId],
   );
 
   const totalGroupExpenses =
@@ -219,18 +404,27 @@ export function useDongWorkspace(groupId: string) {
     overviewQuery.data?.my_expense_share_toman ?? fallbackMyShare;
   const myPaidTotal =
     overviewQuery.data?.my_expense_paid_toman ?? fallbackMyPaid;
-  const myNetPaidTotal =
-    overviewQuery.data?.my_net_paid_toman ?? fallbackMyPaid;
   const myNetBalance =
     overviewQuery.data?.net_amount_toman ??
     myPlanQuery.data?.net_amount_toman ??
     0;
 
+  const groupStatus = overviewQuery.data?.group_status;
+  const settlementDeadlineAt =
+    overviewQuery.data?.settlement_deadline_at ?? null;
   const canCreateExpenses = overviewQuery.data?.can_create_expenses ?? true;
   const canRegisterPayments =
     overviewQuery.data?.can_register_payments ??
     myPlanQuery.data?.can_register_payments ??
     true;
+
+  const resolvedSelectedExpense = useMemo(
+    () =>
+      selectedExpenseQuery.data
+        ? mapApiExpense(selectedExpenseQuery.data, membersById, viewerMemberId)
+        : selectedExpense,
+    [selectedExpenseQuery.data, selectedExpense, membersById, viewerMemberId],
+  );
 
   const resolvedSelectedReceipt = useMemo(
     () =>
@@ -242,6 +436,35 @@ export function useDongWorkspace(groupId: string) {
         : selectedReceipt,
     [selectedSettlementQuery.data, selectedReceipt, viewerMemberId],
   );
+
+  const resolvedPendingConfirmReceipt = useMemo(() => {
+    if (!pendingReceiptConfirm) return null;
+    return pendingConfirmSettlementQuery.data
+      ? mapApiSettlementToReceipt(
+          pendingConfirmSettlementQuery.data,
+          viewerMemberId,
+        )
+      : pendingReceiptConfirm.receipt;
+  }, [
+    pendingReceiptConfirm,
+    pendingConfirmSettlementQuery.data,
+    viewerMemberId,
+  ]);
+
+  const handleExpenseFilterChange = (nextFilter: ExpenseFilter) => {
+    setExpenseFilter(nextFilter);
+    setExpensePage(1);
+  };
+
+  const handleReceivedFilterChange = (nextFilter: ReceiptTabFilter) => {
+    setReceivedFilter(nextFilter);
+    setReceivedPage(1);
+  };
+
+  const handleSentFilterChange = (nextFilter: ReceiptTabFilter) => {
+    setSentFilter(nextFilter);
+    setSentPage(1);
+  };
 
   const handleOpenRegisterReceipt = (receiverId?: string, amount?: number) => {
     if (!canRegisterPayments) {
@@ -360,25 +583,34 @@ export function useDongWorkspace(groupId: string) {
           description: `رسید مبلغ ${formatNumber(receipt.amount)} تومان رد گردید.`,
         });
       } catch (err) {
-        toast.error(getApiErrorMessage(err, { fallback: 'رد رسید انجام نشد.' }));
+        toast.error(
+          getApiErrorMessage(err, { fallback: 'رد رسید انجام نشد.' }),
+        );
       }
     });
 
   const requestApproveReceipt = (receipt: Receipt) => {
+    void qc.invalidateQueries({
+      queryKey: dongKeys.settlement(groupId, Number(receipt.id)),
+    });
     setPendingReceiptConfirm({ action: 'approve', receipt });
   };
 
   const requestRejectReceipt = (receipt: Receipt) => {
+    void qc.invalidateQueries({
+      queryKey: dongKeys.settlement(groupId, Number(receipt.id)),
+    });
     setPendingReceiptConfirm({ action: 'reject', receipt });
   };
 
   const handleConfirmPendingReceiptAction = async () => {
     if (!pendingReceiptConfirm) return;
-    const { action, receipt } = pendingReceiptConfirm;
-    if (action === 'approve') {
-      await handleApproveReceipt(receipt);
+    const target =
+      resolvedPendingConfirmReceipt ?? pendingReceiptConfirm.receipt;
+    if (pendingReceiptConfirm.action === 'approve') {
+      await handleApproveReceipt(target);
     } else {
-      await handleRejectReceipt(receipt);
+      await handleRejectReceipt(target);
     }
     setPendingReceiptConfirm(null);
   };
@@ -386,30 +618,32 @@ export function useDongWorkspace(groupId: string) {
   const isLoading =
     overviewQuery.isLoading ||
     participantsQuery.isLoading ||
-    expensesQuery.isLoading ||
+    recentExpensesQuery.isLoading ||
     myPlanQuery.isLoading;
 
   const firstError =
     overviewQuery.error ??
     participantsQuery.error ??
-    expensesQuery.error ??
+    recentExpensesQuery.error ??
     myPlanQuery.error;
 
   const refetchAll = () => {
     void overviewQuery.refetch();
     void participantsQuery.refetch();
     void activeRecipientsQuery.refetch();
+    void recentExpensesQuery.refetch();
     void expensesQuery.refetch();
     void myPlanQuery.refetch();
     void minGraphQuery.refetch();
     void rawGraphQuery.refetch();
+    void pendingIncomingQuery.refetch();
     void incomingSettlementsQuery.refetch();
     void outgoingSettlementsQuery.refetch();
   };
 
   const refetchOverviewSecondary = () => {
     void minGraphQuery.refetch();
-    void incomingSettlementsQuery.refetch();
+    void pendingIncomingQuery.refetch();
   };
 
   const refetchReceipts = () => {
@@ -422,9 +656,6 @@ export function useDongWorkspace(groupId: string) {
     void rawGraphQuery.refetch();
   };
 
-  const pendingReceived = receivedReceipts.filter(
-    (r) => r.status === 'pending',
-  );
   const pendingIncomingCount =
     overviewQuery.data?.receipt_counts.incoming.pending ??
     pendingReceived.length;
@@ -434,13 +665,24 @@ export function useDongWorkspace(groupId: string) {
     setActiveTab,
     isRegisteringExpense,
     setIsRegisteringExpense,
+    expenseFilter,
+    expensePage,
+    setExpensePage,
+    handleExpenseFilterChange,
+    receivedFilter,
+    receivedPage,
+    setReceivedPage,
+    handleReceivedFilterChange,
+    sentFilter,
+    sentPage,
+    setSentPage,
+    handleSentFilterChange,
     registerReceiptOpen,
     setRegisterReceiptOpen,
     registerReceiptReceiverId,
     registerReceiptAmount,
     receiptDetailsOpen,
     setReceiptDetailsOpen,
-    selectedExpense,
     expenseDetailsOpen,
     setExpenseDetailsOpen,
     editingExpense,
@@ -448,29 +690,48 @@ export function useDongWorkspace(groupId: string) {
     busyReceiptIds,
     pendingReceiptConfirm,
     setPendingReceiptConfirm,
+    resolvedPendingConfirmReceipt,
+    isCheckingPendingReceipt: pendingConfirmSettlementQuery.isFetching,
+    pendingConfirmError: pendingConfirmSettlementQuery.error,
     members,
     activeRecipientMembers,
+    recentExpenses,
     expenses,
+    isExpensesFetching: expensesQuery.isFetching,
     totalExpensesCount: expensesQuery.data?.pagination.total,
     receivedReceipts,
     sentReceipts,
+    receivedTotalCount: incomingSettlementsQuery.data?.pagination.total,
+    sentTotalCount: outgoingSettlementsQuery.data?.pagination.total,
+    receivedCounts:
+      incomingSettlementsQuery.data?.counts?.incoming ??
+      overviewQuery.data?.receipt_counts.incoming,
+    sentCounts:
+      outgoingSettlementsQuery.data?.counts?.outgoing ??
+      overviewQuery.data?.receipt_counts.outgoing,
     pendingReceived,
     pendingIncomingCount,
     settlements,
     graphNodes,
     fullGraphLinks,
     simplifiedGraphLinks,
+    rawSummary: rawGraphQuery.data?.summary,
+    settlementSummary: minGraphQuery.data?.summary,
+    isOptimal: minGraphQuery.data?.is_optimal,
+    isFinal: minGraphQuery.data?.is_final,
     totalGroupExpenses,
     myShareTotal,
     myPaidTotal,
-    myNetPaidTotal,
     myNetBalance,
+    groupStatus,
+    settlementDeadlineAt,
     canCreateExpenses,
     canRegisterPayments,
+    resolvedSelectedExpense,
     resolvedSelectedReceipt,
     isLoading,
     firstError,
-    overviewSecondaryError: minGraphQuery.error ?? incomingSettlementsQuery.error,
+    overviewSecondaryError: minGraphQuery.error ?? pendingIncomingQuery.error,
     receiptsLoading:
       incomingSettlementsQuery.isLoading || outgoingSettlementsQuery.isLoading,
     receiptsError:
@@ -478,8 +739,12 @@ export function useDongWorkspace(groupId: string) {
     reportsLoading: minGraphQuery.isLoading || rawGraphQuery.isLoading,
     reportsError: minGraphQuery.error ?? rawGraphQuery.error,
     createExpense: createExpenseMutation.mutateAsync,
-    updateExpense: (expenseId: number, payload: Parameters<typeof updateExpenseMutation.mutateAsync>[0]['payload']) =>
-      updateExpenseMutation.mutateAsync({ expenseId, payload }),
+    updateExpense: (
+      expenseId: number,
+      payload: Parameters<
+        typeof updateExpenseMutation.mutateAsync
+      >[0]['payload'],
+    ) => updateExpenseMutation.mutateAsync({ expenseId, payload }),
     createSettlement: createSettlementMutation.mutateAsync,
     isDeletingExpense: deleteExpenseMutation.isPending,
     isDeletingReceipt: deleteSettlementMutation.isPending,

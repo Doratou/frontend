@@ -3,18 +3,25 @@ import { MotionConfig, useReducedMotion } from 'motion/react';
 import { ArrowRight, X } from 'lucide-react';
 import { ConfirmDialog } from '@/components/custom/confirm-dialog';
 import { toast } from '@/components/custom/toast';
-import { uploadAttachment } from '@/lib/api/attachments';
+import { deleteAttachment } from '@/lib/api/attachments';
 import { getApiErrorMessage } from '@/lib/api/error';
-import { serializePicker } from '@/lib/persian-date';
+import { dateToApi, serializePicker } from '@/lib/persian-date';
 import { toSafeApiTimestamp } from '@/utils/date';
 import { toPersianDigits } from '@/utils/format';
 import {
   MAX_EXPENSE_ATTACHMENTS,
+  MAX_EXPENSE_TITLE_LENGTH,
+  uploadDongAttachment,
   type CreateExpensePayload,
   type UpdateExpensePayload,
 } from '../api/dong-api';
 import { mapSplitMethodToApi } from '../mappers';
-import type { DongMember, Expense, SplitMethod } from '../types';
+import type {
+  DongMember,
+  Expense,
+  ExpenseAttachment,
+  SplitMethod,
+} from '../types';
 import {
   formatReceiptFileSize,
   validateAndNormalizeReceiptFile,
@@ -42,6 +49,26 @@ interface DongRegisterExpenseViewProps {
   onSubmitSuccess: () => void;
 }
 
+function resolveInitialExpenseDate(occurredAt?: string | null): string | null {
+  if (!occurredAt) return null;
+  const parsed = new Date(occurredAt);
+  return Number.isFinite(parsed.getTime())
+    ? dateToApi(parsed)
+    : occurredAt.slice(0, 10);
+}
+
+function resolveInitialAttachments(
+  initialExpense?: Expense | null,
+): ExpenseAttachment[] {
+  if (initialExpense?.attachments && initialExpense.attachments.length > 0) {
+    return initialExpense.attachments;
+  }
+  return (initialExpense?.attachmentIds ?? []).map((id) => ({
+    id,
+    name: `فایل #${id}`,
+  }));
+}
+
 export const DongRegisterExpenseView: React.FC<
   DongRegisterExpenseViewProps
 > = ({
@@ -55,6 +82,9 @@ export const DongRegisterExpenseView: React.FC<
   onSubmitSuccess,
 }) => {
   const isEditMode = Boolean(initialExpense);
+  const initialExpenseDate = resolveInitialExpenseDate(
+    initialExpense?.occurredAt,
+  );
   const [title, setTitle] = useState(initialExpense?.title ?? '');
   const [description, setDescription] = useState(
     initialExpense?.description ?? '',
@@ -62,14 +92,17 @@ export const DongRegisterExpenseView: React.FC<
   const [totalAmount, setTotalAmount] = useState(
     initialExpense ? String(initialExpense.amount) : '',
   );
-  const [date, setDate] = useState<string | null>(() => {
-    if (initialExpense?.occurredAt) {
-      return initialExpense.occurredAt.slice(0, 10);
-    }
-    return serializePicker('date', new Date(), { hour: 0, minute: 0 });
-  });
+  const [date, setDate] = useState<string | null>(
+    () =>
+      initialExpenseDate ??
+      serializePicker('date', new Date(), { hour: 0, minute: 0 }),
+  );
   const currentMember = members.find((m) => m.isCurrentUser) ?? members[0];
   const payerId = initialExpense?.payerId ?? currentMember?.id ?? '';
+  const initialExistingAttachments = resolveInitialAttachments(initialExpense);
+  const [existingAttachments, setExistingAttachments] = useState<
+    ExpenseAttachment[]
+  >(initialExistingAttachments);
   const [files, setFiles] = useState<PendingFile[]>([]);
 
   const [selectedMemberIds, setSelectedMemberIds] = useState<string[]>(() =>
@@ -120,7 +153,9 @@ export const DongRegisterExpenseView: React.FC<
   const titleError =
     hasAttemptedSubmit && !title.trim()
       ? 'عنوان هزینه را وارد کنید.'
-      : undefined;
+      : hasAttemptedSubmit && title.trim().length > MAX_EXPENSE_TITLE_LENGTH
+        ? `عنوان هزینه حداکثر می‌تواند ${toPersianDigits(MAX_EXPENSE_TITLE_LENGTH)} کاراکتر باشد.`
+        : undefined;
   const amountError =
     hasAttemptedSubmit && numTotal <= 0
       ? 'مبلغ معتبری برای هزینه وارد کنید.'
@@ -130,9 +165,10 @@ export const DongRegisterExpenseView: React.FC<
     ? title !== (initialExpense?.title ?? '') ||
       description !== (initialExpense?.description ?? '') ||
       totalAmount !== String(initialExpense?.amount ?? '') ||
-      date !== (initialExpense?.occurredAt?.slice(0, 10) ?? null) ||
+      date !== initialExpenseDate ||
       splitMethod !== (initialExpense?.splitMethod ?? 'equal') ||
       selectedMemberIds.length !== (initialExpense?.participants.length ?? 0) ||
+      existingAttachments.length !== initialExistingAttachments.length ||
       files.length > 0
     : Boolean(
         title.trim() || description.trim() || totalAmount || files.length > 0,
@@ -277,6 +313,12 @@ export const DongRegisterExpenseView: React.FC<
       toast.error('عنوان هزینه را وارد کنید.');
       return;
     }
+    if (title.trim().length > MAX_EXPENSE_TITLE_LENGTH) {
+      toast.error(
+        `عنوان هزینه حداکثر می‌تواند ${toPersianDigits(MAX_EXPENSE_TITLE_LENGTH)} کاراکتر باشد.`,
+      );
+      return;
+    }
     if (numTotal <= 0) {
       toast.error('مبلغ معتبری برای هزینه وارد کنید.');
       return;
@@ -295,18 +337,21 @@ export const DongRegisterExpenseView: React.FC<
     }
 
     setIsSubmitting(true);
+    const newlyUploadedIds: number[] = [];
     try {
-      const existingAttachmentIds = initialExpense?.attachmentIds ?? [];
-      const attachmentIds: number[] = [...existingAttachmentIds];
+      const attachmentIds: number[] = existingAttachments.map((a) => a.id);
       for (const item of files) {
         if (attachmentIds.length >= MAX_EXPENSE_ATTACHMENTS) break;
         const uploaded = onUploadAttachment
           ? await onUploadAttachment(item.file)
-          : await uploadAttachment({
+          : await uploadDongAttachment({
               file: item.file,
               type: 'EXPENSE_RECEIPT',
               groupId,
             });
+        if (!onUploadAttachment) {
+          newlyUploadedIds.push(uploaded.id);
+        }
         attachmentIds.push(uploaded.id);
       }
 
@@ -326,11 +371,7 @@ export const DongRegisterExpenseView: React.FC<
         occurred_at: date ? toSafeApiTimestamp(date) : undefined,
         shares,
         attachment_ids:
-          attachmentIds.length > 0
-            ? attachmentIds
-            : isEditMode
-              ? undefined
-              : null,
+          attachmentIds.length > 0 ? attachmentIds : isEditMode ? [] : null,
       };
 
       if (initialExpense && onUpdateExpense) {
@@ -346,6 +387,11 @@ export const DongRegisterExpenseView: React.FC<
       }
       onSubmitSuccess();
     } catch (err) {
+      if (newlyUploadedIds.length > 0) {
+        void Promise.allSettled(
+          newlyUploadedIds.map((id) => deleteAttachment(id)),
+        );
+      }
       toast.error(
         getApiErrorMessage(err, {
           fallback: isEditMode
@@ -362,7 +408,10 @@ export const DongRegisterExpenseView: React.FC<
     const incoming = Array.from(fileList ?? []);
     if (incoming.length === 0) return;
 
-    const remainingSlots = Math.max(0, MAX_EXPENSE_ATTACHMENTS - files.length);
+    const remainingSlots = Math.max(
+      0,
+      MAX_EXPENSE_ATTACHMENTS - existingAttachments.length - files.length,
+    );
     if (remainingSlots === 0) {
       toast.error(
         `حداکثر ${toPersianDigits(MAX_EXPENSE_ATTACHMENTS)} فایل فاکتور قابل پیوست است.`,
@@ -400,11 +449,21 @@ export const DongRegisterExpenseView: React.FC<
     setFiles((prev) => prev.filter((_, i) => i !== index));
   };
 
+  const handleRemoveExistingAttachment = (attachmentId: number) => {
+    setExistingAttachments((prev) => prev.filter((a) => a.id !== attachmentId));
+  };
+
   const handleNextMobileStep = () => {
     if (mobileStep === 1) {
       setHasAttemptedSubmit(true);
       if (!title.trim()) {
         toast.error('لطفاً عنوان هزینه را وارد کنید.');
+        return;
+      }
+      if (title.trim().length > MAX_EXPENSE_TITLE_LENGTH) {
+        toast.error(
+          `عنوان هزینه حداکثر می‌تواند ${toPersianDigits(MAX_EXPENSE_TITLE_LENGTH)} کاراکتر باشد.`,
+        );
         return;
       }
       if (numTotal <= 0) {
@@ -502,6 +561,7 @@ export const DongRegisterExpenseView: React.FC<
           totalWeight={totalWeight}
           totalAllocatedAmount={totalAllocatedAmount}
           isComplete={isComplete}
+          existingAttachments={existingAttachments}
           files={files}
           onStepChange={setMobileStep}
           onTitleChange={setTitle}
@@ -520,6 +580,7 @@ export const DongRegisterExpenseView: React.FC<
           onChangeCustomAmount={handleChangeCustomAmount}
           onAddFiles={handleAddFiles}
           onRemoveFile={handleRemoveFile}
+          onRemoveExistingAttachment={handleRemoveExistingAttachment}
           onNextStep={handleNextMobileStep}
         />
 
@@ -548,6 +609,7 @@ export const DongRegisterExpenseView: React.FC<
           totalWeight={totalWeight}
           totalAllocatedAmount={totalAllocatedAmount}
           isComplete={isComplete}
+          existingAttachments={existingAttachments}
           files={files}
           onTitleChange={setTitle}
           onDescriptionChange={setDescription}
@@ -565,6 +627,7 @@ export const DongRegisterExpenseView: React.FC<
           onChangeCustomAmount={handleChangeCustomAmount}
           onAddFiles={handleAddFiles}
           onRemoveFile={handleRemoveFile}
+          onRemoveExistingAttachment={handleRemoveExistingAttachment}
           onRequestBack={handleRequestBack}
         />
       </form>

@@ -4,6 +4,8 @@ import type { GraphLink, GraphNode } from '../../types';
 
 export interface MemberNodeData extends Record<string, unknown> {
   label: string;
+  avatarUrl?: string;
+  fallbackAvatarUrl?: string;
   balance: number;
   isCurrentUser?: boolean;
   isFormerMember?: boolean;
@@ -140,6 +142,8 @@ export function buildFlowElements(
       position: { x: centerX - HALF_W, y: centerY - HALF_H },
       data: {
         label: node.name,
+        avatarUrl: node.avatarUrl,
+        fallbackAvatarUrl: node.fallbackAvatarUrl,
         balance: node.balance,
         isCurrentUser: node.isCurrentUser,
         isFormerMember: node.isFormerMember,

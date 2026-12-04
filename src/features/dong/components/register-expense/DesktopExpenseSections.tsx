@@ -8,7 +8,8 @@ import { TextField } from '@/components/custom/text-field';
 import { TextareaField } from '@/components/custom/textarea-field';
 import { UserAvatar } from '@/components/custom/user-avatar';
 import { formatNumber, toEnglishDigits, toPersianDigits } from '@/utils/format';
-import type { DongMember, SplitMethod } from '../../types';
+import { MAX_EXPENSE_TITLE_LENGTH } from '../../api/dong-api';
+import type { DongMember, ExpenseAttachment, SplitMethod } from '../../types';
 import { DongSegmentedSwitch } from '../DongSegmentedSwitch';
 import { PayerSelectionGrid } from '../PayerSelectionGrid';
 import { ExpenseAttachmentsBox } from './ExpenseAttachmentsBox';
@@ -47,6 +48,7 @@ interface DesktopExpenseSectionsProps {
   totalWeight: number;
   totalAllocatedAmount: number;
   isComplete: boolean;
+  existingAttachments?: ExpenseAttachment[];
   files: PendingFile[];
   onTitleChange: (value: string) => void;
   onDescriptionChange: (value: string) => void;
@@ -64,6 +66,7 @@ interface DesktopExpenseSectionsProps {
   onChangeCustomAmount: (memberId: string, value: number) => void;
   onAddFiles: (files: FileList | null) => void;
   onRemoveFile: (index: number) => void;
+  onRemoveExistingAttachment?: (id: number) => void;
   onRequestBack: () => void;
 }
 
@@ -92,6 +95,7 @@ export const DesktopExpenseSections: React.FC<DesktopExpenseSectionsProps> = ({
   totalWeight,
   totalAllocatedAmount,
   isComplete,
+  existingAttachments = [],
   files,
   onTitleChange,
   onDescriptionChange,
@@ -109,6 +113,7 @@ export const DesktopExpenseSections: React.FC<DesktopExpenseSectionsProps> = ({
   onChangeCustomAmount,
   onAddFiles,
   onRemoveFile,
+  onRemoveExistingAttachment,
   onRequestBack,
 }) => {
   const allSelected =
@@ -132,6 +137,7 @@ export const DesktopExpenseSections: React.FC<DesktopExpenseSectionsProps> = ({
             label="عنوان هزینه"
             required
             fieldSize="lg"
+            maxLength={MAX_EXPENSE_TITLE_LENGTH}
             error={titleError}
             value={title}
             onChange={(e) => onTitleChange(e.target.value)}
@@ -181,9 +187,11 @@ export const DesktopExpenseSections: React.FC<DesktopExpenseSectionsProps> = ({
 
         <ExpenseAttachmentsBox
           variant="desktop"
+          existingAttachments={existingAttachments}
           files={files}
           onAddFiles={onAddFiles}
           onRemoveFile={onRemoveFile}
+          onRemoveExistingAttachment={onRemoveExistingAttachment}
         />
       </div>
 
@@ -237,7 +245,7 @@ export const DesktopExpenseSections: React.FC<DesktopExpenseSectionsProps> = ({
             </div>
           )}
 
-          <div className="min-h-0 flex-1 overflow-y-auto pe-0.5 [scrollbar-color:rgba(190,192,222,0.55)_transparent] [scrollbar-width:thin]">
+          <div className="min-h-0 flex-1 [scrollbar-width:thin] [scrollbar-color:rgba(190,192,222,0.55)_transparent] overflow-y-auto pe-0.5">
             {selectedMemberIds.length === 0 ? (
               <div className="flex h-full min-h-35 items-center justify-center rounded-xl border border-dashed border-neutral-20 bg-neutral-10/40 p-4 text-center text-caption text-neutral-60">
                 از ستون «اعضای مشمول» حداقل یک نفر را انتخاب کنید.
@@ -295,6 +303,7 @@ export const DesktopExpenseSections: React.FC<DesktopExpenseSectionsProps> = ({
                                 <UserAvatar
                                   name={member.name}
                                   avatarUrl={member.avatarUrl}
+                                  fallbackAvatarUrl={member.fallbackAvatarUrl}
                                   size="xs"
                                 />
                                 <span className="truncate text-caption font-semibold text-primary-80">
@@ -389,7 +398,7 @@ export const DesktopExpenseSections: React.FC<DesktopExpenseSectionsProps> = ({
             </button>
           </div>
 
-          <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pe-0.5 [scrollbar-color:rgba(190,192,222,0.55)_transparent] [scrollbar-width:thin]">
+          <div className="flex min-h-0 flex-1 [scrollbar-width:thin] [scrollbar-color:rgba(190,192,222,0.55)_transparent] flex-col gap-2 overflow-y-auto pe-0.5">
             {members.map((member) => {
               const isChecked = selectedMemberSet.has(member.id);
               return (
@@ -445,6 +454,7 @@ export const DesktopExpenseSections: React.FC<DesktopExpenseSectionsProps> = ({
                       <UserAvatar
                         name={member.name}
                         avatarUrl={member.avatarUrl}
+                        fallbackAvatarUrl={member.fallbackAvatarUrl}
                         size="sm"
                       />
                     </motion.div>

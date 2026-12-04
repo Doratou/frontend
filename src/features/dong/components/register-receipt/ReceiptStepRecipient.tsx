@@ -85,6 +85,7 @@ export const ReceiptStepRecipient: React.FC<ReceiptStepRecipientProps> = ({
                   <UserAvatar
                     name={member.name}
                     avatarUrl={member.avatarUrl}
+                    fallbackAvatarUrl={member.fallbackAvatarUrl}
                     size="md"
                   />
                   <div className="min-w-0">

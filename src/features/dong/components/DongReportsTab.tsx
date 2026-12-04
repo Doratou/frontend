@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { GitGraph } from 'lucide-react';
+import { GitGraph, Info } from 'lucide-react';
+import type { ApiGraphSummary, ApiRawExpenseGraph } from '../api/dong-api';
 import type { GraphLink, GraphNode } from '../types';
 import { DongSegmentedSwitch } from './DongSegmentedSwitch';
 import { DesktopReportsSection } from './reports/DesktopReportsSection';
@@ -15,6 +16,10 @@ interface DongReportsTabProps {
   fullLinks: GraphLink[];
   simplifiedLinks: GraphLink[];
   myNetBalance: number;
+  rawSummary?: ApiRawExpenseGraph['summary'];
+  settlementSummary?: ApiGraphSummary;
+  isOptimal?: boolean;
+  isFinal?: boolean;
 }
 
 export const DongReportsTab: React.FC<DongReportsTabProps> = ({
@@ -22,6 +27,10 @@ export const DongReportsTab: React.FC<DongReportsTabProps> = ({
   fullLinks,
   simplifiedLinks,
   myNetBalance,
+  rawSummary,
+  settlementSummary,
+  isOptimal,
+  isFinal,
 }) => {
   const [graphType, setGraphType] = useState<'full' | 'simplified'>('full');
   const [mobileGraphOpen, setMobileGraphOpen] = useState(false);
@@ -44,7 +53,6 @@ export const DongReportsTab: React.FC<DongReportsTabProps> = ({
         );
 
   const nodeMap = new Map(nodes.map((n) => [n.id, n]));
-  const totalTransferAmount = links.reduce((acc, l) => acc + l.amount, 0);
   const absNet = Math.abs(myNetBalance);
   const isDebtor = myNetBalance < 0;
   const isCreditor = myNetBalance > 0;
@@ -52,17 +60,51 @@ export const DongReportsTab: React.FC<DongReportsTabProps> = ({
     (l) => l.kind === 'confirmed_settlement',
   );
 
+  // Per API docs, expense shares and confirmed settlements describe different events
+  // and must be displayed separately rather than summed together.
+  const fullShareLinks = fullLinks.filter(
+    (l) => l.kind !== 'confirmed_settlement',
+  );
+  const fullSettlementLinks = fullLinks.filter(
+    (l) => l.kind === 'confirmed_settlement',
+  );
+  const expenseSharesCount =
+    rawSummary?.expense_shares.count ?? fullShareLinks.length;
+  const expenseSharesTotal =
+    rawSummary?.expense_shares.total_amount_toman ??
+    fullShareLinks.reduce((acc, l) => acc + l.amount, 0);
+  const confirmedSettlementsCount =
+    rawSummary?.confirmed_settlements.count ?? fullSettlementLinks.length;
+  const confirmedSettlementsTotal =
+    rawSummary?.confirmed_settlements.total_amount_toman ??
+    fullSettlementLinks.reduce((acc, l) => acc + l.amount, 0);
+
+  const simplifiedCount = settlementSummary?.count ?? links.length;
+  const simplifiedTotal =
+    settlementSummary?.total_amount_toman ??
+    links.reduce((acc, l) => acc + l.amount, 0);
+
+  const primaryCount =
+    graphType === 'full' ? expenseSharesCount : simplifiedCount;
+  const totalTransferAmount =
+    graphType === 'full' ? expenseSharesTotal : simplifiedTotal;
+
   return (
     <div className="flex flex-col gap-6">
       {/* Top Controls: Switcher Full vs Simplified */}
       <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary-10 text-secondary-70">
             <GitGraph className="size-4" />
           </div>
           <span className="text-sm font-bold text-primary-80 sm:text-base">
             گزارش بدهی و بستانکاری اعضا
           </span>
+          {graphType === 'simplified' && isFinal && (
+            <span className="rounded-full border border-neutral-30 bg-neutral-10 px-2.5 py-0.5 text-[11px] font-bold text-neutral-70">
+              برنامه نهایی‌شده
+            </span>
+          )}
         </div>
 
         <DongSegmentedSwitch
@@ -73,6 +115,16 @@ export const DongReportsTab: React.FC<DongReportsTabProps> = ({
         />
       </div>
 
+      {graphType === 'simplified' && isOptimal === false && (
+        <div className="flex items-center gap-2 rounded-2xl border border-warning-30/80 bg-warning-10/60 px-3.5 py-2.5 text-xs font-medium text-warning-60">
+          <Info className="size-4 shrink-0" />
+          <span>
+            با توجه به پیچیدگی گراف، یک برنامه تسویه معتبر (نزدیک به بهینه)
+            نمایش داده شده است.
+          </span>
+        </div>
+      )}
+
       <MobileReportsSection
         graphType={graphType}
         visibleNodes={visibleNodes}
@@ -82,7 +134,10 @@ export const DongReportsTab: React.FC<DongReportsTabProps> = ({
         absNet={absNet}
         isDebtor={isDebtor}
         isCreditor={isCreditor}
+        primaryCount={primaryCount}
         totalTransferAmount={totalTransferAmount}
+        confirmedSettlementsCount={confirmedSettlementsCount}
+        confirmedSettlementsTotal={confirmedSettlementsTotal}
         hasFormerMembers={hasFormerMembers}
         hasConfirmedSettlements={hasConfirmedSettlements}
         selectedMemberId={selectedMobileMemberId}
@@ -100,7 +155,10 @@ export const DongReportsTab: React.FC<DongReportsTabProps> = ({
         absNet={absNet}
         isDebtor={isDebtor}
         isCreditor={isCreditor}
+        primaryCount={primaryCount}
         totalTransferAmount={totalTransferAmount}
+        confirmedSettlementsCount={confirmedSettlementsCount}
+        confirmedSettlementsTotal={confirmedSettlementsTotal}
         hasFormerMembers={hasFormerMembers}
         hasConfirmedSettlements={hasConfirmedSettlements}
       />

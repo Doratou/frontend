@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   Calendar,
+  ExternalLink,
   FileText,
   Paperclip,
   Pencil,
@@ -8,8 +9,10 @@ import {
   User,
   X,
 } from 'lucide-react';
+import { UserAvatar } from '@/components/custom/user-avatar';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { formatNumber, toPersianDigits } from '@/utils/format';
+import { sanitizeExternalUrl } from '@/utils/url';
 import type { DongMember, Expense } from '../types';
 
 interface ExpenseDetailsModalProps {
@@ -135,29 +138,22 @@ export const ExpenseDetailsModal: React.FC<ExpenseDetailsModalProps> = ({
               <X className="size-4" />
             </button>
 
-            {/* Tilted Ink Stamp: PAID (green) or NOT PAID (red) */}
+            {/* Tilted Ink Stamp: Payer indicator (current user vs another member) */}
             <div
               aria-hidden="true"
               className={`pointer-events-none absolute top-2 left-4 flex size-15 -rotate-12 items-center justify-center rounded-full border-2 border-dashed select-none ${
                 isPaidByMe
                   ? 'border-[#4b8a5b]/65 bg-[#dcecdf]/55 text-[#387549]/90'
-                  : 'border-[#c94a4a]/65 bg-[#f7dcdc]/60 text-[#b83232]/90'
+                  : 'border-[#7c7465]/55 bg-[#ece7da]/70 text-[#4f4a40]/90'
               }`}
             >
               <div
-                className={`flex size-12 items-center justify-center rounded-full border ${
-                  isPaidByMe ? 'border-[#4b8a5b]/60' : 'border-[#c94a4a]/60'
+                className={`flex size-12 items-center justify-center rounded-full border px-1 ${
+                  isPaidByMe ? 'border-[#4b8a5b]/60' : 'border-[#7c7465]/45'
                 }`}
               >
-                <span
-                  dir="ltr"
-                  className={`text-center font-black uppercase ${
-                    isPaidByMe
-                      ? 'text-[11px] tracking-widest'
-                      : 'text-[9px] leading-tight tracking-wider'
-                  }`}
-                >
-                  {isPaidByMe ? 'PAID' : 'NOT PAID'}
+                <span className="text-center text-[10px] leading-tight font-extrabold">
+                  {isPaidByMe ? 'پرداخت شما' : 'سهم شما'}
                 </span>
               </div>
             </div>
@@ -192,7 +188,7 @@ export const ExpenseDetailsModal: React.FC<ExpenseDetailsModalProps> = ({
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 font-medium text-[#4a463f]">
                   <Calendar className="size-3.5 text-[#5c584f]" />
-                  تاریخ ثبت:
+                  تاریخ هزینه:
                 </span>
                 <span className="font-bold text-[#1f1e1a] tabular-nums">
                   {toPersianDigits(expense.date)}
@@ -229,21 +225,44 @@ export const ExpenseDetailsModal: React.FC<ExpenseDetailsModalProps> = ({
                   {toPersianDigits(expense.attachments.length)})
                 </span>
                 <div className="flex flex-wrap gap-2.5 pt-0.5">
-                  {expense.attachments.map((file, i) => (
-                    <div
-                      key={i}
-                      className="relative inline-flex items-center gap-1.5 rounded-lg border border-[#dfd9cb] bg-[#fcfbf7] px-3 py-2 text-[11px] font-medium text-[#2c2a24] shadow-[0_3px_8px_rgba(34,30,22,0.10)]"
-                    >
-                      <Paperclip
-                        aria-hidden="true"
-                        className="pointer-events-none absolute -top-2 left-2 size-3.5 -rotate-12 text-[#5a564e]"
-                      />
-                      <FileText className="size-3.5 shrink-0 text-[#5a564e]" />
-                      <span dir="ltr" className="max-w-[145px] truncate">
-                        {file}
-                      </span>
-                    </div>
-                  ))}
+                  {expense.attachments.map((file, i) => {
+                    const safeUrl = sanitizeExternalUrl(file.accessUrl);
+                    const chipBody = (
+                      <>
+                        <Paperclip
+                          aria-hidden="true"
+                          className="pointer-events-none absolute -top-2 left-2 size-3.5 -rotate-12 text-[#5a564e]"
+                        />
+                        <FileText className="size-3.5 shrink-0 text-[#5a564e]" />
+                        <span dir="ltr" className="max-w-[145px] truncate">
+                          {file.name}
+                        </span>
+                        {safeUrl && (
+                          <ExternalLink className="size-3 shrink-0 text-[#018576]" />
+                        )}
+                      </>
+                    );
+
+                    return safeUrl ? (
+                      <a
+                        key={file.id ?? i}
+                        href={safeUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={`مشاهده یا دانلود ${file.name}`}
+                        className="relative inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#cdc4ae] bg-[#fcfbf7] px-3 py-2 text-[11px] font-semibold text-[#1e1d19] shadow-[0_3px_8px_rgba(34,30,22,0.10)] transition-colors hover:border-[#018576] hover:bg-white focus-visible:outline-2 focus-visible:outline-ring"
+                      >
+                        {chipBody}
+                      </a>
+                    ) : (
+                      <div
+                        key={file.id ?? i}
+                        className="relative inline-flex items-center gap-1.5 rounded-lg border border-[#dfd9cb] bg-[#fcfbf7] px-3 py-2 text-[11px] font-medium text-[#2c2a24] shadow-[0_3px_8px_rgba(34,30,22,0.10)]"
+                      >
+                        {chipBody}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -263,9 +282,13 @@ export const ExpenseDetailsModal: React.FC<ExpenseDetailsModalProps> = ({
                       className="flex items-center justify-between py-2 text-caption"
                     >
                       <div className="flex min-w-0 items-center gap-2">
-                        <div className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#b4aa95] text-[10px] font-bold text-white">
-                          {memberName.trim()[0] ?? 'ک'}
-                        </div>
+                        <UserAvatar
+                          name={memberName}
+                          avatarUrl={member?.avatarUrl}
+                          fallbackAvatarUrl={member?.fallbackAvatarUrl}
+                          size="xs"
+                          className="ring-1 ring-[#8c8678]/35"
+                        />
                         <span className="truncate font-medium text-[#2b2924]">
                           {memberName}
                         </span>

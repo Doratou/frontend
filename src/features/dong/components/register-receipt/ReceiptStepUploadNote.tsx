@@ -113,7 +113,7 @@ export const ReceiptStepUploadNote: React.FC<ReceiptStepUploadNoteProps> = ({
             تصویر رسید را انتخاب یا رها کنید
           </span>
           <span className="text-[11px] text-neutral-60">
-            حداکثر ۵ مگابایت، PNG، JPG یا PDF
+            حداکثر ۵ مگابایت • فایل تصویر (JPG، PNG، WebP)
           </span>
           <input
             type="file"

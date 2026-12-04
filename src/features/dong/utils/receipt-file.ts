@@ -2,7 +2,7 @@ import { formatNumber } from '@/utils/format';
 import { MAX_RECEIPT_FILE_BYTES } from '../api/dong-api';
 
 export const RECEIPT_FILE_ACCEPT =
-  'image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf,.pdf,.jpg,.jpeg,.jfif,.png,.webp,.heic,.heif';
+  'image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.jfif,.png,.webp,.heic,.heif';
 
 const ALLOWED_MIME_TYPES = new Set([
   'image/jpeg',
@@ -12,7 +12,6 @@ const ALLOWED_MIME_TYPES = new Set([
   'image/webp',
   'image/heic',
   'image/heif',
-  'application/pdf',
 ]);
 
 const ALLOWED_EXTENSIONS = new Set([
@@ -23,7 +22,6 @@ const ALLOWED_EXTENSIONS = new Set([
   '.webp',
   '.heic',
   '.heif',
-  '.pdf',
 ]);
 
 export function formatReceiptFileSize(bytes: number): string {
@@ -43,20 +41,29 @@ export function validateAndNormalizeReceiptFile(
   const ext = dotIdx >= 0 ? lowerName.slice(dotIdx) : '';
 
   if (file.type === 'image/svg+xml' || ext === '.svg') {
-    return { ok: false, error: 'فرمت SVG مجاز نیست. از JPG، PNG یا PDF استفاده کنید.' };
+    return {
+      ok: false,
+      error:
+        'فرمت SVG مجاز نیست. فقط فایل تصویر (JPG، PNG یا WebP) انتخاب کنید.',
+    };
   }
 
-  const mimeOk = file.type ? ALLOWED_MIME_TYPES.has(file.type.toLowerCase()) : false;
+  const mimeOk = file.type
+    ? ALLOWED_MIME_TYPES.has(file.type.toLowerCase())
+    : false;
   const extOk = ext ? ALLOWED_EXTENSIONS.has(ext) : false;
   if (!mimeOk && !extOk) {
     return {
       ok: false,
-      error: `فرمت فایل ${file.name} مجاز نیست. فقط PNG، JPG یا PDF مجاز است.`,
+      error: `فرمت فایل ${file.name} مجاز نیست. فقط فایل تصویر (JPG، PNG یا WebP) مجاز است.`,
     };
   }
 
   if (file.size > MAX_RECEIPT_FILE_BYTES) {
-    return { ok: false, error: `حجم فایل ${file.name} بیشتر از ۵ مگابایت است.` };
+    return {
+      ok: false,
+      error: `حجم فایل ${file.name} بیشتر از ۵ مگابایت است.`,
+    };
   }
 
   const normalized =

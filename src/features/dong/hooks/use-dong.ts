@@ -6,6 +6,7 @@ import {
   deleteExpense,
   deleteSettlement,
   getActiveRecipients,
+  getExpense,
   getExpenseParticipants,
   getExpenses,
   getFinancialOverview,
@@ -14,9 +15,6 @@ import {
   getRawExpenseGraph,
   getSettlement,
   getSettlements,
-  getSharesOwedByMe,
-  getSharesOwedToMe,
-  patchExpense,
   rejectSettlement,
   updateExpense,
   type ApiExpenseScope,
@@ -24,7 +22,6 @@ import {
   type ApiSettlementStatus,
   type CreateExpensePayload,
   type CreateSettlementPayload,
-  type PatchExpensePayload,
   type UpdateExpensePayload,
 } from '../api/dong-api';
 import { dongKeys } from '../api/query-keys';
@@ -34,6 +31,7 @@ export function useFinancialOverview(groupId: string) {
     queryKey: dongKeys.overview(groupId),
     queryFn: ({ signal }) => getFinancialOverview(groupId, signal),
     enabled: Boolean(groupId),
+    refetchOnWindowFocus: true,
   });
 }
 
@@ -42,6 +40,7 @@ export function useExpenseParticipants(groupId: string) {
     queryKey: dongKeys.participants(groupId),
     queryFn: ({ signal }) => getExpenseParticipants(groupId, 1, 100, signal),
     enabled: Boolean(groupId),
+    refetchOnWindowFocus: true,
   });
 }
 
@@ -50,6 +49,7 @@ export function useActiveRecipients(groupId: string) {
     queryKey: dongKeys.activeRecipients(groupId),
     queryFn: ({ signal }) => getActiveRecipients(groupId, signal),
     enabled: Boolean(groupId),
+    refetchOnWindowFocus: true,
   });
 }
 
@@ -60,10 +60,23 @@ export function useExpenses(
   limit = 20,
 ) {
   return useQuery({
-    queryKey: dongKeys.expenses(groupId, scope, page),
+    queryKey: dongKeys.expenses(groupId, scope, page, limit),
     queryFn: ({ signal }) =>
       getExpenses(groupId, { page, limit, scope }, signal),
     enabled: Boolean(groupId),
+    refetchOnWindowFocus: true,
+  });
+}
+
+export function useExpense(
+  groupId: string,
+  expenseId: number | null | undefined,
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: dongKeys.expense(groupId, expenseId ?? 0),
+    queryFn: ({ signal }) => getExpense(groupId, expenseId as number, signal),
+    enabled: Boolean(groupId) && Boolean(expenseId) && enabled,
   });
 }
 
@@ -94,22 +107,6 @@ export function useUpdateExpense(groupId: string) {
   });
 }
 
-export function usePatchExpense(groupId: string) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({
-      expenseId,
-      payload,
-    }: {
-      expenseId: number;
-      payload: PatchExpensePayload;
-    }) => patchExpense(groupId, expenseId, payload),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: dongKeys.group(groupId) });
-    },
-  });
-}
-
 export function useDeleteExpense(groupId: string) {
   const qc = useQueryClient();
   return useMutation({
@@ -126,12 +123,14 @@ export function useSettlements(
   status?: ApiSettlementStatus,
   page = 1,
   limit = 20,
+  enabled = true,
 ) {
   return useQuery({
-    queryKey: dongKeys.settlements(groupId, direction, status, page),
+    queryKey: dongKeys.settlements(groupId, direction, status, page, limit),
     queryFn: ({ signal }) =>
       getSettlements(groupId, { page, limit, direction, status }, signal),
-    enabled: Boolean(groupId),
+    enabled: Boolean(groupId) && enabled,
+    refetchOnWindowFocus: true,
   });
 }
 
@@ -197,6 +196,7 @@ export function useMinimumSettlementGraph(groupId: string) {
     queryKey: dongKeys.settlementGraph(groupId),
     queryFn: ({ signal }) => getMinimumSettlementGraph(groupId, signal),
     enabled: Boolean(groupId),
+    refetchOnWindowFocus: true,
   });
 }
 
@@ -205,6 +205,7 @@ export function useRawExpenseGraph(groupId: string) {
     queryKey: dongKeys.rawExpenseGraph(groupId),
     queryFn: ({ signal }) => getRawExpenseGraph(groupId, signal),
     enabled: Boolean(groupId),
+    refetchOnWindowFocus: true,
   });
 }
 
@@ -213,23 +214,6 @@ export function useMySettlementPlan(groupId: string) {
     queryKey: dongKeys.mySettlementPlan(groupId),
     queryFn: ({ signal }) => getMySettlementPlan(groupId, signal),
     enabled: Boolean(groupId),
-  });
-}
-
-export function useSharesOwedByMe(groupId: string, page = 1, limit = 20) {
-  return useQuery({
-    queryKey: dongKeys.sharesOwedByMe(groupId, page),
-    queryFn: ({ signal }) =>
-      getSharesOwedByMe(groupId, { page, limit }, signal),
-    enabled: Boolean(groupId),
-  });
-}
-
-export function useSharesOwedToMe(groupId: string, page = 1, limit = 20) {
-  return useQuery({
-    queryKey: dongKeys.sharesOwedToMe(groupId, page),
-    queryFn: ({ signal }) =>
-      getSharesOwedToMe(groupId, { page, limit }, signal),
-    enabled: Boolean(groupId),
+    refetchOnWindowFocus: true,
   });
 }

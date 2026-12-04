@@ -1,5 +1,6 @@
 import React, { Suspense, lazy } from 'react';
 import { ArrowLeft, FileText, Tag, Wallet } from 'lucide-react';
+import { UserAvatar } from '@/components/custom/user-avatar';
 import { formatNumber, toPersianDigits } from '@/utils/format';
 import type {
   DongMember,
@@ -94,15 +95,19 @@ export const DesktopOverviewActivity: React.FC<
                     >
                       <div className="flex min-w-0 flex-wrap items-center gap-2 text-caption">
                         <div className="flex min-w-0 items-center gap-2">
-                          <div
-                            className={`flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                          <UserAvatar
+                            name={item.fromMember.name}
+                            avatarUrl={item.fromMember.avatarUrl}
+                            fallbackAvatarUrl={
+                              item.fromMember.fallbackAvatarUrl
+                            }
+                            size="sm"
+                            className={
                               isMyDebt
-                                ? 'bg-secondary-20 text-secondary-80 ring-1 ring-secondary-60/30'
-                                : 'bg-primary-50/15 text-primary-70'
-                            }`}
-                          >
-                            {item.fromMember.name[0]}
-                          </div>
+                                ? 'ring-1 ring-secondary-60/30'
+                                : 'ring-1 ring-primary-20/70'
+                            }
+                          />
                           <span
                             className={`truncate ${
                               isMyDebt
@@ -117,9 +122,13 @@ export const DesktopOverviewActivity: React.FC<
                         <ArrowLeft className="size-4 shrink-0 text-secondary-70" />
 
                         <div className="flex min-w-0 items-center gap-2">
-                          <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-20/70 text-xs font-bold text-primary-80">
-                            {item.toMember.name[0]}
-                          </div>
+                          <UserAvatar
+                            name={item.toMember.name}
+                            avatarUrl={item.toMember.avatarUrl}
+                            fallbackAvatarUrl={item.toMember.fallbackAvatarUrl}
+                            size="sm"
+                            className="ring-1 ring-primary-20/70"
+                          />
                           <span className="truncate font-bold text-primary-80">
                             {item.toMember.name}
                           </span>
@@ -165,7 +174,10 @@ export const DesktopOverviewActivity: React.FC<
             <div className="h-72 animate-pulse rounded-2xl border border-secondary-20/70 bg-card p-5 @4xl/overview:col-span-6" />
           }
         >
-          <MemberBalancesChart members={members} onViewReports={onViewReports} />
+          <MemberBalancesChart
+            members={members}
+            onViewReports={onViewReports}
+          />
         </Suspense>
       </div>
 
@@ -194,15 +206,21 @@ export const DesktopOverviewActivity: React.FC<
             ) : (
               pendingReceipts.map((receipt) => {
                 const isBusy = busyReceiptIds?.has(receipt.id) ?? false;
+                const canApprove = receipt.canConfirm ?? true;
+                const canReject = receipt.canReject ?? true;
                 return (
                   <div
                     key={receipt.id}
                     className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-neutral-20/80 bg-neutral-10/40 px-3.5 py-2.5 transition-colors hover:border-secondary-20 hover:bg-white"
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
-                      <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-20/80 text-xs font-bold text-primary-80">
-                        {receipt.sender.name[0]}
-                      </div>
+                      <UserAvatar
+                        name={receipt.sender.name}
+                        avatarUrl={receipt.sender.avatarUrl}
+                        fallbackAvatarUrl={receipt.sender.fallbackAvatarUrl}
+                        size="md"
+                        className="size-9 ring-1 ring-primary-20/80"
+                      />
                       <div className="min-w-0 text-start">
                         <span className="block truncate text-caption font-bold text-primary-80">
                           {receipt.sender.name}
@@ -215,22 +233,31 @@ export const DesktopOverviewActivity: React.FC<
                     </div>
 
                     <div className="ms-auto flex shrink-0 items-center gap-1.5">
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => onApproveReceipt(receipt)}
-                        className="cursor-pointer rounded-sm bg-success-60 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-success-50 focus-visible:outline-2 focus-visible:outline-ring active:scale-97 disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        تأیید
-                      </button>
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => onRejectReceipt(receipt)}
-                        className="cursor-pointer rounded-sm border border-danger-30 bg-white px-3.5 py-1.5 text-xs font-bold text-danger-50 transition-colors hover:bg-danger-10 focus-visible:outline-2 focus-visible:outline-ring active:scale-97 disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        رد
-                      </button>
+                      {canApprove && (
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => onApproveReceipt(receipt)}
+                          className="cursor-pointer rounded-sm bg-success-60 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-success-50 focus-visible:outline-2 focus-visible:outline-ring active:scale-97 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          تأیید
+                        </button>
+                      )}
+                      {canReject && (
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => onRejectReceipt(receipt)}
+                          className="cursor-pointer rounded-sm border border-danger-30 bg-white px-3.5 py-1.5 text-xs font-bold text-danger-50 transition-colors hover:bg-danger-10 focus-visible:outline-2 focus-visible:outline-ring active:scale-97 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          رد
+                        </button>
+                      )}
+                      {!canApprove && !canReject && (
+                        <span className="rounded-full bg-warning-10 px-2.5 py-1 text-[11px] font-bold text-warning-60">
+                          در انتظار
+                        </span>
+                      )}
                       {onOpenReceiptDetails && (
                         <button
                           type="button"

@@ -230,10 +230,8 @@ export function buildMemberBalancesChartOption(
         formatter: (memberId: string) => {
           const member = chartMembers.find((m) => m.id === memberId);
           if (!member) return memberId;
-          const initial = member.name.trim()[0] ?? 'ک';
           const styleKey = member.isCurrentUser ? 'me' : 'name';
-          const avatarKey = member.isCurrentUser ? 'avatarMe' : 'avatar';
-          return `{${styleKey}|${member.name}} {${avatarKey}|${initial}}`;
+          return `{${styleKey}|${member.name}} {avatarSpacer| }`;
         },
         rich: {
           name: {
@@ -258,29 +256,13 @@ export function buildMemberBalancesChartOption(
             fontFamily: FONT_FAMILY,
             padding: [0, 0, 0, 5],
           },
-          avatar: {
+          avatarSpacer: {
             width: isNarrow ? 22 : 24,
             height: isNarrow ? 22 : 24,
             align: 'center',
             verticalAlign: 'middle',
-            borderRadius: 999,
-            backgroundColor: '#d7d4ff',
-            color: '#231f5e',
-            fontSize: isNarrow ? 10 : 11,
-            fontWeight: 700,
-            fontFamily: FONT_FAMILY,
-          },
-          avatarMe: {
-            width: isNarrow ? 22 : 24,
-            height: isNarrow ? 22 : 24,
-            align: 'center',
-            verticalAlign: 'middle',
-            borderRadius: 999,
-            backgroundColor: '#befff8',
-            color: '#005249',
-            fontSize: isNarrow ? 10 : 11,
-            fontWeight: 800,
-            fontFamily: FONT_FAMILY,
+            backgroundColor: 'transparent',
+            color: 'transparent',
           },
         },
       },

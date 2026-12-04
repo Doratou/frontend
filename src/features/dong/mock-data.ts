@@ -92,7 +92,10 @@ export const MOCK_EXPENSES: Expense[] = [
     date: '۲۸ آبان',
     myShare: 2000000,
     category: 'اقامت',
-    attachments: ['invoice_villa.jpg', 'receipt_deposit.png'],
+    attachments: [
+      { id: 1, name: 'invoice_villa.jpg', mimeType: 'image/jpeg' },
+      { id: 2, name: 'receipt_deposit.png', mimeType: 'image/png' },
+    ],
     splitMethod: 'equal',
     participants: MOCK_MEMBERS.map((m) => ({
       memberId: m.id,

@@ -4,6 +4,7 @@ export interface DongMember {
   id: string;
   name: string;
   avatarUrl?: string;
+  fallbackAvatarUrl?: string;
   isCurrentUser?: boolean;
   isFormerMember?: boolean;
   balance: number; // positive = creditor (طلبکار), negative = debtor (بدهکار)
@@ -27,6 +28,14 @@ export interface ExpenseParticipant {
   weight?: number;
 }
 
+export interface ExpenseAttachment {
+  id: number;
+  name: string;
+  mimeType?: string | null;
+  fileSizeBytes?: number | null;
+  accessUrl?: string | null;
+}
+
 export interface Expense {
   id: string;
   title: string;
@@ -36,10 +45,11 @@ export interface Expense {
   payer: DongMember;
   date: string; // e.g. "۲۸ آبان"
   occurredAt?: string | null;
+  createdAt?: string;
   myShare: number;
   category?: string;
   subtitle?: string;
-  attachments?: string[];
+  attachments?: ExpenseAttachment[];
   attachmentIds?: number[];
   participants: ExpenseParticipant[];
   splitMethod: SplitMethod;
@@ -68,6 +78,8 @@ export interface Receipt {
   status: ReceiptStatus;
   rawStatus?: 'PENDING' | 'SUCCESS' | 'REJECT' | 'CANCELED';
   imageUrl?: string;
+  attachmentMimeType?: string | null;
+  attachmentFileName?: string | null;
   trackingCode?: string;
   note?: string;
   canConfirm?: boolean;
@@ -81,6 +93,8 @@ export interface Receipt {
 export interface GraphNode {
   id: string;
   name: string;
+  avatarUrl?: string;
+  fallbackAvatarUrl?: string;
   x: number;
   y: number;
   balance: number;

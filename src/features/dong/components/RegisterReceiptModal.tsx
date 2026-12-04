@@ -6,13 +6,16 @@ import { LoadingButton } from '@/components/custom/loading-button';
 import { toast } from '@/components/custom/toast';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
-import { uploadAttachment } from '@/lib/api/attachments';
+import { deleteAttachment } from '@/lib/api/attachments';
 import { getApiErrorMessage } from '@/lib/api/error';
 import { serializePicker } from '@/lib/persian-date';
 import { copyToClipboard } from '@/utils/clipboard';
 import { toSafeApiTimestamp } from '@/utils/date';
 import { toEnglishDigits } from '@/utils/format';
-import type { CreateSettlementPayload } from '../api/dong-api';
+import {
+  uploadDongAttachment,
+  type CreateSettlementPayload,
+} from '../api/dong-api';
 import type { DongMember } from '../types';
 import { validateAndNormalizeReceiptFile } from '../utils/receipt-file';
 import { DongModalHeader } from './DongModalHeader';
@@ -200,7 +203,10 @@ export const RegisterReceiptModal: React.FC<RegisterReceiptModalProps> = ({
       if (copyTimerRef.current !== null) {
         window.clearTimeout(copyTimerRef.current);
       }
-      copyTimerRef.current = window.setTimeout(() => setCopiedCard(false), 1800);
+      copyTimerRef.current = window.setTimeout(
+        () => setCopiedCard(false),
+        1800,
+      );
     } else {
       toast.error('کپی شماره کارت انجام نشد');
     }
@@ -238,16 +244,20 @@ export const RegisterReceiptModal: React.FC<RegisterReceiptModalProps> = ({
     }
 
     setIsLoading(true);
+    let uploadedAttachmentId: number | null = null;
     try {
       const attachmentIds: number[] = [];
       if (selectedFile) {
         const uploaded = onUploadAttachment
           ? await onUploadAttachment(selectedFile)
-          : await uploadAttachment({
+          : await uploadDongAttachment({
               file: selectedFile,
               type: 'SETTLEMENT_RECEIPT',
               groupId,
             });
+        if (!onUploadAttachment) {
+          uploadedAttachmentId = uploaded.id;
+        }
         attachmentIds.push(uploaded.id);
       }
 
@@ -280,6 +290,9 @@ export const RegisterReceiptModal: React.FC<RegisterReceiptModalProps> = ({
       onOpenChange(false);
       onSuccess?.();
     } catch (err) {
+      if (uploadedAttachmentId !== null) {
+        void deleteAttachment(uploadedAttachmentId).catch(() => undefined);
+      }
       toast.error(
         getApiErrorMessage(err, { fallback: 'ثبت رسید پرداخت انجام نشد.' }),
       );
@@ -352,7 +365,7 @@ export const RegisterReceiptModal: React.FC<RegisterReceiptModalProps> = ({
             })}
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-color:rgba(190,192,222,0.7)_transparent] [scrollbar-width:thin]">
+          <div className="min-h-0 flex-1 [scrollbar-width:thin] [scrollbar-color:rgba(190,192,222,0.7)_transparent] overflow-y-auto">
             <MotionConfig reducedMotion="user">
               <AnimatePresence mode="wait" initial={false}>
                 {step === 1 && (

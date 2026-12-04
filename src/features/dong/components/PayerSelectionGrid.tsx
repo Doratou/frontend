@@ -236,10 +236,7 @@ export const PayerSelectionGrid: React.FC<PayerSelectionGridProps> = ({
           <span className="flex size-5 items-center justify-center rounded-md bg-secondary-10 text-secondary-70">
             <Wallet className="size-3.5" />
           </span>
-          <span
-            id={labelId}
-            className="text-caption font-bold text-primary-80"
-          >
+          <span id={labelId} className="text-caption font-bold text-primary-80">
             پرداخت‌کننده (ثبت‌کننده)
           </span>
         </div>
@@ -402,6 +399,7 @@ export const PayerSelectionGrid: React.FC<PayerSelectionGridProps> = ({
                 <UserAvatar
                   name={m.name}
                   avatarUrl={m.avatarUrl}
+                  fallbackAvatarUrl={m.fallbackAvatarUrl}
                   size="xs"
                   className={isSelected ? 'ring-2 ring-white/40' : undefined}
                 />

@@ -11,6 +11,7 @@ import {
   Info,
   Wallet,
 } from 'lucide-react';
+import { UserAvatar } from '@/components/custom/user-avatar';
 import { formatNumber, toPersianDigits } from '@/utils/format';
 import type { GraphLink, GraphNode } from '../../types';
 import { DebtFlowGraph } from '../DebtFlowGraph';
@@ -25,7 +26,10 @@ interface DesktopReportsSectionProps {
   absNet: number;
   isDebtor: boolean;
   isCreditor: boolean;
+  primaryCount: number;
   totalTransferAmount: number;
+  confirmedSettlementsCount: number;
+  confirmedSettlementsTotal: number;
   hasFormerMembers: boolean;
   hasConfirmedSettlements: boolean;
 }
@@ -38,7 +42,10 @@ export const DesktopReportsSection: React.FC<DesktopReportsSectionProps> = ({
   absNet,
   isDebtor,
   isCreditor,
+  primaryCount,
   totalTransferAmount,
+  confirmedSettlementsCount,
+  confirmedSettlementsTotal,
   hasFormerMembers,
   hasConfirmedSettlements,
 }) => {
@@ -46,24 +53,39 @@ export const DesktopReportsSection: React.FC<DesktopReportsSectionProps> = ({
     <>
       <div className="hidden grid-cols-1 gap-4 sm:grid-cols-3 lg:grid">
         <ReportMetricCard
-          title="تعداد پرداخت‌ها"
-          value={toPersianDigits(links.length)}
-          unit="پرداخت"
+          title={graphType === 'full' ? 'سهم هزینه‌ها' : 'تعداد پرداخت‌ها'}
+          value={toPersianDigits(primaryCount)}
+          unit={graphType === 'full' ? 'سهم' : 'پرداخت'}
           tone="teal"
           icon={<FileCheck className="size-7 stroke-[2]" />}
+          badge={
+            graphType === 'full' && confirmedSettlementsCount > 0 ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-secondary-10 px-2.5 py-0.5 text-[11px] font-bold text-secondary-80 tabular-nums">
+                + {toPersianDigits(confirmedSettlementsCount)} تسویه تأییدشده
+              </span>
+            ) : undefined
+          }
         />
 
         <ReportMetricCard
-          title="جمع مبلغ جابه‌جایی"
+          title={
+            graphType === 'full' ? 'جمع سهم هزینه‌ها' : 'جمع مبلغ جابه‌جایی'
+          }
           value={formatNumber(totalTransferAmount)}
           unit="تومان"
           tone="purple"
           icon={<Coins className="size-7 stroke-[2]" />}
           badge={
-            <span className="inline-flex items-center gap-1 rounded-full bg-primary-10 px-2.5 py-0.5 text-[11px] font-bold text-primary-70">
-              <ArrowLeftRight className="size-3" />
-              تومان
-            </span>
+            graphType === 'full' && confirmedSettlementsCount > 0 ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-success-10 px-2.5 py-0.5 text-[11px] font-bold text-success-60 tabular-nums">
+                تسویه‌های تأییدشده: {formatNumber(confirmedSettlementsTotal)} ت
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 rounded-full bg-primary-10 px-2.5 py-0.5 text-[11px] font-bold text-primary-70">
+                <ArrowLeftRight className="size-3" />
+                تومان
+              </span>
+            )
           }
         />
 
@@ -135,7 +157,7 @@ export const DesktopReportsSection: React.FC<DesktopReportsSectionProps> = ({
                 تراکنشی برای نمایش وجود ندارد.
               </div>
             ) : (
-              <div className="flex max-h-[445px] flex-col gap-2.5 overflow-y-auto pe-1 [scrollbar-color:rgba(190,192,222,0.7)_transparent] [scrollbar-width:thin]">
+              <div className="flex max-h-[445px] [scrollbar-width:thin] [scrollbar-color:rgba(190,192,222,0.7)_transparent] flex-col gap-2.5 overflow-y-auto pe-1">
                 {links.map((link) => {
                   const fromNode = nodeMap.get(link.from);
                   const toNode = nodeMap.get(link.to);
@@ -155,17 +177,19 @@ export const DesktopReportsSection: React.FC<DesktopReportsSectionProps> = ({
                     >
                       <div className="flex min-w-0 items-center gap-2">
                         <div className="flex min-w-0 items-center gap-1.5">
-                          <div
-                            className={`flex size-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
+                          <UserAvatar
+                            name={fromNode?.name ?? 'عضو'}
+                            avatarUrl={fromNode?.avatarUrl}
+                            fallbackAvatarUrl={fromNode?.fallbackAvatarUrl}
+                            size="sm"
+                            className={`size-7 ring-1 ${
                               isFormerLink
-                                ? 'bg-[#e5e7eb] text-[#6b7280]'
+                                ? 'ring-neutral-30/80'
                                 : link.isMyPayment
-                                  ? 'bg-danger-20 text-danger-60'
-                                  : 'bg-primary-20/70 text-primary-80'
+                                  ? 'ring-danger-40/50'
+                                  : 'ring-primary-20/80'
                             }`}
-                          >
-                            {fromNode?.name[0]}
-                          </div>
+                          />
                           <span
                             className={`truncate text-[11px] ${
                               isFormerLink
@@ -190,18 +214,22 @@ export const DesktopReportsSection: React.FC<DesktopReportsSectionProps> = ({
                         />
 
                         <div className="flex min-w-0 items-center gap-1.5">
-                          <div
-                            className={`flex size-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
+                          <UserAvatar
+                            name={toNode?.name ?? 'عضو'}
+                            avatarUrl={toNode?.avatarUrl}
+                            fallbackAvatarUrl={toNode?.fallbackAvatarUrl}
+                            size="sm"
+                            className={`size-7 ring-1 ${
                               isFormerLink
-                                ? 'bg-[#e5e7eb] text-[#6b7280]'
-                                : 'bg-secondary-10 text-secondary-80'
+                                ? 'ring-neutral-30/80'
+                                : 'ring-secondary-40/45'
                             }`}
-                          >
-                            {toNode?.name[0]}
-                          </div>
+                          />
                           <span
                             className={`truncate text-[11px] font-bold ${
-                              isFormerLink ? 'text-[#6b7280]' : 'text-primary-80'
+                              isFormerLink
+                                ? 'text-[#6b7280]'
+                                : 'text-primary-80'
                             }`}
                           >
                             {toNode?.name}

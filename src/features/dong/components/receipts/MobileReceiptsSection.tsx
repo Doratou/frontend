@@ -1,10 +1,11 @@
 import React from 'react';
 import { Plus } from 'lucide-react';
+import { UserAvatar } from '@/components/custom/user-avatar';
 import { formatNumber, toPersianDigits } from '@/utils/format';
 import type { Receipt } from '../../types';
 import { DongPagination } from '../DongPagination';
 import { DongSegmentedSwitch } from '../DongSegmentedSwitch';
-import { RECEIPTS_PAGE_SIZE, type ReceiptTabFilter } from './ReceiptSummaryGroup';
+import { RECEIPTS_PAGE_SIZE, type ReceiptTabFilter } from './receipt-filters';
 
 interface MobileReceiptsSectionProps {
   mobileDirection: 'received' | 'sent';
@@ -102,6 +103,9 @@ export const MobileReceiptsSection: React.FC<MobileReceiptsSectionProps> = ({
             { id: 'pending', label: 'در انتظار' },
             { id: 'approved', label: 'تأیید شده' },
             { id: 'rejected', label: 'رد شده' },
+            ...(countsByFilter.canceled > 0 || activeFilter === 'canceled'
+              ? [{ id: 'canceled' as const, label: 'لغو شده' }]
+              : []),
           ] as const
         ).map((chip) => {
           const isActive = activeFilter === chip.id;
@@ -140,7 +144,9 @@ export const MobileReceiptsSection: React.FC<MobileReceiptsSectionProps> = ({
         <div className="flex flex-col gap-2.5">
           {paginatedReceipts.map((receipt) => {
             const counterpart =
-              mobileDirection === 'received' ? receipt.sender : receipt.receiver;
+              mobileDirection === 'received'
+                ? receipt.sender
+                : receipt.receiver;
             const canApprove =
               receipt.canConfirm ??
               (mobileDirection === 'received' && receipt.status === 'pending');
@@ -164,9 +170,13 @@ export const MobileReceiptsSection: React.FC<MobileReceiptsSectionProps> = ({
               >
                 <div className="flex items-center justify-between gap-2.5">
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <div className="flex size-9.5 shrink-0 items-center justify-center rounded-full bg-primary-20/80 text-xs font-bold text-primary-80">
-                      {counterpart.name[0]}
-                    </div>
+                    <UserAvatar
+                      name={counterpart.name}
+                      avatarUrl={counterpart.avatarUrl}
+                      fallbackAvatarUrl={counterpart.fallbackAvatarUrl}
+                      size="md"
+                      className="size-9.5 ring-1 ring-primary-20/80"
+                    />
                     <div className="min-w-0">
                       <span className="block truncate text-caption font-bold text-primary-80">
                         {counterpart.name}
@@ -201,7 +211,9 @@ export const MobileReceiptsSection: React.FC<MobileReceiptsSectionProps> = ({
                         {receipt.status === 'approved'
                           ? 'تأیید شده'
                           : receipt.status === 'rejected'
-                            ? 'رد شده'
+                            ? receipt.rawStatus === 'CANCELED'
+                              ? 'لغو شده'
+                              : 'رد شده'
                             : 'در انتظار'}
                       </span>
                     )}

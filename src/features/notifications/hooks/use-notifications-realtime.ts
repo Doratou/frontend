@@ -113,7 +113,7 @@ export function useNotificationsRealtime({
         const parsed = wsEnvelopeSchema.safeParse(parsedJson);
         if (!parsed.success) return;
 
-        const { event } = parsed.data;
+        const { event, data } = parsed.data;
         if (event === 'ws.connected') {
           reconnectAttemptRef.current = 0;
           if (hasConnectedBeforeRef.current) {
@@ -141,6 +141,19 @@ export function useNotificationsRealtime({
         ) {
           void queryClient.invalidateQueries({
             queryKey: notificationKeys.friendsAll,
+          });
+        } else if (event === 'settlement.paid') {
+          const rawGroupId = data?.group_id;
+          const groupId =
+            typeof rawGroupId === 'number' && Number.isFinite(rawGroupId)
+              ? String(rawGroupId)
+              : typeof rawGroupId === 'string' && rawGroupId.trim()
+                ? rawGroupId.trim()
+                : null;
+          void queryClient.invalidateQueries({
+            queryKey: groupId
+              ? notificationKeys.dongGroup(groupId)
+              : notificationKeys.dongAll,
           });
         }
 

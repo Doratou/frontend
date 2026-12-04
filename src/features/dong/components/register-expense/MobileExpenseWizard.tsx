@@ -7,7 +7,8 @@ import { PersianDatePicker } from '@/components/custom/persian-picker';
 import { TextField } from '@/components/custom/text-field';
 import { TextareaField } from '@/components/custom/textarea-field';
 import { formatNumber, toEnglishDigits, toPersianDigits } from '@/utils/format';
-import type { DongMember, SplitMethod } from '../../types';
+import { MAX_EXPENSE_TITLE_LENGTH } from '../../api/dong-api';
+import type { DongMember, ExpenseAttachment, SplitMethod } from '../../types';
 import { DongSegmentedSwitch } from '../DongSegmentedSwitch';
 import { PayerSelectionGrid } from '../PayerSelectionGrid';
 import { ExpenseAttachmentsBox } from './ExpenseAttachmentsBox';
@@ -46,6 +47,7 @@ interface MobileExpenseWizardProps {
   totalWeight: number;
   totalAllocatedAmount: number;
   isComplete: boolean;
+  existingAttachments?: ExpenseAttachment[];
   files: PendingFile[];
   onStepChange: (step: 1 | 2 | 3) => void;
   onTitleChange: (value: string) => void;
@@ -64,6 +66,7 @@ interface MobileExpenseWizardProps {
   onChangeCustomAmount: (memberId: string, value: number) => void;
   onAddFiles: (files: FileList | null) => void;
   onRemoveFile: (index: number) => void;
+  onRemoveExistingAttachment?: (id: number) => void;
   onNextStep: () => void;
 }
 
@@ -92,6 +95,7 @@ export const MobileExpenseWizard: React.FC<MobileExpenseWizardProps> = ({
   totalWeight,
   totalAllocatedAmount,
   isComplete,
+  existingAttachments = [],
   files,
   onStepChange,
   onTitleChange,
@@ -110,6 +114,7 @@ export const MobileExpenseWizard: React.FC<MobileExpenseWizardProps> = ({
   onChangeCustomAmount,
   onAddFiles,
   onRemoveFile,
+  onRemoveExistingAttachment,
   onNextStep,
 }) => {
   return (
@@ -161,6 +166,7 @@ export const MobileExpenseWizard: React.FC<MobileExpenseWizardProps> = ({
               label="عنوان هزینه"
               required
               fieldSize="lg"
+              maxLength={MAX_EXPENSE_TITLE_LENGTH}
               error={titleError}
               value={title}
               onChange={(e) => onTitleChange(e.target.value)}
@@ -269,7 +275,9 @@ export const MobileExpenseWizard: React.FC<MobileExpenseWizardProps> = ({
 
             <div className="flex flex-col gap-3 rounded-2xl border border-secondary-20/70 bg-white p-4">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-primary-80">نحوه تقسیم</h3>
+                <h3 className="text-sm font-bold text-primary-80">
+                  نحوه تقسیم
+                </h3>
                 <span className="text-xs font-bold text-secondary-70 tabular-nums">
                   {formatNumber(numTotal)} تومان
                 </span>
@@ -405,9 +413,11 @@ export const MobileExpenseWizard: React.FC<MobileExpenseWizardProps> = ({
 
             <ExpenseAttachmentsBox
               variant="mobile"
+              existingAttachments={existingAttachments}
               files={files}
               onAddFiles={onAddFiles}
               onRemoveFile={onRemoveFile}
+              onRemoveExistingAttachment={onRemoveExistingAttachment}
             />
           </motion.div>
         )}

@@ -1,4 +1,5 @@
 import React from 'react';
+import { UserAvatar } from '@/components/custom/user-avatar';
 import { formatNumber, toPersianDigits } from '@/utils/format';
 import type { DongMember } from '../../types';
 
@@ -67,15 +68,17 @@ export const MobileDivergingBalances: React.FC<
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2">
-                    <span
-                      className={`flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
+                    <UserAvatar
+                      name={member.name}
+                      avatarUrl={member.avatarUrl}
+                      fallbackAvatarUrl={member.fallbackAvatarUrl}
+                      size="xs"
+                      className={
                         member.isCurrentUser
-                          ? 'bg-secondary-20 text-secondary-80'
-                          : 'bg-primary-20/80 text-primary-80'
-                      }`}
-                    >
-                      {member.name.trim()[0] ?? 'ک'}
-                    </span>
+                          ? 'ring-1 ring-secondary-60/45'
+                          : 'ring-1 ring-primary-20/70'
+                      }
+                    />
                     <span
                       className={`truncate text-xs font-bold ${
                         member.isCurrentUser

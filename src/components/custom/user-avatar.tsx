@@ -1,5 +1,10 @@
-import { useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { User } from 'lucide-react';
+import {
+  getCachedAvatarMemorySrc,
+  observeAvatarVisibility,
+  resolveLightweightAvatarUrl,
+} from '@/lib/avatar-cache';
 import { cn } from '@/lib/utils';
 
 const AVATAR_PIXEL_SIZES = {
@@ -24,42 +29,92 @@ export interface UserAvatarProps {
   className?: string;
 }
 
-export function UserAvatar({
+export const UserAvatar = memo(function UserAvatar({
   name,
   avatarUrl,
   fallbackAvatarUrl,
   size = 'md',
   className,
 }: UserAvatarProps) {
+  const rootRef = useRef<HTMLSpanElement>(null);
   const [failedUrls, setFailedUrls] = useState<string[]>([]);
+  const [isVisible, setIsVisible] = useState(false);
+  const [resolvedEntry, setResolvedEntry] = useState<{
+    candidate: string;
+    src: string | null;
+  } | null>(null);
+
   const trimmedName = name.trim();
   const initial = Array.from(trimmedName)[0];
   const px = AVATAR_PIXEL_SIZES[size];
-  const activeUrl =
+  const activeCandidate =
     avatarUrl && !failedUrls.includes(avatarUrl)
       ? avatarUrl
       : fallbackAvatarUrl && !failedUrls.includes(fallbackAvatarUrl)
         ? fallbackAvatarUrl
         : null;
 
+  const memorySrc = activeCandidate
+    ? getCachedAvatarMemorySrc(activeCandidate)
+    : null;
+
+  useEffect(() => {
+    if (!activeCandidate || memorySrc || isVisible) return;
+    const el = rootRef.current;
+    if (!el) return;
+    return observeAvatarVisibility(el, () => setIsVisible(true));
+  }, [activeCandidate, memorySrc, isVisible]);
+
+  useEffect(() => {
+    if (!activeCandidate || memorySrc || !isVisible) return;
+    let cancelled = false;
+
+    void resolveLightweightAvatarUrl(activeCandidate, 'high').then((result) => {
+      if (cancelled) return;
+      if (result.status === 'error') {
+        setFailedUrls((prev) =>
+          prev.includes(activeCandidate) ? prev : [...prev, activeCandidate],
+        );
+        setResolvedEntry({ candidate: activeCandidate, src: null });
+        return;
+      }
+      setResolvedEntry({ candidate: activeCandidate, src: result.src });
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeCandidate, memorySrc, isVisible]);
+
+  const activeUrl =
+    memorySrc ??
+    (activeCandidate && resolvedEntry?.candidate === activeCandidate
+      ? resolvedEntry.src
+      : null);
+
   return (
     <span
+      ref={rootRef}
       className={cn(
         'relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-20 font-bold text-primary-80 select-none dark:bg-primary-70 dark:text-primary-10',
         AVATAR_SIZE_CLASSES[size],
         className,
       )}
     >
-      {activeUrl ? (
+      {activeUrl && activeCandidate ? (
         <img
           src={activeUrl}
           alt={trimmedName || 'تصویر کاربر'}
           width={px}
           height={px}
+          loading="lazy"
+          decoding="async"
           draggable={false}
           onError={() =>
             setFailedUrls((prev) =>
-              prev.includes(activeUrl) ? prev : [...prev, activeUrl],
+              prev.includes(activeCandidate)
+                ? prev
+                : [...prev, activeCandidate],
             )
           }
           className="size-full object-cover"
@@ -77,4 +132,4 @@ export function UserAvatar({
       )}
     </span>
   );
-}
+});

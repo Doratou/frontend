@@ -1,5 +1,6 @@
 import React from 'react';
 import { ArrowLeft, GitGraph, Maximize2, X } from 'lucide-react';
+import { UserAvatar } from '@/components/custom/user-avatar';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { formatNumber, toPersianDigits } from '@/utils/format';
 import type { GraphLink, GraphNode } from '../../types';
@@ -21,7 +22,10 @@ interface MobileReportsSectionProps {
   absNet: number;
   isDebtor: boolean;
   isCreditor: boolean;
+  primaryCount: number;
   totalTransferAmount: number;
+  confirmedSettlementsCount: number;
+  confirmedSettlementsTotal: number;
   hasFormerMembers: boolean;
   hasConfirmedSettlements: boolean;
   selectedMemberId: string | null;
@@ -40,7 +44,10 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
   absNet,
   isDebtor,
   isCreditor,
+  primaryCount,
   totalTransferAmount,
+  confirmedSettlementsCount,
+  confirmedSettlementsTotal,
   hasFormerMembers,
   hasConfirmedSettlements,
   selectedMemberId,
@@ -94,10 +101,10 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
 
           <div className="rounded-2xl border border-primary-20/80 bg-white p-3">
             <span className="block text-[11px] font-medium text-neutral-60">
-              تعداد پرداخت
+              {graphType === 'full' ? 'سهم هزینه‌ها' : 'تعداد پرداخت'}
             </span>
             <span className="mt-1 block text-sm font-extrabold text-primary-80 tabular-nums">
-              {toPersianDigits(links.length)}{' '}
+              {toPersianDigits(primaryCount)}{' '}
               <span className="text-[11px] font-medium text-neutral-60">
                 مورد
               </span>
@@ -106,7 +113,7 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
 
           <div className="rounded-2xl border border-primary-20/80 bg-white p-3">
             <span className="block text-[11px] font-medium text-neutral-60">
-              کل جابه‌جایی
+              {graphType === 'full' ? 'جمع سهم هزینه‌ها' : 'کل جابه‌جایی'}
             </span>
             <span className="mt-1 block truncate text-sm font-extrabold text-primary-80 tabular-nums">
               {formatNumber(totalTransferAmount)}{' '}
@@ -114,6 +121,18 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
             </span>
           </div>
         </div>
+
+        {graphType === 'full' && confirmedSettlementsCount > 0 && (
+          <div className="flex items-center justify-between rounded-2xl border border-success-30/60 bg-success-10/45 px-3.5 py-2 text-xs">
+            <span className="font-semibold text-success-60">
+              تسویه‌های تأییدشده ({toPersianDigits(confirmedSettlementsCount)}{' '}
+              مورد)
+            </span>
+            <span className="font-extrabold text-success-60 tabular-nums">
+              {formatNumber(confirmedSettlementsTotal)} تومان
+            </span>
+          </div>
+        )}
 
         {/* Interactive Diverging Member Balances (Tap to Filter Flows) */}
         <section
@@ -191,17 +210,19 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
                 >
                   <div className="flex items-center justify-between gap-2 text-xs">
                     <div className="flex min-w-0 items-center gap-2">
-                      <span
-                        className={`flex size-6.5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
+                      <UserAvatar
+                        name={node.name}
+                        avatarUrl={node.avatarUrl}
+                        fallbackAvatarUrl={node.fallbackAvatarUrl}
+                        size="xs"
+                        className={`size-6.5 ring-1 ${
                           isFormer
-                            ? 'bg-[#e5e7eb] text-[#6b7280]'
+                            ? 'ring-neutral-30/80'
                             : node.isCurrentUser
-                              ? 'bg-secondary-70 text-white'
-                              : 'bg-primary-10 text-primary-80'
+                              ? 'ring-secondary-60/50'
+                              : 'ring-primary-20/80'
                         }`}
-                      >
-                        {node.name[0]}
-                      </span>
+                      />
                       <span
                         className={`truncate font-bold ${
                           isFormer ? 'text-[#6b7280]' : 'text-primary-80'

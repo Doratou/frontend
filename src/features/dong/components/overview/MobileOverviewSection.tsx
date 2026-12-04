@@ -8,7 +8,9 @@ import {
   Tag,
   Wallet,
 } from 'lucide-react';
+import { UserAvatar } from '@/components/custom/user-avatar';
 import { formatNumber, toPersianDigits } from '@/utils/format';
+import type { ApiGroupStatus } from '../../api/dong-api';
 import type {
   DongMember,
   Expense,
@@ -25,6 +27,8 @@ const MemberBalancesChart = lazy(() =>
 
 interface MobileOverviewSectionProps {
   groupName: string;
+  groupStatus?: ApiGroupStatus;
+  settlementDeadlineAt?: string | null;
   members: DongMember[];
   settlements: SettlementSuggestion[];
   recentExpenses: Expense[];
@@ -54,6 +58,8 @@ interface MobileOverviewSectionProps {
 
 export const MobileOverviewSection: React.FC<MobileOverviewSectionProps> = ({
   groupName,
+  groupStatus,
+  settlementDeadlineAt,
   members,
   settlements,
   recentExpenses,
@@ -88,6 +94,8 @@ export const MobileOverviewSection: React.FC<MobileOverviewSectionProps> = ({
     <div className="flex flex-col gap-4 sm:hidden">
       <MobileFinancialHero
         groupName={groupName}
+        groupStatus={groupStatus}
+        settlementDeadlineAt={settlementDeadlineAt}
         myNetBalance={myNetBalance}
         totalGroupExpenses={totalGroupExpenses}
         myShareTotal={myShareTotal}
@@ -209,6 +217,8 @@ export const MobileOverviewSection: React.FC<MobileOverviewSectionProps> = ({
                 <div className="flex flex-col gap-2 px-3.5 pb-3.5">
                   {pendingReceipts.map((receipt) => {
                     const isBusy = busyReceiptIds?.has(receipt.id) ?? false;
+                    const canApprove = receipt.canConfirm ?? true;
+                    const canReject = receipt.canReject ?? true;
                     return (
                       <div
                         key={receipt.id}
@@ -216,9 +226,15 @@ export const MobileOverviewSection: React.FC<MobileOverviewSectionProps> = ({
                       >
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex min-w-0 items-center gap-2.5">
-                            <div className="flex size-8.5 shrink-0 items-center justify-center rounded-full bg-primary-20/80 text-xs font-bold text-primary-80">
-                              {receipt.sender.name[0]}
-                            </div>
+                            <UserAvatar
+                              name={receipt.sender.name}
+                              avatarUrl={receipt.sender.avatarUrl}
+                              fallbackAvatarUrl={
+                                receipt.sender.fallbackAvatarUrl
+                              }
+                              size="sm"
+                              className="size-8.5 ring-1 ring-primary-20/80"
+                            />
                             <div className="min-w-0">
                               <span className="block truncate text-caption font-bold text-primary-80">
                                 {receipt.sender.name}
@@ -249,22 +265,31 @@ export const MobileOverviewSection: React.FC<MobileOverviewSectionProps> = ({
                             <span />
                           )}
                           <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              disabled={isBusy}
-                              onClick={() => onRejectReceipt(receipt)}
-                              className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-danger-30 bg-card px-3.5 text-xs font-bold text-danger-50 transition-colors hover:bg-danger-10 focus-visible:outline-2 focus-visible:outline-ring active:scale-97 disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                              رد رسید
-                            </button>
-                            <button
-                              type="button"
-                              disabled={isBusy}
-                              onClick={() => onApproveReceipt(receipt)}
-                              className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-success-60 px-4 text-xs font-bold text-white transition-colors hover:bg-success-50 focus-visible:outline-2 focus-visible:outline-ring active:scale-97 disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                              تأیید رسید
-                            </button>
+                            {canReject && (
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => onRejectReceipt(receipt)}
+                                className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-danger-30 bg-card px-3.5 text-xs font-bold text-danger-50 transition-colors hover:bg-danger-10 focus-visible:outline-2 focus-visible:outline-ring active:scale-97 disabled:cursor-not-allowed disabled:opacity-50"
+                              >
+                                رد رسید
+                              </button>
+                            )}
+                            {canApprove && (
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => onApproveReceipt(receipt)}
+                                className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-success-60 px-4 text-xs font-bold text-white transition-colors hover:bg-success-50 focus-visible:outline-2 focus-visible:outline-ring active:scale-97 disabled:cursor-not-allowed disabled:opacity-50"
+                              >
+                                تأیید رسید
+                              </button>
+                            )}
+                            {!canApprove && !canReject && (
+                              <span className="rounded-full bg-warning-10 px-2.5 py-1 text-[11px] font-bold text-warning-60">
+                                در انتظار
+                              </span>
+                            )}
                           </div>
                         </div>
                       </div>

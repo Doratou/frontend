@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Plus, Tag } from 'lucide-react';
+import { UserAvatar } from '@/components/custom/user-avatar';
 import { formatNumber, toPersianDigits } from '@/utils/format';
 import type { Expense } from '../types';
 import { DongPagination } from './DongPagination';
@@ -11,14 +12,19 @@ interface DongExpensesTabProps {
   myShareTotal: number;
   myPaidTotal: number;
   totalCount?: number;
+  page?: number;
+  filter?: ExpenseFilter;
+  isFetching?: boolean;
   canCreateExpenses?: boolean;
+  onFilterChange?: (filter: ExpenseFilter) => void;
+  onPageChange?: (page: number) => void;
   onRegisterNewExpense: () => void;
   onOpenExpenseDetails: (expense: Expense) => void;
 }
 
-type ExpenseFilter = 'all' | 'my_presence' | 'created_by_me';
+export type ExpenseFilter = 'all' | 'my_presence' | 'created_by_me';
 
-const PAGE_SIZE = 8;
+export const EXPENSES_PAGE_SIZE = 8;
 
 const FILTER_OPTIONS: { id: ExpenseFilter; label: string }[] = [
   { id: 'all', label: 'همه‌ی هزینه‌ها' },
@@ -32,34 +38,61 @@ export const DongExpensesTab: React.FC<DongExpensesTabProps> = ({
   myShareTotal,
   myPaidTotal,
   totalCount,
+  page: controlledPage,
+  filter: controlledFilter,
+  isFetching = false,
   canCreateExpenses = true,
+  onFilterChange,
+  onPageChange,
   onRegisterNewExpense,
   onOpenExpenseDetails,
 }) => {
-  const [filter, setFilter] = useState<ExpenseFilter>('all');
-  const [currentPage, setCurrentPage] = useState(1);
+  const [localFilter, setLocalFilter] = useState<ExpenseFilter>('all');
+  const [localPage, setLocalPage] = useState(1);
+
+  const isServerDriven = Boolean(onFilterChange && onPageChange);
+  const filter = controlledFilter ?? localFilter;
+  const currentPage = controlledPage ?? localPage;
 
   const handleFilterChange = (nextFilter: ExpenseFilter) => {
-    setFilter(nextFilter);
-    setCurrentPage(1);
+    if (onFilterChange) {
+      onFilterChange(nextFilter);
+    } else {
+      setLocalFilter(nextFilter);
+      setLocalPage(1);
+    }
   };
 
-  const filteredExpenses = expenses.filter((e) => {
-    if (filter === 'created_by_me') return e.payer.isCurrentUser;
-    if (filter === 'my_presence') return e.viewerParticipated ?? e.myShare > 0;
-    return true;
-  });
+  const handlePageChange = (nextPage: number) => {
+    if (onPageChange) {
+      onPageChange(nextPage);
+    } else {
+      setLocalPage(nextPage);
+    }
+  };
+
+  const filteredExpenses = isServerDriven
+    ? expenses
+    : expenses.filter((e) => {
+        if (filter === 'created_by_me') return e.payer.isCurrentUser;
+        if (filter === 'my_presence')
+          return e.viewerParticipated ?? e.myShare > 0;
+        return true;
+      });
+
+  const effectiveTotalItems = isServerDriven
+    ? (totalCount ?? filteredExpenses.length)
+    : filteredExpenses.length;
 
   const totalPages = Math.max(
     1,
-    Math.ceil(filteredExpenses.length / PAGE_SIZE),
+    Math.ceil(effectiveTotalItems / EXPENSES_PAGE_SIZE),
   );
   const safePage = Math.min(currentPage, totalPages);
-  const startIndex = (safePage - 1) * PAGE_SIZE;
-  const paginatedExpenses = filteredExpenses.slice(
-    startIndex,
-    startIndex + PAGE_SIZE,
-  );
+  const startIndex = (safePage - 1) * EXPENSES_PAGE_SIZE;
+  const paginatedExpenses = isServerDriven
+    ? filteredExpenses
+    : filteredExpenses.slice(startIndex, startIndex + EXPENSES_PAGE_SIZE);
 
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
@@ -152,7 +185,7 @@ export const DongExpensesTab: React.FC<DongExpensesTabProps> = ({
               لیست هزینه‌ها
             </h2>
             <span className="rounded-full bg-secondary-10 px-2.5 py-0.5 text-[11px] font-bold text-secondary-80 tabular-nums">
-              {toPersianDigits(filteredExpenses.length)} هزینه
+              {toPersianDigits(effectiveTotalItems)} هزینه
             </span>
           </div>
 
@@ -168,169 +201,179 @@ export const DongExpensesTab: React.FC<DongExpensesTabProps> = ({
         </div>
 
         {/* Expenses Table */}
-        {paginatedExpenses.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-secondary-20 bg-secondary-10/20 py-12 text-center text-caption text-neutral-60">
-            هزینه‌ای با این فیلتر یافت نشد.
-          </div>
-        ) : (
-          <>
-            {/* Mobile 2-Line Touch Cards (< sm, Zero Horizontal Scroll) */}
-            <div className="divide-y divide-neutral-20/70 sm:hidden">
-              {paginatedExpenses.map((expense, idx) => {
-                const rowNumber = startIndex + idx + 1;
-                return (
-                  <button
-                    key={expense.id}
-                    type="button"
-                    onClick={() => onOpenExpenseDetails(expense)}
-                    className="flex min-h-16 w-full cursor-pointer flex-col gap-1.5 rounded-lg py-3 text-start transition-colors focus-visible:outline-2 focus-visible:outline-ring active:bg-secondary-10/30"
-                  >
-                    <div className="flex w-full items-center justify-between gap-2">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-lg bg-secondary-10 text-[11px] font-extrabold text-secondary-80 tabular-nums">
-                          {toPersianDigits(rowNumber)}
-                        </span>
-                        <span className="truncate text-caption font-bold text-primary-80">
-                          {expense.title}
-                        </span>
-                      </div>
-                      <span className="shrink-0 text-xs font-extrabold text-primary-80 tabular-nums">
-                        {formatNumber(expense.amount)} تومان
-                      </span>
-                    </div>
-
-                    <div className="flex w-full items-center justify-between gap-2 ps-8">
-                      <span className="truncate text-[11px] text-neutral-60">
-                        پرداخت: {expense.payer.name} •{' '}
-                        {toPersianDigits(expense.date)}
-                      </span>
-                      <span className="shrink-0 rounded-full bg-secondary-10 px-2.5 py-0.5 text-[11px] font-bold text-secondary-80 tabular-nums">
-                        سهم من: {formatNumber(expense.myShare)} ت
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
+        <div className={isFetching ? 'opacity-65 transition-opacity' : ''}>
+          {paginatedExpenses.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-secondary-20 bg-secondary-10/20 py-12 text-center text-caption text-neutral-60">
+              هزینه‌ای با این فیلتر یافت نشد.
             </div>
-
-            {/* Desktop Expenses Table (>= sm) */}
-            <div className="hidden overflow-x-auto sm:block">
-              <table className="w-full text-start text-caption">
-                <thead>
-                  <tr className="border-b border-neutral-20/70 text-[11px] text-neutral-60">
-                    <th className="w-12 px-2 py-3 text-center font-semibold">
-                      ردیف
-                    </th>
-                    <th className="px-3 py-3 text-start font-semibold">
-                      عنوان هزینه
-                    </th>
-                    <th className="px-3 py-3 text-start font-semibold">
-                      پرداخت‌کننده
-                    </th>
-                    <th className="px-3 py-3 text-center font-semibold">
-                      تاریخ
-                    </th>
-                    <th className="px-3 py-3 text-end font-semibold">
-                      مبلغ کل
-                    </th>
-                    <th className="px-3 py-3 text-end font-semibold">سهم من</th>
-                    <th className="w-24 px-3 py-3 text-center font-semibold">
-                      عملیات
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-neutral-20/60">
-                  {paginatedExpenses.map((expense, idx) => {
-                    const rowNumber = startIndex + idx + 1;
-                    return (
-                      <tr
-                        key={expense.id}
-                        onClick={() => onOpenExpenseDetails(expense)}
-                        className="cursor-pointer transition-colors hover:bg-secondary-10/25"
-                      >
-                        {/* Clean Row Number Badge (no icons) */}
-                        <td className="px-2 py-3.5 text-center">
-                          <span className="inline-flex size-7 items-center justify-center rounded-lg bg-secondary-10 text-xs font-extrabold text-secondary-80 tabular-nums">
+          ) : (
+            <>
+              {/* Mobile 2-Line Touch Cards (< sm, Zero Horizontal Scroll) */}
+              <div className="divide-y divide-neutral-20/70 sm:hidden">
+                {paginatedExpenses.map((expense, idx) => {
+                  const rowNumber = startIndex + idx + 1;
+                  return (
+                    <button
+                      key={expense.id}
+                      type="button"
+                      onClick={() => onOpenExpenseDetails(expense)}
+                      className="flex min-h-16 w-full cursor-pointer flex-col gap-1.5 rounded-lg py-3 text-start transition-colors focus-visible:outline-2 focus-visible:outline-ring active:bg-secondary-10/30"
+                    >
+                      <div className="flex w-full items-center justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-lg bg-secondary-10 text-[11px] font-extrabold text-secondary-80 tabular-nums">
                             {toPersianDigits(rowNumber)}
                           </span>
-                        </td>
+                          <span className="truncate text-caption font-bold text-primary-80">
+                            {expense.title}
+                          </span>
+                        </div>
+                        <span className="shrink-0 text-xs font-extrabold text-primary-80 tabular-nums">
+                          {formatNumber(expense.amount)} تومان
+                        </span>
+                      </div>
 
-                        {/* Title & Subtitle */}
-                        <td className="px-3 py-3.5">
-                          <div className="flex flex-col">
-                            <span className="font-bold text-primary-80">
-                              {expense.title}
-                            </span>
-                            {expense.subtitle && (
-                              <span className="mt-0.5 text-[11px] text-neutral-60">
-                                {expense.subtitle}
-                              </span>
-                            )}
-                          </div>
-                        </td>
-
-                        {/* Payer */}
-                        <td className="px-3 py-3.5">
-                          <div className="flex items-center gap-2">
-                            <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-20/80 text-[11px] font-bold text-primary-80">
-                              {expense.payer.name[0]}
-                            </div>
-                            <span className="font-medium text-neutral-80">
-                              {expense.payer.name}
-                            </span>
-                          </div>
-                        </td>
-
-                        {/* Date */}
-                        <td className="px-3 py-3.5 text-center font-medium whitespace-nowrap text-neutral-60">
+                      <div className="flex w-full items-center justify-between gap-2 ps-8">
+                        <span className="truncate text-[11px] text-neutral-60">
+                          پرداخت: {expense.payer.name} •{' '}
                           {toPersianDigits(expense.date)}
-                        </td>
+                        </span>
+                        <span className="shrink-0 rounded-full bg-secondary-10 px-2.5 py-0.5 text-[11px] font-bold text-secondary-80 tabular-nums">
+                          سهم من: {formatNumber(expense.myShare)} ت
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
 
-                        {/* Total Amount */}
-                        <td className="px-3 py-3.5 text-end font-bold whitespace-nowrap text-primary-80 tabular-nums">
-                          {formatNumber(expense.amount)}{' '}
-                          <span className="text-[11px] font-medium text-neutral-60">
-                            تومان
-                          </span>
-                        </td>
+              {/* Desktop Expenses Table (>= sm) */}
+              <div className="hidden overflow-x-auto sm:block">
+                <table className="w-full text-start text-caption">
+                  <thead>
+                    <tr className="border-b border-neutral-20/70 text-[11px] text-neutral-60">
+                      <th className="w-12 px-2 py-3 text-center font-semibold">
+                        ردیف
+                      </th>
+                      <th className="px-3 py-3 text-start font-semibold">
+                        عنوان هزینه
+                      </th>
+                      <th className="px-3 py-3 text-start font-semibold">
+                        پرداخت‌کننده
+                      </th>
+                      <th className="px-3 py-3 text-center font-semibold">
+                        تاریخ
+                      </th>
+                      <th className="px-3 py-3 text-end font-semibold">
+                        مبلغ کل
+                      </th>
+                      <th className="px-3 py-3 text-end font-semibold">
+                        سهم من
+                      </th>
+                      <th className="w-24 px-3 py-3 text-center font-semibold">
+                        عملیات
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-neutral-20/60">
+                    {paginatedExpenses.map((expense, idx) => {
+                      const rowNumber = startIndex + idx + 1;
+                      return (
+                        <tr
+                          key={expense.id}
+                          onClick={() => onOpenExpenseDetails(expense)}
+                          className="cursor-pointer transition-colors hover:bg-secondary-10/25"
+                        >
+                          {/* Clean Row Number Badge (no icons) */}
+                          <td className="px-2 py-3.5 text-center">
+                            <span className="inline-flex size-7 items-center justify-center rounded-lg bg-secondary-10 text-xs font-extrabold text-secondary-80 tabular-nums">
+                              {toPersianDigits(rowNumber)}
+                            </span>
+                          </td>
 
-                        {/* My Share */}
-                        <td className="px-3 py-3.5 text-end whitespace-nowrap">
-                          <span className="inline-flex rounded-full bg-secondary-10 px-3 py-1 text-xs font-bold text-secondary-80 tabular-nums">
-                            {formatNumber(expense.myShare)} تومان
-                          </span>
-                        </td>
+                          {/* Title & Subtitle */}
+                          <td className="px-3 py-3.5">
+                            <div className="flex flex-col">
+                              <span className="font-bold text-primary-80">
+                                {expense.title}
+                              </span>
+                              {expense.subtitle && (
+                                <span className="mt-0.5 text-[11px] text-neutral-60">
+                                  {expense.subtitle}
+                                </span>
+                              )}
+                            </div>
+                          </td>
 
-                        {/* Actions */}
-                        <td className="px-3 py-3.5 text-center">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onOpenExpenseDetails(expense);
-                            }}
-                            className="cursor-pointer rounded-full border border-neutral-20 bg-white px-3.5 py-1.5 text-xs font-medium text-neutral-70 transition-colors hover:border-secondary-40 hover:bg-secondary-10/40 hover:text-primary-80 focus-visible:outline-2 focus-visible:outline-ring"
-                          >
-                            جزئیات
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </>
-        )}
+                          {/* Payer */}
+                          <td className="px-3 py-3.5">
+                            <div className="flex items-center gap-2">
+                              <UserAvatar
+                                name={expense.payer.name}
+                                avatarUrl={expense.payer.avatarUrl}
+                                fallbackAvatarUrl={
+                                  expense.payer.fallbackAvatarUrl
+                                }
+                                size="sm"
+                                className="size-7 ring-1 ring-primary-20/75"
+                              />
+                              <span className="font-medium text-neutral-80">
+                                {expense.payer.name}
+                              </span>
+                            </div>
+                          </td>
+
+                          {/* Date */}
+                          <td className="px-3 py-3.5 text-center font-medium whitespace-nowrap text-neutral-60">
+                            {toPersianDigits(expense.date)}
+                          </td>
+
+                          {/* Total Amount */}
+                          <td className="px-3 py-3.5 text-end font-bold whitespace-nowrap text-primary-80 tabular-nums">
+                            {formatNumber(expense.amount)}{' '}
+                            <span className="text-[11px] font-medium text-neutral-60">
+                              تومان
+                            </span>
+                          </td>
+
+                          {/* My Share */}
+                          <td className="px-3 py-3.5 text-end whitespace-nowrap">
+                            <span className="inline-flex rounded-full bg-secondary-10 px-3 py-1 text-xs font-bold text-secondary-80 tabular-nums">
+                              {formatNumber(expense.myShare)} تومان
+                            </span>
+                          </td>
+
+                          {/* Actions */}
+                          <td className="px-3 py-3.5 text-center">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onOpenExpenseDetails(expense);
+                              }}
+                              className="cursor-pointer rounded-full border border-neutral-20 bg-white px-3.5 py-1.5 text-xs font-medium text-neutral-70 transition-colors hover:border-secondary-40 hover:bg-secondary-10/40 hover:text-primary-80 focus-visible:outline-2 focus-visible:outline-ring"
+                            >
+                              جزئیات
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </div>
 
         {/* Pagination Footer */}
         <DongPagination
           page={safePage}
-          pageSize={PAGE_SIZE}
-          totalItems={filteredExpenses.length}
-          totalLabelCount={totalCount ?? filteredExpenses.length}
+          pageSize={EXPENSES_PAGE_SIZE}
+          totalItems={effectiveTotalItems}
+          totalLabelCount={effectiveTotalItems}
           itemLabel="هزینه"
-          onPageChange={setCurrentPage}
+          onPageChange={handlePageChange}
         />
       </div>
     </div>

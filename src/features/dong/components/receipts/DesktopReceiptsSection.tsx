@@ -1,18 +1,22 @@
 import React from 'react';
 import { Coins, FileCheck, FileText, Plus } from 'lucide-react';
+import { UserAvatar } from '@/components/custom/user-avatar';
 import { formatNumber, toPersianDigits } from '@/utils/format';
+import type { ApiSettlementDirectionCounts } from '../../api/dong-api';
 import type { Receipt } from '../../types';
 import { DongPagination } from '../DongPagination';
+import { ReceiptFilterBar, ReceiptSummaryGroup } from './ReceiptSummaryGroup';
 import {
   RECEIPTS_PAGE_SIZE,
-  ReceiptFilterBar,
-  ReceiptSummaryGroup,
+  computeReceiptCounts,
   type ReceiptTabFilter,
-} from './ReceiptSummaryGroup';
+} from './receipt-filters';
 
 interface DesktopReceiptsSectionProps {
   receivedReceipts: Receipt[];
   sentReceipts: Receipt[];
+  receivedCounts?: ApiSettlementDirectionCounts;
+  sentCounts?: ApiSettlementDirectionCounts;
   filteredReceivedCount: number;
   filteredSentCount: number;
   paginatedReceived: Receipt[];
@@ -39,6 +43,8 @@ interface DesktopReceiptsSectionProps {
 export const DesktopReceiptsSection: React.FC<DesktopReceiptsSectionProps> = ({
   receivedReceipts,
   sentReceipts,
+  receivedCounts,
+  sentCounts,
   filteredReceivedCount,
   filteredSentCount,
   paginatedReceived,
@@ -61,6 +67,12 @@ export const DesktopReceiptsSection: React.FC<DesktopReceiptsSectionProps> = ({
   onRejectReceipt,
   onDeleteReceipt,
 }) => {
+  const resolvedReceivedCounts = computeReceiptCounts(
+    receivedReceipts,
+    receivedCounts,
+  );
+  const resolvedSentCounts = computeReceiptCounts(sentReceipts, sentCounts);
+
   return (
     <>
       {/* Top CTA Banner + Sent/Received Summary Cards */}
@@ -107,6 +119,7 @@ export const DesktopReceiptsSection: React.FC<DesktopReceiptsSectionProps> = ({
             title="رسیدهای ارسالی"
             icon={<Coins className="size-4" />}
             receipts={sentReceipts}
+            counts={sentCounts}
             activeFilter={sentFilter}
             onSelectFilter={onSentFilterChange}
           />
@@ -114,6 +127,7 @@ export const DesktopReceiptsSection: React.FC<DesktopReceiptsSectionProps> = ({
             title="رسیدهای دریافتی"
             icon={<FileText className="size-4" />}
             receipts={receivedReceipts}
+            counts={receivedCounts}
             activeFilter={receivedFilter}
             onSelectFilter={onReceivedFilterChange}
           />
@@ -141,6 +155,7 @@ export const DesktopReceiptsSection: React.FC<DesktopReceiptsSectionProps> = ({
               <div className="shrink-0">
                 <ReceiptFilterBar
                   active={receivedFilter}
+                  showCanceled={resolvedReceivedCounts.canceled > 0}
                   onChange={onReceivedFilterChange}
                 />
               </div>
@@ -160,9 +175,13 @@ export const DesktopReceiptsSection: React.FC<DesktopReceiptsSectionProps> = ({
                       className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-neutral-20/75 bg-neutral-10/35 px-3.5 py-3 text-caption transition-colors hover:border-secondary-20 hover:bg-white sm:grid sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center sm:gap-3"
                     >
                       <div className="flex min-w-0 items-center gap-2.5">
-                        <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-20/80 text-xs font-bold text-primary-80">
-                          {receipt.sender.name[0]}
-                        </div>
+                        <UserAvatar
+                          name={receipt.sender.name}
+                          avatarUrl={receipt.sender.avatarUrl}
+                          fallbackAvatarUrl={receipt.sender.fallbackAvatarUrl}
+                          size="md"
+                          className="size-9 ring-1 ring-primary-20/80"
+                        />
                         <div className="min-w-0 text-start">
                           <span className="block truncate font-bold text-primary-80">
                             {receipt.sender.name}
@@ -266,6 +285,7 @@ export const DesktopReceiptsSection: React.FC<DesktopReceiptsSectionProps> = ({
               <div className="shrink-0">
                 <ReceiptFilterBar
                   active={sentFilter}
+                  showCanceled={resolvedSentCounts.canceled > 0}
                   onChange={onSentFilterChange}
                 />
               </div>
@@ -283,9 +303,13 @@ export const DesktopReceiptsSection: React.FC<DesktopReceiptsSectionProps> = ({
                     className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-neutral-20/75 bg-neutral-10/35 px-3.5 py-3 text-caption transition-colors hover:border-secondary-20 hover:bg-white sm:grid sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center sm:gap-3"
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
-                      <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-20/80 text-xs font-bold text-primary-80">
-                        {receipt.receiver.name[0]}
-                      </div>
+                      <UserAvatar
+                        name={receipt.receiver.name}
+                        avatarUrl={receipt.receiver.avatarUrl}
+                        fallbackAvatarUrl={receipt.receiver.fallbackAvatarUrl}
+                        size="md"
+                        className="size-9 ring-1 ring-primary-20/80"
+                      />
                       <div className="min-w-0 text-start">
                         <span className="block truncate font-bold text-primary-80">
                           {receipt.receiver.name}

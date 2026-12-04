@@ -1,41 +1,39 @@
 import React from 'react';
 import { toPersianDigits } from '@/utils/format';
+import type { ApiSettlementDirectionCounts } from '../../api/dong-api';
 import type { Receipt } from '../../types';
 import { DongSegmentedSwitch } from '../DongSegmentedSwitch';
+import { computeReceiptCounts, type ReceiptTabFilter } from './receipt-filters';
 
-export type ReceiptTabFilter = 'all' | 'approved' | 'rejected' | 'pending';
-
-export const RECEIPTS_PAGE_SIZE = 5;
-
-const FILTER_OPTIONS: { id: ReceiptTabFilter; label: string }[] = [
+const BASE_FILTER_OPTIONS: { id: ReceiptTabFilter; label: string }[] = [
   { id: 'all', label: 'همه' },
   { id: 'pending', label: 'در انتظار' },
   { id: 'approved', label: 'تأیید شده' },
   { id: 'rejected', label: 'رد شده' },
 ];
 
-const STATUS_PRIORITY: Record<Receipt['status'], number> = {
-  pending: 0,
-  approved: 1,
-  rejected: 2,
+const CANCELED_FILTER_OPTION: { id: ReceiptTabFilter; label: string } = {
+  id: 'canceled',
+  label: 'لغو شده',
 };
-
-export function sortPendingFirst(items: Receipt[]): Receipt[] {
-  return [...items].sort(
-    (a, b) => STATUS_PRIORITY[a.status] - STATUS_PRIORITY[b.status],
-  );
-}
 
 export function ReceiptFilterBar({
   active,
+  showCanceled = false,
   onChange,
 }: {
   active: ReceiptTabFilter;
+  showCanceled?: boolean;
   onChange: (filter: ReceiptTabFilter) => void;
 }) {
+  const options =
+    showCanceled || active === 'canceled'
+      ? [...BASE_FILTER_OPTIONS, CANCELED_FILTER_OPTION]
+      : BASE_FILTER_OPTIONS;
+
   return (
     <DongSegmentedSwitch
-      options={FILTER_OPTIONS}
+      options={options}
       value={active}
       onChange={onChange}
       size="sm"
@@ -48,6 +46,7 @@ interface ReceiptSummaryGroupProps {
   title: string;
   icon: React.ReactNode;
   receipts: Receipt[];
+  counts?: ApiSettlementDirectionCounts;
   activeFilter: ReceiptTabFilter;
   onSelectFilter: (filter: ReceiptTabFilter) => void;
 }
@@ -56,12 +55,12 @@ export function ReceiptSummaryGroup({
   title,
   icon,
   receipts,
+  counts,
   activeFilter,
   onSelectFilter,
 }: ReceiptSummaryGroupProps) {
-  const pendingCount = receipts.filter((r) => r.status === 'pending').length;
-  const approvedCount = receipts.filter((r) => r.status === 'approved').length;
-  const rejectedCount = receipts.filter((r) => r.status === 'rejected').length;
+  const resolved = computeReceiptCounts(receipts, counts);
+  const showCanceled = resolved.canceled > 0 || activeFilter === 'canceled';
 
   const boxes: {
     status: Exclude<ReceiptTabFilter, 'all'>;
@@ -74,7 +73,7 @@ export function ReceiptSummaryGroup({
     {
       status: 'pending',
       label: 'در انتظار',
-      count: pendingCount,
+      count: resolved.pending,
       boxClass:
         'border-warning-30/80 bg-warning-10/60 text-neutral-70 hover:bg-warning-10',
       activeRingClass: 'ring-2 ring-warning-40/60',
@@ -83,7 +82,7 @@ export function ReceiptSummaryGroup({
     {
       status: 'approved',
       label: 'تأیید شده',
-      count: approvedCount,
+      count: resolved.approved,
       boxClass:
         'border-success-30/80 bg-success-10/60 text-neutral-70 hover:bg-success-10',
       activeRingClass: 'ring-2 ring-success-40/60',
@@ -92,12 +91,25 @@ export function ReceiptSummaryGroup({
     {
       status: 'rejected',
       label: 'رد شده',
-      count: rejectedCount,
+      count: resolved.rejected,
       boxClass:
         'border-danger-30/80 bg-danger-10/60 text-neutral-70 hover:bg-danger-10',
       activeRingClass: 'ring-2 ring-danger-30/70',
       countClass: 'text-danger-50',
     },
+    ...(showCanceled
+      ? [
+          {
+            status: 'canceled' as const,
+            label: 'لغو شده',
+            count: resolved.canceled,
+            boxClass:
+              'border-neutral-30/90 bg-neutral-10/80 text-neutral-70 hover:bg-neutral-20/70',
+            activeRingClass: 'ring-2 ring-neutral-40/70',
+            countClass: 'text-neutral-70',
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -110,11 +122,13 @@ export function ReceiptSummaryGroup({
           <h3 className="text-caption font-bold text-primary-80">{title}</h3>
         </div>
         <span className="text-[11px] font-medium text-neutral-60 tabular-nums">
-          کل: {toPersianDigits(receipts.length)} مورد
+          کل: {toPersianDigits(resolved.all)} مورد
         </span>
       </div>
 
-      <div className="grid grid-cols-3 gap-2">
+      <div
+        className={`grid gap-2 ${showCanceled ? 'grid-cols-4' : 'grid-cols-3'}`}
+      >
         {boxes.map((box) => {
           const isSelected = activeFilter === box.status;
           return (

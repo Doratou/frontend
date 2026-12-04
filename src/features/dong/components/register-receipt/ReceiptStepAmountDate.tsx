@@ -50,6 +50,7 @@ export const ReceiptStepAmountDate: React.FC<ReceiptStepAmountDateProps> = ({
               <UserAvatar
                 name={selectedReceiver.name}
                 avatarUrl={selectedReceiver.avatarUrl}
+                fallbackAvatarUrl={selectedReceiver.fallbackAvatarUrl}
                 size="sm"
               />
               <span className="truncate text-caption font-bold text-secondary-80">

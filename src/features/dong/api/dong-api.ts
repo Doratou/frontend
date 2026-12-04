@@ -1,5 +1,11 @@
+import {
+  uploadAttachment,
+  type UploadAttachmentInput,
+  type UploadedAttachment,
+} from '@/lib/api/attachments';
 import { apiClient } from '@/lib/api/client';
 import { unwrapEnvelope } from '@/lib/api/envelope';
+import { toDongError } from './dong-error';
 
 // --- Backend DTO Types (from Doratou API Docs) ---
 
@@ -12,8 +18,24 @@ export type ApiSettlementDirection = 'all' | 'incoming' | 'outgoing';
 
 /** Both EXPENSE_RECEIPT and SETTLEMENT_RECEIPT enforce a 5 MiB limit (413 FILE_TOO_LARGE). */
 export const MAX_RECEIPT_FILE_BYTES = 5 * 1024 * 1024;
+export const MAX_EXPENSE_TITLE_LENGTH = 200;
 export const MAX_SETTLEMENT_NOTE_LENGTH = 2000;
 export const MAX_EXPENSE_ATTACHMENTS = 5;
+
+async function dongRequest<T>(send: () => Promise<T>): Promise<T> {
+  try {
+    return await send();
+  } catch (error) {
+    throw toDongError(error);
+  }
+}
+
+export function uploadDongAttachment(
+  input: UploadAttachmentInput,
+  signal?: AbortSignal,
+): Promise<UploadedAttachment> {
+  return dongRequest(() => uploadAttachment(input, signal));
+}
 
 export interface ApiPagination {
   page: number;
@@ -93,7 +115,6 @@ export interface CreateExpensePayload {
 }
 
 export type UpdateExpensePayload = CreateExpensePayload;
-export type PatchExpensePayload = Partial<CreateExpensePayload>;
 
 export interface ApiSettlementMember {
   member_id: number;
@@ -250,26 +271,6 @@ export interface ApiMySettlementPlan {
   total_to_receive_toman: number;
 }
 
-export interface ApiExpenseShareReportItem {
-  from_member_id: number;
-  to_member_id: number;
-  amount_toman: number;
-  share_id: number;
-  expense_id: number;
-  expense_title: string;
-  occurred_at: string | null;
-  counterparty: ApiSettlementMember;
-}
-
-export interface ApiExpenseSharesReportResponse {
-  group_id: number;
-  group_status: ApiGroupStatus;
-  viewer_member_id: number;
-  currency: string;
-  items: ApiExpenseShareReportItem[];
-  pagination: ApiPagination;
-}
-
 export interface ApiFinancialOverview {
   group_id: number;
   group_status: ApiGroupStatus;
@@ -304,104 +305,106 @@ function safeId(id: number, label: string): string {
   return encodeURIComponent(String(id));
 }
 
-export async function getExpenseParticipants(
+export function getExpenseParticipants(
   groupId: string,
   page = 1,
   limit = 100,
   signal?: AbortSignal,
 ): Promise<{ items: ApiParticipant[]; pagination: ApiPagination }> {
-  const res = await apiClient.get<unknown>(
-    `${groupBase(groupId)}/expenses/participants`,
-    { params: { page, limit }, signal },
-  );
-  return unwrapEnvelope(res.data) as {
-    items: ApiParticipant[];
-    pagination: ApiPagination;
-  };
+  return dongRequest(async () => {
+    const res = await apiClient.get<unknown>(
+      `${groupBase(groupId)}/expenses/participants`,
+      { params: { page, limit }, signal },
+    );
+    return unwrapEnvelope(res.data) as {
+      items: ApiParticipant[];
+      pagination: ApiPagination;
+    };
+  });
 }
 
-export async function getExpenses(
+export function getExpenses(
   groupId: string,
   params: { page?: number; limit?: number; scope?: ApiExpenseScope } = {},
   signal?: AbortSignal,
 ): Promise<{ items: ApiExpense[]; pagination: ApiPagination }> {
-  const res = await apiClient.get<unknown>(`${groupBase(groupId)}/expenses`, {
-    params,
-    signal,
+  return dongRequest(async () => {
+    const res = await apiClient.get<unknown>(`${groupBase(groupId)}/expenses`, {
+      params,
+      signal,
+    });
+    return unwrapEnvelope(res.data) as {
+      items: ApiExpense[];
+      pagination: ApiPagination;
+    };
   });
-  return unwrapEnvelope(res.data) as {
-    items: ApiExpense[];
-    pagination: ApiPagination;
-  };
 }
 
-export async function getExpense(
+export function getExpense(
   groupId: string,
   expenseId: number,
   signal?: AbortSignal,
 ): Promise<ApiExpense> {
-  const res = await apiClient.get<unknown>(
-    `${groupBase(groupId)}/expenses/${safeId(expenseId, 'expenseId')}`,
-    { signal },
-  );
-  return unwrapEnvelope(res.data) as ApiExpense;
+  return dongRequest(async () => {
+    const res = await apiClient.get<unknown>(
+      `${groupBase(groupId)}/expenses/${safeId(expenseId, 'expenseId')}`,
+      { signal },
+    );
+    return unwrapEnvelope(res.data) as ApiExpense;
+  });
 }
 
-export async function createExpense(
+export function createExpense(
   groupId: string,
   payload: CreateExpensePayload,
 ): Promise<ApiExpense> {
-  const res = await apiClient.post<unknown>(
-    `${groupBase(groupId)}/expenses`,
-    payload,
-  );
-  return unwrapEnvelope(res.data) as ApiExpense;
+  return dongRequest(async () => {
+    const res = await apiClient.post<unknown>(
+      `${groupBase(groupId)}/expenses`,
+      payload,
+    );
+    return unwrapEnvelope(res.data) as ApiExpense;
+  });
 }
 
-export async function updateExpense(
+export function updateExpense(
   groupId: string,
   expenseId: number,
   payload: UpdateExpensePayload,
 ): Promise<ApiExpense> {
-  const res = await apiClient.put<unknown>(
-    `${groupBase(groupId)}/expenses/${safeId(expenseId, 'expenseId')}`,
-    payload,
-  );
-  return unwrapEnvelope(res.data) as ApiExpense;
+  return dongRequest(async () => {
+    const res = await apiClient.put<unknown>(
+      `${groupBase(groupId)}/expenses/${safeId(expenseId, 'expenseId')}`,
+      payload,
+    );
+    return unwrapEnvelope(res.data) as ApiExpense;
+  });
 }
 
-export async function patchExpense(
-  groupId: string,
-  expenseId: number,
-  payload: PatchExpensePayload,
-): Promise<ApiExpense> {
-  const res = await apiClient.patch<unknown>(
-    `${groupBase(groupId)}/expenses/${safeId(expenseId, 'expenseId')}`,
-    payload,
-  );
-  return unwrapEnvelope(res.data) as ApiExpense;
-}
-
-export async function deleteExpense(
+export function deleteExpense(
   groupId: string,
   expenseId: number,
 ): Promise<void> {
-  await apiClient.delete(
-    `${groupBase(groupId)}/expenses/${safeId(expenseId, 'expenseId')}`,
-  );
+  return dongRequest(async () => {
+    await apiClient.delete(
+      `${groupBase(groupId)}/expenses/${safeId(expenseId, 'expenseId')}`,
+    );
+  });
 }
 
-export async function getActiveRecipients(
+export function getActiveRecipients(
   groupId: string,
   signal?: AbortSignal,
 ): Promise<ApiActiveRecipient[]> {
-  const res = await apiClient.get<unknown>(`${groupBase(groupId)}/members`, {
-    signal,
+  return dongRequest(async () => {
+    const res = await apiClient.get<unknown>(`${groupBase(groupId)}/members`, {
+      signal,
+    });
+    return unwrapEnvelope(res.data) as ApiActiveRecipient[];
   });
-  return unwrapEnvelope(res.data) as ApiActiveRecipient[];
 }
 
-export async function getSettlements(
+export function getSettlements(
   groupId: string,
   params: {
     page?: number;
@@ -411,129 +414,125 @@ export async function getSettlements(
   } = {},
   signal?: AbortSignal,
 ): Promise<ApiSettlementListResponse> {
-  const res = await apiClient.get<unknown>(
-    `${groupBase(groupId)}/settlements`,
-    { params, signal },
-  );
-  return unwrapEnvelope(res.data) as ApiSettlementListResponse;
+  return dongRequest(async () => {
+    const res = await apiClient.get<unknown>(
+      `${groupBase(groupId)}/settlements`,
+      { params, signal },
+    );
+    return unwrapEnvelope(res.data) as ApiSettlementListResponse;
+  });
 }
 
-export async function getSettlement(
+export function getSettlement(
   groupId: string,
   settlementId: number,
   signal?: AbortSignal,
 ): Promise<ApiSettlement> {
-  const res = await apiClient.get<unknown>(
-    `${groupBase(groupId)}/settlements/${safeId(settlementId, 'settlementId')}`,
-    { signal },
-  );
-  return unwrapEnvelope(res.data) as ApiSettlement;
+  return dongRequest(async () => {
+    const res = await apiClient.get<unknown>(
+      `${groupBase(groupId)}/settlements/${safeId(settlementId, 'settlementId')}`,
+      { signal },
+    );
+    return unwrapEnvelope(res.data) as ApiSettlement;
+  });
 }
 
-export async function createSettlement(
+export function createSettlement(
   groupId: string,
   payload: CreateSettlementPayload,
 ): Promise<ApiSettlement> {
-  const res = await apiClient.post<unknown>(
-    `${groupBase(groupId)}/settlements`,
-    payload,
-  );
-  return unwrapEnvelope(res.data) as ApiSettlement;
+  return dongRequest(async () => {
+    const res = await apiClient.post<unknown>(
+      `${groupBase(groupId)}/settlements`,
+      payload,
+    );
+    return unwrapEnvelope(res.data) as ApiSettlement;
+  });
 }
 
-export async function confirmSettlement(
+export function confirmSettlement(
   groupId: string,
   settlementId: number,
 ): Promise<ApiSettlement> {
-  const res = await apiClient.patch<unknown>(
-    `${groupBase(groupId)}/settlements/${safeId(settlementId, 'settlementId')}/confirm`,
-  );
-  return unwrapEnvelope(res.data) as ApiSettlement;
+  return dongRequest(async () => {
+    const res = await apiClient.patch<unknown>(
+      `${groupBase(groupId)}/settlements/${safeId(settlementId, 'settlementId')}/confirm`,
+    );
+    return unwrapEnvelope(res.data) as ApiSettlement;
+  });
 }
 
-export async function rejectSettlement(
+export function rejectSettlement(
   groupId: string,
   settlementId: number,
 ): Promise<ApiSettlement> {
-  const res = await apiClient.patch<unknown>(
-    `${groupBase(groupId)}/settlements/${safeId(settlementId, 'settlementId')}/reject`,
-  );
-  return unwrapEnvelope(res.data) as ApiSettlement;
+  return dongRequest(async () => {
+    const res = await apiClient.patch<unknown>(
+      `${groupBase(groupId)}/settlements/${safeId(settlementId, 'settlementId')}/reject`,
+    );
+    return unwrapEnvelope(res.data) as ApiSettlement;
+  });
 }
 
-export async function deleteSettlement(
+export function deleteSettlement(
   groupId: string,
   settlementId: number,
 ): Promise<void> {
-  await apiClient.delete(
-    `${groupBase(groupId)}/settlements/${safeId(settlementId, 'settlementId')}`,
-  );
+  return dongRequest(async () => {
+    await apiClient.delete(
+      `${groupBase(groupId)}/settlements/${safeId(settlementId, 'settlementId')}`,
+    );
+  });
 }
 
-export async function getRawExpenseGraph(
+export function getRawExpenseGraph(
   groupId: string,
   signal?: AbortSignal,
 ): Promise<ApiRawExpenseGraph> {
-  const res = await apiClient.get<unknown>(
-    `${groupBase(groupId)}/reports/expenses/graph`,
-    { signal },
-  );
-  return unwrapEnvelope(res.data) as ApiRawExpenseGraph;
+  return dongRequest(async () => {
+    const res = await apiClient.get<unknown>(
+      `${groupBase(groupId)}/reports/expenses/graph`,
+      { signal },
+    );
+    return unwrapEnvelope(res.data) as ApiRawExpenseGraph;
+  });
 }
 
-export async function getMinimumSettlementGraph(
+export function getMinimumSettlementGraph(
   groupId: string,
   signal?: AbortSignal,
 ): Promise<ApiMinimumSettlementGraph> {
-  const res = await apiClient.get<unknown>(
-    `${groupBase(groupId)}/reports/settlements/graph`,
-    { signal },
-  );
-  return unwrapEnvelope(res.data) as ApiMinimumSettlementGraph;
+  return dongRequest(async () => {
+    const res = await apiClient.get<unknown>(
+      `${groupBase(groupId)}/reports/settlements/graph`,
+      { signal },
+    );
+    return unwrapEnvelope(res.data) as ApiMinimumSettlementGraph;
+  });
 }
 
-export async function getMySettlementPlan(
+export function getMySettlementPlan(
   groupId: string,
   signal?: AbortSignal,
 ): Promise<ApiMySettlementPlan> {
-  const res = await apiClient.get<unknown>(
-    `${groupBase(groupId)}/reports/settlements/me`,
-    { signal },
-  );
-  return unwrapEnvelope(res.data) as ApiMySettlementPlan;
+  return dongRequest(async () => {
+    const res = await apiClient.get<unknown>(
+      `${groupBase(groupId)}/reports/settlements/me`,
+      { signal },
+    );
+    return unwrapEnvelope(res.data) as ApiMySettlementPlan;
+  });
 }
 
-export async function getFinancialOverview(
+export function getFinancialOverview(
   groupId: string,
   signal?: AbortSignal,
 ): Promise<ApiFinancialOverview> {
-  const res = await apiClient.get<unknown>(
-    `${groupBase(groupId)}/reports/overview`,
-    { signal },
-  );
-  return unwrapEnvelope(res.data) as ApiFinancialOverview;
-}
-
-export async function getSharesOwedByMe(
-  groupId: string,
-  params: { page?: number; limit?: number } = {},
-  signal?: AbortSignal,
-): Promise<ApiExpenseSharesReportResponse> {
-  const res = await apiClient.get<unknown>(
-    `${groupBase(groupId)}/reports/expenses/owed-by-me`,
-    { params, signal },
-  );
-  return unwrapEnvelope(res.data) as ApiExpenseSharesReportResponse;
-}
-
-export async function getSharesOwedToMe(
-  groupId: string,
-  params: { page?: number; limit?: number } = {},
-  signal?: AbortSignal,
-): Promise<ApiExpenseSharesReportResponse> {
-  const res = await apiClient.get<unknown>(
-    `${groupBase(groupId)}/reports/expenses/owed-to-me`,
-    { params, signal },
-  );
-  return unwrapEnvelope(res.data) as ApiExpenseSharesReportResponse;
+  return dongRequest(async () => {
+    const res = await apiClient.get<unknown>(
+      `${groupBase(groupId)}/reports/overview`,
+      { signal },
+    );
+    return unwrapEnvelope(res.data) as ApiFinancialOverview;
+  });
 }
