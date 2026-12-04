@@ -6,8 +6,6 @@ import { PublicLayout } from '@/app/layouts/public-layout';
 import { RouteError } from '@/app/pages/route-error';
 import { PageLoading } from '@/components/custom/page-loading';
 import { authViews } from '@/features/auth/config';
-import { DashboardLayout } from './layouts/AppLayout';
-import GroupLayout from './layouts/GroupLayout';
 
 export const routes: RouteObject[] = [
   ...(import.meta.env.DEV
@@ -66,7 +64,11 @@ export const routes: RouteObject[] = [
   },
   {
     path: '/home',
-    element: <DashboardLayout />,
+    HydrateFallback: PageLoading,
+    lazy: () =>
+      import('./layouts/AppLayout').then((m) => ({
+        Component: m.DashboardLayout,
+      })),
     children: [
       {
         path: 'groups',
@@ -88,7 +90,11 @@ export const routes: RouteObject[] = [
   },
   {
     path: '/group/:groupId',
-    element: <GroupLayout />,
+    HydrateFallback: PageLoading,
+    lazy: () =>
+      import('./layouts/GroupLayout').then((m) => ({
+        Component: m.default,
+      })),
     children: [
       {
         index: true,

@@ -1,6 +1,7 @@
 import React, { Suspense, lazy } from 'react';
 import { ArrowLeft, FileText, Tag, Wallet } from 'lucide-react';
 import { UserAvatar } from '@/components/custom/user-avatar';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { formatNumber, toPersianDigits } from '@/utils/format';
 import type {
   DongMember,
@@ -48,6 +49,7 @@ export const DesktopOverviewActivity: React.FC<
   onApproveReceipt,
   onRejectReceipt,
 }) => {
+  const isTabletOrDesktop = useMediaQuery('(min-width: 40rem)');
   return (
     <>
       {/* Middle Section: Suggested Settlement & Member Balance Chart */}
@@ -169,16 +171,18 @@ export const DesktopOverviewActivity: React.FC<
           </div>
         </div>
 
-        <Suspense
-          fallback={
-            <div className="h-72 animate-pulse rounded-2xl border border-secondary-20/70 bg-card p-5 @4xl/overview:col-span-6" />
-          }
-        >
-          <MemberBalancesChart
-            members={members}
-            onViewReports={onViewReports}
-          />
-        </Suspense>
+        {isTabletOrDesktop && (
+          <Suspense
+            fallback={
+              <div className="h-72 animate-pulse rounded-2xl border border-secondary-20/70 bg-card p-5 @4xl/overview:col-span-6" />
+            }
+          >
+            <MemberBalancesChart
+              members={members}
+              onViewReports={onViewReports}
+            />
+          </Suspense>
+        )}
       </div>
 
       {/* Bottom Section: Pending Receipts + Recent Expenses */}

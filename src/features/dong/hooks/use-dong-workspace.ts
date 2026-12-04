@@ -83,6 +83,24 @@ function mapReceiptFilterToStatus(
   }
 }
 
+function useClampQueryPage<T extends { pagination: { total: number } }>(
+  page: number,
+  setPage: (next: number) => void,
+  query: { data?: T; isPlaceholderData: boolean },
+  pageSize: number,
+) {
+  useEffect(() => {
+    if (query.isPlaceholderData || !query.data) return;
+    const totalPages = Math.max(
+      1,
+      Math.ceil(query.data.pagination.total / pageSize),
+    );
+    if (page > totalPages) {
+      queueMicrotask(() => setPage(totalPages));
+    }
+  }, [query.data, query.isPlaceholderData, page, pageSize, setPage]);
+}
+
 export function useDongWorkspace(groupId: string) {
   const qc = useQueryClient();
   const [activeTab, setActiveTab] = useState<DongTab>('overview');
@@ -156,6 +174,25 @@ export function useDongWorkspace(groupId: string) {
     sentPage,
     RECEIPTS_PAGE_SIZE,
     activeTab === 'receipts',
+  );
+
+  useClampQueryPage(
+    expensePage,
+    setExpensePage,
+    expensesQuery,
+    EXPENSES_PAGE_SIZE,
+  );
+  useClampQueryPage(
+    receivedPage,
+    setReceivedPage,
+    incomingSettlementsQuery,
+    RECEIPTS_PAGE_SIZE,
+  );
+  useClampQueryPage(
+    sentPage,
+    setSentPage,
+    outgoingSettlementsQuery,
+    RECEIPTS_PAGE_SIZE,
   );
   const minGraphQuery = useMinimumSettlementGraph(groupId);
   const rawGraphQuery = useRawExpenseGraph(groupId, activeTab === 'reports');

@@ -1,10 +1,16 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import { GitGraph, Info } from 'lucide-react';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import type { ApiGraphSummary, ApiRawExpenseGraph } from '../api/dong-api';
 import type { GraphLink, GraphNode } from '../types';
 import { DongSegmentedSwitch } from './DongSegmentedSwitch';
-import { DesktopReportsSection } from './reports/DesktopReportsSection';
 import { MobileReportsSection } from './reports/MobileReportsSection';
+
+const DesktopReportsSection = lazy(() =>
+  import('./reports/DesktopReportsSection').then((m) => ({
+    default: m.DesktopReportsSection,
+  })),
+);
 
 const GRAPH_TYPE_OPTIONS = [
   { id: 'simplified', label: 'ساده‌شده' },
@@ -37,6 +43,7 @@ export const DongReportsTab: React.FC<DongReportsTabProps> = ({
   const [selectedMobileMemberId, setSelectedMobileMemberId] = useState<
     string | null
   >(null);
+  const isDesktopReports = useMediaQuery('(min-width: 64rem)');
 
   const formerMemberIds = new Set(
     nodes.filter((n) => n.isFormerMember).map((n) => n.id),
@@ -125,43 +132,51 @@ export const DongReportsTab: React.FC<DongReportsTabProps> = ({
         </div>
       )}
 
-      <MobileReportsSection
-        graphType={graphType}
-        visibleNodes={visibleNodes}
-        links={links}
-        nodeMap={nodeMap}
-        myNetBalance={myNetBalance}
-        absNet={absNet}
-        isDebtor={isDebtor}
-        isCreditor={isCreditor}
-        primaryCount={primaryCount}
-        totalTransferAmount={totalTransferAmount}
-        confirmedSettlementsCount={confirmedSettlementsCount}
-        confirmedSettlementsTotal={confirmedSettlementsTotal}
-        hasFormerMembers={hasFormerMembers}
-        hasConfirmedSettlements={hasConfirmedSettlements}
-        selectedMemberId={selectedMobileMemberId}
-        mobileGraphOpen={mobileGraphOpen}
-        onGraphTypeChange={setGraphType}
-        onSelectMemberId={setSelectedMobileMemberId}
-        onMobileGraphOpenChange={setMobileGraphOpen}
-      />
-
-      <DesktopReportsSection
-        graphType={graphType}
-        visibleNodes={visibleNodes}
-        links={links}
-        nodeMap={nodeMap}
-        absNet={absNet}
-        isDebtor={isDebtor}
-        isCreditor={isCreditor}
-        primaryCount={primaryCount}
-        totalTransferAmount={totalTransferAmount}
-        confirmedSettlementsCount={confirmedSettlementsCount}
-        confirmedSettlementsTotal={confirmedSettlementsTotal}
-        hasFormerMembers={hasFormerMembers}
-        hasConfirmedSettlements={hasConfirmedSettlements}
-      />
+      {isDesktopReports ? (
+        <Suspense
+          fallback={
+            <div className="hidden h-96 animate-pulse rounded-2xl border border-secondary-20/70 bg-card lg:block" />
+          }
+        >
+          <DesktopReportsSection
+            graphType={graphType}
+            visibleNodes={visibleNodes}
+            links={links}
+            nodeMap={nodeMap}
+            absNet={absNet}
+            isDebtor={isDebtor}
+            isCreditor={isCreditor}
+            primaryCount={primaryCount}
+            totalTransferAmount={totalTransferAmount}
+            confirmedSettlementsCount={confirmedSettlementsCount}
+            confirmedSettlementsTotal={confirmedSettlementsTotal}
+            hasFormerMembers={hasFormerMembers}
+            hasConfirmedSettlements={hasConfirmedSettlements}
+          />
+        </Suspense>
+      ) : (
+        <MobileReportsSection
+          graphType={graphType}
+          visibleNodes={visibleNodes}
+          links={links}
+          nodeMap={nodeMap}
+          myNetBalance={myNetBalance}
+          absNet={absNet}
+          isDebtor={isDebtor}
+          isCreditor={isCreditor}
+          primaryCount={primaryCount}
+          totalTransferAmount={totalTransferAmount}
+          confirmedSettlementsCount={confirmedSettlementsCount}
+          confirmedSettlementsTotal={confirmedSettlementsTotal}
+          hasFormerMembers={hasFormerMembers}
+          hasConfirmedSettlements={hasConfirmedSettlements}
+          selectedMemberId={selectedMobileMemberId}
+          mobileGraphOpen={mobileGraphOpen}
+          onGraphTypeChange={setGraphType}
+          onSelectMemberId={setSelectedMobileMemberId}
+          onMobileGraphOpenChange={setMobileGraphOpen}
+        />
+      )}
     </div>
   );
 };

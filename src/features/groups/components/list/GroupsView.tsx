@@ -16,6 +16,7 @@ import {
   useCreateGroup,
   useRespondInvite,
 } from '@/features/groups/hooks/use-group-mutations';
+import { GROUP_TITLE_MAX_LENGTH } from '@/features/groups/constants';
 import {
   DEFAULT_ARCHIVED_FILTERS,
   type ArchivedFilterState,
@@ -181,9 +182,14 @@ export function GroupsView() {
   };
 
   const handleCreateSimilar = (group: GroupItem) => {
+    const suffix = ' (جدید)';
+    const maxBaseLength = GROUP_TITLE_MAX_LENGTH - suffix.length;
+    const baseTitle = group.title.trim().slice(0, maxBaseLength).trimEnd();
     setCloneSourceGroupId(group.id);
     setCreateInitialValues({
-      title: `${group.title} (جدید)`,
+      title: baseTitle
+        ? `${baseTitle}${suffix}`
+        : group.title.trim().slice(0, GROUP_TITLE_MAX_LENGTH),
       description:
         group.description === 'بدون توضیحات' ? '' : group.description,
     });
