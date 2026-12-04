@@ -722,6 +722,8 @@ export function useDongWorkspace(groupId: string) {
     totalExpensesCount: expensesQuery.data?.pagination.total,
     receivedReceipts,
     sentReceipts,
+    isReceivedReceiptsFetching: incomingSettlementsQuery.isFetching,
+    isSentReceiptsFetching: outgoingSettlementsQuery.isFetching,
     receivedTotalCount: incomingSettlementsQuery.data?.pagination.total,
     sentTotalCount: outgoingSettlementsQuery.data?.pagination.total,
     receivedCounts:

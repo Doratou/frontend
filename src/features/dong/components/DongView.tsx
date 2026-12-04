@@ -189,6 +189,8 @@ export const DongView: React.FC<DongViewProps> = ({ groupName = 'اکیپ' }) =>
                     <DongReceiptsTab
                       receivedReceipts={ws.receivedReceipts}
                       sentReceipts={ws.sentReceipts}
+                      isReceivedFetching={ws.isReceivedReceiptsFetching}
+                      isSentFetching={ws.isSentReceiptsFetching}
                       receivedTotalCount={ws.receivedTotalCount}
                       sentTotalCount={ws.sentTotalCount}
                       receivedCounts={ws.receivedCounts}

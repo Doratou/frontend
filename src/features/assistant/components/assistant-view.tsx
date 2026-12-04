@@ -2,7 +2,10 @@ import { useMemo, useState } from 'react';
 import { CheckSquare, Sparkles } from 'lucide-react';
 import { ErrorState } from '@/components/custom/error-state';
 import { GroupPageHeader } from '@/components/custom/group-page-header';
-import { cn } from '@/lib/utils';
+import {
+  SegmentedSwitch,
+  type SegmentedOption,
+} from '@/components/custom/segmented-switch';
 import { useAssistantGroupId } from '../hooks/use-assistant-group-id';
 import { usePopularCities } from '../hooks/use-popular-cities';
 import { useWeatherForecast } from '../hooks/use-weather-forecast';
@@ -16,9 +19,9 @@ import { ForecastParamsCard } from './forecast-params-card';
 import { WeatherMapPicker } from './weather-map-picker';
 import { WeatherResults } from './weather-results';
 
-const ASSISTANT_TABS: { value: AssistantTab; label: string }[] = [
-  { value: 'weather', label: 'آب و هوا' },
-  { value: 'checklist', label: 'چک لیست' },
+const ASSISTANT_TABS: readonly SegmentedOption<AssistantTab>[] = [
+  { id: 'weather', label: 'آب و هوا' },
+  { id: 'checklist', label: 'چک لیست' },
 ];
 
 export function AssistantView() {
@@ -65,32 +68,13 @@ export function AssistantView() {
       <div className="flex flex-col gap-4 rounded-2xl border border-secondary-60/30 bg-white p-4 md:p-5 dark:border-border dark:bg-card">
         {/* Segmented Tab Switcher */}
         <div className="flex items-center">
-          <div
-            role="tablist"
-            aria-label="بخش‌های همیار"
-            className="grid w-full grid-cols-2 items-center gap-1 rounded-xl border border-secondary-20/70 bg-secondary-10/60 p-1 sm:inline-flex sm:w-auto dark:border-secondary-80/50 dark:bg-secondary-80/25"
-          >
-            {ASSISTANT_TABS.map((tab) => {
-              const isSelected = activeTab === tab.value;
-              return (
-                <button
-                  key={tab.value}
-                  type="button"
-                  role="tab"
-                  aria-selected={isSelected}
-                  onClick={() => setActiveTab(tab.value)}
-                  className={cn(
-                    'rounded-lg px-4 py-2 text-center text-button-sm transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-60 sm:py-1.5',
-                    isSelected
-                      ? 'bg-secondary-70 text-white shadow-xs'
-                      : 'text-secondary-70 hover:bg-secondary-20/50 dark:text-secondary-30',
-                  )}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
+          <SegmentedSwitch
+            options={ASSISTANT_TABS}
+            value={activeTab}
+            onChange={setActiveTab}
+            mobileLayout="fill"
+            ariaLabel="بخش‌های همیار"
+          />
         </div>
 
         {activeTab === 'weather' ? (

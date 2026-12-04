@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import {
   confirmSettlement,
   createExpense,
@@ -65,6 +70,7 @@ export function useExpenses(
     queryFn: ({ signal }) =>
       getExpenses(groupId, { page, limit, scope }, signal),
     enabled: Boolean(groupId) && enabled,
+    placeholderData: keepPreviousData,
     refetchOnWindowFocus: true,
   });
 }
@@ -131,6 +137,7 @@ export function useSettlements(
     queryFn: ({ signal }) =>
       getSettlements(groupId, { page, limit, direction, status }, signal),
     enabled: Boolean(groupId) && enabled,
+    placeholderData: keepPreviousData,
     refetchOnWindowFocus: true,
   });
 }

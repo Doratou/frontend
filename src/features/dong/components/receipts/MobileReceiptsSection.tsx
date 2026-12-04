@@ -16,6 +16,7 @@ interface MobileReceiptsSectionProps {
   filteredCount: number;
   paginatedReceipts: Receipt[];
   activePage: number;
+  isFetching?: boolean;
   countsByFilter: Record<ReceiptTabFilter, number>;
   canRegisterPayments: boolean;
   busyReceiptIds?: Set<string>;
@@ -40,6 +41,7 @@ export const MobileReceiptsSection: React.FC<MobileReceiptsSectionProps> = ({
   filteredCount,
   paginatedReceipts,
   activePage,
+  isFetching = false,
   countsByFilter,
   canRegisterPayments,
   busyReceiptIds,
@@ -136,170 +138,174 @@ export const MobileReceiptsSection: React.FC<MobileReceiptsSectionProps> = ({
       </div>
 
       {/* Mobile Receipt Cards */}
-      {paginatedReceipts.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-secondary-20 bg-secondary-10/20 py-10 text-center text-caption text-neutral-60">
-          رسیدی با این وضعیت وجود ندارد.
-        </div>
-      ) : (
-        <div className="flex flex-col gap-2.5">
-          {paginatedReceipts.map((receipt) => {
-            const counterpart =
-              mobileDirection === 'received'
-                ? receipt.sender
-                : receipt.receiver;
-            const canApprove =
-              receipt.canConfirm ??
-              (mobileDirection === 'received' && receipt.status === 'pending');
-            const canReject =
-              receipt.canReject ??
-              (mobileDirection === 'received' && receipt.status === 'pending');
-            const isReceivedPending =
-              mobileDirection === 'received' &&
-              receipt.status === 'pending' &&
-              (canApprove || canReject);
-            const isBusy = busyReceiptIds?.has(receipt.id) ?? false;
+      <div className={isFetching ? 'opacity-65 transition-opacity' : ''}>
+        {paginatedReceipts.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-secondary-20 bg-secondary-10/20 py-10 text-center text-caption text-neutral-60">
+            رسیدی با این وضعیت وجود ندارد.
+          </div>
+        ) : (
+          <div className="flex flex-col gap-2.5">
+            {paginatedReceipts.map((receipt) => {
+              const counterpart =
+                mobileDirection === 'received'
+                  ? receipt.sender
+                  : receipt.receiver;
+              const canApprove =
+                receipt.canConfirm ??
+                (mobileDirection === 'received' &&
+                  receipt.status === 'pending');
+              const canReject =
+                receipt.canReject ??
+                (mobileDirection === 'received' &&
+                  receipt.status === 'pending');
+              const isReceivedPending =
+                mobileDirection === 'received' &&
+                receipt.status === 'pending' &&
+                (canApprove || canReject);
+              const isBusy = busyReceiptIds?.has(receipt.id) ?? false;
 
-            return (
-              <div
-                key={receipt.id}
-                className={`flex flex-col gap-3 rounded-2xl border p-3.5 ${
-                  isReceivedPending
-                    ? 'border-accent-30/80 bg-accent-10/25'
-                    : 'border-neutral-20/80 bg-white'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2.5">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <UserAvatar
-                      name={counterpart.name}
-                      avatarUrl={counterpart.avatarUrl}
-                      fallbackAvatarUrl={counterpart.fallbackAvatarUrl}
-                      size="md"
-                      className="size-9.5 ring-1 ring-primary-20/80"
-                    />
-                    <div className="min-w-0">
-                      <span className="block truncate text-caption font-bold text-primary-80">
-                        {counterpart.name}
-                      </span>
-                      <span className="mt-0.5 block truncate text-[11px] text-neutral-60">
-                        {mobileDirection === 'received'
-                          ? 'ارسال از طرف عضو'
-                          : 'ارسال به'}
-                        {' • '}
-                        {toPersianDigits(receipt.date)}
-                      </span>
+              return (
+                <div
+                  key={receipt.id}
+                  className={`flex flex-col gap-3 rounded-2xl border p-3.5 ${
+                    isReceivedPending
+                      ? 'border-accent-30/80 bg-accent-10/25'
+                      : 'border-neutral-20/80 bg-white'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2.5">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <UserAvatar
+                        name={counterpart.name}
+                        avatarUrl={counterpart.avatarUrl}
+                        fallbackAvatarUrl={counterpart.fallbackAvatarUrl}
+                        size="md"
+                        className="size-9.5 ring-1 ring-primary-20/80"
+                      />
+                      <div className="min-w-0">
+                        <span className="block truncate text-caption font-bold text-primary-80">
+                          {counterpart.name}
+                        </span>
+                        <span className="mt-0.5 block truncate text-[11px] text-neutral-60">
+                          {mobileDirection === 'received'
+                            ? 'ارسال از طرف عضو'
+                            : 'ارسال به'}
+                          {' • '}
+                          {toPersianDigits(receipt.date)}
+                        </span>
+                      </div>
                     </div>
-                  </div>
 
-                  <div className="shrink-0 text-end">
-                    <span className="block text-sm font-extrabold text-primary-80 tabular-nums">
-                      {formatNumber(receipt.amount)}{' '}
-                      <span className="text-[11px] font-medium text-neutral-60">
-                        تومان
+                    <div className="shrink-0 text-end">
+                      <span className="block text-sm font-extrabold text-primary-80 tabular-nums">
+                        {formatNumber(receipt.amount)}{' '}
+                        <span className="text-[11px] font-medium text-neutral-60">
+                          تومان
+                        </span>
                       </span>
-                    </span>
-                    {!isReceivedPending && (
-                      <span
-                        className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-bold ${
-                          receipt.status === 'approved'
-                            ? 'bg-success-10 text-success-60'
+                      {!isReceivedPending && (
+                        <span
+                          className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                            receipt.status === 'approved'
+                              ? 'bg-success-10 text-success-60'
+                              : receipt.status === 'rejected'
+                                ? 'bg-danger-10 text-danger-50'
+                                : 'bg-warning-10 text-warning-60'
+                          }`}
+                        >
+                          {receipt.status === 'approved'
+                            ? 'تأیید شده'
                             : receipt.status === 'rejected'
-                              ? 'bg-danger-10 text-danger-50'
-                              : 'bg-warning-10 text-warning-60'
-                        }`}
-                      >
-                        {receipt.status === 'approved'
-                          ? 'تأیید شده'
-                          : receipt.status === 'rejected'
-                            ? receipt.rawStatus === 'CANCELED'
-                              ? 'لغو شده'
-                              : 'رد شده'
-                            : 'در انتظار'}
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                {isReceivedPending ? (
-                  <div className="flex items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      onClick={() => onOpenReceiptDetails(receipt)}
-                      className="inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-neutral-20 bg-white px-3 text-xs font-medium text-neutral-70 focus-visible:outline-2 focus-visible:outline-ring"
-                    >
-                      جزئیات
-                    </button>
-                    <div className="flex items-center gap-1.5">
-                      {canReject && (
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => onRejectReceipt(receipt)}
-                          className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-danger-30 bg-white px-3.5 text-xs font-bold text-danger-50 focus-visible:outline-2 focus-visible:outline-ring active:scale-97 disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                          رد رسید
-                        </button>
-                      )}
-                      {canApprove && (
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => onApproveReceipt(receipt)}
-                          className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-success-60 px-3.5 text-xs font-bold text-white hover:bg-success-50 focus-visible:outline-2 focus-visible:outline-ring active:scale-97 disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                          تأیید رسید
-                        </button>
+                              ? receipt.rawStatus === 'CANCELED'
+                                ? 'لغو شده'
+                                : 'رد شده'
+                              : 'در انتظار'}
+                        </span>
                       )}
                     </div>
                   </div>
-                ) : (
-                  <div className="flex items-center justify-end gap-1.5">
-                    {mobileDirection === 'sent' &&
-                      onDeleteReceipt &&
-                      (receipt.canDelete ?? receipt.status === 'pending') &&
-                      (confirmDeleteId === receipt.id ? (
-                        <>
+
+                  {isReceivedPending ? (
+                    <div className="flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => onOpenReceiptDetails(receipt)}
+                        className="inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-neutral-20 bg-white px-3 text-xs font-medium text-neutral-70 focus-visible:outline-2 focus-visible:outline-ring"
+                      >
+                        جزئیات
+                      </button>
+                      <div className="flex items-center gap-1.5">
+                        {canReject && (
                           <button
                             type="button"
-                            onClick={() => {
-                              onConfirmDeleteIdChange(null);
-                              onDeleteReceipt(receipt);
-                            }}
-                            className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-danger-50 px-3 text-xs font-bold text-white focus-visible:outline-2 focus-visible:outline-ring active:scale-97"
+                            disabled={isBusy}
+                            onClick={() => onRejectReceipt(receipt)}
+                            className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-danger-30 bg-white px-3.5 text-xs font-bold text-danger-50 focus-visible:outline-2 focus-visible:outline-ring active:scale-97 disabled:cursor-not-allowed disabled:opacity-50"
                           >
-                            تأیید حذف
+                            رد رسید
                           </button>
+                        )}
+                        {canApprove && (
                           <button
                             type="button"
-                            onClick={() => onConfirmDeleteIdChange(null)}
-                            className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-neutral-20 bg-white px-2.5 text-xs font-medium text-neutral-70 focus-visible:outline-2 focus-visible:outline-ring"
+                            disabled={isBusy}
+                            onClick={() => onApproveReceipt(receipt)}
+                            className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-success-60 px-3.5 text-xs font-bold text-white hover:bg-success-50 focus-visible:outline-2 focus-visible:outline-ring active:scale-97 disabled:cursor-not-allowed disabled:opacity-50"
                           >
-                            انصراف
+                            تأیید رسید
                           </button>
-                        </>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => onConfirmDeleteIdChange(receipt.id)}
-                          className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-danger-30 bg-danger-10/40 px-3 text-xs font-bold text-danger-50 focus-visible:outline-2 focus-visible:outline-ring active:scale-97"
-                        >
-                          لغو و حذف
-                        </button>
-                      ))}
-                    <button
-                      type="button"
-                      onClick={() => onOpenReceiptDetails(receipt)}
-                      className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-neutral-20 bg-neutral-10/60 px-3.5 text-xs font-semibold text-primary-80 focus-visible:outline-2 focus-visible:outline-ring active:bg-secondary-10/40"
-                    >
-                      مشاهده جزئیات
-                    </button>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-end gap-1.5">
+                      {mobileDirection === 'sent' &&
+                        onDeleteReceipt &&
+                        (receipt.canDelete ?? receipt.status === 'pending') &&
+                        (confirmDeleteId === receipt.id ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onConfirmDeleteIdChange(null);
+                                onDeleteReceipt(receipt);
+                              }}
+                              className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-danger-50 px-3 text-xs font-bold text-white focus-visible:outline-2 focus-visible:outline-ring active:scale-97"
+                            >
+                              تأیید حذف
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onConfirmDeleteIdChange(null)}
+                              className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-neutral-20 bg-white px-2.5 text-xs font-medium text-neutral-70 focus-visible:outline-2 focus-visible:outline-ring"
+                            >
+                              انصراف
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => onConfirmDeleteIdChange(receipt.id)}
+                            className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-danger-30 bg-danger-10/40 px-3 text-xs font-bold text-danger-50 focus-visible:outline-2 focus-visible:outline-ring active:scale-97"
+                          >
+                            لغو و حذف
+                          </button>
+                        ))}
+                      <button
+                        type="button"
+                        onClick={() => onOpenReceiptDetails(receipt)}
+                        className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-neutral-20 bg-neutral-10/60 px-3.5 text-xs font-semibold text-primary-80 focus-visible:outline-2 focus-visible:outline-ring active:bg-secondary-10/40"
+                      >
+                        مشاهده جزئیات
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
 
       <DongPagination
         page={activePage}

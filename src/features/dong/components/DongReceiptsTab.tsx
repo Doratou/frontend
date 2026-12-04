@@ -13,6 +13,8 @@ import {
 interface DongReceiptsTabProps {
   receivedReceipts: Receipt[];
   sentReceipts: Receipt[];
+  isReceivedFetching?: boolean;
+  isSentFetching?: boolean;
   receivedTotalCount?: number;
   sentTotalCount?: number;
   receivedCounts?: ApiSettlementDirectionCounts;
@@ -49,6 +51,8 @@ function matchesReceiptFilter(
 export const DongReceiptsTab: React.FC<DongReceiptsTabProps> = ({
   receivedReceipts,
   sentReceipts,
+  isReceivedFetching = false,
+  isSentFetching = false,
   receivedTotalCount,
   sentTotalCount,
   receivedCounts,
@@ -198,6 +202,8 @@ export const DongReceiptsTab: React.FC<DongReceiptsTabProps> = ({
     mobileDirection === 'received'
       ? resolvedReceivedCounts
       : resolvedSentCounts;
+  const activeMobileFetching =
+    mobileDirection === 'received' ? isReceivedFetching : isSentFetching;
 
   const pendingReceivedCount = resolvedReceivedCounts.pending;
 
@@ -212,6 +218,7 @@ export const DongReceiptsTab: React.FC<DongReceiptsTabProps> = ({
         filteredCount={activeMobileFilteredTotal}
         paginatedReceipts={activeMobilePaginated}
         activePage={activeMobilePage}
+        isFetching={activeMobileFetching}
         countsByFilter={mobileCounts}
         canRegisterPayments={canRegisterPayments}
         busyReceiptIds={busyReceiptIds}
@@ -230,6 +237,8 @@ export const DongReceiptsTab: React.FC<DongReceiptsTabProps> = ({
       <DesktopReceiptsSection
         receivedReceipts={receivedReceipts}
         sentReceipts={sentReceipts}
+        isReceivedFetching={isReceivedFetching}
+        isSentFetching={isSentFetching}
         receivedCounts={receivedCounts}
         sentCounts={sentCounts}
         filteredReceivedCount={effectiveReceivedTotal}

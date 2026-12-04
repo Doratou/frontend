@@ -15,6 +15,8 @@ import {
 interface DesktopReceiptsSectionProps {
   receivedReceipts: Receipt[];
   sentReceipts: Receipt[];
+  isReceivedFetching?: boolean;
+  isSentFetching?: boolean;
   receivedCounts?: ApiSettlementDirectionCounts;
   sentCounts?: ApiSettlementDirectionCounts;
   filteredReceivedCount: number;
@@ -43,6 +45,8 @@ interface DesktopReceiptsSectionProps {
 export const DesktopReceiptsSection: React.FC<DesktopReceiptsSectionProps> = ({
   receivedReceipts,
   sentReceipts,
+  isReceivedFetching = false,
+  isSentFetching = false,
   receivedCounts,
   sentCounts,
   filteredReceivedCount,
@@ -161,100 +165,106 @@ export const DesktopReceiptsSection: React.FC<DesktopReceiptsSectionProps> = ({
               </div>
             </div>
 
-            {paginatedReceived.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-secondary-20 bg-secondary-10/20 py-10 text-center text-caption text-neutral-60">
-                رسید دریافتی با این وضعیت وجود ندارد.
-              </div>
-            ) : (
-              <div className="flex flex-col gap-2">
-                {paginatedReceived.map((receipt) => {
-                  const isBusy = busyReceiptIds?.has(receipt.id) ?? false;
-                  return (
-                    <div
-                      key={receipt.id}
-                      className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-neutral-20/75 bg-neutral-10/35 px-3.5 py-3 text-caption transition-colors hover:border-secondary-20 hover:bg-white sm:grid sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center sm:gap-3"
-                    >
-                      <div className="flex min-w-0 items-center gap-2.5">
-                        <UserAvatar
-                          name={receipt.sender.name}
-                          avatarUrl={receipt.sender.avatarUrl}
-                          fallbackAvatarUrl={receipt.sender.fallbackAvatarUrl}
-                          size="md"
-                          className="size-9 ring-1 ring-primary-20/80"
-                        />
-                        <div className="min-w-0 text-start">
-                          <span className="block truncate font-bold text-primary-80">
-                            {receipt.sender.name}
-                          </span>
-                          <span className="mt-0.5 block truncate text-[11px] text-neutral-60">
-                            {toPersianDigits(receipt.date)}
-                            {receipt.time
-                              ? ` • ${toPersianDigits(receipt.time)}`
-                              : ''}
+            <div
+              className={
+                isReceivedFetching ? 'opacity-65 transition-opacity' : ''
+              }
+            >
+              {paginatedReceived.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-secondary-20 bg-secondary-10/20 py-10 text-center text-caption text-neutral-60">
+                  رسید دریافتی با این وضعیت وجود ندارد.
+                </div>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  {paginatedReceived.map((receipt) => {
+                    const isBusy = busyReceiptIds?.has(receipt.id) ?? false;
+                    return (
+                      <div
+                        key={receipt.id}
+                        className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-neutral-20/75 bg-neutral-10/35 px-3.5 py-3 text-caption transition-colors hover:border-secondary-20 hover:bg-white sm:grid sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center sm:gap-3"
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <UserAvatar
+                            name={receipt.sender.name}
+                            avatarUrl={receipt.sender.avatarUrl}
+                            fallbackAvatarUrl={receipt.sender.fallbackAvatarUrl}
+                            size="md"
+                            className="size-9 ring-1 ring-primary-20/80"
+                          />
+                          <div className="min-w-0 text-start">
+                            <span className="block truncate font-bold text-primary-80">
+                              {receipt.sender.name}
+                            </span>
+                            <span className="mt-0.5 block truncate text-[11px] text-neutral-60">
+                              {toPersianDigits(receipt.date)}
+                              {receipt.time
+                                ? ` • ${toPersianDigits(receipt.time)}`
+                                : ''}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="min-w-26 text-end sm:text-center">
+                          <span className="font-bold text-primary-80 tabular-nums">
+                            {formatNumber(receipt.amount)}
+                          </span>{' '}
+                          <span className="text-[11px] font-medium text-neutral-60">
+                            تومان
                           </span>
                         </div>
-                      </div>
 
-                      <div className="min-w-26 text-end sm:text-center">
-                        <span className="font-bold text-primary-80 tabular-nums">
-                          {formatNumber(receipt.amount)}
-                        </span>{' '}
-                        <span className="text-[11px] font-medium text-neutral-60">
-                          تومان
-                        </span>
-                      </div>
+                        <div className="ms-auto flex shrink-0 items-center gap-1.5 sm:ms-0">
+                          {receipt.status === 'pending' &&
+                          (receipt.canConfirm ?? true) &&
+                          (receipt.canReject ?? true) ? (
+                            <>
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => onApproveReceipt(receipt)}
+                                className="cursor-pointer rounded-sm bg-success-60 px-3 py-1.5 text-[11px] font-bold text-white shadow-2xs transition-colors hover:bg-success-50 focus-visible:outline-2 focus-visible:outline-ring active:scale-97 disabled:cursor-not-allowed disabled:opacity-50"
+                              >
+                                تأیید
+                              </button>
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => onRejectReceipt(receipt)}
+                                className="cursor-pointer rounded-sm border border-danger-30 bg-white px-3 py-1.5 text-[11px] font-bold text-danger-50 transition-colors hover:bg-danger-10 focus-visible:outline-2 focus-visible:outline-ring active:scale-97 disabled:cursor-not-allowed disabled:opacity-50"
+                              >
+                                رد
+                              </button>
+                            </>
+                          ) : receipt.status === 'pending' ? (
+                            <span className="rounded-full bg-warning-10 px-2.5 py-1 text-[11px] font-bold text-warning-60">
+                              در انتظار
+                            </span>
+                          ) : receipt.status === 'approved' ? (
+                            <span className="rounded-full bg-success-10 px-2.5 py-1 text-[11px] font-bold text-success-60">
+                              تأیید کردید
+                            </span>
+                          ) : (
+                            <span className="rounded-full bg-danger-10 px-2.5 py-1 text-[11px] font-bold text-danger-50">
+                              {receipt.rawStatus === 'CANCELED'
+                                ? 'لغو شده'
+                                : 'رد کردید'}
+                            </span>
+                          )}
 
-                      <div className="ms-auto flex shrink-0 items-center gap-1.5 sm:ms-0">
-                        {receipt.status === 'pending' &&
-                        (receipt.canConfirm ?? true) &&
-                        (receipt.canReject ?? true) ? (
-                          <>
-                            <button
-                              type="button"
-                              disabled={isBusy}
-                              onClick={() => onApproveReceipt(receipt)}
-                              className="cursor-pointer rounded-sm bg-success-60 px-3 py-1.5 text-[11px] font-bold text-white shadow-2xs transition-colors hover:bg-success-50 focus-visible:outline-2 focus-visible:outline-ring active:scale-97 disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                              تأیید
-                            </button>
-                            <button
-                              type="button"
-                              disabled={isBusy}
-                              onClick={() => onRejectReceipt(receipt)}
-                              className="cursor-pointer rounded-sm border border-danger-30 bg-white px-3 py-1.5 text-[11px] font-bold text-danger-50 transition-colors hover:bg-danger-10 focus-visible:outline-2 focus-visible:outline-ring active:scale-97 disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                              رد
-                            </button>
-                          </>
-                        ) : receipt.status === 'pending' ? (
-                          <span className="rounded-full bg-warning-10 px-2.5 py-1 text-[11px] font-bold text-warning-60">
-                            در انتظار
-                          </span>
-                        ) : receipt.status === 'approved' ? (
-                          <span className="rounded-full bg-success-10 px-2.5 py-1 text-[11px] font-bold text-success-60">
-                            تأیید کردید
-                          </span>
-                        ) : (
-                          <span className="rounded-full bg-danger-10 px-2.5 py-1 text-[11px] font-bold text-danger-50">
-                            {receipt.rawStatus === 'CANCELED'
-                              ? 'لغو شده'
-                              : 'رد کردید'}
-                          </span>
-                        )}
-
-                        <button
-                          type="button"
-                          onClick={() => onOpenReceiptDetails(receipt)}
-                          className="cursor-pointer rounded-sm border border-neutral-20 bg-white px-3 py-1.5 text-[11px] font-medium text-neutral-70 transition-colors hover:border-secondary-40 hover:bg-secondary-10/40 hover:text-primary-80 focus-visible:outline-2 focus-visible:outline-ring"
-                        >
-                          جزئیات
-                        </button>
+                          <button
+                            type="button"
+                            onClick={() => onOpenReceiptDetails(receipt)}
+                            className="cursor-pointer rounded-sm border border-neutral-20 bg-white px-3 py-1.5 text-[11px] font-medium text-neutral-70 transition-colors hover:border-secondary-40 hover:bg-secondary-10/40 hover:text-primary-80 focus-visible:outline-2 focus-visible:outline-ring"
+                          >
+                            جزئیات
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
 
           <DongPagination
@@ -291,110 +301,116 @@ export const DesktopReceiptsSection: React.FC<DesktopReceiptsSectionProps> = ({
               </div>
             </div>
 
-            {paginatedSent.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-secondary-20 bg-secondary-10/20 py-10 text-center text-caption text-neutral-60">
-                رسید ارسالی با این وضعیت وجود ندارد.
-              </div>
-            ) : (
-              <div className="flex flex-col gap-2">
-                {paginatedSent.map((receipt) => (
-                  <div
-                    key={receipt.id}
-                    className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-neutral-20/75 bg-neutral-10/35 px-3.5 py-3 text-caption transition-colors hover:border-secondary-20 hover:bg-white sm:grid sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center sm:gap-3"
-                  >
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <UserAvatar
-                        name={receipt.receiver.name}
-                        avatarUrl={receipt.receiver.avatarUrl}
-                        fallbackAvatarUrl={receipt.receiver.fallbackAvatarUrl}
-                        size="md"
-                        className="size-9 ring-1 ring-primary-20/80"
-                      />
-                      <div className="min-w-0 text-start">
-                        <span className="block truncate font-bold text-primary-80">
-                          {receipt.receiver.name}
-                        </span>
-                        <span className="mt-0.5 block truncate text-[11px] text-neutral-60">
-                          {toPersianDigits(receipt.date)}
-                          {receipt.time
-                            ? ` • ${toPersianDigits(receipt.time)}`
-                            : ''}
+            <div
+              className={isSentFetching ? 'opacity-65 transition-opacity' : ''}
+            >
+              {paginatedSent.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-secondary-20 bg-secondary-10/20 py-10 text-center text-caption text-neutral-60">
+                  رسید ارسالی با این وضعیت وجود ندارد.
+                </div>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  {paginatedSent.map((receipt) => (
+                    <div
+                      key={receipt.id}
+                      className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-neutral-20/75 bg-neutral-10/35 px-3.5 py-3 text-caption transition-colors hover:border-secondary-20 hover:bg-white sm:grid sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center sm:gap-3"
+                    >
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <UserAvatar
+                          name={receipt.receiver.name}
+                          avatarUrl={receipt.receiver.avatarUrl}
+                          fallbackAvatarUrl={receipt.receiver.fallbackAvatarUrl}
+                          size="md"
+                          className="size-9 ring-1 ring-primary-20/80"
+                        />
+                        <div className="min-w-0 text-start">
+                          <span className="block truncate font-bold text-primary-80">
+                            {receipt.receiver.name}
+                          </span>
+                          <span className="mt-0.5 block truncate text-[11px] text-neutral-60">
+                            {toPersianDigits(receipt.date)}
+                            {receipt.time
+                              ? ` • ${toPersianDigits(receipt.time)}`
+                              : ''}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="min-w-26 text-end sm:text-center">
+                        <span className="font-bold text-primary-80 tabular-nums">
+                          {formatNumber(receipt.amount)}
+                        </span>{' '}
+                        <span className="text-[11px] font-medium text-neutral-60">
+                          تومان
                         </span>
                       </div>
-                    </div>
 
-                    <div className="min-w-26 text-end sm:text-center">
-                      <span className="font-bold text-primary-80 tabular-nums">
-                        {formatNumber(receipt.amount)}
-                      </span>{' '}
-                      <span className="text-[11px] font-medium text-neutral-60">
-                        تومان
-                      </span>
-                    </div>
-
-                    <div className="ms-auto flex shrink-0 items-center gap-1.5 sm:ms-0">
-                      <span
-                        className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
-                          receipt.status === 'approved'
-                            ? 'bg-success-10 text-success-60'
+                      <div className="ms-auto flex shrink-0 items-center gap-1.5 sm:ms-0">
+                        <span
+                          className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                            receipt.status === 'approved'
+                              ? 'bg-success-10 text-success-60'
+                              : receipt.status === 'rejected'
+                                ? 'bg-danger-10 text-danger-50'
+                                : 'bg-warning-10 text-warning-60'
+                          }`}
+                        >
+                          {receipt.status === 'approved'
+                            ? 'تأیید شده'
                             : receipt.status === 'rejected'
-                              ? 'bg-danger-10 text-danger-50'
-                              : 'bg-warning-10 text-warning-60'
-                        }`}
-                      >
-                        {receipt.status === 'approved'
-                          ? 'تأیید شده'
-                          : receipt.status === 'rejected'
-                            ? receipt.rawStatus === 'CANCELED'
-                              ? 'لغو شده'
-                              : 'رد شده'
-                            : 'در انتظار'}
-                      </span>
+                              ? receipt.rawStatus === 'CANCELED'
+                                ? 'لغو شده'
+                                : 'رد شده'
+                              : 'در انتظار'}
+                        </span>
 
-                      {onDeleteReceipt &&
-                        (receipt.canDelete ?? receipt.status === 'pending') &&
-                        (confirmDeleteId === receipt.id ? (
-                          <>
+                        {onDeleteReceipt &&
+                          (receipt.canDelete ?? receipt.status === 'pending') &&
+                          (confirmDeleteId === receipt.id ? (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  onConfirmDeleteIdChange(null);
+                                  onDeleteReceipt(receipt);
+                                }}
+                                className="cursor-pointer rounded-sm bg-danger-50 px-2.5 py-1.5 text-[11px] font-bold text-white transition-colors hover:bg-danger-60"
+                              >
+                                تأیید حذف
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => onConfirmDeleteIdChange(null)}
+                                className="cursor-pointer rounded-sm border border-neutral-20 bg-white px-2.5 py-1.5 text-[11px] font-medium text-neutral-70"
+                              >
+                                انصراف
+                              </button>
+                            </>
+                          ) : (
                             <button
                               type="button"
-                              onClick={() => {
-                                onConfirmDeleteIdChange(null);
-                                onDeleteReceipt(receipt);
-                              }}
-                              className="cursor-pointer rounded-sm bg-danger-50 px-2.5 py-1.5 text-[11px] font-bold text-white transition-colors hover:bg-danger-60"
+                              onClick={() =>
+                                onConfirmDeleteIdChange(receipt.id)
+                              }
+                              className="cursor-pointer rounded-sm border border-danger-30 bg-danger-10/40 px-2.5 py-1.5 text-[11px] font-bold text-danger-50 transition-colors hover:bg-danger-10"
                             >
-                              تأیید حذف
+                              لغو و حذف
                             </button>
-                            <button
-                              type="button"
-                              onClick={() => onConfirmDeleteIdChange(null)}
-                              className="cursor-pointer rounded-sm border border-neutral-20 bg-white px-2.5 py-1.5 text-[11px] font-medium text-neutral-70"
-                            >
-                              انصراف
-                            </button>
-                          </>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => onConfirmDeleteIdChange(receipt.id)}
-                            className="cursor-pointer rounded-sm border border-danger-30 bg-danger-10/40 px-2.5 py-1.5 text-[11px] font-bold text-danger-50 transition-colors hover:bg-danger-10"
-                          >
-                            لغو و حذف
-                          </button>
-                        ))}
+                          ))}
 
-                      <button
-                        type="button"
-                        onClick={() => onOpenReceiptDetails(receipt)}
-                        className="cursor-pointer rounded-sm border border-neutral-20 bg-white px-3 py-1.5 text-[11px] font-medium text-neutral-70 transition-colors hover:border-secondary-40 hover:bg-secondary-10/40 hover:text-primary-80"
-                      >
-                        جزئیات
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => onOpenReceiptDetails(receipt)}
+                          className="cursor-pointer rounded-sm border border-neutral-20 bg-white px-3 py-1.5 text-[11px] font-medium text-neutral-70 transition-colors hover:border-secondary-40 hover:bg-secondary-10/40 hover:text-primary-80"
+                        >
+                          جزئیات
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
-            )}
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
 
           <DongPagination
