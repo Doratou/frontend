@@ -28,6 +28,10 @@ export const userSummarySchema = z
   .transform((dto): FriendUser => ({
     id: String(dto.id),
     name: dto.name.trim() || DELETED_USER_NAME,
+    avatarAttachmentId:
+      dto.avatar_attachment_id == null
+        ? null
+        : String(dto.avatar_attachment_id),
     avatarUrl: dto.avatar_url ?? null,
   }));
 

@@ -1,12 +1,12 @@
 import { UserPlus } from 'lucide-react';
 import { EmptyState } from '@/components/custom/empty-state';
 import { ErrorState } from '@/components/custom/error-state';
-import { UserAvatar } from '@/components/custom/user-avatar';
 import { Button } from '@/components/ui/button';
 import { useFriends } from '@/features/friends/api/get-friends';
 import { formatFriendshipDate } from '@/features/friends/format';
 import type { Friend } from '@/features/friends/types';
 import { formatNumber } from '@/utils/format';
+import { FriendAvatar } from './friend-avatar';
 import { DANGER_OUTLINE_CLASS } from './friend-styles';
 import { FriendListSkeleton } from './friend-list-skeleton';
 
@@ -75,11 +75,7 @@ export function FriendsTable({
                 <tr key={friend.friendshipId}>
                   <td className="px-4 py-2.5">
                     <div className="flex items-center gap-3">
-                      <UserAvatar
-                        name={friend.user.name}
-                        avatarUrl={friend.user.avatarUrl}
-                        size="lg"
-                      />
+                      <FriendAvatar user={friend.user} size="lg" />
                       <span className="max-w-48 truncate text-button-sm text-primary-80">
                         <bdi>{friend.user.name}</bdi>
                       </span>

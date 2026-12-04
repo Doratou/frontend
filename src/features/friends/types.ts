@@ -4,7 +4,9 @@ export type FriendRequestDirection = 'incoming' | 'outgoing';
 export interface FriendUser {
   id: string;
   name: string;
-  /** Ready-to-render URL; null when there is no picture or it is unavailable. */
+  /** Attachment id of the profile picture; resolve it with useAttachmentUrl. */
+  avatarAttachmentId: string | null;
+  /** URL sent by the friendships API; may be null or unusable, so it is a fallback. */
   avatarUrl: string | null;
 }
 

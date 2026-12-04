@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Users } from 'lucide-react';
 import { DialogTitleBar } from '@/components/custom/dialog-title-bar';
 import { EmptyState } from '@/components/custom/empty-state';
@@ -7,6 +8,21 @@ import { useMutualGroups } from '@/features/friends/api/get-mutual-groups';
 import type { Friend } from '@/features/friends/types';
 import { formatNumber } from '@/utils/format';
 import { FriendListSkeleton } from './friend-list-skeleton';
+
+/** Group picture; falls back to an icon instead of a broken image. */
+function GroupCover({ coverUrl }: { coverUrl: string | null }) {
+  const [failed, setFailed] = useState(false);
+  if (!coverUrl || failed) return <Users className="size-5" />;
+  return (
+    <img
+      src={coverUrl}
+      alt=""
+      draggable={false}
+      onError={() => setFailed(true)}
+      className="size-full object-cover"
+    />
+  );
+}
 
 interface SharedGroupsDialogProps {
   friend: Friend;
@@ -58,16 +74,7 @@ export function SharedGroupsDialog({
                       aria-hidden="true"
                       className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg bg-primary-20 text-primary-60"
                     >
-                      {group.coverUrl ? (
-                        <img
-                          src={group.coverUrl}
-                          alt=""
-                          draggable={false}
-                          className="size-full object-cover"
-                        />
-                      ) : (
-                        <Users className="size-5" />
-                      )}
+                      <GroupCover coverUrl={group.coverUrl} />
                     </span>
                     <div className="flex min-w-0 flex-col">
                       <span className="truncate text-button-sm text-primary-80">

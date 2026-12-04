@@ -3,7 +3,6 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import { Plus, Trash2 } from 'lucide-react';
 import { EmptyState } from '@/components/custom/empty-state';
 import { ErrorState } from '@/components/custom/error-state';
-import { UserAvatar } from '@/components/custom/user-avatar';
 import { Button } from '@/components/ui/button';
 import { useFriendRequests } from '@/features/friends/api/get-friend-requests';
 import { useFriends } from '@/features/friends/api/get-friends';
@@ -13,6 +12,7 @@ import type { Friend } from '@/features/friends/types';
 import { paginate } from '@/features/friends/utils';
 import { cn } from '@/lib/utils';
 import { formatNumber } from '@/utils/format';
+import { FriendAvatar } from './friend-avatar';
 import { FriendListSkeleton } from './friend-list-skeleton';
 import { FriendRequestList } from './friend-request-list';
 import { FriendsPagination } from './friends-pagination';
@@ -98,11 +98,7 @@ function MobileFriendRow({
   return (
     <li className="flex items-center justify-between gap-2 py-2.5">
       <div className="flex min-w-0 items-center gap-3">
-        <UserAvatar
-          name={friend.user.name}
-          avatarUrl={friend.user.avatarUrl}
-          size="lg"
-        />
+        <FriendAvatar user={friend.user} size="lg" />
         <div className="flex min-w-0 flex-col">
           <span className="truncate text-button-sm text-primary-80">
             <bdi>{friend.user.name}</bdi>

@@ -1,12 +1,12 @@
 import { Check, X } from 'lucide-react';
 import { LoadingButton } from '@/components/custom/loading-button';
-import { UserAvatar } from '@/components/custom/user-avatar';
 import { formatRequestTime } from '@/features/friends/format';
 import type {
   FriendRequest,
   FriendRequestDirection,
 } from '@/features/friends/types';
 import { cn } from '@/lib/utils';
+import { FriendAvatar } from './friend-avatar';
 import { ACCEPT_BUTTON_CLASS, DANGER_OUTLINE_CLASS } from './friend-styles';
 
 export type RequestAction = 'accept' | 'reject' | 'cancel';
@@ -32,14 +32,14 @@ export function FriendRequestRow({
   onReject,
   onCancel,
 }: FriendRequestRowProps) {
-  const { name, avatarUrl } = request.user;
+  const { name } = request.user;
   const isBusy = busyAction !== null;
   const iconSize = iconActions ? 'w-9 px-0' : 'px-3';
 
   return (
     <li className="flex items-center justify-between gap-2 py-2">
       <div className="flex min-w-0 items-center gap-2.5">
-        <UserAvatar name={name} avatarUrl={avatarUrl} size="lg" />
+        <FriendAvatar user={request.user} size="lg" />
         <div className="flex min-w-0 flex-col">
           <span className="truncate text-button-sm text-primary-80">
             <bdi>{name}</bdi>
