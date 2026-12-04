@@ -76,22 +76,28 @@ export function toHistoryEntries(
   });
 }
 
-// IDs of every user whose name or avatar the page may need to show.
+// IDs of users not already covered by the shared group cache (for example,
+// former members whose historical draw result still references their user ID).
 export function collectProfileIds(
   lotteries: (Lottery | null)[],
   summaries: LotterySummary[],
-  members: LotteryMember[],
+  excludeUserIds?: ReadonlySet<string>,
 ): string[] {
   const ids = new Set<string>();
+  const addIfMissing = (userId: string) => {
+    if (!excludeUserIds?.has(userId)) {
+      ids.add(userId);
+    }
+  };
+
   for (const lottery of lotteries) {
     for (const option of lottery?.options ?? []) {
-      if (option.userId) ids.add(option.userId);
+      if (option.userId) addIfMissing(option.userId);
     }
   }
   for (const summary of summaries) {
-    if (summary.result?.kind === 'user') ids.add(summary.result.value);
+    if (summary.result?.kind === 'user') addIfMissing(summary.result.value);
   }
-  for (const member of members) ids.add(member.id);
   return [...ids];
 }
 

@@ -2,10 +2,15 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from '@/components/custom/toast';
 import { useBatchAttachmentUrls } from '@/hooks/use-batch-attachment-urls';
+import { useGroupMembersCache } from '@/hooks/use-group-members-cache';
 import { getApiErrorMessage } from '@/lib/api/error';
 import { resolveLightweightAvatarUrl } from '@/lib/avatar-cache';
 import { formatNumber } from '@/utils/format';
-import type { ApiExpenseScope, ApiSettlementStatus } from '../api/dong-api';
+import type {
+  ApiActiveRecipient,
+  ApiExpenseScope,
+  ApiSettlementStatus,
+} from '../api/dong-api';
 import { dongKeys } from '../api/query-keys';
 import {
   EXPENSES_PAGE_SIZE,
@@ -16,7 +21,6 @@ import {
   type ReceiptTabFilter,
 } from '../components/receipts/receipt-filters';
 import {
-  useActiveRecipients,
   useConfirmSettlement,
   useCreateExpense,
   useCreateSettlement,
@@ -117,7 +121,12 @@ export function useDongWorkspace(groupId: string) {
 
   const overviewQuery = useFinancialOverview(groupId);
   const participantsQuery = useExpenseParticipants(groupId);
-  const activeRecipientsQuery = useActiveRecipients(groupId);
+  const {
+    members: sharedGroupMembers,
+    byMemberId: sharedMembersById,
+    hasData: hasSharedGroupMembers,
+    refetch: refetchSharedGroupMembers,
+  } = useGroupMembersCache(groupId);
   const recentExpensesQuery = useExpenses(groupId, 'all', 1, 4);
   const expensesQuery = useExpenses(
     groupId,
@@ -195,7 +204,18 @@ export function useDongWorkspace(groupId: string) {
     rawGraphQuery.data?.viewer_member_id;
 
   const participantItems = participantsQuery.data?.items;
-  const activeRecipientsData = activeRecipientsQuery.data;
+  const activeRecipientsData = useMemo<ApiActiveRecipient[] | undefined>(() => {
+    if (!hasSharedGroupMembers) return undefined;
+    return sharedGroupMembers.map((m) => ({
+      member_id: m.memberIdNum,
+      user_id: m.userIdNum,
+      name: m.name,
+      role: m.role.toUpperCase() === 'OWNER' ? 'OWNER' : 'MEMBER',
+      joined_at: m.joinedAt ?? '',
+      avatar_attachment_id: m.avatarAttachmentIdNum,
+      avatar_url: m.avatarUrl ?? null,
+    }));
+  }, [hasSharedGroupMembers, sharedGroupMembers]);
   const rawGraphNodes = rawGraphQuery.data?.nodes;
   const minGraphNodes = minGraphQuery.data?.nodes;
   const myPlanData = myPlanQuery.data;
@@ -280,12 +300,12 @@ export function useDongWorkspace(groupId: string) {
     [members],
   );
 
-  // Gently warm up to 16 active member 96x96 avatar thumbnails while idle so
-  // switching tabs, opening modals, or expanding mobile charts feels instant
-  // without competing with above-the-fold rendering.
+  // Active members are already warmed by GroupLayout; only warm former-member
+  // avatars that only appear in Dong expense participants.
   useEffect(() => {
     const targets = members
-      .slice(0, 16)
+      .filter((m) => !sharedMembersById.has(m.id))
+      .slice(0, 12)
       .map((m) => m.avatarUrl ?? m.fallbackAvatarUrl)
       .filter((url): url is string => Boolean(url));
     if (targets.length === 0) return;
@@ -303,7 +323,7 @@ export function useDongWorkspace(groupId: string) {
 
     const timerId = setTimeout(runWarmup, 350);
     return () => clearTimeout(timerId);
-  }, [members]);
+  }, [members, sharedMembersById]);
 
   const recentExpenses = useMemo(
     () =>
@@ -630,7 +650,7 @@ export function useDongWorkspace(groupId: string) {
   const refetchAll = () => {
     void overviewQuery.refetch();
     void participantsQuery.refetch();
-    void activeRecipientsQuery.refetch();
+    void refetchSharedGroupMembers();
     void recentExpensesQuery.refetch();
     void expensesQuery.refetch();
     void myPlanQuery.refetch();

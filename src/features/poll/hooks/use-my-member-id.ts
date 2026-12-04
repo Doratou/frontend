@@ -1,6 +1,6 @@
-import { useGroupMembers } from '@/features/groups/api/get-group-members';
 import { useAuthStore } from '@/features/auth/stores/auth-store';
 import { useGroupId } from '@/hooks/use-group-id';
+import { useGroupMembersCache } from '@/hooks/use-group-members-cache';
 
 /**
  * The signed-in user's membership id in the current group, or null while it is
@@ -9,7 +9,7 @@ import { useGroupId } from '@/hooks/use-group-id';
  */
 export function useMyMemberId(): string | null {
   const userId = useAuthStore((state) => state.user?.id);
-  const { data: members } = useGroupMembers(useGroupId());
-  if (userId === undefined || !members) return null;
-  return members.find((member) => member.userId === userId)?.memberId ?? null;
+  const { byUserId } = useGroupMembersCache(useGroupId());
+  if (userId === undefined) return null;
+  return byUserId.get(userId)?.memberId ?? null;
 }

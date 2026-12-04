@@ -17,6 +17,7 @@ import {
   useGroupCoverImage,
   useGroupSettings,
 } from '@/features/groups/hooks/use-group-settings';
+import { useGroupMembersCache } from '@/hooks/use-group-members-cache';
 import { getApiErrorMessage } from '@/lib/api/error';
 import { useSidebarStore } from '@/stores/sidebar-store';
 
@@ -65,6 +66,7 @@ export function Component() {
     error,
     refetch,
   } = useGroupSettings(groupId);
+  const { byMemberId: cachedMembersById } = useGroupMembersCache(groupId);
   const coverImage = useGroupCoverImage(group);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [hasOpenedSettings, setHasOpenedSettings] = useState(false);
@@ -122,24 +124,36 @@ export function Component() {
     typeLabel: group.plan === 'PREMIUM' ? 'گروه پریمیوم' : 'گروه عادی',
     groupPhotoSrc: coverImage.src ?? GROUP_HEADER_ASSETS.groupPhotoSample,
     onGroupPhotoError: coverImage.onError,
-    members: group.members.map((m) => ({
-      id: m.memberId,
-      name: m.name,
-      avatarAttachmentId:
-        m.avatarAttachmentId ??
-        (m.userId === currentUserId ? currentUserAvatarAttachmentId : null),
-      avatarSrc: m.avatarSrc,
-    })),
+    members: group.members.map((m) => {
+      const cached = cachedMembersById.get(m.memberId);
+      return {
+        id: m.memberId,
+        name: m.name,
+        avatarAttachmentId:
+          m.avatarAttachmentId ??
+          cached?.avatarAttachmentId ??
+          (m.userId === currentUserId ? currentUserAvatarAttachmentId : null),
+        avatarSrc: m.avatarSrc ?? cached?.avatarUrl,
+      };
+    }),
     maxVisibleMembers: 3,
     storage: group.storage,
-    creator: {
-      ...group.creator,
-      avatarAttachmentId:
-        group.creator.avatarAttachmentId ??
-        (group.members.find((m) => m.role === 'OWNER')?.userId === currentUserId
-          ? currentUserAvatarAttachmentId
-          : null),
-    },
+    creator: (() => {
+      const ownerMember = group.members.find((m) => m.role === 'OWNER');
+      const cachedOwner = ownerMember
+        ? cachedMembersById.get(ownerMember.memberId)
+        : undefined;
+      return {
+        ...group.creator,
+        avatarAttachmentId:
+          group.creator.avatarAttachmentId ??
+          cachedOwner?.avatarAttachmentId ??
+          (ownerMember?.userId === currentUserId
+            ? currentUserAvatarAttachmentId
+            : null),
+        avatarSrc: group.creator.avatarSrc ?? cachedOwner?.avatarUrl,
+      };
+    })(),
     dateRangeLabel: group.createdDateLabel,
     onSettingsClick: () => openSettings('overview'),
     onMembersClick: () => openSettings('members'),

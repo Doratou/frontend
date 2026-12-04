@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { User } from 'lucide-react';
 import {
   getCachedAvatarMemorySrc,
@@ -26,6 +26,7 @@ export interface UserAvatarProps {
   avatarUrl?: string | null;
   fallbackAvatarUrl?: string | null;
   size?: keyof typeof AVATAR_PIXEL_SIZES;
+  style?: CSSProperties;
   className?: string;
 }
 
@@ -34,6 +35,7 @@ export const UserAvatar = memo(function UserAvatar({
   avatarUrl,
   fallbackAvatarUrl,
   size = 'md',
+  style,
   className,
 }: UserAvatarProps) {
   const rootRef = useRef<HTMLSpanElement>(null);
@@ -95,6 +97,7 @@ export const UserAvatar = memo(function UserAvatar({
   return (
     <span
       ref={rootRef}
+      style={style}
       className={cn(
         'relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-20 font-bold text-primary-80 select-none dark:bg-primary-70 dark:text-primary-10',
         AVATAR_SIZE_CLASSES[size],
