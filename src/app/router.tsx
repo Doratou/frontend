@@ -64,6 +64,7 @@ export const routes: RouteObject[] = [
   },
   {
     path: '/home',
+    ErrorBoundary: RouteError,
     HydrateFallback: PageLoading,
     lazy: () =>
       import('./layouts/AppLayout').then((m) => ({
@@ -90,6 +91,7 @@ export const routes: RouteObject[] = [
   },
   {
     path: '/group/:groupId',
+    ErrorBoundary: RouteError,
     HydrateFallback: PageLoading,
     lazy: () =>
       import('./layouts/GroupLayout').then((m) => ({
