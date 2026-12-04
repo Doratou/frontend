@@ -49,10 +49,16 @@ async function sendDirectInvites(
   );
 }
 
+export interface CreateGroupResult {
+  group: GroupItem;
+  coverFailed?: boolean;
+  invitesFailed?: boolean;
+}
+
 export async function createGroup(
   { title, description, coverFile, invitedUserIds }: CreateGroupInput,
   signal?: AbortSignal,
-): Promise<GroupItem> {
+): Promise<CreateGroupResult> {
   const response = await apiClient.post<unknown>(
     '/groups',
     {
@@ -67,24 +73,36 @@ export async function createGroup(
     unwrapEnvelope(response.data, singleGroupResponseSchema),
   );
 
+  // Once the group exists on the server, never fail the whole mutation on follow-up steps
+  // so retrying from the form cannot create a duplicate group.
+  let coverFailed = false;
   if (coverFile) {
-    const uploaded = await uploadAttachment(
-      {
-        file: coverFile,
-        type: 'GROUP_COVER',
-        isPublic: true,
-        groupId: created.id,
-      },
-      signal,
-    );
-    await updateGroupCover(created.id, uploaded.id, signal);
+    try {
+      const uploaded = await uploadAttachment(
+        {
+          file: coverFile,
+          type: 'GROUP_COVER',
+          isPublic: true,
+          groupId: created.id,
+        },
+        signal,
+      );
+      await updateGroupCover(created.id, uploaded.id, signal);
+    } catch {
+      coverFailed = true;
+    }
   }
 
+  let invitesFailed = false;
   if (invitedUserIds && invitedUserIds.length > 0) {
-    await sendDirectInvites(created.id, invitedUserIds, signal);
+    try {
+      await sendDirectInvites(created.id, invitedUserIds, signal);
+    } catch {
+      invitesFailed = true;
+    }
   }
 
-  return created;
+  return { group: created, coverFailed, invitesFailed };
 }
 
 export async function cloneGroup(

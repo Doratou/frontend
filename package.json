@@ -16,7 +16,7 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -b",
-    "lint": "eslint . --max-warnings=0",
+    "lint": "eslint . --cache --cache-location node_modules/.tmp/.eslintcache --max-warnings=0",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

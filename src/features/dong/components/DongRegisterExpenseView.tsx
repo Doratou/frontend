@@ -306,33 +306,44 @@ export const DongRegisterExpenseView: React.FC<
           ? totalWeight > 0
           : true);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setHasAttemptedSubmit(true);
+  const validateBasicStep = (): boolean => {
     if (!title.trim()) {
       toast.error('عنوان هزینه را وارد کنید.');
-      return;
+      return false;
     }
     if (title.trim().length > MAX_EXPENSE_TITLE_LENGTH) {
       toast.error(
         `عنوان هزینه حداکثر می‌تواند ${toPersianDigits(MAX_EXPENSE_TITLE_LENGTH)} کاراکتر باشد.`,
       );
-      return;
+      return false;
     }
     if (numTotal <= 0) {
       toast.error('مبلغ معتبری برای هزینه وارد کنید.');
-      return;
+      return false;
     }
     if (!date) {
       toast.error('لطفاً تاریخ هزینه را انتخاب کنید.');
-      return;
+      return false;
     }
+    return true;
+  };
+
+  const validateSplitStep = (): boolean => {
     if (selectedMemberIds.length === 0) {
       toast.error('حداقل یک نفر باید مشمول هزینه باشد.');
-      return;
+      return false;
     }
     if (!isComplete) {
       toast.error('تقسیم هزینه هنوز کامل یا متوازن نیست.');
+      return false;
+    }
+    return true;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setHasAttemptedSubmit(true);
+    if (!validateBasicStep() || !validateSplitStep()) {
       return;
     }
 
@@ -456,38 +467,14 @@ export const DongRegisterExpenseView: React.FC<
   const handleNextMobileStep = () => {
     if (mobileStep === 1) {
       setHasAttemptedSubmit(true);
-      if (!title.trim()) {
-        toast.error('لطفاً عنوان هزینه را وارد کنید.');
-        return;
-      }
-      if (title.trim().length > MAX_EXPENSE_TITLE_LENGTH) {
-        toast.error(
-          `عنوان هزینه حداکثر می‌تواند ${toPersianDigits(MAX_EXPENSE_TITLE_LENGTH)} کاراکتر باشد.`,
-        );
-        return;
-      }
-      if (numTotal <= 0) {
-        toast.error('لطفاً مبلغ کل معتبری وارد کنید.');
-        return;
-      }
-      if (!date) {
-        toast.error('لطفاً تاریخ هزینه را انتخاب کنید.');
-        return;
-      }
+      if (!validateBasicStep()) return;
       setHasAttemptedSubmit(false);
       setMobileStep(2);
       return;
     }
 
     if (mobileStep === 2) {
-      if (selectedMemberIds.length === 0) {
-        toast.error('لطفاً حداقل یک عضو را برای تقسیم هزینه انتخاب کنید.');
-        return;
-      }
-      if (!isComplete) {
-        toast.error('مقادیر تقسیم هزینه هنوز کامل نشده است.');
-        return;
-      }
+      if (!validateSplitStep()) return;
       setMobileStep(3);
     }
   };
