@@ -14,11 +14,56 @@
       env(safe-area-inset-left),
       env(safe-area-inset-right)
     );
-    min-height: 100svh;
-    min-height: 100dvh;
+    height: 100svh;
+    height: 100dvh;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior-y: contain;
     gap: 0.75rem;
     padding-block: calc(1rem + env(safe-area-inset-top))
       max(1rem, env(safe-area-inset-bottom));
+  }
+
+  .auth-layout::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .auth-layout::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .auth-layout::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background: color-mix(in srgb, var(--color-primary-60) 32%, transparent);
+  }
+
+  .auth-layout::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in srgb, var(--color-primary-60) 52%, transparent);
+  }
+
+  .dark .auth-layout::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--color-primary-30) 35%, transparent);
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    .auth-layout {
+      scrollbar-width: thin;
+      scrollbar-color: color-mix(
+          in srgb,
+          var(--color-primary-60) 35%,
+          transparent
+        )
+        transparent;
+    }
+
+    .dark .auth-layout {
+      scrollbar-color: color-mix(
+          in srgb,
+          var(--color-primary-30) 35%,
+          transparent
+        )
+        transparent;
+    }
   }
 
   .auth-backdrop {

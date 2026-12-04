@@ -1,4 +1,5 @@
-import { Check, User, Users, X } from 'lucide-react';
+import { Check, Users, X } from 'lucide-react';
+import { UserAvatar } from '@/components/custom/user-avatar';
 import { Button } from '@/components/ui/button';
 import type { GroupInvitation } from '@/features/groups/types';
 import { toPersianDigits } from '@/utils/format';
@@ -36,18 +37,12 @@ export function GroupInvitationCard({
           </h3>
 
           <div className="flex items-center gap-1.5 text-caption text-primary-70">
-            {invitation.inviterAvatarSrc ? (
-              <img
-                src={invitation.inviterAvatarSrc}
-                alt={invitation.inviterName}
-                draggable={false}
-                className="size-4 shrink-0 rounded-full object-cover"
-              />
-            ) : (
-              <span className="grid size-4 shrink-0 place-items-center rounded-full bg-accent-20 text-accent-70">
-                <User className="size-2.5" aria-hidden="true" />
-              </span>
-            )}
+            <UserAvatar
+              name={invitation.inviterName}
+              avatarUrl={invitation.inviterAvatarSrc}
+              size="xs"
+              className="size-4 bg-accent-20 text-[9px] text-accent-70 dark:bg-accent-20 dark:text-accent-70"
+            />
             <span className="truncate">
               <strong className="font-medium">{invitation.inviterName}</strong>{' '}
               شما را دعوت کرده

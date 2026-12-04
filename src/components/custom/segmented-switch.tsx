@@ -1,0 +1,245 @@
+import { useLayoutEffect, useRef } from 'react';
+import { cn } from '@/lib/utils';
+
+export interface SegmentedOption<T extends string> {
+  id: T;
+  label: string;
+  domId?: string;
+  controls?: string;
+}
+
+export interface SegmentedSwitchProps<T extends string> {
+  options: readonly SegmentedOption<T>[];
+  value: T;
+  onChange: (value: T) => void;
+  size?: 'sm' | 'md';
+  mobileLayout?: 'scroll' | 'fill' | 'wrap';
+  equalGrid?: boolean;
+  fullWidth?: boolean;
+  role?: 'tablist' | 'radiogroup';
+  ariaLabel?: string;
+  className?: string;
+}
+
+const PILL_TRANSITION =
+  'transform 240ms cubic-bezier(0.22, 1, 0.36, 1), width 240ms cubic-bezier(0.22, 1, 0.36, 1), height 240ms cubic-bezier(0.22, 1, 0.36, 1)';
+
+function positionSegmentedIndicator(
+  track: HTMLDivElement | null,
+  indicator: HTMLSpanElement | null,
+  target: HTMLButtonElement | null | undefined,
+  animate: boolean,
+  hasPositionedRef: React.RefObject<boolean>,
+) {
+  if (!track || !indicator || !target) return;
+
+  const width = target.offsetWidth;
+  const height = target.offsetHeight;
+  if (width === 0 || height === 0) {
+    indicator.style.opacity = '0';
+    delete track.dataset.indicatorReady;
+    return;
+  }
+
+  const x = target.offsetLeft;
+  const y = target.offsetTop;
+  const shouldAnimate = animate && hasPositionedRef.current;
+
+  if (shouldAnimate && indicator.style.transition === 'none') {
+    // Flush current position before enabling CSS transition after a resize snap.
+    void indicator.offsetHeight;
+  }
+
+  indicator.style.transition = shouldAnimate ? PILL_TRANSITION : 'none';
+  indicator.style.width = `${width}px`;
+  indicator.style.height = `${height}px`;
+  indicator.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+  indicator.style.opacity = '1';
+  track.dataset.indicatorReady = 'true';
+  hasPositionedRef.current = true;
+}
+
+/**
+ * Shared animated segmented switch with RTL keyboard navigation.
+ * Uses local container-relative layout measurements (offsetLeft/offsetTop +
+ * ResizeObserver) instead of viewport-global FLIP projection so ancestor modal
+ * transforms, RTL scroll containers, and dynamic label counts never cause jumps.
+ */
+export function SegmentedSwitch<T extends string>({
+  options,
+  value,
+  onChange,
+  size = 'md',
+  mobileLayout = 'scroll',
+  equalGrid = false,
+  fullWidth = false,
+  role = 'tablist',
+  ariaLabel,
+  className,
+}: SegmentedSwitchProps<T>) {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const indicatorRef = useRef<HTMLSpanElement>(null);
+  const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const hasPositionedRef = useRef(false);
+  const lastValueRef = useRef<T>(value);
+
+  const isCompact = size === 'sm';
+  const itemRole = role === 'radiogroup' ? 'radio' : 'tab';
+  const activeIndex = options.findIndex((opt) => opt.id === value);
+
+  useLayoutEffect(() => {
+    itemRefs.current.length = options.length;
+    const valueChanged = lastValueRef.current !== value;
+    lastValueRef.current = value;
+    const target = activeIndex >= 0 ? itemRefs.current[activeIndex] : null;
+    positionSegmentedIndicator(
+      trackRef.current,
+      indicatorRef.current,
+      target,
+      valueChanged,
+      hasPositionedRef,
+    );
+  });
+
+  useLayoutEffect(() => {
+    const track = trackRef.current;
+    if (!track || typeof ResizeObserver === 'undefined') return;
+
+    const observer = new ResizeObserver(() => {
+      const target = activeIndex >= 0 ? itemRefs.current[activeIndex] : null;
+      positionSegmentedIndicator(
+        trackRef.current,
+        indicatorRef.current,
+        target,
+        false,
+        hasPositionedRef,
+      );
+    });
+    observer.observe(track);
+    for (const item of itemRefs.current) {
+      if (item) observer.observe(item);
+    }
+
+    return () => observer.disconnect();
+  }, [options.length, activeIndex]);
+
+  const handleKeyDown = (
+    e: React.KeyboardEvent<HTMLButtonElement>,
+    index: number,
+  ) => {
+    if (options.length === 0) return;
+    let nextIndex: number | null = null;
+    // In RTL, ArrowLeft advances to the next option and ArrowRight goes back.
+    if (e.key === 'ArrowLeft') {
+      nextIndex = (index + 1) % options.length;
+    } else if (e.key === 'ArrowRight') {
+      nextIndex = (index - 1 + options.length) % options.length;
+    } else if (e.key === 'Home') {
+      nextIndex = 0;
+    } else if (e.key === 'End') {
+      nextIndex = options.length - 1;
+    }
+    if (nextIndex === null) return;
+    e.preventDefault();
+    const targetOpt = options[nextIndex];
+    if (targetOpt) {
+      onChange(targetOpt.id);
+      itemRefs.current[nextIndex]?.focus();
+    }
+  };
+
+  return (
+    <div
+      className={cn(
+        'border border-neutral-20/90 bg-neutral-10/95 shadow-[inset_0_1px_2px_rgba(35,31,94,0.04)] dark:border-border dark:bg-muted/60',
+        isCompact ? 'rounded-md p-1' : 'rounded-lg p-1.5',
+        equalGrid || fullWidth
+          ? 'w-full'
+          : mobileLayout === 'wrap' || mobileLayout === 'fill'
+            ? 'w-full sm:inline-block sm:w-auto'
+            : 'inline-block max-w-full overflow-x-auto',
+        className,
+      )}
+    >
+      <div
+        ref={trackRef}
+        role={role}
+        aria-label={ariaLabel}
+        style={
+          equalGrid
+            ? {
+                gridTemplateColumns: `repeat(${Math.max(options.length, 1)}, minmax(0, 1fr))`,
+              }
+            : undefined
+        }
+        className={cn(
+          'group/track relative items-center',
+          isCompact ? 'gap-0.5' : 'gap-1',
+          equalGrid
+            ? 'grid w-full text-center'
+            : mobileLayout === 'wrap'
+              ? cn(
+                  'flex w-full flex-wrap justify-start sm:flex-nowrap',
+                  fullWidth ? 'sm:flex sm:w-full' : 'sm:inline-flex sm:w-auto',
+                )
+              : mobileLayout === 'fill'
+                ? cn(
+                    'flex w-full justify-between',
+                    fullWidth
+                      ? 'sm:flex sm:w-full'
+                      : 'sm:inline-flex sm:w-auto sm:justify-start',
+                  )
+                : fullWidth
+                  ? 'flex w-full'
+                  : 'inline-flex',
+        )}
+      >
+        <span
+          ref={indicatorRef}
+          aria-hidden="true"
+          style={{ opacity: 0 }}
+          className={cn(
+            'pointer-events-none absolute top-0 left-0 bg-secondary-70 shadow-[0_2px_8px_rgba(0,115,103,0.24)] motion-reduce:transition-none!',
+            isCompact ? 'rounded-[7px]' : 'rounded-sm',
+          )}
+        />
+
+        {options.map((opt, index) => {
+          const isActive = opt.id === value;
+          return (
+            <button
+              key={opt.id}
+              id={opt.domId}
+              ref={(el) => {
+                itemRefs.current[index] = el;
+              }}
+              type="button"
+              role={itemRole}
+              aria-selected={itemRole === 'tab' ? isActive : undefined}
+              aria-checked={itemRole === 'radio' ? isActive : undefined}
+              aria-controls={opt.controls}
+              tabIndex={isActive ? 0 : -1}
+              onClick={() => onChange(opt.id)}
+              onKeyDown={(e) => handleKeyDown(e, index)}
+              className={cn(
+                'relative z-10 cursor-pointer font-bold whitespace-nowrap transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring active:scale-[0.98]',
+                isCompact
+                  ? 'min-h-10 rounded-[7px] px-[10px] py-[5px] text-[11px] sm:min-h-0'
+                  : 'min-h-11 rounded-sm px-4 py-2 text-xs sm:min-h-0 sm:px-5 sm:text-button-sm',
+                mobileLayout !== 'scroll' && 'flex-1',
+                !fullWidth && mobileLayout !== 'scroll' && 'sm:flex-none',
+                fullWidth && 'sm:flex-1',
+                equalGrid && 'px-2 text-center',
+                isActive
+                  ? 'text-white group-not-data-[indicator-ready=true]/track:bg-secondary-70 group-not-data-[indicator-ready=true]/track:shadow-[0_2px_8px_rgba(0,115,103,0.24)]'
+                  : 'text-neutral-60 hover:bg-card/75 hover:text-primary-80 dark:text-muted-foreground dark:hover:text-foreground',
+              )}
+            >
+              {opt.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

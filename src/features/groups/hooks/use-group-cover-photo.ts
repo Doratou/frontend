@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { getAttachmentUrl } from '@/lib/api/attachments';
+import { useAttachmentUrl } from '@/hooks/use-attachment-url';
 import { downloadGroupAttachment } from '../api/group-settings-api';
 import { groupKeys } from '../api/query-keys';
 
 const COVER_STALE_MS = 30 * 60_000;
 
 /**
- * Resolves a group's cover photo by trying `photoSrc` / `access_url` first,
- * and falling back to authenticated blob download (`/attachments/:id/download`)
- * if `access_url` fails to fetch or fails to load in `<img>`.
+ * Resolves a group's cover photo by trying `photoSrc` / shared attachment
+ * `access_url` first, and falling back to authenticated blob download
+ * (`/attachments/:id/download`) if `access_url` fails.
  */
 export function useGroupCoverPhoto(
   photoSrc?: string,
@@ -18,15 +18,9 @@ export function useGroupCoverPhoto(
   const [failedUrls, setFailedUrls] = useState<Record<string, true>>({});
   const attachmentId = coverAttachmentId ?? '';
 
-  const shouldFetchAccessUrl = Boolean(attachmentId) && !photoSrc;
-
-  const { data: accessUrl, isError: isAccessUrlError } = useQuery({
-    queryKey: [...groupKeys.all, 'cover', attachmentId] as const,
-    queryFn: ({ signal }) => getAttachmentUrl(attachmentId, signal),
-    enabled: shouldFetchAccessUrl,
-    staleTime: COVER_STALE_MS,
-    retry: false,
-  });
+  const { data: accessUrl, isError: isAccessUrlError } = useAttachmentUrl(
+    attachmentId && !photoSrc ? attachmentId : null,
+  );
 
   const primaryUrl = photoSrc ?? accessUrl;
   const primaryFailed = Boolean(primaryUrl && failedUrls[primaryUrl]);

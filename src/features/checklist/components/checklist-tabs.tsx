@@ -1,4 +1,8 @@
-import { cn } from '@/lib/utils';
+import { useMemo } from 'react';
+import {
+  SegmentedSwitch,
+  type SegmentedOption,
+} from '@/components/custom/segmented-switch';
 import { CHECKLIST_TABS } from '@/features/checklist/config';
 import { checklistTabId } from '@/features/checklist/utils';
 import { formatNumber } from '@/utils/format';
@@ -17,34 +21,25 @@ export function ChecklistTabs({
   onChange,
   panelId,
 }: ChecklistTabsProps) {
+  const options = useMemo<SegmentedOption<ChecklistTab>[]>(
+    () =>
+      CHECKLIST_TABS.map((tab) => ({
+        id: tab.value,
+        label: `${tab.label} (${formatNumber(counts[tab.value])})`,
+        domId: checklistTabId(tab.value),
+        controls: panelId,
+      })),
+    [counts, panelId],
+  );
+
   return (
-    <div
-      role="tablist"
-      aria-label="فیلتر چک‌لیست"
-      className="flex flex-wrap gap-1 rounded-xl border border-neutral-20 bg-neutral-10 p-1 dark:bg-transparent"
-    >
-      {CHECKLIST_TABS.map((tab) => {
-        const isActive = tab.value === value;
-        return (
-          <button
-            key={tab.value}
-            id={checklistTabId(tab.value)}
-            type="button"
-            role="tab"
-            aria-selected={isActive}
-            aria-controls={panelId}
-            onClick={() => onChange(tab.value)}
-            className={cn(
-              'flex-1 cursor-pointer rounded-lg px-3 py-1.5 text-caption font-bold whitespace-nowrap outline-hidden transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-60 motion-reduce:transition-none',
-              isActive
-                ? 'bg-secondary-70 text-white'
-                : 'text-neutral-70 hover:bg-secondary-10 dark:hover:bg-secondary-80/40',
-            )}
-          >
-            {tab.label} ({formatNumber(counts[tab.value])})
-          </button>
-        );
-      })}
-    </div>
+    <SegmentedSwitch
+      options={options}
+      value={value}
+      onChange={onChange}
+      mobileLayout="wrap"
+      fullWidth
+      ariaLabel="فیلتر چک‌لیست"
+    />
   );
 }

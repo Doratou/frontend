@@ -16,7 +16,7 @@ import { useLotteryDetail } from '@/features/lottery/hooks/use-lottery-detail';
 import { useLotteryDraftBuilder } from '@/features/lottery/hooks/use-lottery-draft-builder';
 import { useLotteryHistory } from '@/features/lottery/hooks/use-lottery-history';
 import { useLotteryMembers } from '@/features/lottery/hooks/use-lottery-members';
-import type { Lottery, LotteryMember } from '@/features/lottery/types';
+import type { Lottery } from '@/features/lottery/types';
 import {
   buildDirectory,
   collectProfileIds,
@@ -25,10 +25,10 @@ import {
   resolveOptionProfiles,
   toHistoryEntries,
 } from '@/features/lottery/utils';
+// eslint-disable-next-line import-x/no-restricted-paths -- existing shared user-profile hook
 import { useUserProfiles } from '@/features/users/hooks/use-user-profiles';
 
-// Stable fallback, so memoized values do not change while members load.
-const NO_MEMBERS: LotteryMember[] = [];
+// Stable fallback removed now that useLotteryMembers returns a memoized array.
 
 interface LotteryViewProps {
   // Values the create dialog opens with as soon as the page is ready (for example
@@ -83,22 +83,34 @@ function LotteryContent({
   const [detailId, setDetailId] = useState<string | null>(null);
   const detailQuery = useLotteryDetail(groupId, detailId);
 
-  const groupMembers = membersQuery.data ?? NO_MEMBERS;
+  const groupMembers = membersQuery.data;
+  const knownMemberUserIds = useMemo(
+    () => new Set(groupMembers.map((m) => m.id)),
+    [groupMembers],
+  );
   const rawStage = useMemo(
     () => pickStageLottery(pinned, activeQuery.data ?? null),
     [pinned, activeQuery.data],
   );
 
-  // Profiles are fetched for the users shown on the page. Avatars of all
-  // members are only needed once the create dialog is open.
+  // Active members already arrive with resolved avatars from the shared group
+  // cache; only fetch individual profiles for non-members (e.g. past winners).
   const profileIds = useMemo(
     () =>
-      collectProfileIds(
-        [rawStage, detailQuery.data ?? null],
-        historyQuery.data ?? [],
-        isCreateOpen ? groupMembers : NO_MEMBERS,
-      ),
-    [rawStage, detailQuery.data, historyQuery.data, isCreateOpen, groupMembers],
+      membersQuery.status === 'pending'
+        ? []
+        : collectProfileIds(
+            [rawStage, detailQuery.data ?? null],
+            historyQuery.data ?? [],
+            knownMemberUserIds,
+          ),
+    [
+      membersQuery.status,
+      rawStage,
+      detailQuery.data,
+      historyQuery.data,
+      knownMemberUserIds,
+    ],
   );
   const profiles = useUserProfiles(profileIds);
 

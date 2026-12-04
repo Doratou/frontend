@@ -11,7 +11,7 @@ export function useWeatherForecast(
     queryKey:
       groupId && params
         ? assistantKeys.weather(groupId, params)
-        : assistantKeys.all,
+        : ([...assistantKeys.all, 'idle'] as const),
     queryFn: ({ signal }) => getWeatherForecast(groupId!, params!, signal),
     enabled: groupId !== null && params !== null,
     staleTime: 5 * 60_000,

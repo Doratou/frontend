@@ -12,11 +12,11 @@ import {
   Wallet,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useGroupMembers } from '@/features/groups/api/get-group-members';
 import { GROUP_HEADER_ASSETS } from '@/features/groups/components/groupHeaderAssets';
 import { GroupMemberStack } from '@/features/groups/components/MemberAvatar';
 import { useGroupCoverPhoto } from '@/features/groups/hooks/use-group-cover-photo';
 import type { GroupItem } from '@/features/groups/types';
+import { useGroupMembersCache } from '@/hooks/use-group-members-cache';
 import { cn } from '@/lib/utils';
 import { formatNumber, toPersianDigits } from '@/utils/format';
 
@@ -44,11 +44,11 @@ export function GroupCard({
     group.coverAttachmentId,
   );
 
-  const { data: fetchedMembers } = useGroupMembers(group.id);
+  const { members: fetchedMembers } = useGroupMembersCache(group.id);
   const resolvedMembers =
     group.members.length > 0
       ? group.members
-      : (fetchedMembers ?? []).map((member) => ({
+      : fetchedMembers.map((member) => ({
           id: member.userId,
           name: member.name,
           avatarAttachmentId: member.avatarAttachmentId ?? null,
@@ -57,9 +57,9 @@ export function GroupCard({
 
   const creatorMember =
     (group.createdByUserId
-      ? fetchedMembers?.find((m) => m.userId === group.createdByUserId)
+      ? fetchedMembers.find((m) => m.userId === group.createdByUserId)
       : undefined) ??
-    fetchedMembers?.find((m) => m.role.toUpperCase() === 'OWNER');
+    fetchedMembers.find((m) => m.role.toUpperCase() === 'OWNER');
   const creatorName = creatorMember?.name?.trim() || group.creator.name;
 
   return (

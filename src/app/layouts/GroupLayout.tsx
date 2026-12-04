@@ -1,11 +1,12 @@
 // src/layouts/GroupLayout/GroupLayout.tsx
 // TEMP: Temporary page layout for desktop verification
 import React from 'react';
-import { Outlet } from 'react-router';
+import { Outlet, useParams } from 'react-router';
 import {
   Sidebar,
   type SidebarProps,
 } from '@/features/sidebar/components/Sidebar';
+import { useGroupMembersCache } from '@/hooks/use-group-members-cache';
 import { RoleGuard } from './RoleGuard';
 
 export interface GroupLayoutProps {
@@ -17,6 +18,11 @@ export const GroupLayout: React.FC<GroupLayoutProps> = ({
   children,
   sidebarProps,
 }) => {
+  const { groupId = '' } = useParams();
+  // Fetch group members + batch avatar URLs once at group entry so every
+  // subpage (dashboard, dong, poll, lottery, checklist) shares one cache.
+  useGroupMembersCache(groupId, { prewarmAvatars: Boolean(groupId) });
+
   return (
     <RoleGuard>
       <div

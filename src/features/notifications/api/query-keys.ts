@@ -16,4 +16,6 @@ export const notificationKeys = {
     [...all, 'unread-count', groupId ?? 'all'] as const,
   groupsAll: ['groups'] as const,
   friendsAll: ['friends'] as const,
+  dongAll: ['dong'] as const,
+  dongGroup: (groupId: string) => ['dong', groupId] as const,
 };

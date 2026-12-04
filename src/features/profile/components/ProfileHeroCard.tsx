@@ -176,10 +176,10 @@ export function ProfileHeroCard({
 
   return (
     <div aria-label="اطلاعات اصلی پروفایل">
-      <div className="relative flex min-h-[146px] flex-col justify-center px-4 pt-5 pb-8 sm:min-h-[172px] sm:px-6 sm:pt-6 sm:pb-9">
+      <div className="relative flex flex-col justify-center px-4 pt-3 pb-2 sm:min-h-[172px] sm:px-6 sm:pt-6 sm:pb-9">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 -bottom-7 overflow-hidden rounded-[24px] sm:-bottom-6"
+          className="pointer-events-none absolute inset-x-0 top-0 -bottom-6 hidden overflow-hidden rounded-[24px] sm:block"
         >
           <img
             src={heroBannerBg}
@@ -195,9 +195,9 @@ export function ProfileHeroCard({
           <div className="relative shrink-0 sm:translate-y-4">
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute -inset-1.5 rounded-full bg-white/18 blur-md dark:bg-primary-30/15"
+              className="pointer-events-none absolute -inset-1.5 hidden rounded-full bg-white/18 blur-md sm:block dark:bg-primary-30/15"
             />
-            <div className="relative flex size-22 items-center justify-center overflow-hidden rounded-full bg-[#3d3494] shadow-[0_0_16px_rgba(255,255,255,0.32),0_8px_20px_rgba(25,20,76,0.28)] ring-[3.5px] ring-white sm:size-26 dark:ring-card">
+            <div className="relative flex size-22 items-center justify-center overflow-hidden rounded-full bg-[#3d3494] shadow-[0_6px_18px_rgba(58,53,135,0.16)] ring-[3.5px] ring-white sm:size-26 sm:shadow-[0_0_16px_rgba(255,255,255,0.32),0_8px_20px_rgba(25,20,76,0.28)] dark:ring-card">
               {activeAvatarUrl ? (
                 <img
                   src={activeAvatarUrl}
@@ -244,14 +244,14 @@ export function ProfileHeroCard({
             </button>
           </div>
 
-          <div className="flex min-w-0 flex-1 flex-col items-center gap-1 pb-2 text-center sm:pb-3">
-            <h2 className="max-w-full truncate text-heading-mobile-1 leading-tight text-white drop-shadow-[0_2px_12px_rgba(20,16,66,0.38)] sm:text-heading-2 sm:leading-tight">
+          <div className="flex min-w-0 flex-1 flex-col items-center gap-1 pb-1 text-center sm:pb-3">
+            <h2 className="max-w-full truncate text-heading-mobile-1 leading-tight text-primary-80 sm:text-heading-2 sm:leading-tight sm:text-white sm:drop-shadow-[0_2px_12px_rgba(20,16,66,0.38)] dark:text-foreground sm:dark:text-white">
               <bdi>{displayName}</bdi>
             </h2>
-            <span className="mt-1 inline-flex h-7 items-center justify-center gap-1.5 rounded-full border border-white/35 bg-white/15 px-3.5 text-caption font-semibold text-white shadow-[0_4px_14px_rgba(20,14,68,0.28),inset_0_1px_1px_rgba(255,255,255,0.45)] backdrop-blur-md">
+            <span className="mt-1 inline-flex h-7 items-center justify-center gap-1.5 rounded-full border border-primary-20 bg-primary-10/75 px-3.5 text-caption font-semibold text-primary-70 sm:border-white/35 sm:bg-white/15 sm:text-white sm:shadow-[0_4px_14px_rgba(20,14,68,0.28),inset_0_1px_1px_rgba(255,255,255,0.45)] sm:backdrop-blur-md dark:border-border dark:bg-card dark:text-primary-30 sm:dark:border-white/35 sm:dark:bg-white/15 sm:dark:text-white">
               <RoleIcon
                 aria-hidden="true"
-                className="size-3.5 shrink-0 text-[#ddd6fe]"
+                className="size-3.5 shrink-0 text-primary-60 sm:text-[#ddd6fe] dark:text-primary-30 sm:dark:text-[#ddd6fe]"
               />
               <span>{roleLabel}</span>
             </span>
@@ -263,7 +263,7 @@ export function ProfileHeroCard({
 
       <div className="relative z-10 flex flex-col gap-3 pt-2 sm:pt-3 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
         <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-stretch sm:justify-between lg:gap-4">
-          <div className="flex w-full shrink-0 items-center gap-3 rounded-[20px] border border-white bg-white/95 px-4 py-3 shadow-[0_4px_14px_rgba(58,53,135,0.06)] sm:w-auto dark:border-border dark:bg-muted/45 dark:shadow-none">
+          <div className="flex w-full shrink-0 items-center gap-3 rounded-[20px] border border-neutral-20/70 bg-white/95 px-4 py-3 shadow-[0_4px_14px_rgba(58,53,135,0.06)] sm:w-auto sm:border-white dark:border-border dark:bg-muted/45 dark:shadow-none">
             <img
               src={friendshipCalendarIcon}
               alt=""
@@ -286,7 +286,7 @@ export function ProfileHeroCard({
             </div>
           </div>
 
-          <div className="flex w-full shrink-0 items-center justify-between gap-3 rounded-[20px] border border-white bg-white/95 py-3 ps-4 pe-3 shadow-[0_4px_14px_rgba(58,53,135,0.06)] sm:w-auto sm:justify-start lg:w-[20.5rem] lg:justify-between xl:w-[22rem] dark:border-border dark:bg-muted/45 dark:shadow-none">
+          <div className="flex w-full shrink-0 items-center justify-between gap-3 rounded-[20px] border border-neutral-20/70 bg-white/95 py-3 ps-4 pe-3 shadow-[0_4px_14px_rgba(58,53,135,0.06)] sm:w-auto sm:justify-start sm:border-white lg:w-[20.5rem] lg:justify-between xl:w-[22rem] dark:border-border dark:bg-muted/45 dark:shadow-none">
             <div className="flex min-w-0 items-center gap-3">
               <img
                 src={friendInviteIcon}

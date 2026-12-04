@@ -3,9 +3,13 @@ import {
   LOTTERY_OPTION_MAX_LENGTH,
   LOTTERY_TITLE_MAX_LENGTH,
   LOTTERY_WEIGHT_TOTAL,
+  // eslint-disable-next-line import-x/no-restricted-paths -- poll-to-lottery bridge
 } from '@/features/lottery/config';
+// eslint-disable-next-line import-x/no-restricted-paths -- poll-to-lottery bridge
 import type { LotteryDraft } from '@/features/lottery/draft';
+// eslint-disable-next-line import-x/no-restricted-paths -- poll-to-lottery bridge
 import { createLotterySchema } from '@/features/lottery/schemas';
+// eslint-disable-next-line import-x/no-restricted-paths -- poll-to-lottery bridge
 import { splitEvenly } from '@/features/lottery/utils';
 import type { Poll } from './types';
 

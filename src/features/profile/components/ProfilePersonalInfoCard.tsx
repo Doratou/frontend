@@ -97,23 +97,25 @@ function ContactTextField({
         />
       </div>
       {hasValue ? (
-        <Button
-          type="button"
-          variant="outline"
-          tone={verified ? 'secondary' : 'primary'}
-          size="icon-md"
-          radius="full"
-          onClick={onOpen}
-          aria-label={`تغییر ${label}`}
-          className={cn(
-            'mt-1.5 size-8 shrink-0 shadow-2xs',
-            verified
-              ? 'border-secondary-30/80 bg-white/95 text-secondary-70 hover:border-secondary-50 hover:bg-secondary-10/60 active:border-secondary-50 active:bg-secondary-20/60'
-              : 'border-primary-20 bg-primary-10/80 text-primary-70 hover:border-primary-30 hover:bg-primary-20/60',
-          )}
-        >
-          <Pencil aria-hidden="true" className="size-3.5" />
-        </Button>
+        <div className="mt-[0.45rem] flex h-11 shrink-0 items-center md:h-12">
+          <Button
+            type="button"
+            variant="outline"
+            tone={verified ? 'secondary' : 'primary'}
+            size="icon-md"
+            radius="full"
+            onClick={onOpen}
+            aria-label={`تغییر ${label}`}
+            className={cn(
+              'size-8 shrink-0 shadow-2xs',
+              verified
+                ? 'border-secondary-30/80 bg-white/95 text-secondary-70 hover:border-secondary-50 hover:bg-secondary-10/60 active:border-secondary-50 active:bg-secondary-20/60'
+                : 'border-primary-20 bg-primary-10/80 text-primary-70 hover:border-primary-30 hover:bg-primary-20/60',
+            )}
+          >
+            <Pencil aria-hidden="true" className="size-3.5" />
+          </Button>
+        </div>
       ) : null}
     </div>
   );
@@ -276,41 +278,43 @@ export function ProfilePersonalInfoCard({
               }}
             />
           </div>
-          {isSavingName ? (
-            <span
-              aria-hidden="true"
-              className="mt-1.5 flex size-8 shrink-0 items-center justify-center text-primary-60"
-            >
-              <Spinner className="size-3.5" />
-            </span>
-          ) : isEditingName ? (
-            <Button
-              type="button"
-              size="icon-md"
-              radius="full"
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => void commitDisplayName()}
-              aria-label="ذخیره نام و نام خانوادگی"
-              className="mt-1.5 size-8 shrink-0"
-            >
-              <Check aria-hidden="true" className="size-3.5" />
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              variant="outline"
-              size="icon-md"
-              radius="full"
-              onClick={() => {
-                setIsEditingName(true);
-                requestAnimationFrame(() => inputRef.current?.focus());
-              }}
-              aria-label="ویرایش نام و نام خانوادگی"
-              className="mt-1.5 size-8 shrink-0 border-primary-20 bg-primary-10/80 text-primary-70 shadow-2xs hover:border-primary-30 hover:bg-primary-20/60"
-            >
-              <Pencil aria-hidden="true" className="size-3.5" />
-            </Button>
-          )}
+          <div className="mt-[0.45rem] flex h-11 shrink-0 items-center md:h-12">
+            {isSavingName ? (
+              <span
+                aria-hidden="true"
+                className="flex size-8 shrink-0 items-center justify-center text-primary-60"
+              >
+                <Spinner className="size-3.5" />
+              </span>
+            ) : isEditingName ? (
+              <Button
+                type="button"
+                size="icon-md"
+                radius="full"
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => void commitDisplayName()}
+                aria-label="ذخیره نام و نام خانوادگی"
+                className="size-8 shrink-0"
+              >
+                <Check aria-hidden="true" className="size-3.5" />
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-md"
+                radius="full"
+                onClick={() => {
+                  setIsEditingName(true);
+                  requestAnimationFrame(() => inputRef.current?.focus());
+                }}
+                aria-label="ویرایش نام و نام خانوادگی"
+                className="size-8 shrink-0 border-primary-20 bg-primary-10/80 text-primary-70 shadow-2xs hover:border-primary-30 hover:bg-primary-20/60"
+              >
+                <Pencil aria-hidden="true" className="size-3.5" />
+              </Button>
+            )}
+          </div>
         </div>
 
         <div className="h-px w-full bg-primary-10 dark:bg-border/70" />

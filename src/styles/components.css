@@ -32,17 +32,32 @@
   }
 
   .dorato-text-field {
+    padding-top: 0.45rem;
     --field-height: 2.5rem;
     --field-font-size: 0.8125rem;
     --field-icon-size: 0.9375rem;
     --field-icon-circle: 1.5rem;
     --field-surface: var(--color-white);
-    --field-color: var(--color-primary-60);
-    --field-border: var(--field-color);
+    --field-color: var(--color-neutral-60);
+    --field-border: color-mix(
+      in srgb,
+      var(--color-primary-30) 55%,
+      var(--color-neutral-30)
+    );
     --field-halo: var(--color-primary-20);
-    --field-border-width: 1.5px;
+    --field-border-width: 1.25px;
     --field-halo-width: 2.25px;
-    --field-halo-opacity: 0.32;
+    --field-halo-opacity: 0;
+  }
+
+  .dorato-text-field[data-status='default']:not([data-disabled]):hover {
+    --field-border: var(--color-primary-40);
+  }
+
+  .dorato-text-field[data-status='default']:not([data-disabled]):focus-within {
+    --field-color: var(--color-primary-70);
+    --field-border: var(--color-primary-60);
+    --field-border-width: 1.5px;
   }
 
   .dorato-text-field[data-size='lg'] {
@@ -121,6 +136,8 @@
 
   .dorato-label-measure {
     padding-inline: var(--field-label-offset) 1.75rem;
+    font-size: 0.75rem;
+    font-weight: 600;
   }
 
   .dorato-field-border {
@@ -129,6 +146,9 @@
       var(--field-border-width) * var(--field-stroke-scale, 2)
     );
     clip-path: var(--field-border-clip, var(--field-border-clip-default));
+    transition:
+      stroke 160ms ease-out,
+      stroke-width 160ms ease-out;
   }
 
   .dorato-field-halo {
@@ -136,6 +156,7 @@
     stroke-width: calc(var(--field-halo-width) * var(--field-stroke-scale, 2));
     opacity: var(--field-halo-opacity);
     mask: var(--field-halo-mask, var(--field-halo-mask-default));
+    transition: opacity 160ms ease-out;
   }
 
   .dorato-field-notch {
@@ -150,7 +171,9 @@
     color: var(--field-color);
     transition:
       top 160ms ease-out,
-      inset-inline-start 160ms ease-out;
+      inset-inline-start 160ms ease-out,
+      font-size 160ms ease-out,
+      color 160ms ease-out;
   }
 
   .dorato-floating-field[data-has-start] {
@@ -162,11 +185,35 @@
     max-width: calc(100% - var(--field-label-offset) - 0.75rem);
   }
 
+  .dorato-floating-field[data-multiline] {
+    height: auto;
+    min-height: 6rem;
+    align-items: flex-start;
+  }
+
+  .dorato-floating-field[data-multiline] .dorato-floating-control {
+    min-height: 6rem;
+    padding-block: 0.75rem;
+    resize: none;
+  }
+
+  .dorato-floating-field[data-multiline] .dorato-status-icon {
+    margin-top: 0.875rem;
+  }
+
+  .dorato-floating-field[data-multiline]:not(
+      :is([data-float], :focus-within, :has(textarea:not(:placeholder-shown)))
+    )
+    .dorato-floating-label {
+    top: 1.375rem;
+  }
+
   /* DOM selectors also cover RHF setValue and autofill without mirroring value in React state. */
   .dorato-floating-field:is(
     [data-float],
     :focus-within,
     :has(input:not(:placeholder-shown)),
+    :has(textarea:not(:placeholder-shown)),
     :has(input:autofill),
     :has(input:-webkit-autofill)
   ) {
@@ -178,21 +225,16 @@
     --field-halo-width: 6px;
   }
 
-  .dorato-text-field[data-status='default']:not([data-disabled])
-    .dorato-floating-field:is(
-      [data-float],
-      :focus-within,
-      :has(input:not(:placeholder-shown)),
-      :has(input:autofill),
-      :has(input:-webkit-autofill)
-    ) {
-    --field-halo-opacity: 0.4;
+  .dorato-text-field[data-status='default']:not([data-disabled]):focus-within
+    .dorato-floating-field {
+    --field-halo-opacity: 0.34;
   }
 
   .dorato-floating-field:is(
       [data-float],
       :focus-within,
       :has(input:not(:placeholder-shown)),
+      :has(textarea:not(:placeholder-shown)),
       :has(input:autofill),
       :has(input:-webkit-autofill)
     )
@@ -200,6 +242,8 @@
     top: 0;
     inset-inline-start: var(--field-label-offset);
     max-width: calc(100% - var(--field-label-offset) - 1.75rem);
+    font-size: 0.75rem;
+    font-weight: 600;
   }
 
   .dorato-start-adornment[data-circle] {

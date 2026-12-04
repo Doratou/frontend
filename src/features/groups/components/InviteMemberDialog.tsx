@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ArrowLeft, Check, Search, UserPlus, Users, X } from 'lucide-react';
 import { LoadingButton } from '@/components/custom/loading-button';
 import { TextField } from '@/components/custom/text-field';
@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
+import { useBatchAttachmentUrls } from '@/hooks/use-batch-attachment-urls';
 import { getApiErrorMessage } from '@/lib/api/error';
 import { formatNumber } from '@/utils/format';
 import {
@@ -43,13 +44,38 @@ export function InviteMemberDialog({
   } = useFriendsList(open);
   const inviteMutation = useInviteGroupMembers(groupId);
 
+  const missingFriendAvatarIds = useMemo(() => {
+    if (!open) return [];
+    const ids: number[] = [];
+    for (const friend of friends) {
+      if (!friend.avatarSrc && friend.avatarAttachmentId) {
+        const parsed = Number(friend.avatarAttachmentId);
+        if (Number.isInteger(parsed) && parsed > 0) ids.push(parsed);
+      }
+    }
+    return ids;
+  }, [open, friends]);
+
+  const batchFriendAvatars = useBatchAttachmentUrls(missingFriendAvatarIds);
+
+  const enrichedFriends = useMemo(() => {
+    if (batchFriendAvatars.size === 0) return friends;
+    return friends.map((friend) => {
+      if (friend.avatarSrc || !friend.avatarAttachmentId) return friend;
+      const batchUrl = batchFriendAvatars.get(
+        Number(friend.avatarAttachmentId),
+      );
+      return batchUrl ? { ...friend, avatarSrc: batchUrl } : friend;
+    });
+  }, [friends, batchFriendAvatars]);
+
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   const existingUserIds = new Set(
     existingMembers.map((member) => member.userId),
   );
-  const availableFriends = friends.filter(
+  const availableFriends = enrichedFriends.filter(
     (friend) => !existingUserIds.has(friend.id),
   );
   const normalizedQuery = searchQuery.trim().toLowerCase();
@@ -96,7 +122,7 @@ export function InviteMemberDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[86dvh] w-[calc(100%-1.5rem)] max-w-[492px] flex-col overflow-hidden rounded-2xl p-0 font-sans sm:w-[calc(100%-2.5rem)]">
+      <DialogContent className="flex max-h-[86dvh] w-[calc(100%-1.5rem)] max-w-123 flex-col overflow-hidden rounded-2xl p-0 font-sans sm:w-[calc(100%-2.5rem)]">
         <header className="relative flex items-center justify-between gap-2 border-b border-neutral-20 bg-white px-4 py-4 sm:p-5">
           <div className="flex min-w-0 items-center gap-3">
             <span
