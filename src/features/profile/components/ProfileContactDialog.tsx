@@ -250,6 +250,7 @@ function ProfileContactDialogBody({
             autoComplete={meta.autoComplete}
             placeholder={meta.placeholder}
             disabled={isBusy}
+            iconCircle={false}
             error={errors.value?.message ?? serverError ?? undefined}
             startAdornment={
               field === 'email' ? (

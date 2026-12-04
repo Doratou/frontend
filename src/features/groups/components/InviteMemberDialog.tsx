@@ -122,7 +122,7 @@ export function InviteMemberDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[86dvh] w-[calc(100%-1.5rem)] max-w-[492px] flex-col overflow-hidden rounded-2xl p-0 font-sans sm:w-[calc(100%-2.5rem)]">
+      <DialogContent className="flex max-h-[86dvh] w-[calc(100%-1.5rem)] max-w-123 flex-col overflow-hidden rounded-2xl p-0 font-sans sm:w-[calc(100%-2.5rem)]">
         <header className="relative flex items-center justify-between gap-2 border-b border-neutral-20 bg-white px-4 py-4 sm:p-5">
           <div className="flex min-w-0 items-center gap-3">
             <span

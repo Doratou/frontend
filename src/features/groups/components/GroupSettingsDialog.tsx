@@ -150,6 +150,49 @@ function NavItem({
   );
 }
 
+const SETTINGS_NAV_BACKDROP =
+  'linear-gradient(180deg, #b8edf2 0%, #d4f5f4 38%, #e4f7f9 100%)';
+const TOP_ART_MASK = 'linear-gradient(to bottom, black 68%, transparent 100%)';
+const BOTTOM_ART_MASK = 'linear-gradient(to top, black 72%, transparent 100%)';
+
+/**
+ * Keep top sky clouds and bottom campsite illustration separated at width-proportional scale
+ * so 16"/17"+ displays never lift the landscape up behind the nav items.
+ */
+function SettingsNavArtwork() {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+      style={{ background: SETTINGS_NAV_BACKDROP }}
+    >
+      <div
+        className="absolute inset-x-0 top-0 h-30 max-h-[26%] overflow-hidden"
+        style={{ maskImage: TOP_ART_MASK, WebkitMaskImage: TOP_ART_MASK }}
+      >
+        <img
+          src={settingsNavBg}
+          alt=""
+          draggable={false}
+          className="absolute -top-9 right-0 h-auto w-full max-w-none select-none"
+        />
+      </div>
+
+      <div
+        className="absolute inset-x-0 bottom-0 h-46 max-h-[36%] overflow-hidden"
+        style={{ maskImage: BOTTOM_ART_MASK, WebkitMaskImage: BOTTOM_ART_MASK }}
+      >
+        <img
+          src={settingsNavBg}
+          alt=""
+          draggable={false}
+          className="absolute right-0 bottom-0 h-auto w-full max-w-none select-none"
+        />
+      </div>
+    </div>
+  );
+}
+
 function GroupSettingsContent({
   group,
   isOwner,
@@ -205,7 +248,7 @@ function GroupSettingsContent({
 
   return (
     <GroupSettingsContext.Provider value={contextValue}>
-      <div className="grid h-full min-h-0 grid-cols-1 overflow-hidden font-sans md:grid-cols-[248px_1fr]">
+      <div className="grid h-full min-h-0 grid-cols-1 overflow-hidden font-sans md:grid-cols-[15.5rem_1fr]">
         <DialogTitle className="sr-only">
           تنظیمات اکیپ {group.title}
         </DialogTitle>
@@ -217,15 +260,9 @@ function GroupSettingsContent({
           aria-label="بخش‌های تنظیمات"
           className="relative hidden min-h-0 flex-col overflow-hidden border-l border-neutral-20 bg-secondary-10 p-3 md:flex"
         >
-          <img
-            src={settingsNavBg}
-            alt=""
-            aria-hidden="true"
-            draggable={false}
-            className="pointer-events-none absolute inset-0 z-0 h-full w-full object-cover object-bottom"
-          />
+          <SettingsNavArtwork />
 
-          <div className="relative z-10 flex min-h-0 flex-1 flex-col">
+          <div className="relative z-10 flex min-h-0 flex-1 [scrollbar-width:none] flex-col overflow-y-auto [&::-webkit-scrollbar]:hidden">
             <div className="flex flex-col items-center px-2 pt-5 pb-3 text-center">
               <GroupAvatar
                 title={group.title}
@@ -452,9 +489,9 @@ export function GroupSettingsDialog({
         open={open && !isInviteOpen}
         onOpenChange={handleSettingsOpenChange}
       >
-        <DialogContent className="h-[min(86dvh,640px)] w-[calc(100%-1.5rem)] max-w-[860px] overflow-hidden rounded-2xl p-0 font-sans sm:w-[calc(100%-2.5rem)] md:h-[580px] md:max-h-[calc(100dvh-2rem)]">
+        <DialogContent className="h-[min(86dvh,40rem)] w-[calc(100%-1.5rem)] max-w-215 overflow-hidden rounded-2xl p-0 font-sans sm:w-[calc(100%-2.5rem)] md:h-145 md:max-h-[calc(100dvh-2rem)]">
           {isLoading ? (
-            <div className="flex h-full min-h-[280px] flex-col items-center justify-center gap-3 p-6">
+            <div className="flex h-full min-h-70 flex-col items-center justify-center gap-3 p-6">
               <DialogTitle className="sr-only">تنظیمات اکیپ</DialogTitle>
               <DialogDescription className="sr-only">
                 در حال بارگذاری اطلاعات اکیپ
@@ -465,7 +502,7 @@ export function GroupSettingsDialog({
               </p>
             </div>
           ) : isError || !group ? (
-            <div className="flex h-full min-h-[280px] flex-col items-center justify-center gap-3 p-6 text-center">
+            <div className="flex h-full min-h-70 flex-col items-center justify-center gap-3 p-6 text-center">
               <DialogTitle className="text-heading-5 font-bold text-primary-80">
                 خطا در دریافت تنظیمات اکیپ
               </DialogTitle>

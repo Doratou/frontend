@@ -1,7 +1,8 @@
 import { useId, useState } from 'react';
 import { Eye, EyeOff, LockKeyhole } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import { TextField, type TextFieldProps } from '@/components/custom/text-field';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 type PasswordFieldProps = Omit<TextFieldProps, 'type' | 'endAdornment'>;
 
@@ -9,6 +10,8 @@ export function PasswordField({
   id,
   disabled,
   dir = 'ltr',
+  iconCircle = false,
+  containerClassName,
   startAdornment = <LockKeyhole />,
   spellCheck = false,
   autoCapitalize = 'none',
@@ -24,6 +27,12 @@ export function PasswordField({
       id={fieldId}
       disabled={disabled}
       dir={dir}
+      iconCircle={iconCircle}
+      containerClassName={cn(
+        !iconCircle &&
+          '[--field-icon-circle:1.25rem] [--field-icon-size:1.125rem]',
+        containerClassName,
+      )}
       startAdornment={startAdornment}
       spellCheck={spellCheck}
       autoCapitalize={autoCapitalize}
