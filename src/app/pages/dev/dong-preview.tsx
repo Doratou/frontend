@@ -351,7 +351,9 @@ export function Component() {
                     groupId="dev-mock-group"
                     members={MOCK_MEMBERS}
                     onBack={() => setIsRegisteringExpense(false)}
-                    onUploadAttachment={async () => ({ id: Date.now() })}
+                    onUploadAttachment={() =>
+                      Promise.resolve({ id: Date.now() })
+                    }
                     onCreateExpense={handleMockCreateExpense}
                     onSubmitSuccess={() => {
                       setIsRegisteringExpense(false);
@@ -489,7 +491,7 @@ export function Component() {
                 }
                 defaultReceiverId={registerReceiptReceiverId}
                 defaultAmount={registerReceiptAmount}
-                onUploadAttachment={async () => ({ id: Date.now() })}
+                onUploadAttachment={() => Promise.resolve({ id: Date.now() })}
                 onCreateSettlement={handleMockCreateSettlement}
               />
 

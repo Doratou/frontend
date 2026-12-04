@@ -9,7 +9,7 @@ import {
   RECEIPT_FILE_ACCEPT,
   formatReceiptFileSize,
 } from '../../utils/receipt-file';
-import { formatCardNumber } from './ReceiptStepRecipient';
+import { formatCardNumber } from './receipt-format';
 
 interface ReceiptStepUploadNoteProps {
   selectedReceiver?: DongMember;

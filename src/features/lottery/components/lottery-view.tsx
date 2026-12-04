@@ -25,6 +25,7 @@ import {
   resolveOptionProfiles,
   toHistoryEntries,
 } from '@/features/lottery/utils';
+// eslint-disable-next-line import-x/no-restricted-paths -- existing shared user-profile hook
 import { useUserProfiles } from '@/features/users/hooks/use-user-profiles';
 
 // Stable fallback removed now that useLotteryMembers returns a memoized array.

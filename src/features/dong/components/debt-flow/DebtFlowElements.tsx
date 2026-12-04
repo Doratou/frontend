@@ -20,7 +20,9 @@ import {
   type MemberFlowNodeType,
 } from './debt-flow-layout';
 
-const MemberFlowNode: React.FC<NodeProps<MemberFlowNodeType>> = ({ data }) => {
+export const MemberFlowNode: React.FC<NodeProps<MemberFlowNodeType>> = ({
+  data,
+}) => {
   const {
     label,
     avatarUrl,
@@ -107,7 +109,7 @@ const MemberFlowNode: React.FC<NodeProps<MemberFlowNodeType>> = ({ data }) => {
   );
 };
 
-const DebtEdge: React.FC<EdgeProps<DebtFlowEdgeType>> = ({
+export const DebtEdge: React.FC<EdgeProps<DebtFlowEdgeType>> = ({
   id,
   source,
   target,
@@ -226,6 +228,3 @@ const DebtEdge: React.FC<EdgeProps<DebtFlowEdgeType>> = ({
     </>
   );
 };
-
-export const nodeTypes = { member: MemberFlowNode };
-export const edgeTypes = { debt: DebtEdge };

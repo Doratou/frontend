@@ -22,7 +22,7 @@ function fallbackCopyText(text: string): boolean {
   try {
     copied = document.execCommand('copy');
   } catch {
-    copied = false;
+    // Keep copied as false when execCommand fails.
   }
 
   document.body.removeChild(textarea);

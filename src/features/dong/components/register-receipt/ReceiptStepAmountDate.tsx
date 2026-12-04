@@ -5,7 +5,7 @@ import { TextField } from '@/components/custom/text-field';
 import { UserAvatar } from '@/components/custom/user-avatar';
 import { formatNumber, toEnglishDigits } from '@/utils/format';
 import type { DongMember } from '../../types';
-import { formatCardNumber } from './ReceiptStepRecipient';
+import { formatCardNumber } from './receipt-format';
 
 interface ReceiptStepAmountDateProps {
   selectedReceiver?: DongMember;

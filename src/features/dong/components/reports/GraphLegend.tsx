@@ -34,7 +34,9 @@ export const GraphLegend: React.FC<GraphLegendProps> = ({
       </div>
       {graphType === 'full' && hasConfirmedSettlements && (
         <div className={`flex items-center ${gap}`}>
-          <span className={`${lineW} border-t-2 border-dashed border-[#16a34a]`} />
+          <span
+            className={`${lineW} border-t-2 border-dashed border-[#16a34a]`}
+          />
           <span>تسویه‌های تأییدشده</span>
         </div>
       )}

@@ -1,4 +1,10 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   Background,
   BackgroundVariant,
@@ -11,11 +17,14 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import type { GraphLink, GraphNode } from '../types';
-import { edgeTypes, nodeTypes } from './debt-flow/DebtFlowElements';
+import { DebtEdge, MemberFlowNode } from './debt-flow/DebtFlowElements';
 import {
   buildFlowElements,
   type MemberFlowNodeType,
 } from './debt-flow/debt-flow-layout';
+
+const nodeTypes = { member: MemberFlowNode };
+const edgeTypes = { debt: DebtEdge };
 
 interface DebtFlowGraphProps {
   nodes: GraphNode[];
@@ -92,7 +101,9 @@ const DebtFlowCanvas: React.FC<DebtFlowGraphProps> = ({
   }, [graphKey, rawNodes.length, fitView]);
 
   const selectedNodeIdRef = useRef(selectedNodeId);
-  selectedNodeIdRef.current = selectedNodeId;
+  useEffect(() => {
+    selectedNodeIdRef.current = selectedNodeId;
+  }, [selectedNodeId]);
 
   const handleNodeClick = useCallback(
     (_: React.MouseEvent, node: MemberFlowNodeType) => {
@@ -145,7 +156,7 @@ const DebtFlowCanvas: React.FC<DebtFlowGraphProps> = ({
 
       <div
         dir="rtl"
-        className="absolute inset-x-0 top-2.5 z-10 flex items-center gap-1.5 overflow-x-auto px-3 [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden"
+        className="absolute inset-x-0 top-2.5 z-10 flex [scrollbar-width:none] items-center gap-1.5 overflow-x-auto px-3 lg:hidden [&::-webkit-scrollbar]:hidden"
       >
         <button
           type="button"

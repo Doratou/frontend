@@ -16,6 +16,12 @@ export type ChartOption = echarts.ComposeOption<
 >;
 
 const FONT_FAMILY = 'Vazirmatn Variable, Vazirmatn, IRANYekan, sans-serif';
+// ECharts runtime supports `overflow` and `ellipsis` on rich text styles even though
+// its TypeScript definition omits them from TextCommonOption.
+const TRUNCATE_OVERFLOW = {
+  overflow: 'truncate',
+  ellipsis: '…',
+} as Record<never, never>;
 
 function measureLongestNameWidth(
   members: DongMember[],
@@ -237,8 +243,7 @@ export function buildMemberBalancesChartOption(
           name: {
             width: nameColumnWidth,
             align: 'right',
-            overflow: 'truncate',
-            ellipsis: '…',
+            ...TRUNCATE_OVERFLOW,
             color: '#393a4d',
             fontSize: axisFontSize,
             fontWeight: 600,
@@ -248,8 +253,7 @@ export function buildMemberBalancesChartOption(
           me: {
             width: nameColumnWidth,
             align: 'right',
-            overflow: 'truncate',
-            ellipsis: '…',
+            ...TRUNCATE_OVERFLOW,
             color: positiveColor,
             fontSize: axisFontSize,
             fontWeight: 700,

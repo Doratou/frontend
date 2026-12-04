@@ -1,15 +1,9 @@
 import React from 'react';
 import { ChevronLeft, Search } from 'lucide-react';
 import { UserAvatar } from '@/components/custom/user-avatar';
-import { formatNumber, toEnglishDigits, toPersianDigits } from '@/utils/format';
+import { formatNumber, toPersianDigits } from '@/utils/format';
 import type { DongMember } from '../../types';
-
-export function formatCardNumber(rawCardNumber: string): string {
-  const digits = toEnglishDigits(rawCardNumber).replace(/\D/g, '');
-  if (!digits) return rawCardNumber;
-  const grouped = digits.match(/.{1,4}/g)?.join('-') ?? digits;
-  return toPersianDigits(grouped);
-}
+import { formatCardNumber } from './receipt-format';
 
 interface ReceiptStepRecipientProps {
   totalReceiversCount: number;

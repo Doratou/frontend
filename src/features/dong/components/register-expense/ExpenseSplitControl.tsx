@@ -43,10 +43,7 @@ export const ExpenseSplitControl: React.FC<ExpenseSplitControlProps> = ({
           value={percentDrafts[memberId] ?? String(memberPercent)}
           onFocus={(e) => e.currentTarget.select()}
           onChange={(e) => {
-            const raw = toEnglishDigits(e.target.value).replace(
-              /[^0-9.]/g,
-              '',
-            );
+            const raw = toEnglishDigits(e.target.value).replace(/[^0-9.]/g, '');
             const firstDot = raw.indexOf('.');
             const normalized =
               firstDot >= 0
@@ -78,7 +75,9 @@ export const ExpenseSplitControl: React.FC<ExpenseSplitControlProps> = ({
         <button
           type="button"
           disabled={memberWeight <= 1}
-          onClick={() => onChangeWeight(memberId, Math.max(1, memberWeight - 1))}
+          onClick={() =>
+            onChangeWeight(memberId, Math.max(1, memberWeight - 1))
+          }
           aria-label={`کاهش وزن ${member.name}`}
           className="flex h-full cursor-pointer items-center justify-center border-e border-neutral-20/80 text-neutral-70 transition-colors hover:bg-neutral-10 focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-35"
         >

@@ -1,3 +1,4 @@
+// eslint-disable-next-line import-x/no-restricted-paths -- reads signed-in user id from auth store
 import { useAuthStore } from '@/features/auth/stores/auth-store';
 import { useGroupId } from '@/hooks/use-group-id';
 import { useGroupMembersCache } from '@/hooks/use-group-members-cache';
