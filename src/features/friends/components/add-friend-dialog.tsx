@@ -61,7 +61,7 @@ function AddFriendForm({
         ) : foundUser ? (
           <>
             <p className="text-caption text-neutral-70">کاربر یافت‌شده</p>
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary-20 bg-primary-10 p-3 dark:bg-primary-80/40">
+            <div className="flex flex-col gap-3 rounded-2xl border border-primary-20 bg-primary-10 p-3 sm:flex-row sm:items-center sm:justify-between dark:bg-primary-80/40">
               <div className="flex min-w-0 items-center gap-3">
                 <FriendAvatar user={foundUser} size="lg" />
                 <div className="flex min-w-0 flex-col">
@@ -80,10 +80,11 @@ function AddFriendForm({
                 type="button"
                 size="lg"
                 radius="md"
-                startIcon={<Send className="size-4 rtl:-scale-x-100" />}
+                endIcon={<Send className="size-4 rtl:-scale-x-100" />}
                 isLoading={sendRequest.isPending}
                 loadingText="در حال ارسال…"
                 disabled={isSelf}
+                className="w-full sm:w-auto"
                 onClick={() =>
                   sendRequest.mutate(foundUser.id, { onSuccess: onDone })
                 }
