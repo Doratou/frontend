@@ -37,7 +37,9 @@ export interface SentFriendRequest {
 export interface MutualGroup {
   id: string;
   title: string;
-  /** Temporary URL; null when the group has no cover. */
+  /** Attachment id of the cover; resolve it with useAttachmentUrl when present. */
+  coverAttachmentId: string | null;
+  /** Presigned URL from the API; may point to a host the browser cannot reach. */
   coverUrl: string | null;
   memberCount: number;
 }

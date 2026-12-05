@@ -102,11 +102,15 @@ const mutualGroupSchema = z
     id,
     title: z.string(),
     cover_url: z.string().nullish(),
+    // Not documented yet; used when the backend sends it so the cover can be resolved.
+    cover_attachment_id: z.union([id, z.string().min(1)]).nullish(),
     member_count: z.number().int().nonnegative(),
   })
   .transform((dto): MutualGroup => ({
     id: String(dto.id),
     title: dto.title,
+    coverAttachmentId:
+      dto.cover_attachment_id == null ? null : String(dto.cover_attachment_id),
     coverUrl: dto.cover_url ?? null,
     memberCount: dto.member_count,
   }));

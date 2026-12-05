@@ -4,21 +4,30 @@ import { DialogTitleBar } from '@/components/custom/dialog-title-bar';
 import { EmptyState } from '@/components/custom/empty-state';
 import { ErrorState } from '@/components/custom/error-state';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { useAttachmentUrl } from '@/hooks/use-attachment-url';
 import { useMutualGroups } from '@/features/friends/api/get-mutual-groups';
-import type { Friend } from '@/features/friends/types';
+import type { Friend, MutualGroup } from '@/features/friends/types';
 import { formatNumber } from '@/utils/format';
 import { FriendListSkeleton } from './friend-list-skeleton';
 
-/** Group picture; falls back to an icon instead of a broken image. */
-function GroupCover({ coverUrl }: { coverUrl: string | null }) {
-  const [failed, setFailed] = useState(false);
-  if (!coverUrl || failed) return <Users className="size-5" />;
+/**
+ * Group picture. The resolved attachment URL is preferred, the URL from the API
+ * is a fallback, and an icon is shown instead of a broken image.
+ */
+function GroupCover({ group }: { group: MutualGroup }) {
+  const { data: accessUrl } = useAttachmentUrl(group.coverAttachmentId);
+  const [failedUrls, setFailedUrls] = useState<string[]>([]);
+  const src = [accessUrl, group.coverUrl].find(
+    (url): url is string => Boolean(url) && !failedUrls.includes(url as string),
+  );
+
+  if (!src) return <Users className="size-5" />;
   return (
     <img
-      src={coverUrl}
+      src={src}
       alt=""
       draggable={false}
-      onError={() => setFailed(true)}
+      onError={() => setFailedUrls((previous) => [...previous, src])}
       className="size-full object-cover"
     />
   );
@@ -74,7 +83,7 @@ export function SharedGroupsDialog({
                       aria-hidden="true"
                       className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg bg-primary-20 text-primary-60"
                     >
-                      <GroupCover coverUrl={group.coverUrl} />
+                      <GroupCover group={group} />
                     </span>
                     <div className="flex min-w-0 flex-col">
                       <span className="truncate text-button-sm text-primary-80">
