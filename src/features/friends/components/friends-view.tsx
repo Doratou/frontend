@@ -37,6 +37,8 @@ export function FriendsView({ currentUserId, friendCode }: FriendsViewProps) {
   const openAddFriend = () => setIsAddOpen(true);
   const askRemoveFriend = (friend: Friend) =>
     setRemoval({ friend, open: true });
+  const showSharedGroups = (friend: Friend) =>
+    setSharedGroups({ friend, open: true });
 
   return (
     // p-4 is the mobile page margin; from md up the layout provides its own spacing.
@@ -44,9 +46,7 @@ export function FriendsView({ currentUserId, friendCode }: FriendsViewProps) {
       <div className="hidden items-start gap-4 lg:flex">
         <FriendsTable
           onAddFriend={openAddFriend}
-          onShowSharedGroups={(friend) =>
-            setSharedGroups({ friend, open: true })
-          }
+          onShowSharedGroups={showSharedGroups}
           onRemoveFriend={askRemoveFriend}
         />
         <aside className="flex w-72 shrink-0 flex-col gap-3 xl:w-80">
@@ -68,7 +68,9 @@ export function FriendsView({ currentUserId, friendCode }: FriendsViewProps) {
 
       <div className="lg:hidden">
         <FriendsMobileLayout
+          friendCode={friendCode}
           onAddFriend={openAddFriend}
+          onShowSharedGroups={showSharedGroups}
           onRemoveFriend={askRemoveFriend}
         />
       </div>

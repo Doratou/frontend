@@ -1,6 +1,6 @@
 import { useId, useState, type ReactNode } from 'react';
 import type { UseQueryResult } from '@tanstack/react-query';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2, Users } from 'lucide-react';
 import { EmptyState } from '@/components/custom/empty-state';
 import { ErrorState } from '@/components/custom/error-state';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,7 @@ import { paginate } from '@/features/friends/utils';
 import { cn } from '@/lib/utils';
 import { formatNumber } from '@/utils/format';
 import { FriendAvatar } from './friend-avatar';
+import { FriendCodeCard } from './friend-code-card';
 import { FriendListSkeleton } from './friend-list-skeleton';
 import { FriendRequestList } from './friend-request-list';
 import { FriendsPagination } from './friends-pagination';
@@ -86,9 +87,11 @@ function ListPanel<T>({
 
 function MobileFriendRow({
   friend,
+  onShowSharedGroups,
   onRemove,
 }: {
   friend: Friend;
+  onShowSharedGroups: (friend: Friend) => void;
   onRemove: (friend: Friend) => void;
 }) {
   const since = friend.friendsSince
@@ -108,29 +111,50 @@ function MobileFriendRow({
           )}
         </div>
       </div>
-      <Button
-        type="button"
-        variant="outline"
-        size="icon-md"
-        radius="md"
-        aria-label={`حذف ${friend.user.name} از دوستان`}
-        onClick={() => onRemove(friend)}
-        className={DANGER_OUTLINE_CLASS}
-      >
-        <Trash2 className="size-5" />
-      </Button>
+      <div className="flex shrink-0 items-center gap-1.5">
+        {friend.mutualGroupCount > 0 && (
+          // Icon plus count keeps the row height; the full text is in the dialog.
+          <Button
+            type="button"
+            variant="outline"
+            size="md"
+            radius="md"
+            aria-label={`${formatNumber(friend.mutualGroupCount)} اکیپ مشترک با ${friend.user.name}`}
+            onClick={() => onShowSharedGroups(friend)}
+            startIcon={<Users className="size-4" />}
+            className="gap-1.5 px-2.5 text-caption"
+          >
+            {formatNumber(friend.mutualGroupCount)}
+          </Button>
+        )}
+        <Button
+          type="button"
+          variant="outline"
+          size="icon-md"
+          radius="md"
+          aria-label={`حذف ${friend.user.name} از دوستان`}
+          onClick={() => onRemove(friend)}
+          className={DANGER_OUTLINE_CLASS}
+        >
+          <Trash2 className="size-5" />
+        </Button>
+      </div>
     </li>
   );
 }
 
 interface FriendsMobileLayoutProps {
+  friendCode: string | null;
   onAddFriend: () => void;
+  onShowSharedGroups: (friend: Friend) => void;
   onRemoveFriend: (friend: Friend) => void;
 }
 
 /** Layout below the lg breakpoint: tabs for friends, sent and received requests. */
 export function FriendsMobileLayout({
+  friendCode,
   onAddFriend,
+  onShowSharedGroups,
   onRemoveFriend,
 }: FriendsMobileLayoutProps) {
   const tabsId = useId();
@@ -166,6 +190,8 @@ export function FriendsMobileLayout({
           افزودن دوست
         </Button>
       </div>
+
+      <FriendCodeCard friendCode={friendCode} variant="compact" />
 
       <div
         role="tablist"
@@ -216,6 +242,7 @@ export function FriendsMobileLayout({
                   <MobileFriendRow
                     key={friend.friendshipId}
                     friend={friend}
+                    onShowSharedGroups={onShowSharedGroups}
                     onRemove={onRemoveFriend}
                   />
                 ))}
