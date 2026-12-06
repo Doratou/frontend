@@ -12,10 +12,7 @@ export function FaqSection() {
   const reducedMotion = useReducedMotion();
 
   return (
-    <section
-      id="faq"
-      className="relative bg-white pt-24 pb-24 lg:pt-32 lg:pb-28"
-    >
+    <section id="faq" className="relative bg-white pt-24 pb-24 lg:pt-32 lg:pb-28">
       <div className="mx-auto max-w-3xl px-5 sm:px-8">
         <Reveal>
           <SectionHeading eyebrow="سوالات متداول" title="پاسخ سؤال‌های رایج" />
@@ -32,9 +29,7 @@ export function FaqSection() {
                   <div
                     className={cn(
                       'overflow-hidden rounded-2xl border transition-colors motion-reduce:transition-none',
-                      open
-                        ? 'border-primary-40 bg-primary-10'
-                        : 'border-primary-20 bg-white hover:border-primary-30',
+                      open ? 'border-primary-40 bg-primary-10' : 'border-primary-20 bg-white hover:border-primary-30',
                     )}
                   >
                     <h3>
@@ -65,15 +60,23 @@ export function FaqSection() {
                           initial={{ height: 0, opacity: 0 }}
                           animate={{ height: 'auto', opacity: 1 }}
                           exit={{ height: 0, opacity: 0 }}
-                          transition={{
-                            duration: reducedMotion ? 0 : 0.25,
-                            ease: 'easeInOut',
-                          }}
+                          transition={{ duration: reducedMotion ? 0 : 0.25, ease: 'easeInOut' }}
                           className="overflow-hidden"
                         >
-                          <p className="px-5 pb-4 text-paragraph-sm text-neutral-70">
-                            {item.answer}
-                          </p>
+                          <div className="px-5 pb-4">
+                            <p className="text-paragraph-sm text-neutral-70">{item.answer}</p>
+                            {item.link && (
+                              <a
+                                href={item.link.href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                dir="ltr"
+                                className="mt-2 inline-block text-paragraph-sm font-bold text-secondary-70 underline-offset-4 hover:underline"
+                              >
+                                {item.link.label}
+                              </a>
+                            )}
+                          </div>
                         </motion.div>
                       )}
                     </AnimatePresence>

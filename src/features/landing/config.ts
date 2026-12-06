@@ -18,6 +18,11 @@ import phoneMenuGroup from '@/assets/landing/phone-menu-group.webp';
 import phoneMenuPersonal from '@/assets/landing/phone-menu-personal.webp';
 import phonePolls from '@/assets/landing/phone-polls.webp';
 
+export const telegramBot = {
+  handle: '@dorato_app_bot',
+  url: 'https://t.me/dorato_app_bot',
+} as const;
+
 export const sectionIds = {
   features: 'features',
   how: 'how-it-works',
@@ -226,7 +231,11 @@ export const pricingFactors: readonly FeatureCard[] = [
 ];
 
 // TODO: confirm the FAQ answers (except the first) with the team before release.
-export const faqs: readonly { question: string; answer: string }[] = [
+export const faqs: readonly {
+  question: string;
+  answer: string;
+  link?: { label: string; href: string };
+}[] = [
   {
     question: 'برای استفاده از دوراتو باید برنامه نصب کنم؟',
     answer:
@@ -256,13 +265,15 @@ export const faqs: readonly { question: string; answer: string }[] = [
     question: 'ربات تلگرام چه کاری انجام می‌دهد؟',
     answer:
       'حسابتان را به ربات وصل می‌کنید تا اعلان‌ها را در تلگرام بگیرید. در اکیپ عادی فقط اعلان‌های دنگ و در پرمیوم اعلان‌های دنگ و سامانه ارسال می‌شود.',
+    link: { label: telegramBot.handle, href: telegramBot.url },
   },
 ];
 
 export interface FooterLink {
   label: string;
-  // Links without a section id are placeholders until real pages exist.
+  // Links with neither a section id nor an href are placeholders until real pages exist.
   sectionId?: SectionId;
+  href?: string;
 }
 
 export const footerGroups: readonly {
@@ -276,7 +287,7 @@ export const footerGroups: readonly {
   {
     title: 'بیشتر',
     links: [
-      { label: 'ربات تلگرام' },
+      { label: 'ربات تلگرام', href: telegramBot.url },
       { label: 'شرایط استفاده' },
       { label: 'حریم خصوصی' },
     ],
