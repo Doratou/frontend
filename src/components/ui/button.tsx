@@ -46,7 +46,7 @@ const buttonVariants = cva(
         variant: 'default',
         tone: 'secondary',
         className:
-          'bg-secondary-60 text-white hover:bg-secondary-70 active:bg-secondary-80 dark:bg-secondary-50 dark:hover:bg-secondary-40 dark:active:bg-secondary-30',
+          'bg-secondary-70 text-white hover:bg-secondary-80 active:bg-secondary-80 dark:bg-secondary-70 dark:text-white dark:hover:bg-secondary-80 dark:active:bg-secondary-80',
       },
       {
         variant: 'default',
@@ -64,7 +64,7 @@ const buttonVariants = cva(
         variant: 'outline',
         tone: 'secondary',
         className:
-          'border-secondary-70 text-secondary-60 hover:bg-secondary-10 active:bg-secondary-20 dark:border-secondary-30 dark:text-secondary-30 dark:hover:bg-secondary-80 dark:active:bg-secondary-80',
+          'border-secondary-70 text-secondary-70 hover:bg-secondary-10 active:bg-secondary-20 dark:border-secondary-30 dark:text-secondary-30 dark:hover:bg-secondary-80 dark:active:bg-secondary-80',
       },
       {
         variant: 'outline',
@@ -77,7 +77,7 @@ const buttonVariants = cva(
       variant: 'default',
       tone: 'primary',
       size: 'md',
-      radius: 'sm',
+      radius: 'md',
     },
   },
 );

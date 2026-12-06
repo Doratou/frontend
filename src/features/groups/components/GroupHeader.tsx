@@ -28,6 +28,7 @@ export interface GroupHeaderProps {
   status?: GroupStatus;
   statusLabel: string;
   typeLabel: string;
+  bannerSrc?: string;
   groupPhotoSrc?: string;
   onGroupPhotoError?: () => void;
   members: GroupHeaderMember[];
@@ -59,6 +60,7 @@ export function GroupHeader({
   status = 'ACTIVE',
   statusLabel,
   typeLabel,
+  bannerSrc = GROUP_HEADER_ASSETS.banner,
   groupPhotoSrc = GROUP_HEADER_ASSETS.groupPhotoSample,
   onGroupPhotoError,
   members = [],
@@ -86,7 +88,7 @@ export function GroupHeader({
           className="pointer-events-none absolute inset-0 overflow-hidden bg-white"
         >
           <img
-            src={GROUP_HEADER_ASSETS.banner}
+            src={bannerSrc}
             alt=""
             draggable={false}
             className="absolute inset-y-0 left-0 h-full w-auto max-w-none select-none"

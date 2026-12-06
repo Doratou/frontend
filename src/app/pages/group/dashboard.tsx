@@ -5,7 +5,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/features/auth/stores/auth-store';
 import { GroupHeader } from '@/features/groups/components/GroupHeader';
@@ -19,6 +19,10 @@ import {
 } from '@/features/groups/hooks/use-group-settings';
 import { useGroupMembersCache } from '@/hooks/use-group-members-cache';
 import { getApiErrorMessage } from '@/lib/api/error';
+import {
+  type GroupEntryPreview,
+  useGroupEntryStore,
+} from '@/stores/group-entry-store';
 import { useSidebarStore } from '@/stores/sidebar-store';
 
 const DESKTOP_MEDIA_QUERY = '(min-width: 768px)';
@@ -50,6 +54,7 @@ function useIsDesktop() {
 
 export function Component() {
   const { groupId = '' } = useParams();
+  const location = useLocation();
   const navigate = useNavigate();
   const isDesktop = useIsDesktop();
   const authUser = useAuthStore((state) => state.user);
@@ -59,14 +64,49 @@ export function Component() {
       ? String(authUser.avatarAttachmentId)
       : null;
   const openMobileSidebar = useSidebarStore((state) => state.openMobile);
+  const routeEntryPreview =
+    (location.state as { entryPreview?: GroupEntryPreview } | null)
+      ?.entryPreview ?? null;
+  const storeEntryPreview = useGroupEntryStore((state) =>
+    state.targetGroup?.id === groupId ? state.targetGroup : null,
+  );
+  const entryPreview =
+    routeEntryPreview?.id === groupId ? routeEntryPreview : storeEntryPreview;
   const {
-    data: group,
+    data: fetchedGroup,
     isLoading,
     isError,
     error,
     refetch,
   } = useGroupSettings(groupId);
   const { byMemberId: cachedMembersById } = useGroupMembersCache(groupId);
+  const group =
+    fetchedGroup ??
+    (entryPreview
+      ? {
+          id: entryPreview.id,
+          title: entryPreview.title,
+          description: entryPreview.description,
+          status:
+            entryPreview.status === 'ARCHIVED'
+              ? ('CLOSED' as const)
+              : entryPreview.status,
+          plan: entryPreview.plan,
+          coverAttachmentId: entryPreview.coverAttachmentId ?? null,
+          groupPhotoSrc: entryPreview.photoSrc,
+          creator: {
+            name: entryPreview.creatorName ?? 'سازنده اکیپ',
+            avatarSrc: entryPreview.creatorAvatarSrc,
+          },
+          createdDateLabel: entryPreview.dateRangeLabel ?? '',
+          members: [],
+          memberCount: entryPreview.memberCount,
+          storage: {
+            usedGb: 0,
+            totalGb: entryPreview.plan === 'PREMIUM' ? 20 : 5,
+          },
+        }
+      : undefined);
   const coverImage = useGroupCoverImage(group);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [hasOpenedSettings, setHasOpenedSettings] = useState(false);
@@ -122,7 +162,11 @@ export function Component() {
     status: group.status,
     statusLabel: GROUP_STATUS_LABELS[group.status],
     typeLabel: group.plan === 'PREMIUM' ? 'گروه پریمیوم' : 'گروه عادی',
-    groupPhotoSrc: coverImage.src ?? GROUP_HEADER_ASSETS.groupPhotoSample,
+    bannerSrc: entryPreview?.bannerSrc,
+    groupPhotoSrc:
+      coverImage.src ??
+      entryPreview?.photoSrc ??
+      GROUP_HEADER_ASSETS.groupPhotoSample,
     onGroupPhotoError: coverImage.onError,
     members: group.members.map((m) => {
       const cached = cachedMembersById.get(m.memberId);

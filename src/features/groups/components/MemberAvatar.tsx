@@ -48,7 +48,7 @@ export function GroupMemberStack({
 }: {
   members: GroupHeaderMember[];
   maxVisibleMembers?: number;
-  onMembersClick?: () => void;
+  onMembersClick?: (event: React.MouseEvent<HTMLButtonElement>) => void;
   overflowSizeClass?: string;
 }) {
   const visibleMembers = members.slice(0, maxVisibleMembers);

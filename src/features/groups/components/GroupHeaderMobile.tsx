@@ -21,6 +21,7 @@ const MENU_ARIA_LABEL = 'باز کردن منو';
 export function GroupHeaderMobile({
   title,
   description,
+  bannerSrc = GROUP_HEADER_ASSETS.mobileBanner,
   groupPhotoSrc = GROUP_HEADER_ASSETS.groupPhotoSample,
   onGroupPhotoError,
   members = [],
@@ -52,7 +53,7 @@ export function GroupHeaderMobile({
           className="pointer-events-none absolute inset-0 overflow-hidden"
         >
           <img
-            src={GROUP_HEADER_ASSETS.mobileBanner}
+            src={bannerSrc}
             alt=""
             draggable={false}
             className="absolute top-0 left-0 h-full w-[1671px] max-w-none object-cover select-none"
