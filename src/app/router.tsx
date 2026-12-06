@@ -20,11 +20,16 @@ export const routes: RouteObject[] = [
     : []),
   {
     path: '/',
+    lazy: () => import('@/app/pages/landing'),
+    ErrorBoundary: RouteError,
+    HydrateFallback: PageLoading,
+  },
+  {
+    // Pathless layout keeps the dev preview and the 404 page inside PublicLayout.
     Component: PublicLayout,
     ErrorBoundary: RouteError,
     HydrateFallback: PageLoading,
     children: [
-      { index: true, lazy: () => import('@/app/pages/home') },
       ...(import.meta.env.DEV
         ? [
             {
