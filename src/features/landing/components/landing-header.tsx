@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+} from 'motion/react';
 import { Menu, X } from 'lucide-react';
 import doratoMark from '@/assets/auth/dorato-mark.png';
 import { Button } from '@/components/ui/button';
@@ -17,6 +23,8 @@ export function LandingHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(() => window.scrollY > 8);
   const reducedMotion = useReducedMotion();
+  const { scrollYProgress } = useScroll();
+  const progress = useSpring(scrollYProgress, { stiffness: 120, damping: 24 });
   const activeId = useActiveSection(navLinks.map((link) => link.id));
   const { isAuthenticated, startHref, loginHref } = useLandingCta();
 
@@ -117,6 +125,14 @@ export function LandingHeader() {
           </Button>
         </div>
       </div>
+
+      {!reducedMotion && (
+        <motion.div
+          aria-hidden="true"
+          className="absolute inset-x-0 bottom-0 h-0.5 origin-right bg-linear-to-l from-secondary-60 to-primary-60"
+          style={{ scaleX: progress }}
+        />
+      )}
 
       <AnimatePresence>
         {menuOpen && (

@@ -1,3 +1,4 @@
+import { motion, useReducedMotion } from 'motion/react';
 import { cn } from '@/lib/utils';
 import { steps } from '@/features/landing/config';
 import { Reveal } from './reveal';
@@ -6,6 +7,20 @@ import { SectionHeading } from './section-heading';
 
 export function HowSection() {
   const lastIndex = steps.length - 1;
+  const reducedMotion = useReducedMotion();
+  const draw = (axis: 'scaleX' | 'scaleY', index: number) =>
+    reducedMotion
+      ? {}
+      : {
+          initial: { [axis]: 0 },
+          whileInView: { [axis]: 1 },
+          viewport: { once: true, margin: '-80px' },
+          transition: {
+            duration: 0.6,
+            delay: 0.3 + index * 0.25,
+            ease: 'easeOut' as const,
+          },
+        };
 
   return (
     <section
@@ -52,13 +67,15 @@ export function HowSection() {
                   {!isLast && (
                     <>
                       {/* Vertical connector on mobile, horizontal on desktop. */}
-                      <span
+                      <motion.span
                         aria-hidden="true"
-                        className="absolute start-6 top-14 bottom-0 w-px bg-primary-20 lg:hidden"
+                        className="absolute start-6 top-14 bottom-0 w-px origin-top bg-primary-30 lg:hidden"
+                        {...draw('scaleY', index)}
                       />
-                      <span
+                      <motion.span
                         aria-hidden="true"
-                        className="absolute top-6.5 hidden h-px bg-primary-20 lg:start-[calc(50%+2.25rem)] lg:end-[calc(-50%+2.25rem)] lg:block"
+                        className="absolute top-6.5 hidden h-px origin-right bg-primary-30 lg:start-[calc(50%+2.25rem)] lg:end-[calc(-50%+2.25rem)] lg:block"
+                        {...draw('scaleX', index)}
                       />
                     </>
                   )}

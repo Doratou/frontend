@@ -1,7 +1,9 @@
 import { Link } from 'react-router';
+import { motion, useReducedMotion } from 'motion/react';
 import { Button } from '@/components/ui/button';
 import { heroImage, sectionIds } from '@/features/landing/config';
 import { useLandingCta } from '@/features/landing/hooks/use-landing-cta';
+import { FloatingShape } from './float-shape';
 import { PhoneStage } from './phone-stage';
 import { Reveal } from './reveal';
 import { SectionCurve } from './section-curve';
@@ -10,18 +12,42 @@ import { SectionLink } from './section-link';
 
 export function HeroSection() {
   const { startHref } = useLandingCta();
+  const reducedMotion = useReducedMotion();
 
   return (
     <section className="relative bg-primary-10 pt-28 pb-20 sm:pb-24 lg:pt-36 lg:pb-32">
-      <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 sm:px-8 lg:grid-cols-2 lg:gap-8">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 overflow-hidden"
+      >
+        <FloatingShape
+          className="absolute -start-24 top-40 size-72 rounded-full bg-primary-20/50 blur-2xl"
+          distance={26}
+          duration={11}
+        />
+        <FloatingShape
+          className="absolute -end-20 bottom-24 size-64 rounded-full bg-secondary-20/50 blur-2xl"
+          distance={22}
+          duration={13}
+        />
+      </div>
+      <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 sm:px-8 lg:grid-cols-2 lg:gap-8">
         <div className="max-w-xl">
           <Reveal>
             <Eyebrow lines="start">وب‌اپ رایگان؛ بدون نصب</Eyebrow>
           </Reveal>
           <Reveal delay={0.08}>
-            <h1 className="mt-4 text-heading-2 text-primary-80 lg:text-display-2">
+            <motion.h1
+              className="mt-4 bg-linear-to-l from-primary-80 via-secondary-70 to-primary-80 bg-[length:200%_100%] bg-clip-text text-heading-2 text-transparent lg:text-display-2"
+              animate={
+                reducedMotion
+                  ? undefined
+                  : { backgroundPosition: ['0% 50%', '200% 50%'] }
+              }
+              transition={{ duration: 9, ease: 'linear', repeat: Infinity }}
+            >
               دوراتو با ما بزن!
-            </h1>
+            </motion.h1>
           </Reveal>
           <Reveal delay={0.16}>
             <p className="mt-4 text-heading-mobile-3 text-secondary-70 lg:text-heading-4">

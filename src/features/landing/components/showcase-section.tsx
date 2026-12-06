@@ -4,6 +4,7 @@ import {
   type FeatureCard,
   type ShowcaseBlock,
 } from '@/features/landing/config';
+import { FloatingShape } from './float-shape';
 import { PhoneStage } from './phone-stage';
 import { Reveal } from './reveal';
 import { SectionCurve } from './section-curve';
@@ -86,12 +87,12 @@ export function ShowcaseSection() {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 overflow-hidden"
       >
-        <span className="absolute -start-24 top-28 size-64 rounded-full bg-primary-70/60" />
-        <span className="absolute -end-28 top-72 size-72 rounded-full bg-primary-70/60" />
-        <span className="absolute -start-20 bottom-24 size-56 rounded-full border border-primary-30/50" />
-        <span className="absolute -end-16 bottom-40 size-52 rounded-full border border-secondary-50/50" />
-        <span className="absolute end-[18%] top-40 size-3 rounded-full bg-secondary-50" />
-        <span className="absolute start-[12%] bottom-36 size-3 rounded-full bg-accent-40" />
+        <FloatingShape className="absolute -start-24 top-28 size-64 rounded-full bg-primary-70/60" />
+        <FloatingShape className="absolute -end-28 top-72 size-72 rounded-full bg-primary-70/60" />
+        <FloatingShape className="absolute -start-20 bottom-24 size-56 rounded-full border border-primary-30/50" />
+        <FloatingShape className="absolute -end-16 bottom-40 size-52 rounded-full border border-secondary-50/50" />
+        <FloatingShape className="absolute end-[18%] top-40 size-3 rounded-full bg-secondary-50" />
+        <FloatingShape className="absolute start-[12%] bottom-36 size-3 rounded-full bg-accent-40" />
       </div>
 
       <div className="relative mx-auto max-w-6xl px-5 sm:px-8">

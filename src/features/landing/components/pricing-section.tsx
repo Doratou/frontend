@@ -6,6 +6,7 @@ import {
   type Plan,
   type PlanTone,
 } from '@/features/landing/config';
+import { FloatingShape } from './float-shape';
 import { Reveal } from './reveal';
 import { SectionCurve } from './section-curve';
 import { SectionHeading } from './section-heading';
@@ -122,10 +123,10 @@ export function PricingSection() {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 overflow-hidden"
       >
-        <span className="absolute start-[12%] top-40 size-3 rounded-full bg-secondary-50" />
-        <span className="absolute end-[10%] top-52 size-3 rounded-full bg-accent-40" />
-        <span className="absolute -end-16 bottom-32 size-40 rounded-full bg-primary-20/70" />
-        <span className="absolute -start-20 top-64 size-44 rounded-full border border-primary-30/60" />
+        <FloatingShape className="absolute start-[12%] top-40 size-3 rounded-full bg-secondary-50" />
+        <FloatingShape className="absolute end-[10%] top-52 size-3 rounded-full bg-accent-40" />
+        <FloatingShape className="absolute -end-16 bottom-32 size-40 rounded-full bg-primary-20/70" />
+        <FloatingShape className="absolute -start-20 top-64 size-44 rounded-full border border-primary-30/60" />
       </div>
 
       <div className="relative mx-auto max-w-3xl px-5 sm:px-8">
