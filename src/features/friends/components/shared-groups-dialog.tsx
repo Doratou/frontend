@@ -76,7 +76,7 @@ export function SharedGroupsDialog({
               <p className="text-caption text-neutral-70">
                 {formatNumber(data.length)} اکیپ مشترک
               </p>
-              <ul className="flex flex-col gap-2 rounded-2xl bg-primary-10 p-3 dark:bg-primary-80/40">
+              <ul className="flex flex-col gap-2 rounded-2xl bg-primary-10 p-3">
                 {data.map((group, index) => (
                   <li
                     key={group.id}

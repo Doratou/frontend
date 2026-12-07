@@ -35,7 +35,7 @@ export function FriendAvatar({ user, size, className }: FriendAvatarProps) {
       avatarUrl={candidates[0] ?? null}
       fallbackAvatarUrl={candidates[1] ?? null}
       size={size}
-      className={cn('ring-2 ring-primary-20 dark:ring-primary-70', className)}
+      className={cn('ring-2 ring-primary-20', className)}
     />
   );
 }

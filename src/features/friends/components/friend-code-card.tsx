@@ -72,7 +72,7 @@ export function FriendCodeCard({
     return (
       <section
         aria-labelledby={titleId}
-        className="flex items-center justify-between gap-3 rounded-2xl border border-primary-20 bg-linear-to-br from-primary-10 to-secondary-10 px-3 py-2 dark:from-primary-80/60 dark:to-secondary-80/40"
+        className="flex items-center justify-between gap-3 rounded-2xl border border-primary-20 bg-linear-to-br from-primary-10 to-secondary-10 px-3 py-2"
       >
         <div className="flex min-w-0 flex-col">
           <h2 id={titleId} className="text-caption font-normal text-neutral-60">
@@ -93,7 +93,7 @@ export function FriendCodeCard({
   return (
     <section
       aria-labelledby={titleId}
-      className="flex flex-col gap-3 rounded-2xl border border-primary-20 bg-linear-to-br from-primary-10 to-secondary-10 p-4 shadow-xs dark:from-primary-80/60 dark:to-secondary-80/40"
+      className="flex flex-col gap-3 rounded-2xl border border-primary-20 bg-linear-to-br from-primary-10 to-secondary-10 p-4 shadow-xs"
     >
       <div className="flex flex-col gap-1">
         <h2 id={titleId} className="text-heading-5 text-primary-80">

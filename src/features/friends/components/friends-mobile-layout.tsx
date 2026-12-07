@@ -1,6 +1,6 @@
 import { useId, useState, type ReactNode } from 'react';
 import type { UseQueryResult } from '@tanstack/react-query';
-import { Plus, Trash2, Users } from 'lucide-react';
+import { Plus, UserMinus, Users } from 'lucide-react';
 import { EmptyState } from '@/components/custom/empty-state';
 import { ErrorState } from '@/components/custom/error-state';
 import { Button } from '@/components/ui/button';
@@ -8,6 +8,7 @@ import { useFriendRequests } from '@/features/friends/api/get-friend-requests';
 import { useFriends } from '@/features/friends/api/get-friends';
 import { FRIENDS_PAGE_SIZE } from '@/features/friends/config';
 import { formatFriendshipDate } from '@/features/friends/format';
+import { useFriendRequestActions } from '@/features/friends/hooks/use-friend-request-actions';
 import type { Friend } from '@/features/friends/types';
 import { paginate } from '@/features/friends/utils';
 import { cn } from '@/lib/utils';
@@ -136,7 +137,7 @@ function MobileFriendRow({
           onClick={() => onRemove(friend)}
           className={DANGER_OUTLINE_CLASS}
         >
-          <Trash2 className="size-5" />
+          <UserMinus className="size-5" />
         </Button>
       </div>
     </li>
@@ -164,6 +165,7 @@ export function FriendsMobileLayout({
   const friends = useFriends();
   const outgoing = useFriendRequests('outgoing');
   const incoming = useFriendRequests('incoming');
+  const requestActions = useFriendRequestActions();
 
   const count = { friends, outgoing, incoming }[tab].data?.length;
 
@@ -196,7 +198,7 @@ export function FriendsMobileLayout({
       <div
         role="tablist"
         aria-label="بخش‌های دوستان"
-        className="grid grid-cols-3 gap-1 rounded-2xl bg-primary-10 p-1 dark:bg-primary-80/40"
+        className="grid grid-cols-3 gap-1 rounded-2xl bg-primary-10 p-1"
       >
         {TABS.map(({ id, label }) => {
           const selected = tab === id;
@@ -212,8 +214,8 @@ export function FriendsMobileLayout({
               className={cn(
                 'h-10 rounded-xl text-button-md outline-hidden transition-colors focus-visible:outline-2 focus-visible:outline-ring',
                 selected
-                  ? 'bg-primary-70 text-neutral-10 dark:bg-primary-30 dark:text-primary-80'
-                  : 'text-primary-70 hover:bg-primary-20/50 dark:text-primary-30 dark:hover:bg-primary-70/50',
+                  ? 'bg-primary-70 text-neutral-10'
+                  : 'text-primary-70 hover:bg-primary-20/50',
               )}
             >
               {label}
@@ -263,6 +265,7 @@ export function FriendsMobileLayout({
               <FriendRequestList
                 requests={items}
                 direction="outgoing"
+                actions={requestActions}
                 iconActions
               />
             )}
@@ -280,6 +283,7 @@ export function FriendsMobileLayout({
               <FriendRequestList
                 requests={items}
                 direction="incoming"
+                actions={requestActions}
                 iconActions
               />
             )}

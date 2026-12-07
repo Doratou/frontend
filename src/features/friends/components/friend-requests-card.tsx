@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useFriendRequests } from '@/features/friends/api/get-friend-requests';
 import { REQUESTS_PREVIEW_LIMIT } from '@/features/friends/config';
+import { useFriendRequestActions } from '@/features/friends/hooks/use-friend-request-actions';
 import type { FriendRequestDirection } from '@/features/friends/types';
 import { getApiErrorMessage } from '@/lib/api/error';
 import { cn } from '@/lib/utils';
@@ -21,10 +22,8 @@ const EMPTY_TEXTS: Record<FriendRequestDirection, string> = {
 };
 
 const ICON_TONES: Record<FriendRequestDirection, string> = {
-  incoming:
-    'bg-primary-20 text-primary-70 dark:bg-primary-70 dark:text-primary-10',
-  outgoing:
-    'bg-secondary-20 text-secondary-80 dark:bg-secondary-70 dark:text-secondary-10',
+  incoming: 'bg-primary-20 text-primary-70',
+  outgoing: 'bg-secondary-20 text-secondary-80',
 };
 
 /** Desktop side card: first few pending requests with an animated "view all". */
@@ -35,6 +34,7 @@ export function FriendRequestsCard({
 }) {
   const titleId = useId();
   const [expanded, setExpanded] = useState(false);
+  const actions = useFriendRequestActions();
   const { data, isPending, isError, error, refetch, isRefetching } =
     useFriendRequests(direction);
 
@@ -118,7 +118,11 @@ export function FriendRequestsCard({
         </p>
       ) : (
         <div>
-          <FriendRequestList requests={preview} direction={direction} />
+          <FriendRequestList
+            requests={preview}
+            direction={direction}
+            actions={actions}
+          />
           {extra.length > 0 && (
             // Rows beyond the preview slide open; `inert` keeps hidden rows
             // out of the tab order and away from screen readers.
@@ -133,7 +137,11 @@ export function FriendRequestsCard({
             >
               <div className="min-h-0 overflow-hidden">
                 <div className="border-t border-neutral-20">
-                  <FriendRequestList requests={extra} direction={direction} />
+                  <FriendRequestList
+                    requests={extra}
+                    direction={direction}
+                    actions={actions}
+                  />
                 </div>
               </div>
             </div>
