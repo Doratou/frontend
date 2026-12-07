@@ -101,7 +101,14 @@ export function Component() {
           memberCount: entryPreview.memberCount,
         }
       : undefined);
-  const coverImage = useGroupCoverImage(group);
+  const coverTarget =
+    fetchedGroup ||
+    group?.coverAttachmentId ||
+    group?.groupPhotoSrc ||
+    !isLoading
+      ? group
+      : undefined;
+  const coverImage = useGroupCoverImage(coverTarget);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [hasOpenedSettings, setHasOpenedSettings] = useState(false);
   const [settingsSection, setSettingsSection] =

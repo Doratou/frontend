@@ -8,6 +8,7 @@ import {
 } from '@/features/groups/api/create-group';
 import { respondDirectInvite } from '@/features/groups/api/get-invitations';
 import { groupKeys } from '@/features/groups/api/query-keys';
+import type { GroupInvitation } from '@/features/groups/types';
 import { getApiErrorMessage } from '@/lib/api/error';
 
 export function useCreateGroup() {
@@ -72,7 +73,17 @@ export function useRespondInvite() {
       } else {
         toast.info(`دعوت «${variables.groupName}» رد شد`);
       }
-      void queryClient.invalidateQueries({ queryKey: groupKeys.invitations() });
+      const invitesKey = groupKeys.invitations();
+      const currentInvites =
+        queryClient.getQueryData<GroupInvitation[]>(invitesKey);
+      if (currentInvites) {
+        queryClient.setQueryData<GroupInvitation[]>(
+          invitesKey,
+          currentInvites.filter((inv) => inv.id !== variables.inviteId),
+        );
+      } else {
+        void queryClient.invalidateQueries({ queryKey: invitesKey });
+      }
     },
     onError: (error) => {
       toast.error('پاسخ به دعوت‌نامه انجام نشد', {

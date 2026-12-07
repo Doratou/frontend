@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, Plus, Users } from 'lucide-react';
 import { useNavigate } from 'react-router';
@@ -15,15 +15,13 @@ import {
   mapSortOptionToBackend,
 } from '@/features/groups/api/contracts';
 import { useGroups } from '@/features/groups/api/get-groups';
-import { getGroupSettings } from '@/features/groups/api/group-settings-api';
 import { useDirectInvites } from '@/features/groups/api/get-invitations';
-import { groupKeys } from '@/features/groups/api/query-keys';
-import { sharedGroupMembersQueryOptions } from '@/lib/api/group-members';
 import {
   useCloneGroup,
   useCreateGroup,
   useRespondInvite,
 } from '@/features/groups/hooks/use-group-mutations';
+import { groupSettingsQueryOptions } from '@/features/groups/hooks/use-group-settings';
 import { GROUP_TITLE_MAX_LENGTH } from '@/features/groups/constants';
 import {
   DEFAULT_ARCHIVED_FILTERS,
@@ -186,20 +184,34 @@ export function GroupsView() {
     void archivedQuery.refetch();
   };
 
+  const respondingInviteRef = useRef(false);
+
+  const handleRespondInvitation = (
+    invitation: GroupInvitation,
+    response: 'ACCEPTED' | 'REJECTED',
+  ) => {
+    if (respondInviteMutation.isPending || respondingInviteRef.current) return;
+    respondingInviteRef.current = true;
+    respondInviteMutation.mutate(
+      {
+        inviteId: invitation.id,
+        groupName: invitation.groupName,
+        response,
+      },
+      {
+        onSettled: () => {
+          respondingInviteRef.current = false;
+        },
+      },
+    );
+  };
+
   const handleAcceptInvitation = (invitation: GroupInvitation) => {
-    respondInviteMutation.mutate({
-      inviteId: invitation.id,
-      groupName: invitation.groupName,
-      response: 'ACCEPTED',
-    });
+    handleRespondInvitation(invitation, 'ACCEPTED');
   };
 
   const handleRejectInvitation = (invitation: GroupInvitation) => {
-    respondInviteMutation.mutate({
-      inviteId: invitation.id,
-      groupName: invitation.groupName,
-      response: 'REJECTED',
-    });
+    handleRespondInvitation(invitation, 'REJECTED');
   };
 
   const handleOpenCreate = () => {
@@ -242,12 +254,9 @@ export function GroupsView() {
   };
 
   const handlePrepareEnterGroup = (group: GroupItem) => {
-    void queryClient.prefetchQuery({
-      queryKey: groupKeys.settings(group.id),
-      queryFn: ({ signal }) => getGroupSettings(group.id, signal),
-      staleTime: 30_000,
-    });
-    void queryClient.prefetchQuery(sharedGroupMembersQueryOptions(group.id));
+    void queryClient.prefetchQuery(
+      groupSettingsQueryOptions(group.id, queryClient),
+    );
   };
 
   const startWorldEntry = (
@@ -359,6 +368,10 @@ export function GroupsView() {
               <GroupInvitationCard
                 key={invitation.id}
                 invitation={invitation}
+                isBusy={
+                  respondInviteMutation.isPending &&
+                  respondInviteMutation.variables?.inviteId === invitation.id
+                }
                 onAccept={handleAcceptInvitation}
                 onReject={handleRejectInvitation}
               />

@@ -63,8 +63,12 @@ export function useTripSuggestionDetail(
         ? Promise.resolve(getMockTripSuggestionById(suggestionId!))
         : getTripSuggestionById(groupId!, suggestionId!, signal),
     enabled: groupId !== null && suggestionId !== null,
+    staleTime: (query) => {
+      const data = query.state.data;
+      return data && !isSuggestionInProgress(data.status) ? Infinity : 0;
+    },
     refetchInterval: (query) => {
-      if (!pollWhileActive) return false;
+      if (!pollWhileActive || query.state.status === 'error') return false;
       const status = query.state.data?.status;
       if (status === undefined || isSuggestionInProgress(status)) {
         return POLL_INTERVAL_MS;
@@ -104,7 +108,7 @@ export function useAddChecklistItems(groupId: string | null) {
       }
       await addChecklistItems(groupId, items);
     },
-    onSettled: () => {
+    onSuccess: () => {
       if (groupId) {
         void queryClient.invalidateQueries({
           queryKey: ROOT_QUERY_KEYS.checklistGroup(groupId),

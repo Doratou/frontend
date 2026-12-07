@@ -24,6 +24,7 @@ export function LotteryStage({
 }: LotteryStageProps) {
   const wheelRef = useRef<PrizeWheelRef>(null);
   const completedRef = useRef<Lottery | null>(null);
+  const spinningRef = useRef(false);
   const draw = useDrawLottery(groupId);
   const [isBusy, setIsBusy] = useState(false);
   const [localResult, setLocalResult] = useState<LotteryResult | null>(null);
@@ -34,11 +35,13 @@ export function LotteryStage({
   const winner = findOption(lottery, result?.optionId ?? null);
 
   const updateBusy = (busy: boolean) => {
+    spinningRef.current = busy;
     setIsBusy(busy);
     onBusyChange(busy);
   };
 
   const handleSpin = async () => {
+    if (spinningRef.current) return;
     updateBusy(true);
     try {
       // The server picks the winner; the wheel only animates toward it.
@@ -64,7 +67,7 @@ export function LotteryStage({
     setIsResultOpen(true);
     updateBusy(false);
     if (completed) onFinished(completed);
-    void draw.refreshLotteries();
+    void draw.refreshLotteries(completed);
   };
 
   return (

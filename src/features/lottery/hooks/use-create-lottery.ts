@@ -10,8 +10,6 @@ import type { CreateLotteryFormValues } from '@/features/lottery/schemas';
 
 export function useCreateLottery(groupId: string) {
   const queryClient = useQueryClient();
-  const refresh = () =>
-    queryClient.invalidateQueries({ queryKey: lotteryKeys.group(groupId) });
 
   return useMutation({
     mutationFn: ({ title, mode, options }: CreateLotteryFormValues) =>
@@ -29,13 +27,23 @@ export function useCreateLottery(groupId: string) {
           return mode === 'weighted' ? { ...candidate, weight } : candidate;
         }),
       }),
-    onSuccess: refresh,
+    onSuccess: (created) => {
+      queryClient.setQueryData(lotteryKeys.active(groupId), created);
+      queryClient.setQueryData(
+        lotteryKeys.detail(groupId, created.id),
+        created,
+      );
+    },
     onError: (error) => {
       toast.error('ساخت قرعه‌کشی انجام نشد', {
         description: getLotteryErrorMessage(error),
       });
       // Somebody else created the group's draft first: show it instead.
-      if (getLotteryErrorCode(error) === 'DRAW_DRAFT_EXISTS') void refresh();
+      if (getLotteryErrorCode(error) === 'DRAW_DRAFT_EXISTS') {
+        void queryClient.invalidateQueries({
+          queryKey: lotteryKeys.active(groupId),
+        });
+      }
     },
   });
 }

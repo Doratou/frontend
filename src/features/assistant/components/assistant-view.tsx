@@ -93,22 +93,51 @@ export function AssistantView() {
     currentGroupMember && currentGroupMember.role.toUpperCase() !== 'OWNER',
   );
 
-  const { cities } = usePopularCities(groupId, !isNonOwnerMember);
+  const { cities } = usePopularCities(
+    groupId,
+    Boolean(currentGroupMember) &&
+      !isNonOwnerMember &&
+      (activeTab === 'weather' || checklistMode === 'create'),
+  );
   const weatherQuery = useWeatherForecast(groupId, queryParams);
-  const page1SuggestionsQuery = useTripSuggestions(groupId, 1, 6);
-  const suggestionsQuery = useTripSuggestions(groupId, suggestionsPage, 6);
+  const isChecklistTab = activeTab === 'checklist';
+  const checklistGroupId = isChecklistTab ? groupId : null;
+  const page1SuggestionsQuery = useTripSuggestions(
+    isChecklistTab && suggestionsPage !== 1 ? groupId : null,
+    1,
+    6,
+  );
+  const suggestionsQuery = useTripSuggestions(
+    checklistGroupId,
+    suggestionsPage,
+    6,
+  );
+  const page1SuggestionsData =
+    suggestionsPage === 1 ? suggestionsQuery.data : page1SuggestionsQuery.data;
 
   // Detect any in-progress suggestion returned by the list endpoint (e.g. after navigating back)
   const listInProgressItem =
-    page1SuggestionsQuery.data?.items.find((item) =>
+    page1SuggestionsData?.items.find((item) =>
       isSuggestionInProgress(item.status),
     ) ?? null;
 
-  const trackedSuggestionId =
-    submittedSuggestionId ?? listInProgressItem?.id ?? null;
+  const isSubmittedCompletedInList =
+    submittedSuggestionId !== null &&
+    page1SuggestionsData?.items.some(
+      (item) =>
+        item.id === submittedSuggestionId &&
+        !isSuggestionInProgress(item.status),
+    );
+  const activeSubmittedId = isSubmittedCompletedInList
+    ? null
+    : submittedSuggestionId;
+
+  const trackedSuggestionId = isChecklistTab
+    ? (activeSubmittedId ?? listInProgressItem?.id ?? null)
+    : null;
 
   const trackedDetailQuery = useTripSuggestionDetail(
-    groupId,
+    checklistGroupId,
     trackedSuggestionId,
     {
       pollWhileActive: trackedSuggestionId !== null,
@@ -116,9 +145,9 @@ export function AssistantView() {
   );
 
   // Fetch full details for the latest completed suggestion (list items omit summary/items)
-  const latestListSuggestion = page1SuggestionsQuery.data?.items[0] ?? null;
+  const latestListSuggestion = page1SuggestionsData?.items[0] ?? null;
   const latestDetailQuery = useTripSuggestionDetail(
-    groupId,
+    checklistGroupId,
     latestListSuggestion?.status === 'COMPLETED' &&
       latestListSuggestion.items.length === 0
       ? latestListSuggestion.id
@@ -178,8 +207,12 @@ export function AssistantView() {
   useEffect(() => {
     const detail = trackedDetailQuery.data;
     if (!detail || !groupId) return;
+    const alreadySyncedInList = page1SuggestionsData?.items.some(
+      (item) => item.id === detail.id && !isSuggestionInProgress(item.status),
+    );
     if (
       !isSuggestionInProgress(detail.status) &&
+      !alreadySyncedInList &&
       lastInvalidatedDetailIdRef.current !== detail.id
     ) {
       lastInvalidatedDetailIdRef.current = detail.id;
@@ -187,7 +220,7 @@ export function AssistantView() {
         queryKey: assistantKeys.suggestionsPrefix(groupId),
       });
     }
-  }, [trackedDetailQuery.data, groupId, queryClient]);
+  }, [trackedDetailQuery.data, page1SuggestionsData, groupId, queryClient]);
 
   const trackedFinishedSameAsList =
     Boolean(listInProgressItem) &&
@@ -208,10 +241,10 @@ export function AssistantView() {
     trackedDetailQuery.error.status === 404;
 
   const isSubmittedStillActive =
-    submittedSuggestionId !== null &&
+    activeSubmittedId !== null &&
     !isTracked404 &&
     (!trackedDetailQuery.data ||
-      trackedDetailQuery.data.id !== submittedSuggestionId ||
+      trackedDetailQuery.data.id !== activeSubmittedId ||
       isSuggestionInProgress(trackedDetailQuery.data.status));
 
   const hasActiveSuggestion =
@@ -239,7 +272,9 @@ export function AssistantView() {
       queryParams.startDate === nextParams.startDate &&
       queryParams.endDate === nextParams.endDate
     ) {
-      void weatherQuery.refetch();
+      if (weatherQuery.isError || weatherQuery.isStale) {
+        void weatherQuery.refetch();
+      }
       return;
     }
     setQueryParams(nextParams);

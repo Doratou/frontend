@@ -146,6 +146,7 @@ export function LotteryCreateDialog({
   };
 
   const handleOpenChange = (next: boolean) => {
+    if (!next && createLottery.isPending) return;
     // Options are defined per lottery, so a closed dialog always starts clean
     // (an initial draft is only used the first time).
     if (!next) reset(emptyLotteryDraft());
@@ -153,6 +154,7 @@ export function LotteryCreateDialog({
   };
 
   const onSubmit = (values: CreateLotteryFormValues) => {
+    if (createLottery.isPending) return;
     createLottery.mutate(values, {
       onSuccess: (lottery) => {
         reset(emptyLotteryDraft());

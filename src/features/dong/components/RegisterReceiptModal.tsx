@@ -90,6 +90,7 @@ export const RegisterReceiptModal: React.FC<RegisterReceiptModalProps> = ({
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const submittingRef = useRef(false);
   const [step2Submitted, setStep2Submitted] = useState(false);
   const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
@@ -229,6 +230,7 @@ export const RegisterReceiptModal: React.FC<RegisterReceiptModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current) return;
     if (!receiverId) {
       toast.error('لطفاً گیرنده‌ی رسید را انتخاب کنید.');
       goToStep(1);
@@ -245,6 +247,7 @@ export const RegisterReceiptModal: React.FC<RegisterReceiptModalProps> = ({
       return;
     }
 
+    submittingRef.current = true;
     setIsLoading(true);
     let uploadedAttachmentId: number | null = null;
     try {
@@ -293,6 +296,7 @@ export const RegisterReceiptModal: React.FC<RegisterReceiptModalProps> = ({
         getApiErrorMessage(err, { fallback: 'ثبت رسید پرداخت انجام نشد.' }),
       );
     } finally {
+      submittingRef.current = false;
       setIsLoading(false);
     }
   };

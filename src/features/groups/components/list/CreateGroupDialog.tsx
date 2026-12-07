@@ -1,4 +1,10 @@
-import { useMemo, useRef, useState, type ChangeEvent } from 'react';
+import {
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   Camera,
@@ -68,7 +74,13 @@ export function CreateGroupDialog({
   onCreate,
 }: CreateGroupDialogProps) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (isPending && !nextOpen) return;
+        onOpenChange(nextOpen);
+      }}
+    >
       <DialogContent className="max-w-lg max-sm:max-h-[calc(100dvh-1.5rem)] max-sm:w-[calc(100%-1.5rem)]">
         {/* Header */}
         <header className="flex items-center justify-between gap-3 border-b border-neutral-20 bg-white px-5 py-4">
@@ -188,16 +200,29 @@ function CreateGroupForm({
     setValue('invitedFriendIds', next);
   };
 
-  const onSubmit = async (values: CreateGroupFormValues) => {
-    await onCreate({
-      ...values,
-      coverFile,
-    });
+  const submittingRef = useRef(false);
+
+  const handleFormSubmit = (event: FormEvent<HTMLFormElement>) => {
+    if (isPending || submittingRef.current) {
+      event.preventDefault();
+      return;
+    }
+    void handleSubmit(async (values) => {
+      submittingRef.current = true;
+      try {
+        await onCreate({
+          ...values,
+          coverFile,
+        });
+      } finally {
+        submittingRef.current = false;
+      }
+    })(event);
   };
 
   return (
     <form
-      onSubmit={handleSubmit(onSubmit)}
+      onSubmit={handleFormSubmit}
       noValidate
       className="flex flex-col gap-4 overflow-y-auto p-5"
     >

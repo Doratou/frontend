@@ -148,23 +148,31 @@ export function useNotificationsRealtime({
           return;
         }
 
-        if (
-          event === 'group.invite_received' ||
+        if (event === 'group.invite_received') {
+          void queryClient.invalidateQueries({
+            queryKey: ROOT_QUERY_KEYS.groupInvitations,
+          });
+        } else if (
           event === 'group.member_joined' ||
           event === 'group.member_left'
         ) {
+          const groupId = extractEventGroupId(data);
           void queryClient.invalidateQueries({
-            queryKey: ROOT_QUERY_KEYS.groups,
+            queryKey: ROOT_QUERY_KEYS.groupLists,
           });
-          if (
-            event === 'group.member_joined' ||
-            event === 'group.member_left'
-          ) {
-            const groupId = extractEventGroupId(data);
+          if (groupId) {
             void queryClient.invalidateQueries({
-              queryKey: groupId
-                ? ROOT_QUERY_KEYS.dongGroup(groupId)
-                : ROOT_QUERY_KEYS.dong,
+              queryKey: ROOT_QUERY_KEYS.groupSettings(groupId),
+            });
+            void queryClient.invalidateQueries({
+              queryKey: ROOT_QUERY_KEYS.groupMembers(groupId),
+            });
+            void queryClient.invalidateQueries({
+              queryKey: ROOT_QUERY_KEYS.dongGroup(groupId),
+            });
+          } else {
+            void queryClient.invalidateQueries({
+              queryKey: ROOT_QUERY_KEYS.dong,
             });
           }
         } else if (
@@ -174,13 +182,25 @@ export function useNotificationsRealtime({
           void queryClient.invalidateQueries({
             queryKey: ROOT_QUERY_KEYS.friends,
           });
+          if (event === 'friend_request.responded') {
+            void queryClient.invalidateQueries({
+              queryKey: ROOT_QUERY_KEYS.groupFriends,
+            });
+          }
         } else if (event === 'settlement.paid') {
           const groupId = extractEventGroupId(data);
-          void queryClient.invalidateQueries({
-            queryKey: groupId
-              ? ROOT_QUERY_KEYS.dongGroup(groupId)
-              : ROOT_QUERY_KEYS.dong,
-          });
+          if (groupId) {
+            void queryClient.invalidateQueries({
+              queryKey: ROOT_QUERY_KEYS.dongOverview(groupId),
+            });
+            void queryClient.invalidateQueries({
+              queryKey: ROOT_QUERY_KEYS.dongSettlements(groupId),
+            });
+          } else {
+            void queryClient.invalidateQueries({
+              queryKey: ROOT_QUERY_KEYS.dong,
+            });
+          }
         } else if (event === 'hamyar.trip_suggestion_ready') {
           const groupId = extractEventGroupId(data);
           const rawSuggestionId = data?.suggestion_id;
@@ -201,11 +221,18 @@ export function useNotificationsRealtime({
               ? data.error_message.trim()
               : null;
 
-          void queryClient.invalidateQueries({
-            queryKey: groupId
-              ? ROOT_QUERY_KEYS.assistantGroup(groupId)
-              : ROOT_QUERY_KEYS.assistant,
-          });
+          if (groupId) {
+            void queryClient.invalidateQueries({
+              queryKey: ROOT_QUERY_KEYS.assistantSuggestions(groupId),
+            });
+            void queryClient.invalidateQueries({
+              queryKey: ROOT_QUERY_KEYS.assistantSuggestion(groupId),
+            });
+          } else {
+            void queryClient.invalidateQueries({
+              queryKey: ROOT_QUERY_KEYS.assistant,
+            });
+          }
 
           if (status === 'FAILED') {
             toast.error('آماده‌سازی پیشنهاد سفر ناموفق بود', {

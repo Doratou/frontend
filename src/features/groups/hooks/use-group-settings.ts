@@ -1,4 +1,5 @@
 import {
+  queryOptions,
   useMutation,
   useQuery,
   useQueryClient,
@@ -17,6 +18,7 @@ import {
   sharedGroupMembersKey,
   type SharedGroupMember,
 } from '@/lib/api/group-members';
+import { ROOT_QUERY_KEYS } from '@/lib/query-keys';
 import { formatNumber } from '@/utils/format';
 import { sanitizeExternalUrl } from '@/utils/url';
 import { GroupError } from '../api/group-error';
@@ -47,53 +49,23 @@ function showGroupError(error: unknown, fallback: string) {
   toast.error(getApiErrorMessage(error, { fallback }));
 }
 
-function invalidateGroup(
-  queryClient: QueryClient,
-  groupId: string,
-  options: { includeLists?: boolean } = {},
-) {
-  // groupKeys.detail(groupId) is the prefix for settings, members, and inviteLinks.
-  void queryClient.invalidateQueries({ queryKey: groupKeys.detail(groupId) });
-  if (options.includeLists) {
-    void queryClient.invalidateQueries({ queryKey: groupKeys.lists() });
-  }
+function invalidateGroupOverview(queryClient: QueryClient, groupId: string) {
+  void queryClient.invalidateQueries({ queryKey: groupKeys.settings(groupId) });
+  void queryClient.invalidateQueries({ queryKey: groupKeys.lists() });
+}
+
+function invalidateGroupMembers(queryClient: QueryClient, groupId: string) {
+  void queryClient.invalidateQueries({ queryKey: groupKeys.settings(groupId) });
+  void queryClient.invalidateQueries({ queryKey: groupKeys.members(groupId) });
+  void queryClient.invalidateQueries({ queryKey: groupKeys.lists() });
+  void queryClient.invalidateQueries({
+    queryKey: ROOT_QUERY_KEYS.dongGroup(groupId),
+  });
 }
 
 function removeGroupFromCache(queryClient: QueryClient, groupId: string) {
   queryClient.removeQueries({ queryKey: groupKeys.detail(groupId) });
   void queryClient.invalidateQueries({ queryKey: groupKeys.lists() });
-}
-
-function useGroupMutation<TVariables>({
-  groupId,
-  mutationFn,
-  successMessage,
-  errorFallback,
-  cacheMode = 'detail',
-}: {
-  groupId: string;
-  mutationFn: (variables: TVariables) => Promise<unknown>;
-  successMessage: string;
-  errorFallback: string;
-  cacheMode?: 'detail' | 'detail-and-lists' | 'remove';
-}) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn,
-    onSuccess: () => {
-      toast.success(successMessage);
-      if (cacheMode === 'remove') {
-        removeGroupFromCache(queryClient, groupId);
-      } else {
-        invalidateGroup(queryClient, groupId, {
-          includeLists: cacheMode === 'detail-and-lists',
-        });
-      }
-    },
-    onError: (error) => {
-      showGroupError(error, errorFallback);
-    },
-  });
 }
 
 function toSharedMembers(data: GroupSettingsData): SharedGroupMember[] {
@@ -126,18 +98,18 @@ function toSharedMembers(data: GroupSettingsData): SharedGroupMember[] {
   });
 }
 
-export function useGroupSettings(groupId: string, enabled = true) {
-  const queryClient = useQueryClient();
-  return useQuery({
+export function groupSettingsQueryOptions(
+  groupId: string,
+  queryClient: QueryClient,
+  enabled = true,
+) {
+  return queryOptions({
     queryKey: groupKeys.settings(groupId),
     queryFn: async ({ signal }) => {
       const data = await getGroupSettings(groupId, signal);
-      // Seed shared group members cache if GET /groups/:groupId resolved first
-      // so other group features reuse these members + avatars without waiting.
-      if (
-        data.members.length > 0 &&
-        !queryClient.getQueryData(sharedGroupMembersKey(groupId))
-      ) {
+      // Keep shared group members cache aligned with GET /groups/:groupId
+      // so other group features reuse fresh members + avatars without waiting.
+      if (data.members.length > 0) {
         queryClient.setQueryData(
           sharedGroupMembersKey(groupId),
           toSharedMembers(data),
@@ -148,6 +120,11 @@ export function useGroupSettings(groupId: string, enabled = true) {
     enabled: Boolean(groupId) && enabled,
     staleTime: GROUP_MEMBERS_STALE_MS,
   });
+}
+
+export function useGroupSettings(groupId: string, enabled = true) {
+  const queryClient = useQueryClient();
+  return useQuery(groupSettingsQueryOptions(groupId, queryClient, enabled));
 }
 
 export function useGroupInviteLinks(groupId: string, enabled = true) {
@@ -189,12 +166,18 @@ export function useGroupCoverImage(
 }
 
 export function useUpdateGroupInfo(groupId: string) {
-  return useGroupMutation<{ title?: string; description?: string }>({
-    groupId,
-    mutationFn: (data) => updateGroupInfo(groupId, data),
-    successMessage: 'مشخصات اکیپ با موفقیت ذخیره شد',
-    errorFallback: 'خطا در ذخیره مشخصات اکیپ',
-    cacheMode: 'detail-and-lists',
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: { title?: string; description?: string }) =>
+      updateGroupInfo(groupId, data),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(groupKeys.settings(groupId), updated);
+      toast.success('مشخصات اکیپ با موفقیت ذخیره شد');
+      void queryClient.invalidateQueries({ queryKey: groupKeys.lists() });
+    },
+    onError: (error) => {
+      showGroupError(error, 'خطا در ذخیره مشخصات اکیپ');
+    },
   });
 }
 
@@ -215,19 +198,9 @@ export function useUpdateGroupCover(groupId: string) {
           accessUrl: updated.groupPhotoSrc,
         });
       }
-      queryClient.setQueryData<GroupSettingsData>(
-        groupKeys.settings(groupId),
-        (prev) =>
-          prev
-            ? {
-                ...prev,
-                coverAttachmentId: updated.coverAttachmentId,
-                groupPhotoSrc: updated.groupPhotoSrc,
-              }
-            : prev,
-      );
+      queryClient.setQueryData(groupKeys.settings(groupId), updated);
       toast.success('عکس اکیپ به‌روزرسانی شد');
-      invalidateGroup(queryClient, groupId, { includeLists: true });
+      void queryClient.invalidateQueries({ queryKey: groupKeys.lists() });
     },
     onError: (error) => {
       showGroupError(error, 'خطا در به‌روزرسانی عکس اکیپ');
@@ -236,31 +209,45 @@ export function useUpdateGroupCover(groupId: string) {
 }
 
 export function useRemoveGroupMember(groupId: string) {
-  return useGroupMutation<string>({
-    groupId,
-    mutationFn: (memberId) => removeGroupMember(groupId, memberId),
-    successMessage: 'عضو با موفقیت از اکیپ حذف شد',
-    errorFallback: 'خطا در حذف عضو',
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (memberId: string) => removeGroupMember(groupId, memberId),
+    onSuccess: () => {
+      toast.success('عضو با موفقیت از اکیپ حذف شد');
+      invalidateGroupMembers(queryClient, groupId);
+    },
+    onError: (error) => {
+      showGroupError(error, 'خطا در حذف عضو');
+    },
   });
 }
 
 export function useLeaveGroup(groupId: string) {
-  return useGroupMutation<void>({
-    groupId,
+  const queryClient = useQueryClient();
+  return useMutation({
     mutationFn: () => leaveGroup(groupId),
-    successMessage: 'با موفقیت از اکیپ خارج شدید',
-    errorFallback: 'خطا در خروج از اکیپ',
-    cacheMode: 'remove',
+    onSuccess: () => {
+      toast.success('با موفقیت از اکیپ خارج شدید');
+      removeGroupFromCache(queryClient, groupId);
+    },
+    onError: (error) => {
+      showGroupError(error, 'خطا در خروج از اکیپ');
+    },
   });
 }
 
 export function useTransferGroupOwnership(groupId: string) {
-  return useGroupMutation<string>({
-    groupId,
-    mutationFn: (newOwnerUserId) =>
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (newOwnerUserId: string) =>
       transferGroupOwnership(groupId, newOwnerUserId),
-    successMessage: 'مالکیت اکیپ با موفقیت منتقل شد',
-    errorFallback: 'خطا در انتقال مالکیت اکیپ',
+    onSuccess: () => {
+      toast.success('مالکیت اکیپ با موفقیت منتقل شد');
+      invalidateGroupMembers(queryClient, groupId);
+    },
+    onError: (error) => {
+      showGroupError(error, 'خطا در انتقال مالکیت اکیپ');
+    },
   });
 }
 
@@ -282,7 +269,11 @@ export function useInviteGroupMembers(groupId: string) {
           result.failedItems[0]?.message ?? 'ارسال دعوتنامه انجام نشد',
         );
       }
-      invalidateGroup(queryClient, groupId);
+      if (result.succeededCount > 0) {
+        void queryClient.invalidateQueries({
+          queryKey: groupKeys.settings(groupId),
+        });
+      }
     },
     onError: (error) => {
       showGroupError(error, 'خطا در ارسال دعوتنامه');
@@ -372,14 +363,20 @@ export function useSaveGroupInviteLink(groupId: string) {
       } else {
         toast.success('تنظیمات لینک دعوت به‌روزرسانی شد');
       }
-    },
-    onError: (error) => {
-      showGroupError(error, 'خطا در ذخیره تنظیمات لینک دعوت');
-    },
-    onSettled: () => {
       void queryClient.invalidateQueries({
         queryKey: groupKeys.inviteLinks(groupId),
       });
+    },
+    onError: (error) => {
+      showGroupError(error, 'خطا در ذخیره تنظیمات لینک دعوت');
+      if (
+        error instanceof GroupError &&
+        error.code === 'INVITE_PARTIAL_UPDATE'
+      ) {
+        void queryClient.invalidateQueries({
+          queryKey: groupKeys.inviteLinks(groupId),
+        });
+      }
     },
   });
 }
@@ -390,14 +387,17 @@ export function useDeactivateGroupInviteLink(groupId: string) {
     mutationFn: (inviteId: string) =>
       deactivateGroupInviteLink(groupId, inviteId),
     onSuccess: (_, inviteId) => {
-      queryClient.setQueryData<GroupInviteLink[]>(
-        groupKeys.inviteLinks(groupId),
-        (prev) => prev?.filter((link) => link.id !== inviteId),
-      );
+      const key = groupKeys.inviteLinks(groupId);
+      const current = queryClient.getQueryData<GroupInviteLink[]>(key);
+      if (current) {
+        queryClient.setQueryData<GroupInviteLink[]>(
+          key,
+          current.filter((link) => link.id !== inviteId),
+        );
+      } else {
+        void queryClient.invalidateQueries({ queryKey: key });
+      }
       toast.success('لینک دعوت با موفقیت غیرفعال شد');
-      void queryClient.invalidateQueries({
-        queryKey: groupKeys.inviteLinks(groupId),
-      });
     },
     onError: (error) => {
       showGroupError(error, 'خطا در غیرفعال کردن لینک دعوت');
@@ -406,21 +406,29 @@ export function useDeactivateGroupInviteLink(groupId: string) {
 }
 
 export function useArchiveGroup(groupId: string) {
-  return useGroupMutation<void>({
-    groupId,
+  const queryClient = useQueryClient();
+  return useMutation({
     mutationFn: () => archiveGroup(groupId),
-    successMessage: 'اکیپ با موفقیت آرشیو شد',
-    errorFallback: 'خطا در آرشیو کردن اکیپ',
-    cacheMode: 'detail-and-lists',
+    onSuccess: () => {
+      toast.success('اکیپ با موفقیت آرشیو شد');
+      invalidateGroupOverview(queryClient, groupId);
+    },
+    onError: (error) => {
+      showGroupError(error, 'خطا در آرشیو کردن اکیپ');
+    },
   });
 }
 
 export function useDeleteGroup(groupId: string) {
-  return useGroupMutation<void>({
-    groupId,
+  const queryClient = useQueryClient();
+  return useMutation({
     mutationFn: () => deleteGroup(groupId),
-    successMessage: 'اکیپ با موفقیت حذف شد',
-    errorFallback: 'خطا در حذف اکیپ',
-    cacheMode: 'remove',
+    onSuccess: () => {
+      toast.success('اکیپ با موفقیت حذف شد');
+      removeGroupFromCache(queryClient, groupId);
+    },
+    onError: (error) => {
+      showGroupError(error, 'خطا در حذف اکیپ');
+    },
   });
 }

@@ -44,7 +44,10 @@ function OverviewInfoForm({
     title.trim() !== group.title.trim() ||
     description.trim() !== group.description.trim();
 
+  const savingRef = useRef(false);
+
   const handleSave = () => {
+    if (!canEdit || updateInfoMutation.isPending || savingRef.current) return;
     const trimmedTitle = title.trim();
     const trimmedDescription = description.trim();
     if (!trimmedTitle) {
@@ -58,7 +61,12 @@ function OverviewInfoForm({
     }
     if (payload.title === undefined && payload.description === undefined)
       return;
-    updateInfoMutation.mutate(payload);
+    savingRef.current = true;
+    updateInfoMutation.mutate(payload, {
+      onSettled: () => {
+        savingRef.current = false;
+      },
+    });
   };
 
   return (
