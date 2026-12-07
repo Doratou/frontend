@@ -95,7 +95,7 @@ export const routes: RouteObject[] = [
       },
       {
         path: 'friends',
-        element: <ComingSoonPage title="دوستان" />,
+        lazy: () => import('@/app/pages/home/friends'),
       },
       {
         path: 'notification',
