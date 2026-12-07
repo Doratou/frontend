@@ -6,14 +6,14 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { formatNumber, toPersianDigits } from '@/utils/format';
 import type { GraphLink, GraphNode } from '../../types';
 import { DebtFlowGraph } from '../DebtFlowGraph';
+import { GraphDisplayControls } from '../debt-flow/GraphDisplayControls';
 import {
   DEFAULT_VISIBLE_CATEGORIES,
-  GraphDisplayControls,
   countGraphLinksByCategory,
   filterGraphData,
   type EdgeCategory,
   type GraphDisplayOptions,
-} from '../debt-flow/GraphDisplayControls';
+} from '../debt-flow/graph-display-options';
 import { DivergingBalanceBar } from '../DivergingBalanceBar';
 import { GraphLegend } from './GraphLegend';
 
@@ -72,8 +72,10 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
   onMobileGraphOpenChange,
 }) => {
   const categoryCounts = countGraphLinksByCategory(visibleNodes, links);
-  const { filteredNodes: filteredGraphNodes, filteredLinks: filteredGraphLinks } =
-    filterGraphData(visibleNodes, links, displayOptions, graphType);
+  const {
+    filteredNodes: filteredGraphNodes,
+    filteredLinks: filteredGraphLinks,
+  } = filterGraphData(visibleNodes, links, displayOptions, graphType);
 
   const toggleCategory = (category: EdgeCategory) => {
     onDisplayOptionsChange((prev) => ({

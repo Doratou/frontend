@@ -17,14 +17,14 @@ import { formatNumber, toPersianDigits } from '@/utils/format';
 import type { GraphLink, GraphNode } from '../../types';
 import { DebtFlowGraph } from '../DebtFlowGraph';
 import type { DebtEdgeFilter } from '../debt-flow/debt-flow-layout';
+import { GraphDisplayControls } from '../debt-flow/GraphDisplayControls';
 import {
   DEFAULT_VISIBLE_CATEGORIES,
-  GraphDisplayControls,
   countGraphLinksByCategory,
   filterGraphData,
   type EdgeCategory,
   type GraphDisplayOptions,
-} from '../debt-flow/GraphDisplayControls';
+} from '../debt-flow/graph-display-options';
 import { GraphLegend } from './GraphLegend';
 import { ReportMetricCard } from './ReportMetricCard';
 

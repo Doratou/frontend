@@ -17,11 +17,8 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import type { GraphLink, GraphNode } from '../types';
-import {
-  DebtEdge,
-  DebtEdgeSelectContext,
-  MemberFlowNode,
-} from './debt-flow/DebtFlowElements';
+import { DebtEdge, MemberFlowNode } from './debt-flow/DebtFlowElements';
+import { DebtEdgeSelectContext } from './debt-flow/graph-display-options';
 import {
   applyFlowFocus,
   buildBaseFlowLayout,
@@ -319,7 +316,8 @@ const DebtFlowCanvas: React.FC<DebtFlowGraphProps> = ({
       >
         {selectedNodeId || selectedEdgeFilter
           ? 'برای نمایش همه، روی فضای خالی کلیک کنید'
-          : labelMode === 'hover' || (labelMode === 'auto' && baseLayout.isDense)
+          : labelMode === 'hover' ||
+              (labelMode === 'auto' && baseLayout.isDense)
             ? 'برای دیدن مبالغ، روی عضو یا خط بروید، کلیک کنید یا زوم را بیشتر کنید'
             : 'برای فیلتر روی هر عضو یا خط کلیک کنید؛ با هاور روی هر عضو جزئیات برجسته می‌شود'}
       </div>

@@ -193,8 +193,7 @@ export function buildBaseFlowLayout(
     count <= 4
       ? 235
       : Math.max(310, Math.round(targetPerimeter / (2 * Math.PI * 0.86)));
-  const ry =
-    count <= 4 ? 165 : Math.max(225, Math.round(rx / 1.38));
+  const ry = count <= 4 ? 165 : Math.max(225, Math.round(rx / 1.38));
   const cx = rx + 100;
   const cy = ry + 70;
 

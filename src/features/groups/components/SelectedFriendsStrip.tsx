@@ -102,7 +102,7 @@ export function SelectedFriendsStrip({
       <ul
         ref={listRef}
         onScroll={updateScrollState}
-        className="flex min-w-0 flex-1 flex-nowrap items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex min-w-0 flex-1 [scrollbar-width:none] flex-nowrap items-center gap-1.5 overflow-x-auto [&::-webkit-scrollbar]:hidden"
       >
         {friends.map((friend) => (
           <li key={friend.id} className="shrink-0">
@@ -133,7 +133,9 @@ export function SelectedFriendsStrip({
                 aria-hidden="true"
                 className={cn(
                   'size-3.5 shrink-0 transition-colors group-hover:text-danger-50',
-                  tone === 'secondary' ? 'text-secondary-60' : 'text-primary-60',
+                  tone === 'secondary'
+                    ? 'text-secondary-60'
+                    : 'text-primary-60',
                 )}
               />
             </button>

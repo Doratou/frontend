@@ -7,7 +7,7 @@ import type { GraphLink, GraphNode } from '../types';
 import {
   DEFAULT_GRAPH_DISPLAY_OPTIONS,
   type GraphDisplayOptions,
-} from './debt-flow/GraphDisplayControls';
+} from './debt-flow/graph-display-options';
 import { MobileReportsSection } from './reports/MobileReportsSection';
 
 const DesktopReportsSection = lazy(() =>

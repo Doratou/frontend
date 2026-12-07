@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { useContext, useState } from 'react';
 import {
   EdgeLabelRenderer,
   Handle,
@@ -18,14 +18,10 @@ import {
   computeEdgeGeometry,
   evalBezier,
   formatCompactToman,
-  type DebtEdgeFilter,
   type DebtFlowEdgeType,
   type MemberFlowNodeType,
 } from './debt-flow-layout';
-
-export const DebtEdgeSelectContext = createContext<
-  ((filter: DebtEdgeFilter) => void) | null
->(null);
+import { DebtEdgeSelectContext } from './graph-display-options';
 
 export const MemberFlowNode: React.FC<NodeProps<MemberFlowNodeType>> = ({
   data,

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Check, EyeOff, RotateCcw } from 'lucide-react';
 import { toPersianDigits } from '@/utils/format';
-import type { EdgeCategory } from '../debt-flow/GraphDisplayControls';
+import type { EdgeCategory } from '../debt-flow/graph-display-options';
 
 interface GraphLegendProps {
   graphType: 'full' | 'simplified';
@@ -69,7 +69,9 @@ export const GraphLegend: React.FC<GraphLegendProps> = ({
   const activeItems = items.filter((item) => item.visible);
   const hasHiddenCategory =
     Boolean(visibleCategories) &&
-    activeItems.some((item) => visibleCategories && !visibleCategories[item.id]);
+    activeItems.some(
+      (item) => visibleCategories && !visibleCategories[item.id],
+    );
 
   return (
     <div
@@ -121,7 +123,9 @@ export const GraphLegend: React.FC<GraphLegendProps> = ({
             {typeof count === 'number' && (
               <span
                 className={`rounded-full px-1.5 py-px text-[10px] font-extrabold tabular-nums ${
-                  isChecked ? 'bg-black/[0.07]' : 'bg-neutral-10 text-neutral-60'
+                  isChecked
+                    ? 'bg-black/[0.07]'
+                    : 'bg-neutral-10 text-neutral-60'
                 }`}
               >
                 {toPersianDigits(count)}
