@@ -1,10 +1,15 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { RouterProvider } from 'react-router/dom';
 import { AppProviders } from './providers';
 import { router } from './router';
 import { ErrorBoundary } from '@/components/error-boundary';
-import { GroupEntryPortal } from '@/features/groups/components/GroupEntryPortal';
 import { useGroupEntryStore } from '@/stores/group-entry-store';
+
+const GroupEntryPortal = lazy(() =>
+  import('@/features/groups/components/GroupEntryPortal').then((m) => ({
+    default: m.GroupEntryPortal,
+  })),
+);
 
 function GroupWorldPreloader() {
   const phase = useGroupEntryStore((state) => state.phase);
@@ -16,7 +21,13 @@ function GroupWorldPreloader() {
     }
   }, [phase]);
 
-  return null;
+  if (phase === 'idle') return null;
+
+  return (
+    <Suspense fallback={null}>
+      <GroupEntryPortal />
+    </Suspense>
+  );
 }
 
 export function App() {
@@ -25,7 +36,6 @@ export function App() {
       <AppProviders>
         <GroupWorldPreloader />
         <RouterProvider router={router} />
-        <GroupEntryPortal />
       </AppProviders>
     </ErrorBoundary>
   );

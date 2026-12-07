@@ -22,7 +22,8 @@ import {
 } from '@/components/ui/dialog';
 import { useFriendsList } from '@/features/groups/hooks/use-group-settings';
 import { cn } from '@/lib/utils';
-import { getMemberTone } from '@/utils/member-tone';
+import { MemberAvatar } from '../MemberAvatar';
+import { SelectedFriendsStrip } from '../SelectedFriendsStrip';
 
 const createGroupSchema = z.object({
   title: z
@@ -41,10 +42,6 @@ export type CreateGroupFormValues = z.infer<typeof createGroupSchema>;
 
 export interface CreateGroupSubmitPayload extends CreateGroupFormValues {
   coverFile?: File;
-}
-
-function getInitial(name: string): string {
-  return name.trim().charAt(0) || 'ک';
 }
 
 interface CreateGroupDialogProps {
@@ -304,29 +301,12 @@ function CreateGroupForm({
           </div>
 
           {invitedIds.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {friends
-                .filter((f) => invitedIds.includes(f.id))
-                .map((friend) => (
-                  <button
-                    key={friend.id}
-                    type="button"
-                    onClick={() => toggleFriend(friend.id)}
-                    className="inline-flex h-7.5 cursor-pointer items-center gap-1.5 rounded-full border border-primary-30 bg-primary-10/70 pr-1 pl-2.5 text-caption font-medium text-primary-80 transition-colors hover:bg-primary-20/70"
-                  >
-                    <span
-                      className={cn(
-                        'grid size-5.5 shrink-0 place-items-center rounded-full text-[11px] font-bold text-white',
-                        getMemberTone(friend.id),
-                      )}
-                    >
-                      {getInitial(friend.name)}
-                    </span>
-                    <span>{friend.name.split(' ')[0]}</span>
-                    <X className="size-3.5" aria-hidden="true" />
-                  </button>
-                ))}
-            </div>
+            <SelectedFriendsStrip
+              friends={friends.filter((f) => invitedIds.includes(f.id))}
+              onRemove={toggleFriend}
+              tone="primary"
+              showFullName={false}
+            />
           )}
 
           <div className="relative">
@@ -365,22 +345,15 @@ function CreateGroupForm({
                     )}
                   >
                     <div className="flex min-w-0 items-center gap-2">
-                      {friend.avatarSrc ? (
-                        <img
-                          src={friend.avatarSrc}
-                          alt={friend.name}
-                          className="size-7 shrink-0 rounded-full object-cover"
-                        />
-                      ) : (
-                        <span
-                          className={cn(
-                            'grid size-7 shrink-0 place-items-center rounded-full text-caption font-bold text-white',
-                            getMemberTone(friend.id),
-                          )}
-                        >
-                          {getInitial(friend.name)}
-                        </span>
-                      )}
+                      <MemberAvatar
+                        member={{
+                          id: friend.id,
+                          name: friend.name,
+                          avatarAttachmentId: friend.avatarAttachmentId,
+                          avatarSrc: friend.avatarSrc,
+                        }}
+                        className="size-7 text-caption"
+                      />
                       <span className="truncate text-caption font-medium text-primary-80">
                         {friend.name}
                       </span>

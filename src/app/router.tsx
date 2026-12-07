@@ -2,6 +2,7 @@ import { preload } from 'react-dom';
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router';
 import desktopAuthBackground from '@/assets/auth/desktop-background.webp';
 import mobileAuthBackground from '@/assets/auth/mobile-background.webp';
+import heroPhoneImage from '@/assets/landing/phone-polls.webp';
 import { ComingSoonPage } from '@/app/pages/coming-soon';
 import { PublicLayout } from '@/app/layouts/public-layout';
 import { RouteError } from '@/app/pages/route-error';
@@ -21,7 +22,10 @@ export const routes: RouteObject[] = [
     : []),
   {
     path: '/',
-    lazy: () => import('@/app/pages/landing'),
+    lazy: () => {
+      preload(heroPhoneImage, { as: 'image', fetchPriority: 'high' });
+      return import('@/app/pages/landing');
+    },
     ErrorBoundary: RouteError,
     HydrateFallback: PageLoading,
   },

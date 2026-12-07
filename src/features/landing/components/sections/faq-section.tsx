@@ -1,10 +1,11 @@
 import { useId, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ChevronDown } from 'lucide-react';
+import { faqs } from '@/features/landing/data/faqs';
+import { sectionIds } from '@/features/landing/data/navigation';
 import { cn } from '@/lib/utils';
-import { faqs } from '@/features/landing/config';
-import { Reveal } from './reveal';
-import { SectionHeading } from './section-heading';
+import { Reveal } from '../shared/reveal';
+import { SectionHeading } from '../shared/section-heading';
 
 export function FaqSection() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
@@ -13,8 +14,8 @@ export function FaqSection() {
 
   return (
     <section
-      id="faq"
-      className="relative bg-white pt-24 pb-24 lg:pt-32 lg:pb-28"
+      id={sectionIds.faq}
+      className="relative scroll-mt-16 bg-white pt-14 pb-16 lg:scroll-mt-20 lg:pt-28 lg:pb-28"
     >
       <div className="mx-auto max-w-3xl px-5 sm:px-8">
         <Reveal>
@@ -44,7 +45,7 @@ export function FaqSection() {
                         aria-expanded={open}
                         aria-controls={panelId}
                         onClick={() => setOpenIndex(open ? null : index)}
-                        className="flex w-full items-center justify-between gap-4 px-5 py-4 text-start text-paragraph-sm font-bold text-primary-80 outline-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-60 lg:text-paragraph-md"
+                        className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-start text-paragraph-sm font-bold text-primary-80 outline-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-60 lg:text-paragraph-md"
                       >
                         {item.question}
                         <ChevronDown
@@ -60,7 +61,6 @@ export function FaqSection() {
                       {open && (
                         <motion.div
                           id={panelId}
-                          role="region"
                           aria-labelledby={buttonId}
                           initial={{ height: 0, opacity: 0 }}
                           animate={{ height: 'auto', opacity: 1 }}
@@ -81,7 +81,7 @@ export function FaqSection() {
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 dir="ltr"
-                                className="mt-2 inline-block text-paragraph-sm font-bold text-secondary-70 underline-offset-4 hover:underline"
+                                className="mt-2 inline-block text-paragraph-sm font-bold text-secondary-80 underline-offset-4 hover:underline"
                               >
                                 {item.link.label}
                               </a>

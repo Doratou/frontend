@@ -1,31 +1,32 @@
 import { motion, useReducedMotion } from 'motion/react';
+import { sectionIds } from '@/features/landing/data/navigation';
+import { steps } from '@/features/landing/data/showcase';
 import { cn } from '@/lib/utils';
-import { steps } from '@/features/landing/config';
-import { Reveal } from './reveal';
-import { SectionCurve } from './section-curve';
-import { SectionHeading } from './section-heading';
+import { Reveal } from '../shared/reveal';
+import { SectionCurve } from '../shared/section-curve';
+import { SectionHeading } from '../shared/section-heading';
 
 export function HowSection() {
   const lastIndex = steps.length - 1;
   const reducedMotion = useReducedMotion();
-  const draw = (axis: 'scaleX' | 'scaleY', index: number) =>
+  const draw = (index: number) =>
     reducedMotion
       ? {}
       : {
-          initial: { [axis]: 0 },
-          whileInView: { [axis]: 1 },
-          viewport: { once: true, margin: '-80px' },
+          initial: { opacity: 0 },
+          whileInView: { opacity: 1 },
+          viewport: { once: true, amount: 0 },
           transition: {
-            duration: 0.6,
-            delay: 0.3 + index * 0.25,
+            duration: 0.45,
+            delay: 0.15 + index * 0.15,
             ease: 'easeOut' as const,
           },
         };
 
   return (
     <section
-      id="how-it-works"
-      className="relative bg-white pt-24 pb-24 lg:pt-32 lg:pb-32"
+      id={sectionIds.how}
+      className="relative scroll-mt-16 bg-white pt-14 pb-16 lg:scroll-mt-20 lg:pt-28 lg:pb-32"
     >
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
         <Reveal>
@@ -35,7 +36,7 @@ export function HowSection() {
           />
         </Reveal>
 
-        <Reveal className="mt-12 lg:mt-16">
+        <Reveal className="mt-10 lg:mt-16">
           <ol className="mx-auto flex max-w-sm flex-col lg:max-w-none lg:flex-row">
             {steps.map(({ icon: Icon, title, text }, index) => {
               const isLast = index === lastIndex;
@@ -66,16 +67,15 @@ export function HowSection() {
                   </>
                   {!isLast && (
                     <>
-                      {/* Vertical connector on mobile, horizontal on desktop. */}
                       <motion.span
                         aria-hidden="true"
-                        className="absolute start-6 top-14 bottom-0 w-px origin-top bg-primary-30 lg:hidden"
-                        {...draw('scaleY', index)}
+                        className="absolute start-6 top-14 bottom-0 block w-px bg-primary-30 lg:hidden"
+                        {...draw(index)}
                       />
                       <motion.span
                         aria-hidden="true"
-                        className="absolute top-6.5 hidden h-px origin-right bg-primary-30 lg:start-[calc(50%+2.25rem)] lg:end-[calc(-50%+2.25rem)] lg:block"
-                        {...draw('scaleX', index)}
+                        className="absolute top-6.5 hidden h-px bg-primary-30 lg:start-[calc(50%+2.25rem)] lg:end-[calc(-50%+2.25rem)] lg:block"
+                        {...draw(index)}
                       />
                     </>
                   )}
@@ -85,7 +85,7 @@ export function HowSection() {
           </ol>
         </Reveal>
       </div>
-      <SectionCurve className="text-white" />
+      <SectionCurve tone="white" />
     </section>
   );
 }

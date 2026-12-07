@@ -1,43 +1,26 @@
-import { Link, Outlet } from 'react-router';
-import { UsersRound } from 'lucide-react';
+import { Outlet } from 'react-router';
 import { AuthAccountActions } from '@/features/auth/components/auth-account-actions';
+import { LandingFooter } from '@/features/landing/components/chrome/landing-footer';
+import { LandingHeader } from '@/features/landing/components/chrome/landing-header';
 
 export function PublicLayout() {
   return (
-    <div className="flex min-h-svh flex-col">
+    <div className="flex min-h-svh flex-col bg-white text-neutral-80">
       <a
         href="#main-content"
-        className="sr-only z-50 rounded bg-primary p-3 text-primary-foreground focus:not-sr-only focus:absolute"
+        className="sr-only z-50 rounded bg-primary-70 p-3 text-white focus:not-sr-only focus:absolute focus:start-3 focus:top-3"
       >
         رفتن به محتوا
       </a>
-      <header className="border-b border-border/70">
-        <div className="mx-auto flex min-h-20 max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <Link
-            to="/"
-            aria-label="دوراتو، صفحه اصلی"
-            className="flex items-center gap-3"
-          >
-            <span className="grid size-10 place-items-center rounded-2xl bg-primary text-primary-foreground">
-              <UsersRound className="size-5" aria-hidden="true" />
-            </span>
-            <span className="text-xl font-extrabold">دوراتو</span>
-          </Link>
-          <div className="flex flex-wrap items-center gap-2">
-            <AuthAccountActions />
-          </div>
-        </div>
-      </header>
+      <LandingHeader minimal actions={<AuthAccountActions />} />
       <main
         id="main-content"
         tabIndex={-1}
-        className="mx-auto w-full max-w-6xl flex-1 px-6 py-12 outline-none sm:py-20"
+        className="mx-auto w-full max-w-6xl flex-1 px-6 pt-28 pb-14 outline-none sm:pt-32 sm:pb-20"
       >
         <Outlet />
       </main>
-      <footer className="border-t px-6 py-6 text-center text-sm text-muted-foreground">
-        برای باهم بودن، از برنامه تا خاطره.
-      </footer>
+      <LandingFooter />
     </div>
   );
 }

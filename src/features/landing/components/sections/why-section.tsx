@@ -1,11 +1,11 @@
-import { whyCards } from '@/features/landing/config';
-import { Reveal } from './reveal';
-import { SectionCurve } from './section-curve';
-import { SectionHeading } from './section-heading';
+import { whyCards } from '@/features/landing/data/showcase';
+import { Reveal } from '../shared/reveal';
+import { SectionCurve } from '../shared/section-curve';
+import { SectionHeading } from '../shared/section-heading';
 
 export function WhySection() {
   return (
-    <section className="relative bg-white pt-20 pb-24 lg:pt-28 lg:pb-32">
+    <section className="relative bg-white pt-14 pb-16 lg:pt-24 lg:pb-28">
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
         <Reveal>
           <SectionHeading
@@ -15,7 +15,7 @@ export function WhySection() {
           />
         </Reveal>
 
-        <ul className="mt-10 grid gap-5 md:grid-cols-3 lg:mt-14">
+        <ul className="mt-10 grid gap-5 md:grid-cols-2 lg:mt-14 lg:grid-cols-3">
           {whyCards.map(({ icon: Icon, title, text }, index) => (
             <li key={title}>
               <Reveal delay={index * 0.1} className="h-full">
@@ -35,7 +35,7 @@ export function WhySection() {
           ))}
         </ul>
       </div>
-      <SectionCurve className="text-white" />
+      <SectionCurve tone="white" />
     </section>
   );
 }

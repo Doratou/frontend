@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ArrowDown,
   ArrowLeft,
@@ -10,11 +10,21 @@ import {
   GitGraph,
   Info,
   Wallet,
+  X,
 } from 'lucide-react';
 import { UserAvatar } from '@/components/custom/user-avatar';
 import { formatNumber, toPersianDigits } from '@/utils/format';
 import type { GraphLink, GraphNode } from '../../types';
 import { DebtFlowGraph } from '../DebtFlowGraph';
+import type { DebtEdgeFilter } from '../debt-flow/debt-flow-layout';
+import {
+  DEFAULT_VISIBLE_CATEGORIES,
+  GraphDisplayControls,
+  countGraphLinksByCategory,
+  filterGraphData,
+  type EdgeCategory,
+  type GraphDisplayOptions,
+} from '../debt-flow/GraphDisplayControls';
 import { GraphLegend } from './GraphLegend';
 import { ReportMetricCard } from './ReportMetricCard';
 
@@ -32,6 +42,10 @@ interface DesktopReportsSectionProps {
   confirmedSettlementsTotal: number;
   hasFormerMembers: boolean;
   hasConfirmedSettlements: boolean;
+  displayOptions: GraphDisplayOptions;
+  onDisplayOptionsChange: React.Dispatch<
+    React.SetStateAction<GraphDisplayOptions>
+  >;
 }
 
 export const DesktopReportsSection: React.FC<DesktopReportsSectionProps> = ({
@@ -48,7 +62,68 @@ export const DesktopReportsSection: React.FC<DesktopReportsSectionProps> = ({
   confirmedSettlementsTotal,
   hasFormerMembers,
   hasConfirmedSettlements,
+  displayOptions,
+  onDisplayOptionsChange,
 }) => {
+  const [filterState, setFilterState] = useState<{
+    graphType: 'full' | 'simplified';
+    memberId: string | null;
+    edgeFilter: DebtEdgeFilter | null;
+  }>({ graphType, memberId: null, edgeFilter: null });
+
+  const categoryCounts = countGraphLinksByCategory(visibleNodes, links);
+  const { filteredNodes, filteredLinks } = filterGraphData(
+    visibleNodes,
+    links,
+    displayOptions,
+    graphType,
+  );
+
+  const selectedMemberId =
+    filterState.graphType === graphType &&
+    filterState.memberId &&
+    filteredNodes.some((n) => n.id === filterState.memberId)
+      ? filterState.memberId
+      : null;
+  const selectedEdgeFilter =
+    filterState.graphType === graphType ? filterState.edgeFilter : null;
+
+  const sidebarLinks = selectedMemberId
+    ? filteredLinks.filter(
+        (l) => l.from === selectedMemberId || l.to === selectedMemberId,
+      )
+    : selectedEdgeFilter
+      ? filteredLinks.filter(
+          (l) =>
+            l.from === selectedEdgeFilter.from &&
+            l.to === selectedEdgeFilter.to &&
+            (l.kind ?? 'expense_share') === selectedEdgeFilter.kind,
+        )
+      : filteredLinks;
+
+  const toggleCategory = (category: EdgeCategory) => {
+    onDisplayOptionsChange((prev) => ({
+      ...prev,
+      visibleCategories: {
+        ...prev.visibleCategories,
+        [category]: !prev.visibleCategories[category],
+      },
+    }));
+  };
+
+  const resetCategories = () => {
+    onDisplayOptionsChange((prev) => ({
+      ...prev,
+      visibleCategories: DEFAULT_VISIBLE_CATEGORIES,
+    }));
+  };
+
+  const sidebarTitle = selectedMemberId
+    ? `پرداخت‌های ${nodeMap.get(selectedMemberId)?.name ?? 'عضو'}`
+    : selectedEdgeFilter
+      ? `${nodeMap.get(selectedEdgeFilter.from)?.name ?? 'عضو'} به ${nodeMap.get(selectedEdgeFilter.to)?.name ?? 'عضو'}`
+      : 'پرداخت‌ها';
+
   return (
     <>
       <div className="hidden grid-cols-1 gap-4 sm:grid-cols-3 lg:grid">
@@ -138,27 +213,45 @@ export const DesktopReportsSection: React.FC<DesktopReportsSectionProps> = ({
           </div>
 
           <div className="flex flex-1 flex-col rounded-2xl border border-secondary-20/70 bg-white p-5 shadow-xs">
-            <div className="mb-3.5 flex items-center justify-between border-b border-neutral-20/70 pb-3">
-              <div className="flex items-center gap-2">
-                <div className="flex size-7 items-center justify-center rounded-lg bg-secondary-10 text-secondary-70">
+            <div className="mb-3.5 flex items-center justify-between gap-2 border-b border-neutral-20/70 pb-3">
+              <div className="flex min-w-0 items-center gap-2">
+                <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-secondary-10 text-secondary-70">
                   <Coins className="size-4" />
                 </div>
-                <span className="text-caption font-bold text-primary-80">
-                  پرداخت‌ها
+                <span className="truncate text-caption font-bold text-primary-80">
+                  {sidebarTitle}
                 </span>
               </div>
-              <span className="rounded-full bg-secondary-10 px-2.5 py-0.5 text-[11px] font-bold text-secondary-80">
-                {toPersianDigits(links.length)} مورد
-              </span>
+              <div className="flex shrink-0 items-center gap-1.5">
+                {(selectedMemberId || selectedEdgeFilter) && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFilterState({
+                        graphType,
+                        memberId: null,
+                        edgeFilter: null,
+                      })
+                    }
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-neutral-20 bg-neutral-10 px-2 py-0.5 text-[11px] font-bold text-neutral-70 transition-colors hover:bg-neutral-20/60"
+                  >
+                    <span>همه</span>
+                    <X className="size-3" />
+                  </button>
+                )}
+                <span className="rounded-full bg-secondary-10 px-2.5 py-0.5 text-[11px] font-bold text-secondary-80 tabular-nums">
+                  {toPersianDigits(sidebarLinks.length)} مورد
+                </span>
+              </div>
             </div>
 
-            {links.length === 0 ? (
+            {sidebarLinks.length === 0 ? (
               <div className="flex flex-1 items-center justify-center rounded-2xl border border-dashed border-secondary-20 bg-secondary-10/25 py-10 text-center text-caption text-neutral-60">
                 تراکنشی برای نمایش وجود ندارد.
               </div>
             ) : (
               <div className="flex max-h-[445px] [scrollbar-width:thin] [scrollbar-color:rgba(190,192,222,0.7)_transparent] flex-col gap-2.5 overflow-y-auto pe-1">
-                {links.map((link) => {
+                {sidebarLinks.map((link) => {
                   const fromNode = nodeMap.get(link.from);
                   const toNode = nodeMap.get(link.to);
                   const isFormerLink = Boolean(
@@ -258,7 +351,7 @@ export const DesktopReportsSection: React.FC<DesktopReportsSectionProps> = ({
 
         {/* Right Column: Interactive React Flow Graph */}
         <div className="order-1 flex flex-col justify-between rounded-3xl border border-secondary-20/70 bg-white p-4 shadow-xs sm:p-6 lg:order-2 lg:col-span-8">
-          <div className="mb-3 flex items-center justify-between border-b border-neutral-20/60 pb-3">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-neutral-20/60 pb-3">
             <div className="flex items-center gap-2">
               <div className="flex size-7 items-center justify-center rounded-lg bg-secondary-10 text-secondary-70">
                 <GitGraph className="size-4" />
@@ -267,12 +360,43 @@ export const DesktopReportsSection: React.FC<DesktopReportsSectionProps> = ({
                 گراف بدهی‌ها
               </h2>
             </div>
+
+            <GraphDisplayControls
+              options={displayOptions}
+              onChange={onDisplayOptionsChange}
+              graphType={graphType}
+              variant="desktop"
+            />
           </div>
 
           <DebtFlowGraph
-            nodes={visibleNodes}
-            links={links}
+            nodes={filteredNodes}
+            links={filteredLinks}
             graphKey={graphType}
+            aggregateEdges={displayOptions.aggregateEdges}
+            labelMode={displayOptions.labelMode}
+            selectedMemberId={selectedMemberId}
+            onSelectMemberId={(memberId) =>
+              setFilterState((prev) => ({
+                graphType,
+                memberId,
+                edgeFilter:
+                  memberId === null && prev.graphType === graphType
+                    ? prev.edgeFilter
+                    : null,
+              }))
+            }
+            selectedEdgeFilter={selectedEdgeFilter}
+            onSelectEdgeFilter={(edgeFilter) =>
+              setFilterState((prev) => ({
+                graphType,
+                memberId:
+                  edgeFilter === null && prev.graphType === graphType
+                    ? prev.memberId
+                    : null,
+                edgeFilter,
+              }))
+            }
           />
 
           <GraphLegend
@@ -280,6 +404,10 @@ export const DesktopReportsSection: React.FC<DesktopReportsSectionProps> = ({
             graphType={graphType}
             hasConfirmedSettlements={hasConfirmedSettlements}
             hasFormerMembers={hasFormerMembers}
+            visibleCategories={displayOptions.visibleCategories}
+            categoryCounts={categoryCounts}
+            onToggleCategory={toggleCategory}
+            onResetCategories={resetCategories}
           />
         </div>
       </div>

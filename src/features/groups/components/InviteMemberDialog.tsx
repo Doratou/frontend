@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeft, Check, Search, UserPlus, Users, X } from 'lucide-react';
+import { ArrowLeft, Check, Search, UserPlus, Users } from 'lucide-react';
 import { LoadingButton } from '@/components/custom/loading-button';
 import { TextField } from '@/components/custom/text-field';
 import { Button } from '@/components/ui/button';
@@ -19,6 +19,7 @@ import {
 } from '../hooks/use-group-settings';
 import type { GroupMemberItem } from '../types';
 import { MemberAvatar } from './MemberAvatar';
+import { SelectedFriendsStrip } from './SelectedFriendsStrip';
 
 interface InviteMemberDialogProps {
   groupId: string;
@@ -190,32 +191,11 @@ export function InviteMemberDialog({
                 <Users className="size-4 text-secondary-70" />
                 افراد انتخاب‌شده
               </h3>
-              <ul className="flex max-h-24 [scrollbar-width:thin] flex-wrap gap-1.5 overflow-y-auto">
-                {selectedFriends.map((friend) => (
-                  <li key={friend.id}>
-                    <button
-                      type="button"
-                      onClick={() => toggleSelection(friend.id)}
-                      aria-label={`لغو انتخاب ${friend.name}`}
-                      className="group flex h-7.5 cursor-pointer items-center gap-1.5 rounded-full border border-secondary-30 bg-white pr-1 pl-2.5 text-caption font-bold text-secondary-80 shadow-2xs transition-all hover:border-secondary-50 hover:bg-secondary-10 active:scale-95"
-                    >
-                      <MemberAvatar
-                        member={{
-                          id: friend.id,
-                          name: friend.name,
-                          avatarAttachmentId: friend.avatarAttachmentId,
-                          avatarSrc: friend.avatarSrc,
-                        }}
-                        className="size-5.5 text-[11px]"
-                      />
-                      <span className="max-w-[120px] truncate">
-                        {friend.name}
-                      </span>
-                      <X className="size-3.5 text-secondary-60 transition-colors group-hover:text-danger-50" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              <SelectedFriendsStrip
+                friends={selectedFriends}
+                onRemove={toggleSelection}
+                tone="secondary"
+              />
             </section>
           )}
 

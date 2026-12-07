@@ -6,6 +6,14 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { formatNumber, toPersianDigits } from '@/utils/format';
 import type { GraphLink, GraphNode } from '../../types';
 import { DebtFlowGraph } from '../DebtFlowGraph';
+import {
+  DEFAULT_VISIBLE_CATEGORIES,
+  GraphDisplayControls,
+  countGraphLinksByCategory,
+  filterGraphData,
+  type EdgeCategory,
+  type GraphDisplayOptions,
+} from '../debt-flow/GraphDisplayControls';
 import { DivergingBalanceBar } from '../DivergingBalanceBar';
 import { GraphLegend } from './GraphLegend';
 
@@ -29,6 +37,10 @@ interface MobileReportsSectionProps {
   confirmedSettlementsTotal: number;
   hasFormerMembers: boolean;
   hasConfirmedSettlements: boolean;
+  displayOptions: GraphDisplayOptions;
+  onDisplayOptionsChange: React.Dispatch<
+    React.SetStateAction<GraphDisplayOptions>
+  >;
   selectedMemberId: string | null;
   mobileGraphOpen: boolean;
   onGraphTypeChange: (type: 'full' | 'simplified') => void;
@@ -51,12 +63,34 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
   confirmedSettlementsTotal,
   hasFormerMembers,
   hasConfirmedSettlements,
+  displayOptions,
+  onDisplayOptionsChange,
   selectedMemberId,
   mobileGraphOpen,
   onGraphTypeChange,
   onSelectMemberId,
   onMobileGraphOpenChange,
 }) => {
+  const categoryCounts = countGraphLinksByCategory(visibleNodes, links);
+  const { filteredNodes: filteredGraphNodes, filteredLinks: filteredGraphLinks } =
+    filterGraphData(visibleNodes, links, displayOptions, graphType);
+
+  const toggleCategory = (category: EdgeCategory) => {
+    onDisplayOptionsChange((prev) => ({
+      ...prev,
+      visibleCategories: {
+        ...prev.visibleCategories,
+        [category]: !prev.visibleCategories[category],
+      },
+    }));
+  };
+
+  const resetCategories = () => {
+    onDisplayOptionsChange((prev) => ({
+      ...prev,
+      visibleCategories: DEFAULT_VISIBLE_CATEGORIES,
+    }));
+  };
   const rankedMobileNodes = [...visibleNodes].sort((a, b) => {
     if (a.isCurrentUser !== b.isCurrentUser) return a.isCurrentUser ? -1 : 1;
     return b.balance - a.balance;
@@ -383,14 +417,22 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
                   گراف تعاملی بدهی‌ها
                 </DialogTitle>
               </div>
-              <button
-                type="button"
-                onClick={() => onMobileGraphOpenChange(false)}
-                aria-label="بستن گراف"
-                className="flex size-11 cursor-pointer items-center justify-center rounded-full border border-secondary-20 bg-white text-neutral-70 hover:bg-neutral-10 focus-visible:outline-2 focus-visible:outline-ring"
-              >
-                <X className="size-4.5" />
-              </button>
+              <div className="flex items-center gap-2">
+                <GraphDisplayControls
+                  options={displayOptions}
+                  onChange={onDisplayOptionsChange}
+                  graphType={graphType}
+                  variant="mobile"
+                />
+                <button
+                  type="button"
+                  onClick={() => onMobileGraphOpenChange(false)}
+                  aria-label="بستن گراف"
+                  className="flex size-10 cursor-pointer items-center justify-center rounded-full border border-secondary-20 bg-white text-neutral-70 hover:bg-neutral-10 focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                  <X className="size-4.5" />
+                </button>
+              </div>
             </div>
 
             <SegmentedSwitch
@@ -404,9 +446,11 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
 
           <div className="min-h-0 flex-1">
             <DebtFlowGraph
-              nodes={visibleNodes}
-              links={links}
+              nodes={filteredGraphNodes}
+              links={filteredGraphLinks}
               graphKey={`mobile-${graphType}-${String(mobileGraphOpen)}`}
+              aggregateEdges={displayOptions.aggregateEdges}
+              labelMode={displayOptions.labelMode}
               selectedMemberId={selectedMemberId}
               onSelectMemberId={(id) => onSelectMemberId(id)}
               className="h-full min-h-0 rounded-none border-0"
@@ -418,6 +462,10 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
             graphType={graphType}
             hasConfirmedSettlements={hasConfirmedSettlements}
             hasFormerMembers={hasFormerMembers}
+            visibleCategories={displayOptions.visibleCategories}
+            categoryCounts={categoryCounts}
+            onToggleCategory={toggleCategory}
+            onResetCategories={resetCategories}
           />
         </DialogContent>
       </Dialog>

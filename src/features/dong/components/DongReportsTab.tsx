@@ -4,6 +4,10 @@ import { SegmentedSwitch } from '@/components/custom/segmented-switch';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import type { ApiGraphSummary, ApiRawExpenseGraph } from '../api/dong-api';
 import type { GraphLink, GraphNode } from '../types';
+import {
+  DEFAULT_GRAPH_DISPLAY_OPTIONS,
+  type GraphDisplayOptions,
+} from './debt-flow/GraphDisplayControls';
 import { MobileReportsSection } from './reports/MobileReportsSection';
 
 const DesktopReportsSection = lazy(() =>
@@ -39,6 +43,9 @@ export const DongReportsTab: React.FC<DongReportsTabProps> = ({
   isFinal,
 }) => {
   const [graphType, setGraphType] = useState<'full' | 'simplified'>('full');
+  const [displayOptions, setDisplayOptions] = useState<GraphDisplayOptions>(
+    DEFAULT_GRAPH_DISPLAY_OPTIONS,
+  );
   const [mobileGraphOpen, setMobileGraphOpen] = useState(false);
   const [selectedMobileMemberId, setSelectedMobileMemberId] = useState<
     string | null
@@ -152,6 +159,8 @@ export const DongReportsTab: React.FC<DongReportsTabProps> = ({
             confirmedSettlementsTotal={confirmedSettlementsTotal}
             hasFormerMembers={hasFormerMembers}
             hasConfirmedSettlements={hasConfirmedSettlements}
+            displayOptions={displayOptions}
+            onDisplayOptionsChange={setDisplayOptions}
           />
         </Suspense>
       ) : (
@@ -170,6 +179,8 @@ export const DongReportsTab: React.FC<DongReportsTabProps> = ({
           confirmedSettlementsTotal={confirmedSettlementsTotal}
           hasFormerMembers={hasFormerMembers}
           hasConfirmedSettlements={hasConfirmedSettlements}
+          displayOptions={displayOptions}
+          onDisplayOptionsChange={setDisplayOptions}
           selectedMemberId={selectedMobileMemberId}
           mobileGraphOpen={mobileGraphOpen}
           onGraphTypeChange={setGraphType}

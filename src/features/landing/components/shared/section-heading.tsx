@@ -17,7 +17,7 @@ export function Eyebrow({ children, lines = 'both', className }: EyebrowProps) {
   return (
     <p
       className={cn(
-        'flex items-center gap-3 text-button-sm font-bold text-secondary-70',
+        'flex items-center gap-3 text-button-sm font-bold text-secondary-80',
         lines === 'both' && 'justify-center',
         className,
       )}

@@ -25,6 +25,16 @@ export type SummaryStatCardProps = {
 const STAT_ILLUSTRATION_CLASS =
   'h-11 w-15 shrink-0 object-contain object-bottom select-none sm:h-15 sm:w-21 @[220px]/stat:h-17 @[220px]/stat:w-24 @[270px]/stat:h-20 @[270px]/stat:w-28';
 
+function getValueSizeClass(length: number): string {
+  if (length >= 12) {
+    return 'text-xs sm:text-[13px] @[220px]/stat:text-sm @[270px]/stat:text-[15px]';
+  }
+  if (length >= 9) {
+    return 'text-[13px] sm:text-sm @[220px]/stat:text-[15px] @[270px]/stat:text-base';
+  }
+  return 'text-sm sm:text-base @[220px]/stat:text-lg @[270px]/stat:text-xl';
+}
+
 export function SummaryStatCard({
   title,
   value,
@@ -55,7 +65,10 @@ export function SummaryStatCard({
 
         <div className="mt-2 flex items-end justify-between gap-1 sm:mt-2.5 sm:gap-1.5">
           <div className="min-w-0 pb-0.5">
-            <span className="block truncate text-sm font-extrabold text-primary-80 tabular-nums sm:text-lg @[220px]/stat:text-xl @[270px]/stat:text-[22px]">
+            <span
+              title={value}
+              className={`block truncate font-extrabold text-primary-80 tabular-nums ${getValueSizeClass(value.length)}`}
+            >
               {value}
             </span>
             <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-medium text-neutral-60 @[240px]/stat:text-xs">

@@ -2,7 +2,7 @@ function prefersReducedMotion() {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-// Keep the router's history state intact while only the hash changes.
+// Keep the router's history state intact while updating the hash.
 function replaceHash(hash: string) {
   const url = `${window.location.pathname}${window.location.search}${hash}`;
   window.history.replaceState(window.history.state, '', url);

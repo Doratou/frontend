@@ -77,30 +77,15 @@ function ContactTextField({
           onClick={!hasValue ? onOpen : undefined}
           className={
             !hasValue
-              ? 'cursor-pointer text-neutral-60'
+              ? 'cursor-pointer text-neutral-50'
               : tabularNums
                 ? 'tabular-nums'
                 : undefined
           }
-          endAdornment={
-            !hasValue ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="md"
-                radius="full"
-                onClick={onOpen}
-                startIcon={<Plus className="size-3.5" />}
-                className="h-6.5 border-primary-20 bg-primary-10/80 px-2.5 text-caption font-medium text-primary-70 shadow-2xs hover:border-primary-30 hover:bg-primary-20/60"
-              >
-                {createLabel}
-              </Button>
-            ) : undefined
-          }
         />
       </div>
-      {hasValue ? (
-        <div className="mt-[0.45rem] flex h-11 shrink-0 items-center md:h-12">
+      <div className="mt-[0.45rem] flex h-11 shrink-0 items-center md:h-12">
+        {hasValue ? (
           <Button
             type="button"
             variant="outline"
@@ -118,8 +103,20 @@ function ContactTextField({
           >
             <Pencil aria-hidden="true" className="size-3.5" />
           </Button>
-        </div>
-      ) : null}
+        ) : (
+          <Button
+            type="button"
+            variant="outline"
+            size="md"
+            radius="sm"
+            onClick={onOpen}
+            startIcon={<Plus className="size-3" />}
+            className="h-7.5 shrink-0 gap-1 rounded-lg border-primary-30/80 bg-primary-10/70 px-2 text-[11px] font-semibold whitespace-nowrap text-primary-70 shadow-2xs transition-colors hover:border-primary-40 hover:bg-primary-10 active:bg-primary-20/60"
+          >
+            {createLabel}
+          </Button>
+        )}
+      </div>
     </div>
   );
 }
@@ -327,7 +324,7 @@ export function ProfilePersonalInfoCard({
             label="ایمیل"
             type="email"
             createLabel="ثبت ایمیل"
-            emptyStatusLabel="هنوز ایمیلی ثبت نشده است."
+            emptyStatusLabel="ایمیلی ثبت نشده است"
             unverifiedLabel="ایمیل ثبت شده است."
             displayValue={email?.trim() || null}
             isVerified={isEmailVerified}
@@ -338,7 +335,7 @@ export function ProfilePersonalInfoCard({
             label="شماره تلفن"
             type="tel"
             createLabel="ثبت شماره"
-            emptyStatusLabel="هنوز شماره تلفنی ثبت نشده است."
+            emptyStatusLabel="شماره‌ای ثبت نشده است"
             unverifiedLabel="در انتظار تأیید"
             displayValue={phone?.trim() ? formatIranPhone(phone) : null}
             isVerified={isPhoneVerified}

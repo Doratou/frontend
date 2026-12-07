@@ -13,13 +13,29 @@ export interface MemberNodeData extends Record<string, unknown> {
   isDimmed?: boolean;
 }
 
+export type DebtEdgeKind = 'expense_share' | 'confirmed_settlement';
+export type EdgeLabelVisibilityMode = 'auto' | 'always' | 'hover';
+
+export interface DebtEdgeFilter {
+  from: string;
+  to: string;
+  kind: DebtEdgeKind;
+}
+
 export interface DebtEdgeData extends Record<string, unknown> {
   amount: number;
+  txCount: number;
+  kind: DebtEdgeKind;
   isMyPayment?: boolean;
   isFormerEdge?: boolean;
   isConfirmedSettlement?: boolean;
   curveOffset: number;
   labelT: number;
+  baseStrokeWidth: number;
+  isDense: boolean;
+  labelMode: EdgeLabelVisibilityMode;
+  hasFocus: boolean;
+  isSelectedEdge?: boolean;
   isHighlighted?: boolean;
   isDimmed?: boolean;
 }
@@ -27,12 +43,33 @@ export interface DebtEdgeData extends Record<string, unknown> {
 export type MemberFlowNodeType = Node<MemberNodeData, 'member'>;
 export type DebtFlowEdgeType = Edge<DebtEdgeData, 'debt'>;
 
+export interface BaseFlowLayout {
+  baseNodes: MemberFlowNodeType[];
+  baseEdges: DebtFlowEdgeType[];
+  isDense: boolean;
+}
+
 export const NODE_WIDTH = 136;
 export const NODE_HEIGHT = 56;
 export const HALF_W = NODE_WIDTH / 2;
 export const HALF_H = NODE_HEIGHT / 2;
 
-const LABEL_T_CANDIDATES = [0.5, 0.36, 0.64, 0.28, 0.72, 0.42, 0.58];
+const DENSE_EDGE_THRESHOLD = 10;
+const LABEL_T_CANDIDATES = [0.5, 0.35, 0.65, 0.25, 0.75, 0.42, 0.58];
+
+interface AggregatedGraphLink {
+  id: string;
+  from: string;
+  to: string;
+  amount: number;
+  txCount: number;
+  isMyPayment: boolean;
+  kind: DebtEdgeKind;
+}
+
+export function getEdgeFilterKey(filter: DebtEdgeFilter): string {
+  return `agg-${filter.from}::${filter.to}::${filter.kind}`;
+}
 
 export function formatCompactToman(amount: number): string {
   const abs = Math.abs(amount);
@@ -44,6 +81,37 @@ export function formatCompactToman(amount: number): string {
     return `${formatNumber(Math.round(abs / 1_000))} هزار`;
   }
   return formatNumber(abs);
+}
+
+/**
+ * Collapses parallel edges with identical (from, to, kind) into a single
+ * summary edge so dense expense histories stay readable without losing totals.
+ */
+function aggregateGraphLinks(links: GraphLink[]): AggregatedGraphLink[] {
+  const buckets = new Map<string, AggregatedGraphLink>();
+
+  for (const link of links) {
+    const kind: DebtEdgeKind = link.kind ?? 'expense_share';
+    const key = `agg-${link.from}::${link.to}::${kind}`;
+    const existing = buckets.get(key);
+    if (existing) {
+      existing.amount += link.amount;
+      existing.txCount += 1;
+      existing.isMyPayment = existing.isMyPayment || Boolean(link.isMyPayment);
+    } else {
+      buckets.set(key, {
+        id: key,
+        from: link.from,
+        to: link.to,
+        amount: link.amount,
+        txCount: 1,
+        isMyPayment: Boolean(link.isMyPayment),
+        kind,
+      });
+    }
+  }
+
+  return Array.from(buckets.values());
 }
 
 function getCardEdgeDistance(ux: number, uy: number, padding: number): number {
@@ -99,36 +167,43 @@ export function evalBezier(
   };
 }
 
-export function buildFlowElements(
+export function buildBaseFlowLayout(
   rawNodes: GraphNode[],
   links: GraphLink[],
-  selectedNodeId: string | null,
-): { flowNodes: MemberFlowNodeType[]; flowEdges: DebtFlowEdgeType[] } {
-  const count = Math.max(rawNodes.length, 1);
-  const rx = count <= 4 ? 235 : 305;
-  const ry = count <= 4 ? 165 : 220;
-  const cx = 380;
-  const cy = 270;
+  options?: {
+    aggregateEdges?: boolean;
+    labelMode?: EdgeLabelVisibilityMode;
+  },
+): BaseFlowLayout {
+  const aggregateEdges = options?.aggregateEdges ?? true;
+  const labelMode: EdgeLabelVisibilityMode = options?.labelMode ?? 'auto';
+  // Sort creditors -> settled -> debtors (former members grouped together) so
+  // money flows cleanly across the ellipse instead of crisscrossing randomly.
+  const orderedNodes = [...rawNodes].sort(
+    (a, b) =>
+      Number(Boolean(a.isFormerMember)) - Number(Boolean(b.isFormerMember)) ||
+      b.balance - a.balance ||
+      a.name.localeCompare(b.name, 'fa'),
+  );
+
+  const count = Math.max(orderedNodes.length, 1);
+  // Scale ellipse perimeter proportionally to node count so cards never collide.
+  const targetPerimeter = count * (NODE_WIDTH + 44);
+  const rx =
+    count <= 4
+      ? 235
+      : Math.max(310, Math.round(targetPerimeter / (2 * Math.PI * 0.86)));
+  const ry =
+    count <= 4 ? 165 : Math.max(225, Math.round(rx / 1.38));
+  const cx = rx + 100;
+  const cy = ry + 70;
 
   const formerNodeIds = new Set(
-    rawNodes.filter((n) => n.isFormerMember).map((n) => n.id),
+    orderedNodes.filter((n) => n.isFormerMember).map((n) => n.id),
   );
-  const effectiveSelectedId =
-    selectedNodeId && rawNodes.some((n) => n.id === selectedNodeId)
-      ? selectedNodeId
-      : null;
-
-  const connectedNodeIds = new Set<string>();
-  if (effectiveSelectedId) {
-    connectedNodeIds.add(effectiveSelectedId);
-    for (const link of links) {
-      if (link.from === effectiveSelectedId) connectedNodeIds.add(link.to);
-      if (link.to === effectiveSelectedId) connectedNodeIds.add(link.from);
-    }
-  }
 
   const nodeCenters = new Map<string, { x: number; y: number }>();
-  const flowNodes: MemberFlowNodeType[] = rawNodes.map((node, idx) => {
+  const baseNodes: MemberFlowNodeType[] = orderedNodes.map((node, idx) => {
     const angle = (2 * Math.PI * idx) / count - Math.PI / 2;
     const centerX = Math.round(cx + rx * Math.cos(angle));
     const centerY = Math.round(cy + ry * Math.sin(angle));
@@ -147,15 +222,28 @@ export function buildFlowElements(
         balance: node.balance,
         isCurrentUser: node.isCurrentUser,
         isFormerMember: node.isFormerMember,
-        isSelected: effectiveSelectedId === node.id,
-        isDimmed:
-          effectiveSelectedId !== null && !connectedNodeIds.has(node.id),
+        isSelected: false,
+        isDimmed: false,
       },
     };
   });
 
-  const pairGroups = new Map<string, GraphLink[]>();
-  for (const link of links) {
+  const aggregatedLinks: AggregatedGraphLink[] = aggregateEdges
+    ? aggregateGraphLinks(links)
+    : links.map((link) => ({
+        id: link.id,
+        from: link.from,
+        to: link.to,
+        amount: link.amount,
+        txCount: 1,
+        isMyPayment: Boolean(link.isMyPayment),
+        kind: link.kind ?? 'expense_share',
+      }));
+  const isDense = aggregatedLinks.length > DENSE_EDGE_THRESHOLD;
+  const maxAmount = Math.max(1, ...aggregatedLinks.map((l) => l.amount));
+
+  const pairGroups = new Map<string, AggregatedGraphLink[]>();
+  for (const link of aggregatedLinks) {
     const pairKey = [link.from, link.to].sort().join('::');
     const existing = pairGroups.get(pairKey);
     if (existing) existing.push(link);
@@ -163,21 +251,22 @@ export function buildFlowElements(
   }
 
   const placedLabels: { x: number; y: number }[] = [];
-  const flowEdges: DebtFlowEdgeType[] = [];
+  const baseEdges: DebtFlowEdgeType[] = [];
 
   for (const group of pairGroups.values()) {
     const total = group.length;
     group.forEach((link, idx) => {
+      const canonicalSign = link.from < link.to ? 1 : -1;
       let curveOffset: number;
       if (total > 1) {
+        const step = Math.min(34, 72 / total);
         const baseOrder = idx - (total - 1) / 2;
-        const canonicalSign = link.from < link.to ? 1 : -1;
-        curveOffset = baseOrder * 78 * canonicalSign;
-        if (Math.abs(curveOffset) < 28) {
-          curveOffset = (idx % 2 === 0 ? 1 : -1) * 44 * canonicalSign;
+        curveOffset = Math.round(baseOrder * step * canonicalSign);
+        if (Math.abs(curveOffset) < 14) {
+          curveOffset = (idx % 2 === 0 ? 1 : -1) * 18 * canonicalSign;
         }
       } else {
-        curveOffset = link.from < link.to ? 16 : -16;
+        curveOffset = 16 * canonicalSign;
       }
 
       const src = nodeCenters.get(link.from);
@@ -207,7 +296,7 @@ export function buildFlowElements(
 
           let minLabelDist = 999;
           for (const prev of placedLabels) {
-            const d = Math.hypot((pt.x - prev.x) * 0.72, pt.y - prev.y);
+            const d = Math.hypot((pt.x - prev.x) * 0.7, pt.y - prev.y);
             if (d < minLabelDist) minLabelDist = d;
           }
 
@@ -219,10 +308,10 @@ export function buildFlowElements(
             if (d < minNodeClearance) minNodeClearance = d;
           }
 
-          const centerBias = -Math.abs(tCandidate - 0.5) * 12;
+          const centerBias = -Math.abs(tCandidate - 0.5) * 10;
           const score =
-            Math.min(minLabelDist, 95) +
-            Math.min(minNodeClearance, 45) * 1.4 +
+            Math.min(minLabelDist, 115) +
+            Math.min(minNodeClearance, 55) * 1.5 +
             centerBias;
 
           if (score > bestScore) {
@@ -246,19 +335,23 @@ export function buildFlowElements(
       const isFormerEdge =
         formerNodeIds.has(link.from) || formerNodeIds.has(link.to);
       const isConfirmedSettlement = link.kind === 'confirmed_settlement';
-      const isConnected =
-        effectiveSelectedId !== null &&
-        (link.from === effectiveSelectedId || link.to === effectiveSelectedId);
+      const weightRatio = link.amount / maxAmount;
+      const baseStrokeWidth = Number(
+        (
+          (link.isMyPayment && !isFormerEdge ? 2.0 : 1.5) +
+          weightRatio * 1.1
+        ).toFixed(2),
+      );
 
-      flowEdges.push({
+      baseEdges.push({
         id: link.id,
         source: link.from,
         target: link.to,
         type: 'debt',
         markerEnd: {
           type: MarkerType.ArrowClosed,
-          width: 18,
-          height: 18,
+          width: 16,
+          height: 16,
           color: isConfirmedSettlement
             ? '#16a34a'
             : isFormerEdge
@@ -269,17 +362,112 @@ export function buildFlowElements(
         },
         data: {
           amount: link.amount,
+          txCount: link.txCount,
+          kind: link.kind,
           isMyPayment: link.isMyPayment,
           isFormerEdge,
           isConfirmedSettlement,
           curveOffset,
           labelT: bestT,
-          isHighlighted: isConnected,
-          isDimmed: effectiveSelectedId !== null && !isConnected,
+          baseStrokeWidth,
+          isDense,
+          labelMode,
+          hasFocus: false,
+          isSelectedEdge: false,
+          isHighlighted: false,
+          isDimmed: false,
         },
       });
     });
   }
+
+  return { baseNodes, baseEdges, isDense };
+}
+
+export function applyFlowFocus(
+  layout: BaseFlowLayout,
+  options: {
+    selectedNodeId: string | null;
+    hoveredNodeId: string | null;
+    selectedEdgeFilter: DebtEdgeFilter | null;
+  },
+): { flowNodes: MemberFlowNodeType[]; flowEdges: DebtFlowEdgeType[] } {
+  const { baseNodes, baseEdges } = layout;
+  const nodeIds = new Set(baseNodes.map((n) => n.id));
+  const selectedNodeId =
+    options.selectedNodeId && nodeIds.has(options.selectedNodeId)
+      ? options.selectedNodeId
+      : null;
+  const hoveredNodeId =
+    options.hoveredNodeId && nodeIds.has(options.hoveredNodeId)
+      ? options.hoveredNodeId
+      : null;
+
+  const selectedEdgeKey = options.selectedEdgeFilter
+    ? getEdgeFilterKey(options.selectedEdgeFilter)
+    : null;
+  const matchesSelectedFilter = (edge: DebtFlowEdgeType) =>
+    selectedEdgeKey !== null &&
+    (edge.id === selectedEdgeKey ||
+      getEdgeFilterKey({
+        from: edge.source,
+        to: edge.target,
+        kind: edge.data?.kind ?? 'expense_share',
+      }) === selectedEdgeKey);
+
+  const hasValidSelectedEdge =
+    selectedEdgeKey !== null && baseEdges.some(matchesSelectedFilter);
+
+  const focusNodeId = hasValidSelectedEdge
+    ? null
+    : (selectedNodeId ?? hoveredNodeId);
+  const hasFocus = Boolean(hasValidSelectedEdge || focusNodeId);
+
+  const connectedNodeIds = new Set<string>();
+  if (hasValidSelectedEdge) {
+    for (const edge of baseEdges) {
+      if (matchesSelectedFilter(edge)) {
+        connectedNodeIds.add(edge.source);
+        connectedNodeIds.add(edge.target);
+      }
+    }
+  } else if (focusNodeId) {
+    connectedNodeIds.add(focusNodeId);
+    for (const edge of baseEdges) {
+      if (edge.source === focusNodeId) connectedNodeIds.add(edge.target);
+      if (edge.target === focusNodeId) connectedNodeIds.add(edge.source);
+    }
+  }
+
+  const flowNodes = baseNodes.map((node) => ({
+    ...node,
+    data: {
+      ...node.data,
+      isSelected: selectedNodeId === node.id,
+      isDimmed: hasFocus && !connectedNodeIds.has(node.id),
+    },
+  }));
+
+  const flowEdges = baseEdges.map((edge) => {
+    const isSelectedEdge = hasValidSelectedEdge && matchesSelectedFilter(edge);
+    const isHighlighted = hasValidSelectedEdge
+      ? isSelectedEdge
+      : focusNodeId !== null &&
+        (edge.source === focusNodeId || edge.target === focusNodeId);
+    const isDimmed = hasFocus && !isHighlighted;
+
+    return {
+      ...edge,
+      zIndex: isSelectedEdge ? 30 : isHighlighted ? 20 : 0,
+      data: {
+        ...edge.data!,
+        hasFocus,
+        isSelectedEdge,
+        isHighlighted,
+        isDimmed,
+      },
+    };
+  });
 
   return { flowNodes, flowEdges };
 }

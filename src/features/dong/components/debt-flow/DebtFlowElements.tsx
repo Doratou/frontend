@@ -1,13 +1,15 @@
-import React, { useState } from 'react';
+import React, { createContext, useContext, useState } from 'react';
 import {
   EdgeLabelRenderer,
   Handle,
   Position,
   useInternalNode,
+  useViewportStore,
   type EdgeProps,
   type NodeProps,
 } from '@xyflow/react';
 import { UserAvatar } from '@/components/custom/user-avatar';
+import { formatNumber, toPersianDigits } from '@/utils/format';
 import {
   HALF_H,
   HALF_W,
@@ -16,9 +18,14 @@ import {
   computeEdgeGeometry,
   evalBezier,
   formatCompactToman,
+  type DebtEdgeFilter,
   type DebtFlowEdgeType,
   type MemberFlowNodeType,
 } from './debt-flow-layout';
+
+export const DebtEdgeSelectContext = createContext<
+  ((filter: DebtEdgeFilter) => void) | null
+>(null);
 
 export const MemberFlowNode: React.FC<NodeProps<MemberFlowNodeType>> = ({
   data,
@@ -121,6 +128,8 @@ export const DebtEdge: React.FC<EdgeProps<DebtFlowEdgeType>> = ({
   markerEnd,
 }) => {
   const [hovered, setHovered] = useState(false);
+  const onSelectEdge = useContext(DebtEdgeSelectContext);
+  const isZoomedIn = useViewportStore((s) => s.transform[2] >= 1.05);
   const sourceNode = useInternalNode(source);
   const targetNode = useInternalNode(target);
 
@@ -140,11 +149,25 @@ export const DebtEdge: React.FC<EdgeProps<DebtFlowEdgeType>> = ({
   const curveOffset = data?.curveOffset ?? 0;
   const labelT = data?.labelT ?? 0.5;
   const amount = data?.amount ?? 0;
+  const txCount = data?.txCount ?? 1;
   const isMyPayment = data?.isMyPayment ?? false;
   const isFormerEdge = data?.isFormerEdge ?? false;
   const isConfirmedSettlement = data?.isConfirmedSettlement ?? false;
+  const isSelectedEdge = data?.isSelectedEdge ?? false;
   const isHighlighted = (data?.isHighlighted ?? false) || hovered;
   const isDimmed = (data?.isDimmed ?? false) && !hovered;
+  const labelMode = data?.labelMode ?? 'auto';
+  const isDense = data?.isDense ?? false;
+  const showPill =
+    hovered ||
+    isSelectedEdge ||
+    (data?.hasFocus
+      ? isHighlighted
+      : labelMode === 'always'
+        ? true
+        : labelMode === 'hover'
+          ? false
+          : !isDense || isZoomedIn);
 
   const { sx, sy, cx, cy, tx, ty } = computeEdgeGeometry(
     centerSx,
@@ -169,10 +192,17 @@ export const DebtEdge: React.FC<EdgeProps<DebtFlowEdgeType>> = ({
         ? '#d93a3f'
         : '#018576';
   const strokeWidth = isHighlighted
-    ? 3.2
-    : isMyPayment && !isFormerEdge
-      ? 2.5
-      : 2.1;
+    ? 3
+    : isDimmed
+      ? 1.4
+      : (data?.baseStrokeWidth ?? (isMyPayment && !isFormerEdge ? 2.2 : 1.7));
+
+  const pillText = isConfirmedSettlement
+    ? `تسویه ${formatCompactToman(amount)}`
+    : formatCompactToman(amount);
+  const fullTooltip = `${formatNumber(amount)} تومان${
+    txCount > 1 ? ` (${toPersianDigits(txCount)} مورد)` : ''
+  }`;
 
   return (
     <>
@@ -180,7 +210,7 @@ export const DebtEdge: React.FC<EdgeProps<DebtFlowEdgeType>> = ({
         d={edgePath}
         fill="none"
         stroke="transparent"
-        strokeWidth={16}
+        strokeWidth={18}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
         className="cursor-pointer"
@@ -194,37 +224,51 @@ export const DebtEdge: React.FC<EdgeProps<DebtFlowEdgeType>> = ({
         strokeDasharray={isConfirmedSettlement ? '6 5' : undefined}
         strokeLinecap="round"
         strokeOpacity={
-          isDimmed ? 0.16 : isHighlighted ? 1 : isFormerEdge ? 0.8 : 0.88
+          isDimmed ? 0.08 : isHighlighted ? 1 : isFormerEdge ? 0.65 : 0.78
         }
         markerEnd={markerEnd}
         className="pointer-events-none transition-[stroke-opacity,stroke-width] duration-200"
       />
-      <EdgeLabelRenderer>
-        <div
-          dir="rtl"
-          onMouseEnter={() => setHovered(true)}
-          onMouseLeave={() => setHovered(false)}
-          style={{
-            position: 'absolute',
-            transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px) scale(${hovered ? 1.08 : 1})`,
-            pointerEvents: 'all',
-            zIndex: hovered || isHighlighted ? 30 : 10,
-          }}
-          className={`nodrag nopan cursor-pointer rounded-full border-[1.5px] px-2.5 py-0.5 text-[11px] font-extrabold whitespace-nowrap tabular-nums transition-all duration-150 ${
-            isConfirmedSettlement
-              ? 'border-[#86efac] bg-[#f0fdf4] text-[#15803d] shadow-[0_3px_10px_rgba(22,163,74,0.14)]'
-              : isFormerEdge
-                ? 'border-neutral-30 bg-neutral-10 text-neutral-70 shadow-[0_2px_8px_rgba(107,114,128,0.12)]'
-                : isMyPayment
-                  ? 'border-danger-40 bg-[#fff3f4] text-danger-50 shadow-[0_3px_10px_rgba(217,58,63,0.16)]'
-                  : 'border-secondary-60 bg-card text-secondary-80 shadow-[0_3px_10px_rgba(1,133,118,0.12)]'
-          } ${isDimmed ? 'opacity-20' : 'opacity-100'}`}
-        >
-          {isConfirmedSettlement
-            ? `تسویه ${formatCompactToman(amount)}`
-            : formatCompactToman(amount)}
-        </div>
-      </EdgeLabelRenderer>
+      {showPill && (
+        <EdgeLabelRenderer>
+          <div
+            dir="rtl"
+            title={fullTooltip}
+            onMouseEnter={() => setHovered(true)}
+            onMouseLeave={() => setHovered(false)}
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelectEdge?.({
+                from: source,
+                to: target,
+                kind: data?.kind ?? 'expense_share',
+              });
+            }}
+            style={{
+              position: 'absolute',
+              transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px) scale(${hovered ? 1.08 : 1})`,
+              pointerEvents: 'all',
+              zIndex: isSelectedEdge || hovered ? 40 : isHighlighted ? 30 : 10,
+            }}
+            className={`nodrag nopan inline-flex cursor-pointer items-center gap-1 rounded-full border-[1.5px] px-2.5 py-0.5 text-[11px] font-extrabold whitespace-nowrap tabular-nums transition-all duration-150 ${
+              isConfirmedSettlement
+                ? 'border-[#86efac] bg-[#f0fdf4] text-[#15803d] shadow-[0_3px_10px_rgba(22,163,74,0.14)]'
+                : isFormerEdge
+                  ? 'border-neutral-30 bg-neutral-10 text-neutral-70 shadow-[0_2px_8px_rgba(107,114,128,0.12)]'
+                  : isMyPayment
+                    ? 'border-danger-40 bg-[#fff3f4] text-danger-50 shadow-[0_3px_10px_rgba(217,58,63,0.16)]'
+                    : 'border-secondary-60 bg-card text-secondary-80 shadow-[0_3px_10px_rgba(1,133,118,0.12)]'
+            } ${isSelectedEdge ? 'ring-2 ring-primary-50/35' : ''}`}
+          >
+            <span>{pillText}</span>
+            {txCount > 1 && (
+              <span className="rounded-full bg-black/[0.07] px-1.5 py-px text-[10px] font-bold">
+                {toPersianDigits(txCount)}×
+              </span>
+            )}
+          </div>
+        </EdgeLabelRenderer>
+      )}
     </>
   );
 };

@@ -47,6 +47,16 @@ const PERSIAN_MONTH_YEAR = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
   year: 'numeric',
 });
 
+function formatPersianMonthYear(date: Date): string {
+  const parts = PERSIAN_MONTH_YEAR.formatToParts(date);
+  const month = parts.find((p) => p.type === 'month')?.value;
+  const year = parts.find((p) => p.type === 'year')?.value;
+  if (month && year) {
+    return `${month} ${year}`;
+  }
+  return PERSIAN_MONTH_YEAR.format(date);
+}
+
 function getFriendshipMilestone(joinedAtMs: number | null) {
   if (joinedAtMs === null) {
     return {
@@ -58,7 +68,7 @@ function getFriendshipMilestone(joinedAtMs: number | null) {
   const joinedDate = inIran(new Date(joinedAtMs));
   const now = inIran();
   const totalMonths = Math.max(0, differenceInMonths(now, joinedDate));
-  const monthYear = PERSIAN_MONTH_YEAR.format(joinedDate);
+  const monthYear = formatPersianMonthYear(joinedDate);
 
   if (totalMonths >= 12) {
     const years = Math.floor(totalMonths / 12);
