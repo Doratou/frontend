@@ -11,7 +11,6 @@ import {
 } from 'lucide-react';
 import friendInviteIcon from '@/assets/profile/friend-invite.webp';
 import friendshipCalendarIcon from '@/assets/profile/friendship-calendar.webp';
-import heroBannerBg from '@/assets/profile/hero-banner.webp';
 import { toast } from '@/components/custom/toast';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -21,6 +20,7 @@ import { cn } from '@/lib/utils';
 import { formatNumber, toPersianDigits } from '@/utils/format';
 import { PROFILE_AVATAR_MAX_BYTES, PROFILE_ROLE_LABELS } from '../schemas';
 import type { ProfileRole } from '../types';
+import { ProfileAuroraBanner } from './ProfileAuroraBanner';
 
 export interface ProfileHeroCardProps {
   displayName: string;
@@ -184,24 +184,12 @@ export function ProfileHeroCard({
   };
 
   return (
-    <div aria-label="اطلاعات اصلی پروفایل">
-      <div className="relative flex flex-col justify-center px-4 pt-3 pb-2 sm:min-h-[172px] sm:px-6 sm:pt-6 sm:pb-9">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 -bottom-6 hidden overflow-hidden rounded-[24px] sm:block"
-        >
-          <img
-            src={heroBannerBg}
-            alt=""
-            width={1024}
-            height={370}
-            className="size-full object-fill"
-          />
-          <span className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent" />
-        </div>
+    <div aria-label="اطلاعات اصلی پروفایل" className="relative">
+      <ProfileAuroraBanner />
 
-        <div className="relative z-10 flex flex-col items-center gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="relative shrink-0 sm:translate-y-4">
+      <div className="relative z-10 flex flex-col justify-center px-4 pt-3 pb-2 sm:min-h-[168px] sm:px-6 sm:pt-6 sm:pb-7">
+        <div className="relative z-10 flex flex-col items-center gap-3 sm:flex-row sm:items-center sm:justify-center sm:gap-5">
+          <div className="relative shrink-0">
             <span
               aria-hidden="true"
               className="pointer-events-none absolute -inset-1.5 hidden rounded-full bg-white/18 blur-md sm:block"
@@ -253,7 +241,7 @@ export function ProfileHeroCard({
             </button>
           </div>
 
-          <div className="flex min-w-0 flex-1 flex-col items-center gap-1 pb-1 text-center sm:pb-3">
+          <div className="flex min-w-0 flex-col items-center gap-1 pb-1 text-center sm:items-start sm:pb-0 sm:text-start">
             <h2 className="max-w-full truncate text-heading-mobile-1 leading-tight text-primary-80 sm:text-heading-2 sm:leading-tight sm:text-white sm:drop-shadow-[0_2px_12px_rgba(20,16,66,0.38)]">
               <bdi>{displayName}</bdi>
             </h2>
@@ -265,14 +253,12 @@ export function ProfileHeroCard({
               <span>{roleLabel}</span>
             </span>
           </div>
-
-          <div aria-hidden="true" className="hidden w-26 shrink-0 sm:block" />
         </div>
       </div>
 
-      <div className="relative z-10 flex flex-col gap-3 pt-2 sm:pt-3 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
+      <div className="relative z-10 flex flex-col gap-3 pt-2 sm:px-3.5 sm:pt-1 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
         <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-stretch sm:justify-between lg:gap-4">
-          <div className="flex w-full shrink-0 items-center gap-3 rounded-[20px] border border-neutral-20/70 bg-white/95 px-4 py-3 shadow-[0_4px_14px_rgba(58,53,135,0.06)] sm:w-auto sm:border-white">
+          <div className="flex w-full shrink-0 items-center gap-3 rounded-[20px] border border-neutral-20/70 bg-white/95 px-4 py-3 shadow-[0_4px_14px_rgba(58,53,135,0.06)] sm:w-auto sm:border-neutral-20/60">
             <img
               src={friendshipCalendarIcon}
               alt=""
@@ -295,7 +281,7 @@ export function ProfileHeroCard({
             </div>
           </div>
 
-          <div className="flex w-full shrink-0 items-center justify-between gap-3 rounded-[20px] border border-neutral-20/70 bg-white/95 py-3 ps-4 pe-3 shadow-[0_4px_14px_rgba(58,53,135,0.06)] sm:w-auto sm:justify-start sm:border-white lg:w-[20.5rem] lg:justify-between xl:w-[22rem]">
+          <div className="flex w-full shrink-0 items-center justify-between gap-3 rounded-[20px] border border-neutral-20/70 bg-white/95 py-3 ps-4 pe-3 shadow-[0_4px_14px_rgba(58,53,135,0.06)] sm:w-auto sm:justify-start sm:border-neutral-20/60 lg:w-[20.5rem] lg:justify-between xl:w-[22rem]">
             <div className="flex min-w-0 items-center gap-3">
               <img
                 src={friendInviteIcon}
