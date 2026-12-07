@@ -37,7 +37,7 @@ export function FriendRequestRow({
   const iconSize = iconActions ? 'w-9 px-0' : 'px-3';
 
   return (
-    <li className="flex items-center justify-between gap-2 py-2">
+    <li className="-mx-1.5 flex items-center justify-between gap-2 rounded-lg px-1.5 py-2 transition-colors hover:bg-primary-10/60 motion-safe:animate-in motion-safe:duration-300 motion-safe:fade-in dark:hover:bg-primary-80/40">
       <div className="flex min-w-0 items-center gap-2.5">
         <FriendAvatar user={request.user} size="lg" />
         <div className="flex min-w-0 flex-col">

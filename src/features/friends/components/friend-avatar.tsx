@@ -5,6 +5,7 @@ import {
 import type { FriendUser } from '@/features/friends/types';
 import { useAttachmentUrl } from '@/hooks/use-attachment-url';
 import { getAttachmentDownloadUrl } from '@/lib/api/attachments';
+import { cn } from '@/lib/utils';
 
 interface FriendAvatarProps {
   user: FriendUser;
@@ -34,7 +35,7 @@ export function FriendAvatar({ user, size, className }: FriendAvatarProps) {
       avatarUrl={candidates[0] ?? null}
       fallbackAvatarUrl={candidates[1] ?? null}
       size={size}
-      className={className}
+      className={cn('ring-2 ring-primary-20 dark:ring-primary-70', className)}
     />
   );
 }

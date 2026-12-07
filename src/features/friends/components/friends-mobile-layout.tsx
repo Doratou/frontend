@@ -99,7 +99,7 @@ function MobileFriendRow({
     : null;
 
   return (
-    <li className="flex items-center justify-between gap-2 py-2.5">
+    <li className="flex items-center justify-between gap-2 py-2.5 motion-safe:animate-in motion-safe:duration-300 motion-safe:fade-in">
       <div className="flex min-w-0 items-center gap-3">
         <FriendAvatar user={friend.user} size="lg" />
         <div className="flex min-w-0 flex-col">
@@ -223,10 +223,11 @@ export function FriendsMobileLayout({
       </div>
 
       <div
+        key={tab}
         role="tabpanel"
         id={`${tabsId}-panel`}
         aria-labelledby={`${tabsId}-${tab}-tab`}
-        className="flex flex-col gap-3"
+        className="flex flex-col gap-3 motion-safe:animate-in motion-safe:duration-200 motion-safe:fade-in motion-safe:slide-in-from-bottom-1"
       >
         {tab === 'friends' && (
           <ListPanel

@@ -9,6 +9,7 @@ import { useMutualGroups } from '@/features/friends/api/get-mutual-groups';
 import type { Friend, MutualGroup } from '@/features/friends/types';
 import { formatNumber } from '@/utils/format';
 import { FriendListSkeleton } from './friend-list-skeleton';
+import { SCROLL_AREA_CLASS } from './friend-styles';
 
 /**
  * Group picture. The resolved attachment URL is preferred, the URL from the API
@@ -57,7 +58,9 @@ export function SharedGroupsDialog({
           description={`اکیپ‌هایی که شما و ${friend.user.name} هر دو عضو آن‌ها هستید`}
           onClose={() => onOpenChange(false)}
         />
-        <div className="flex flex-col gap-3 overflow-y-auto p-4">
+        <div
+          className={`flex flex-col gap-3 overflow-y-auto p-4 ${SCROLL_AREA_CLASS}`}
+        >
           {isPending ? (
             <FriendListSkeleton rows={3} />
           ) : isError ? (
@@ -74,10 +77,11 @@ export function SharedGroupsDialog({
                 {formatNumber(data.length)} اکیپ مشترک
               </p>
               <ul className="flex flex-col gap-2 rounded-2xl bg-primary-10 p-3 dark:bg-primary-80/40">
-                {data.map((group) => (
+                {data.map((group, index) => (
                   <li
                     key={group.id}
-                    className="flex items-center gap-3 rounded-xl border border-primary-20 bg-card p-2.5"
+                    style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
+                    className="flex items-center gap-3 rounded-xl border border-primary-20 bg-card p-2.5 transition-shadow hover:shadow-sm motion-safe:animate-in motion-safe:duration-300 motion-safe:fill-mode-backwards motion-safe:fade-in motion-safe:slide-in-from-bottom-1"
                   >
                     <span
                       aria-hidden="true"
