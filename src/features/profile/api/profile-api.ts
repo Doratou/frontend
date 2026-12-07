@@ -98,30 +98,11 @@ export async function deleteMyAccount(signal?: AbortSignal): Promise<void> {
   parseEnvelopeData(response.data, deleteAccountDtoSchema);
 }
 
-export function useMyProfileQuery(options?: {
-  enabled?: boolean;
-  onData?: (profile: UserProfile) => void;
-}) {
+export function useMyProfileQuery(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: profileKeys.me(),
-    queryFn: async ({ signal }) => {
-      const profile = await getMyProfile(signal);
-      options?.onData?.(profile);
-      return profile;
-    },
+    queryFn: ({ signal }) => getMyProfile(signal),
     enabled: options?.enabled ?? true,
-  });
-}
-
-export function useProfileUpdateMutation<TInput = void>(
-  mutationFn: (input: TInput) => Promise<UserProfile>,
-) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (input: TInput) => mutationFn(input),
-    onSuccess: (next) => {
-      queryClient.setQueryData(profileKeys.me(), next);
-    },
   });
 }
 

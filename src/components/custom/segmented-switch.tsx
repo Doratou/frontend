@@ -113,7 +113,7 @@ export function SegmentedSwitch<T extends string>({
       valueChanged,
       hasPositionedRef,
     );
-  });
+  }, [value, activeIndex, options, size, mobileLayout, equalGrid, fullWidth]);
 
   useLayoutEffect(() => {
     const track = trackRef.current;
@@ -143,11 +143,10 @@ export function SegmentedSwitch<T extends string>({
   ) => {
     if (options.length === 0) return;
     let nextIndex: number | null = null;
-    // In RTL, ArrowLeft advances to the next option and ArrowRight goes back.
-    if (e.key === 'ArrowLeft') {
-      nextIndex = (index + 1) % options.length;
-    } else if (e.key === 'ArrowRight') {
-      nextIndex = (index - 1 + options.length) % options.length;
+    const isRtl = getComputedStyle(e.currentTarget).direction === 'rtl';
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      const step = (e.key === 'ArrowLeft') === isRtl ? 1 : -1;
+      nextIndex = (index + step + options.length) % options.length;
     } else if (e.key === 'Home') {
       nextIndex = 0;
     } else if (e.key === 'End') {
@@ -165,7 +164,7 @@ export function SegmentedSwitch<T extends string>({
   return (
     <div
       className={cn(
-        'border border-neutral-20/90 bg-neutral-10/95 shadow-[inset_0_1px_2px_rgba(35,31,94,0.04)] dark:border-border dark:bg-muted/60',
+        'border border-neutral-20/90 bg-neutral-10/95 shadow-[inset_0_1px_2px_rgba(35,31,94,0.04)]',
         isCompact ? 'rounded-md p-1' : 'rounded-lg p-1.5',
         equalGrid || fullWidth
           ? 'w-full'
@@ -247,7 +246,7 @@ export function SegmentedSwitch<T extends string>({
                 equalGrid && 'px-2 text-center',
                 isActive
                   ? cn('text-white', TONE_FALLBACK_CLASSES[tone])
-                  : 'text-neutral-60 hover:bg-card/75 hover:text-primary-80 dark:text-muted-foreground dark:hover:text-foreground',
+                  : 'text-neutral-60 hover:bg-card/75 hover:text-primary-80',
               )}
             >
               {opt.label}

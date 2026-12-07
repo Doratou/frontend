@@ -1,5 +1,5 @@
 // src/components/Sidebar/Sidebar.tsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { NavLink, useLocation } from 'react-router';
 import { PanelRightClose, PanelRightOpen, ArrowLeft, Home } from 'lucide-react';
 import {
@@ -134,7 +134,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
     useState<boolean>(defaultCollapsed);
 
   const location = useLocation();
-  const { isMobileOpen, closeMobile } = useSidebarStore();
+  const isMobileOpen = useSidebarStore((state) => state.isMobileOpen);
+  const closeMobile = useSidebarStore((state) => state.closeMobile);
+  const mobileDrawerRef = useRef<HTMLDivElement>(null);
+  const wasMobileOpenRef = useRef(false);
 
   const isControlled = controlledCollapsed !== undefined;
   const isCollapsed = isControlled
@@ -153,8 +156,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
   }, [location.pathname, location.hash, closeMobile]);
 
   useEffect(() => {
+    const wasOpen = wasMobileOpenRef.current;
+    wasMobileOpenRef.current = isMobileOpen;
+
     if (!isMobileOpen) {
-      if (document.activeElement instanceof HTMLElement) {
+      if (
+        wasOpen &&
+        document.activeElement instanceof HTMLElement &&
+        mobileDrawerRef.current?.contains(document.activeElement)
+      ) {
         document.activeElement.blur();
       }
       return;
@@ -164,11 +174,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       if (e.key === 'Escape') closeMobile();
     };
 
+    const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      document.body.style.overflow = '';
+      document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [isMobileOpen, closeMobile]);
@@ -422,6 +433,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 2. MOBILE DRAWER (< 768px)
       ===================================================================== */}
       <div
+        ref={mobileDrawerRef}
         dir="rtl"
         inert={!isMobileOpen ? true : undefined}
         className={`fixed inset-0 z-50 md:hidden ${

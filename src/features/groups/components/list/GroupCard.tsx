@@ -1,5 +1,4 @@
 import {
-  Archive,
   ArrowLeft,
   BookHeart,
   Calendar,
@@ -12,6 +11,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { StatusChip } from '@/features/groups/components/group-settings/GroupSettingsShared';
 import { GROUP_HEADER_ASSETS } from '@/features/groups/components/groupHeaderAssets';
 import { GroupMemberStack } from '@/features/groups/components/MemberAvatar';
 import { useGroupCoverPhoto } from '@/features/groups/hooks/use-group-cover-photo';
@@ -66,7 +66,7 @@ export function GroupCard({
           id: member.userId,
           name: member.name,
           avatarAttachmentId: member.avatarAttachmentId ?? null,
-          avatarSrc: member.avatarSrc,
+          avatarSrc: member.avatarUrl,
         }));
 
   const creatorMember =
@@ -118,29 +118,7 @@ export function GroupCard({
             </span>
           )}
 
-          {group.status === 'ACTIVE' && (
-            <span className="inline-flex h-6.5 items-center gap-1.5 rounded-full border border-secondary-60 bg-white/95 px-2.5 text-caption font-medium text-secondary-80">
-              <span className="size-2 rounded-full bg-success-40" />
-              فعال
-            </span>
-          )}
-
-          {group.status === 'SETTLING' && (
-            <span className="inline-flex h-6.5 items-center gap-1.5 rounded-full border border-info-40 bg-info-10/95 px-2.5 text-caption font-medium text-info-50">
-              <Wallet className="size-3.5 text-info-50" aria-hidden="true" />
-              در حال تسویه
-            </span>
-          )}
-
-          {group.status === 'ARCHIVED' && (
-            <span className="inline-flex h-6.5 items-center gap-1 rounded-full border border-primary-30 bg-white/95 px-2.5 text-caption font-medium text-primary-70">
-              <Archive
-                className="size-3.5 text-primary-60"
-                aria-hidden="true"
-              />
-              آرشیو شده
-            </span>
-          )}
+          <StatusChip status={group.status} />
         </div>
       </div>
 

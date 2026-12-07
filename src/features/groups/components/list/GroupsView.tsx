@@ -39,6 +39,7 @@ import {
   type PortalOrigin,
   useGroupEntryStore,
 } from '@/stores/group-entry-store';
+import { jalaliParts } from '@/lib/persian-date';
 import { cn } from '@/lib/utils';
 import { toPersianDigits } from '@/utils/format';
 import { ArchivedToolbar } from './ArchivedToolbar';
@@ -145,7 +146,8 @@ export function GroupsView() {
     archivedFilters.year !== 'ALL';
 
   const availableYears = useMemo(() => {
-    const baseYears = [1405, 1404, 1403];
+    const currentYear = jalaliParts(new Date()).year;
+    const baseYears = [currentYear, currentYear - 1, currentYear - 2];
     const fromData = archivedGroups.map((g) => g.tripYear);
     return Array.from(new Set([...baseYears, ...fromData])).sort(
       (a, b) => b - a,

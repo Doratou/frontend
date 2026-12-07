@@ -2,7 +2,12 @@ import { queryOptions } from '@tanstack/react-query';
 import { z } from 'zod';
 import { apiClient } from '@/lib/api/client';
 import { unwrapEnvelope } from '@/lib/api/envelope';
-import { userKeys } from './query-keys';
+
+export const userProfileKeys = {
+  all: ['users'] as const,
+  profile: (userId: string) =>
+    [...userProfileKeys.all, userId, 'profile'] as const,
+};
 
 // Public fields only: id, name and a ready-to-use avatar URL.
 const profileSchema = z
@@ -37,7 +42,7 @@ const PROFILE_STALE_MS = 5 * 60_000;
 
 export const userProfileQueryOptions = (userId: string) =>
   queryOptions({
-    queryKey: userKeys.profile(userId),
+    queryKey: userProfileKeys.profile(userId),
     queryFn: ({ signal }) => getUserProfile(userId, signal),
     staleTime: PROFILE_STALE_MS,
     // A missing user will not come back on retry.

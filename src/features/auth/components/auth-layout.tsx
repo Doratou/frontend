@@ -1,18 +1,27 @@
 import { useState } from 'react';
 import { Link, useLocation, useMatches, useOutlet } from 'react-router';
 import doratoMark from '@/assets/auth/dorato-mark.png';
+import { authViews, type AuthView } from '@/features/auth/config';
 import type {
   OtpChallenge,
   RegistrationInput,
   ResetGrant,
-} from '@/features/auth/api/contracts';
-import type { AuthView } from '@/features/auth/config';
+} from '@/features/auth/types';
 import { AuthTransition } from './auth-transition';
 import './auth.css';
 
+const VALID_AUTH_VIEWS = new Set<string>(authViews.map((v) => v.view));
+
+function resolveAuthView(handle: unknown): AuthView {
+  if (typeof handle === 'string' && VALID_AUTH_VIEWS.has(handle)) {
+    return handle as AuthView;
+  }
+  return 'password-login';
+}
+
 export function Component() {
   const location = useLocation();
-  const view = useMatches().at(-1)?.handle as AuthView;
+  const view = resolveAuthView(useMatches().at(-1)?.handle);
   const isLogin = location.pathname.startsWith('/login');
   const [identifier, setIdentifier] = useState('');
   const [challenge, setChallenge] = useState<OtpChallenge | null>(null);
@@ -50,10 +59,10 @@ export function Component() {
           src={doratoMark}
           width="136"
           height="136"
-          className="size-(--auth-brand-size) dark:brightness-200"
+          className="size-(--auth-brand-size)"
           alt=""
         />
-        <span className="text-(length:--auth-wordmark-size) leading-[1.35] font-extrabold text-primary-70 md:font-black dark:text-primary-30">
+        <span className="text-(length:--auth-wordmark-size) leading-[1.35] font-extrabold text-primary-70 md:font-black">
           دوراتو
         </span>
       </Link>

@@ -64,7 +64,7 @@ export const DongView: React.FC<DongViewProps> = ({ groupName = 'اکیپ' }) =>
     confirmTargetReceipt &&
     !ws.isCheckingPendingReceipt &&
     !ws.pendingConfirmError &&
-    confirmTargetReceipt.rawStatus === 'PENDING' &&
+    confirmTargetReceipt.status === 'pending' &&
     (confirmAction === 'approve'
       ? (confirmTargetReceipt.canConfirm ?? true)
       : (confirmTargetReceipt.canReject ?? true)),
@@ -211,7 +211,7 @@ export const DongView: React.FC<DongViewProps> = ({ groupName = 'اکیپ' }) =>
                       onOpenReceiptDetails={ws.handleOpenReceiptDetails}
                       onApproveReceipt={ws.requestApproveReceipt}
                       onRejectReceipt={ws.requestRejectReceipt}
-                      onDeleteReceipt={(r) => void ws.handleDeleteReceipt(r)}
+                      onDeleteReceipt={ws.handleDeleteReceipt}
                     />
                   ))}
 

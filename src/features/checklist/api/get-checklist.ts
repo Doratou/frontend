@@ -1,13 +1,13 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api/client';
+import { fetchAllPages } from '@/lib/api/pagination';
 import { checklistPageSchema } from './contracts';
 import { checklistRequest, groupChecklistPath, unwrap } from './checklist-http';
 import { checklistKeys } from './query-keys';
 import type { Checklist } from '@/features/checklist/types';
 
-const PAGE_SIZE = 100;
 // Safety net against an endless loop if the total never matches the item count.
-const MAX_PAGES = 50;
+const CHECKLIST_MAX_PAGES = 50;
 
 /**
  * Loads the whole checklist. Reports come from the first page (they cover the whole
@@ -17,28 +17,27 @@ export async function getChecklist(
   groupId: string,
   signal?: AbortSignal,
 ): Promise<Checklist> {
-  const fetchPage = async (page: number) => {
+  const summaryRef: { current: Omit<Checklist, 'items'> | null } = {
+    current: null,
+  };
+
+  const items = await fetchAllPages(async (page, limit) => {
     const response = await checklistRequest(() =>
       apiClient.get<unknown>(groupChecklistPath(groupId), {
-        params: { filter: 'all', page, limit: PAGE_SIZE },
+        params: { filter: 'all', page, limit },
         signal,
       }),
     );
-    return checklistPageSchema.parse(unwrap(response.data));
-  };
+    const parsed = unwrap(response.data, checklistPageSchema);
+    summaryRef.current ??= parsed.checklist;
+    return { items: parsed.items, total: parsed.total };
+  }, CHECKLIST_MAX_PAGES);
 
-  const first = await fetchPage(1);
-  const items = [...first.items];
-  for (
-    let page = 2;
-    items.length < first.total && page <= MAX_PAGES;
-    page += 1
-  ) {
-    const next = await fetchPage(page);
-    if (next.items.length === 0) break;
-    items.push(...next.items);
+  if (!summaryRef.current) {
+    throw new Error('Checklist response missing summary metadata');
   }
-  return { ...first.checklist, items };
+
+  return { ...summaryRef.current, items };
 }
 
 export const checklistQueryOptions = (groupId: string) =>

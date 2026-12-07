@@ -24,7 +24,7 @@ export function PickerPopup({
   label: string;
   disabled?: boolean;
   renderField: (trigger: ReactElement) => ReactNode;
-  renderTrigger?: () => ReactElement;
+  renderTrigger: () => ReactElement;
   children: (container: HTMLElement | null) => ReactNode;
 }) {
   const mobile = useMediaQuery(
@@ -39,15 +39,7 @@ export function PickerPopup({
       );
     onOpenChange(next);
   };
-  const button = renderTrigger?.() ?? (
-    <Button
-      size="icon"
-      variant="ghost"
-      radius="md"
-      className="dorato-picker-open size-10 p-0 text-primary-60 max-sm:min-h-11 max-sm:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11 [&_svg]:size-4.75"
-      aria-label={`باز کردن ${label}`}
-    />
-  );
+  const button = renderTrigger();
   const trigger = mobile ? (
     <Drawer.Trigger ref={anchor} disabled={disabled} render={button} />
   ) : (

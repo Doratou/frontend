@@ -1,10 +1,6 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import type {
-  AuthTokens,
-  SessionUser,
-  SystemRole,
-} from '@/features/auth/types';
+import type { AuthTokens, SessionUser, SystemRole } from '@/lib/auth-types';
 
 export type AuthSessionStatus = 'unknown' | 'authenticated' | 'unauthenticated';
 

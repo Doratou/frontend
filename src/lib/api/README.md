@@ -6,7 +6,9 @@
 - `env.ts`: خواندن و اعتبارسنجی متغیرهای عمومی مربوط به API.
 - `error.ts`: مدل `ApiError`، تبدیل خطاهای شبکه/HTTP، `getApiErrorMessage` برای پیام امن و `extractApiErrorCode` برای استخراج `code` از پاسخ‌های خطای بک‌اند.
 - `envelope.ts`: `successEnvelopeSchema` و helper مشترک `unwrapEnvelope` برای اعتبارسنجی پوشش `{ success: true, data }` در تمام featureها.
-- `attachments.ts`: توابع مشترک `getAttachmentDownloadUrl`، `getAttachmentUrl` و `uploadAttachment` (هوک React Query مرتبط در `@/hooks/use-attachment-url` قرار دارد).
+- `attachments.ts`: توابع مشترک `getAttachmentDownloadUrl`، `getAttachmentUrl`، `getBatchAttachmentUrls`، `uploadAttachment` و `deleteAttachment` (هوک React Query مرتبط در `@/hooks/use-attachment-url` قرار دارد).
+- `group-members.ts`: دریافت مشترک فهرست اعضای گروه (`@/lib/api/group-members` و کش در `@/hooks/use-group-members-cache`).
+- `user-profile.ts`: دریافت و گزینه‌های Query پروفایل عمومی کاربران (`@/lib/api/user-profile` و هوک `@/hooks/use-user-profiles`).
 - `pagination.ts`: `paginationSchema` و `fetchAllPages` برای دریافت صفحه‌بندی‌شدهٔ فهرست‌ها.
 
 درخواست‌های محصول مثل ورود، دریافت اکیپ و ثبت هزینه در این پوشه قرار نمی‌گیرند؛ محل آن‌ها `features/<feature>/api` است. تمام آن درخواست‌ها باید `apiClient` را از `@/lib/api/client` مصرف کنند.
@@ -33,7 +35,7 @@
 - ورودی‌های مرتبط را در یک object بگیرید؛ شناسهٔ تکی می‌تواند پارامتر مستقیم باشد. `signal?: AbortSignal` پارامتر آخر است و به Axios منتقل می‌شود. در query، همان `signal` دریافتی از `queryFn` را استفاده کنید.
 - پاسخ HTTP را `unknown` بگیرید و در مرز API با Zod اعتبارسنجی کنید. generic مثل `apiClient.get<Group>()` به‌تنهایی اعتبارسنجی زمان اجرا نیست. اگر schema موجود است، نوع DTO را با `z.infer` از آن بگیرید.
 - تابع API دادهٔ معتبر و موردنیاز مصرف‌کننده را برمی‌گرداند، نه `AxiosResponse`. تبدیل نام فیلدها یا تاریخ‌ها به مدل داخلی همین‌جا انجام می‌شود. عملیات بدون دادهٔ مصرفی `Promise<void>` برمی‌گردانند.
-- شکل envelope از قرارداد واقعی بک‌اند می‌آید. فعلاً Auth پاسخ `{success: true, data: ...}` دارد؛ این شکل را بدون قرارداد به endpointهای بعدی تعمیم ندهید. پاسخ `204` نیز فقط برای عملیاتی مجاز است که قراردادش پاسخ بدون بدنه دارد.
+- شکل envelope از قرارداد واقعی بک‌اند می‌آید. ماژول‌های متصل‌شده (Auth، Groups، Dong، Poll، Lottery، Checklist، Profile، Notifications و پروفایل کاربر، و همچنین `trip-suggestions` در Assistant) پاسخ `{success: true, data: ...}` دارند و با `unwrapEnvelope` بررسی می‌شوند؛ اندپوینت‌های `weather` و `cities` در Assistant طبق قرارداد فعلی بدنهٔ مستقیم برمی‌گردانند و با `parseHamyarResponse` اعتبارسنجی می‌شوند. قراردادهای صفحه‌بندی نیز از `paginationSchema` استفاده می‌کنند و پاسخ `204` فقط برای عملیاتی مجاز است که قراردادش پاسخ بدون بدنه دارد.
 
 نمونهٔ موجود در Auth، داخل تابع محلی `post`:
 

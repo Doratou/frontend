@@ -1,9 +1,8 @@
-import React from 'react';
+import { SegmentedSwitch } from '@/components/custom/segmented-switch';
 import { toPersianDigits } from '@/utils/format';
 import type { ApiSettlementDirectionCounts } from '../../api/dong-api';
-import type { Receipt } from '../../types';
-import { DongSegmentedSwitch } from '../DongSegmentedSwitch';
-import { computeReceiptCounts, type ReceiptTabFilter } from './receipt-filters';
+import type { Receipt, ReceiptTabFilter } from '../../types';
+import { computeReceiptCounts } from './receipt-filters';
 
 const BASE_FILTER_OPTIONS: { id: ReceiptTabFilter; label: string }[] = [
   { id: 'all', label: 'همه' },
@@ -17,6 +16,9 @@ const CANCELED_FILTER_OPTION: { id: ReceiptTabFilter; label: string } = {
   label: 'لغو شده',
 };
 
+const FILTER_OPTIONS_WITH_CANCELED: { id: ReceiptTabFilter; label: string }[] =
+  [...BASE_FILTER_OPTIONS, CANCELED_FILTER_OPTION];
+
 export function ReceiptFilterBar({
   active,
   showCanceled = false,
@@ -28,11 +30,11 @@ export function ReceiptFilterBar({
 }) {
   const options =
     showCanceled || active === 'canceled'
-      ? [...BASE_FILTER_OPTIONS, CANCELED_FILTER_OPTION]
+      ? FILTER_OPTIONS_WITH_CANCELED
       : BASE_FILTER_OPTIONS;
 
   return (
-    <DongSegmentedSwitch
+    <SegmentedSwitch
       options={options}
       value={active}
       onChange={onChange}

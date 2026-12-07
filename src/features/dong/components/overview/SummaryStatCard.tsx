@@ -1,16 +1,26 @@
-import React from 'react';
+import type { ReactNode } from 'react';
 
-export interface SummaryStatCardProps {
+type SummaryStatIllustrationProps =
+  | {
+      illustrationSrc: string;
+      illustrationWidth: number;
+      illustrationHeight: number;
+      renderIllustration?: never;
+    }
+  | {
+      renderIllustration: (className: string) => ReactNode;
+      illustrationSrc?: never;
+      illustrationWidth?: never;
+      illustrationHeight?: never;
+    };
+
+export type SummaryStatCardProps = {
   title: string;
   value: string;
   unit: string;
-  icon: React.ReactNode;
+  icon: ReactNode;
   iconBgClass: string;
-  illustrationSrc: string;
-  illustrationWidth: number;
-  illustrationHeight: number;
-  renderIllustration?: (className: string) => React.ReactNode;
-}
+} & SummaryStatIllustrationProps;
 
 const STAT_ILLUSTRATION_CLASS =
   'h-11 w-15 shrink-0 object-contain object-bottom select-none sm:h-15 sm:w-21 @[220px]/stat:h-17 @[220px]/stat:w-24 @[270px]/stat:h-20 @[270px]/stat:w-28';

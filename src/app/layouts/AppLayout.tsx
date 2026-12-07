@@ -27,7 +27,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
     <RoleGuard>
       <div
         dir="rtl"
-        className="fixed inset-0 box-border h-dvh w-full overflow-hidden overscroll-none bg-[#f3f0ff] dark:bg-background"
+        className="fixed inset-0 box-border h-dvh w-full overflow-hidden overscroll-none bg-[#f3f0ff]"
       >
         <div
           className={`box-border flex size-full items-stretch gap-0 p-2 transition-[transform,opacity] duration-340 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none md:gap-2.5 md:p-4 ${
@@ -54,5 +54,4 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
   );
 };
 
-export const DashboardLayout = AppLayout;
 export default AppLayout;

@@ -3,6 +3,7 @@ import { MotionConfig, useReducedMotion } from 'motion/react';
 import { ArrowRight, X } from 'lucide-react';
 import { ConfirmDialog } from '@/components/custom/confirm-dialog';
 import { toast } from '@/components/custom/toast';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { deleteAttachment } from '@/lib/api/attachments';
 import { getApiErrorMessage } from '@/lib/api/error';
 import { dateToApi, serializePicker } from '@/lib/persian-date';
@@ -69,6 +70,47 @@ function resolveInitialAttachments(
   }));
 }
 
+function haveParticipantsOrSplitsChanged(
+  initialExpense: Expense | null | undefined,
+  selectedMemberIds: string[],
+  splitMethod: SplitMethod,
+  percentages: Record<string, number>,
+  customAmounts: Record<string, number>,
+  weights: Record<string, number>,
+): boolean {
+  if (!initialExpense) return false;
+  const initialMap = new Map(
+    initialExpense.participants.map((p) => [p.memberId, p]),
+  );
+  if (selectedMemberIds.length !== initialMap.size) return true;
+  for (const id of selectedMemberIds) {
+    const prev = initialMap.get(id);
+    if (!prev) return true;
+    if (splitMethod === 'percentage') {
+      if (round2(percentages[id] ?? 0) !== round2(prev.percentage ?? 0)) {
+        return true;
+      }
+    } else if (splitMethod === 'amount') {
+      if ((customAmounts[id] ?? 0) !== prev.share) {
+        return true;
+      }
+    } else if (splitMethod === 'weight') {
+      if ((weights[id] ?? 1) !== (prev.weight ?? 1)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function haveAttachmentIdsChanged(
+  current: ExpenseAttachment[],
+  initial: ExpenseAttachment[],
+): boolean {
+  if (current.length !== initial.length) return true;
+  return current.some((item, index) => item.id !== initial[index]?.id);
+}
+
 export const DongRegisterExpenseView: React.FC<
   DongRegisterExpenseViewProps
 > = ({
@@ -92,11 +134,12 @@ export const DongRegisterExpenseView: React.FC<
   const [totalAmount, setTotalAmount] = useState(
     initialExpense ? String(initialExpense.amount) : '',
   );
-  const [date, setDate] = useState<string | null>(
+  const [defaultDate] = useState<string | null>(
     () =>
       initialExpenseDate ??
       serializePicker('date', new Date(), { hour: 0, minute: 0 }),
   );
+  const [date, setDate] = useState<string | null>(defaultDate);
   const currentMember = members.find((m) => m.isCurrentUser) ?? members[0];
   const payerId = initialExpense?.payerId ?? currentMember?.id ?? '';
   const initialExistingAttachments = resolveInitialAttachments(initialExpense);
@@ -147,6 +190,7 @@ export const DongRegisterExpenseView: React.FC<
   const [mobileStep, setMobileStep] = useState<1 | 2 | 3>(1);
   const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
   const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
+  const isDesktop = useMediaQuery('(min-width: 640px)', true);
   const shouldReduceMotion = Boolean(useReducedMotion());
 
   const numTotal = Number(totalAmount) || 0;
@@ -164,11 +208,21 @@ export const DongRegisterExpenseView: React.FC<
   const isDirty = isEditMode
     ? title !== (initialExpense?.title ?? '') ||
       description !== (initialExpense?.description ?? '') ||
-      totalAmount !== String(initialExpense?.amount ?? '') ||
-      date !== initialExpenseDate ||
+      numTotal !== (initialExpense?.amount ?? 0) ||
+      date !== defaultDate ||
       splitMethod !== (initialExpense?.splitMethod ?? 'equal') ||
-      selectedMemberIds.length !== (initialExpense?.participants.length ?? 0) ||
-      existingAttachments.length !== initialExistingAttachments.length ||
+      haveParticipantsOrSplitsChanged(
+        initialExpense,
+        selectedMemberIds,
+        splitMethod,
+        percentages,
+        customAmounts,
+        weights,
+      ) ||
+      haveAttachmentIdsChanged(
+        existingAttachments,
+        initialExistingAttachments,
+      ) ||
       files.length > 0
     : Boolean(
         title.trim() || description.trim() || totalAmount || files.length > 0,
@@ -342,6 +396,10 @@ export const DongRegisterExpenseView: React.FC<
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isDesktop && mobileStep < 3) {
+      handleNextMobileStep();
+      return;
+    }
     setHasAttemptedSubmit(true);
     if (!validateBasicStep() || !validateSplitStep()) {
       return;
@@ -523,100 +581,102 @@ export const DongRegisterExpenseView: React.FC<
           </button>
         </div>
 
-        <MobileExpenseWizard
-          mobileStep={mobileStep}
-          isEditMode={isEditMode}
-          isSubmitting={isSubmitting}
-          title={title}
-          description={description}
-          totalAmount={totalAmount}
-          numTotal={numTotal}
-          date={date}
-          titleError={titleError}
-          amountError={amountError}
-          members={members}
-          payerId={payerId}
-          selectedMemberIds={selectedMemberIds}
-          selectedMemberSet={selectedMemberSet}
-          splitMethod={splitMethod}
-          percentages={percentages}
-          percentDrafts={percentDrafts}
-          weights={weights}
-          customAmounts={customAmounts}
-          totalPercentage={totalPercentage}
-          remainingPercentage={remainingPercentage}
-          totalWeight={totalWeight}
-          totalAllocatedAmount={totalAllocatedAmount}
-          isComplete={isComplete}
-          existingAttachments={existingAttachments}
-          files={files}
-          onStepChange={setMobileStep}
-          onTitleChange={setTitle}
-          onDescriptionChange={setDescription}
-          onTotalAmountChange={setTotalAmount}
-          onDateChange={setDate}
-          onToggleMember={toggleMember}
-          onToggleAll={toggleAll}
-          onSplitMethodChange={handleSplitMethodChange}
-          onFillRemainingPercentage={handleFillRemainingPercentage}
-          onDistributeEqualPercentages={handleDistributeEqualPercentages}
-          onClearPercentages={handleClearPercentages}
-          onChangePercentDraft={handleChangePercentDraft}
-          onChangePercent={handleChangePercent}
-          onChangeWeight={handleChangeWeight}
-          onChangeCustomAmount={handleChangeCustomAmount}
-          onAddFiles={handleAddFiles}
-          onRemoveFile={handleRemoveFile}
-          onRemoveExistingAttachment={handleRemoveExistingAttachment}
-          onNextStep={handleNextMobileStep}
-        />
-
-        <DesktopExpenseSections
-          isEditMode={isEditMode}
-          isSubmitting={isSubmitting}
-          shouldReduceMotion={shouldReduceMotion}
-          title={title}
-          description={description}
-          totalAmount={totalAmount}
-          numTotal={numTotal}
-          date={date}
-          titleError={titleError}
-          amountError={amountError}
-          members={members}
-          payerId={payerId}
-          selectedMemberIds={selectedMemberIds}
-          selectedMemberSet={selectedMemberSet}
-          splitMethod={splitMethod}
-          percentages={percentages}
-          percentDrafts={percentDrafts}
-          weights={weights}
-          customAmounts={customAmounts}
-          totalPercentage={totalPercentage}
-          remainingPercentage={remainingPercentage}
-          totalWeight={totalWeight}
-          totalAllocatedAmount={totalAllocatedAmount}
-          isComplete={isComplete}
-          existingAttachments={existingAttachments}
-          files={files}
-          onTitleChange={setTitle}
-          onDescriptionChange={setDescription}
-          onTotalAmountChange={setTotalAmount}
-          onDateChange={setDate}
-          onToggleMember={toggleMember}
-          onToggleAll={toggleAll}
-          onSplitMethodChange={handleSplitMethodChange}
-          onFillRemainingPercentage={handleFillRemainingPercentage}
-          onDistributeEqualPercentages={handleDistributeEqualPercentages}
-          onClearPercentages={handleClearPercentages}
-          onChangePercentDraft={handleChangePercentDraft}
-          onChangePercent={handleChangePercent}
-          onChangeWeight={handleChangeWeight}
-          onChangeCustomAmount={handleChangeCustomAmount}
-          onAddFiles={handleAddFiles}
-          onRemoveFile={handleRemoveFile}
-          onRemoveExistingAttachment={handleRemoveExistingAttachment}
-          onRequestBack={handleRequestBack}
-        />
+        {isDesktop ? (
+          <DesktopExpenseSections
+            isEditMode={isEditMode}
+            isSubmitting={isSubmitting}
+            shouldReduceMotion={shouldReduceMotion}
+            title={title}
+            description={description}
+            totalAmount={totalAmount}
+            numTotal={numTotal}
+            date={date}
+            titleError={titleError}
+            amountError={amountError}
+            members={members}
+            payerId={payerId}
+            selectedMemberIds={selectedMemberIds}
+            selectedMemberSet={selectedMemberSet}
+            splitMethod={splitMethod}
+            percentages={percentages}
+            percentDrafts={percentDrafts}
+            weights={weights}
+            customAmounts={customAmounts}
+            totalPercentage={totalPercentage}
+            remainingPercentage={remainingPercentage}
+            totalWeight={totalWeight}
+            totalAllocatedAmount={totalAllocatedAmount}
+            isComplete={isComplete}
+            existingAttachments={existingAttachments}
+            files={files}
+            onTitleChange={setTitle}
+            onDescriptionChange={setDescription}
+            onTotalAmountChange={setTotalAmount}
+            onDateChange={setDate}
+            onToggleMember={toggleMember}
+            onToggleAll={toggleAll}
+            onSplitMethodChange={handleSplitMethodChange}
+            onFillRemainingPercentage={handleFillRemainingPercentage}
+            onDistributeEqualPercentages={handleDistributeEqualPercentages}
+            onClearPercentages={handleClearPercentages}
+            onChangePercentDraft={handleChangePercentDraft}
+            onChangePercent={handleChangePercent}
+            onChangeWeight={handleChangeWeight}
+            onChangeCustomAmount={handleChangeCustomAmount}
+            onAddFiles={handleAddFiles}
+            onRemoveFile={handleRemoveFile}
+            onRemoveExistingAttachment={handleRemoveExistingAttachment}
+            onRequestBack={handleRequestBack}
+          />
+        ) : (
+          <MobileExpenseWizard
+            mobileStep={mobileStep}
+            isEditMode={isEditMode}
+            isSubmitting={isSubmitting}
+            title={title}
+            description={description}
+            totalAmount={totalAmount}
+            numTotal={numTotal}
+            date={date}
+            titleError={titleError}
+            amountError={amountError}
+            members={members}
+            payerId={payerId}
+            selectedMemberIds={selectedMemberIds}
+            selectedMemberSet={selectedMemberSet}
+            splitMethod={splitMethod}
+            percentages={percentages}
+            percentDrafts={percentDrafts}
+            weights={weights}
+            customAmounts={customAmounts}
+            totalPercentage={totalPercentage}
+            remainingPercentage={remainingPercentage}
+            totalWeight={totalWeight}
+            totalAllocatedAmount={totalAllocatedAmount}
+            isComplete={isComplete}
+            existingAttachments={existingAttachments}
+            files={files}
+            onStepChange={setMobileStep}
+            onTitleChange={setTitle}
+            onDescriptionChange={setDescription}
+            onTotalAmountChange={setTotalAmount}
+            onDateChange={setDate}
+            onToggleMember={toggleMember}
+            onToggleAll={toggleAll}
+            onSplitMethodChange={handleSplitMethodChange}
+            onFillRemainingPercentage={handleFillRemainingPercentage}
+            onDistributeEqualPercentages={handleDistributeEqualPercentages}
+            onClearPercentages={handleClearPercentages}
+            onChangePercentDraft={handleChangePercentDraft}
+            onChangePercent={handleChangePercent}
+            onChangeWeight={handleChangeWeight}
+            onChangeCustomAmount={handleChangeCustomAmount}
+            onAddFiles={handleAddFiles}
+            onRemoveFile={handleRemoveFile}
+            onRemoveExistingAttachment={handleRemoveExistingAttachment}
+            onNextStep={handleNextMobileStep}
+          />
+        )}
       </form>
 
       <ConfirmDialog

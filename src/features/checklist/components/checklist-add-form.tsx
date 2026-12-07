@@ -1,12 +1,19 @@
-import { useState, type ChangeEvent, type FormEvent } from 'react';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { Plus } from 'lucide-react';
+import { useForm, useWatch } from 'react-hook-form';
+import { z } from 'zod';
 import { LoadingButton } from '@/components/custom/loading-button';
 import { TextField } from '@/components/custom/text-field';
-import { CHECKLIST_TITLE_MAX_LENGTH } from '@/features/checklist/config';
 import { useCreateChecklistItem } from '@/features/checklist/hooks/use-create-checklist-item';
 import { checklistTitleSchema } from '@/features/checklist/schemas';
 import { useGroupId } from '@/hooks/use-group-id';
 import type { ChecklistItemType } from '@/features/checklist/types';
+
+const addItemSchema = z.object({
+  title: checklistTitleSchema,
+});
+
+type AddItemValues = z.infer<typeof addItemSchema>;
 
 interface ChecklistAddFormProps {
   type: ChecklistItemType;
@@ -17,38 +24,32 @@ interface ChecklistAddFormProps {
 export function ChecklistAddForm({ type, label }: ChecklistAddFormProps) {
   const groupId = useGroupId();
   const create = useCreateChecklistItem(groupId);
-  const [title, setTitle] = useState('');
-  const [error, setError] = useState<string>();
+  const {
+    register,
+    control,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<AddItemValues>({
+    resolver: zodResolver(addItemSchema),
+    defaultValues: { title: '' },
+  });
 
-  const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
-    setTitle(event.target.value);
-    setError(undefined);
-  };
+  const titleValue = useWatch({ control, name: 'title' });
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const parsed = checklistTitleSchema.safeParse(title);
-    if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message);
-      return;
-    }
-    create.mutate(
-      { title: parsed.data, type },
-      { onSuccess: () => setTitle('') },
-    );
-  };
+  const onSubmit = handleSubmit(({ title }) => {
+    create.mutate({ title, type }, { onSuccess: () => reset() });
+  });
 
   return (
-    <form noValidate onSubmit={handleSubmit} className="flex items-start gap-2">
+    <form noValidate onSubmit={onSubmit} className="flex items-start gap-2">
       <TextField
         label={label}
-        value={title}
-        onChange={handleChange}
-        error={error}
+        error={errors.title?.message}
         disabled={create.isPending}
-        maxLength={CHECKLIST_TITLE_MAX_LENGTH}
         autoComplete="off"
         containerClassName="min-w-0 flex-1"
+        {...register('title')}
       />
       <LoadingButton
         type="submit"
@@ -56,7 +57,7 @@ export function ChecklistAddForm({ type, label }: ChecklistAddFormProps) {
         radius="md"
         endIcon={<Plus className="size-4" />}
         isLoading={create.isPending}
-        disabled={title.trim() === ''}
+        disabled={titleValue.trim() === ''}
         className="h-11 shrink-0 md:h-10"
       >
         افزودن

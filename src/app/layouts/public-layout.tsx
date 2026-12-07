@@ -1,6 +1,5 @@
 import { Link, Outlet } from 'react-router';
 import { UsersRound } from 'lucide-react';
-import { ThemeToggle } from '@/components/custom/theme-toggle';
 import { AuthAccountActions } from '@/features/auth/components/auth-account-actions';
 
 export function PublicLayout() {
@@ -26,7 +25,6 @@ export function PublicLayout() {
           </Link>
           <div className="flex flex-wrap items-center gap-2">
             <AuthAccountActions />
-            <ThemeToggle />
           </div>
         </div>
       </header>

@@ -15,7 +15,7 @@ const buttonVariants = cva(
           'border-[length:var(--button-border-width)] bg-transparent disabled:border-neutral-30 disabled:bg-neutral-10 disabled:text-neutral-50 data-disabled:border-neutral-30 data-disabled:bg-neutral-10 data-disabled:text-neutral-50',
         ghost:
           'bg-transparent hover:bg-foreground/5 active:bg-foreground/10 disabled:opacity-50 data-disabled:opacity-50',
-        link: 'bg-transparent text-primary no-underline hover:text-primary-70 focus-visible:text-primary-70 active:text-primary-80 disabled:opacity-50 data-disabled:opacity-50 dark:hover:text-primary-20 dark:focus-visible:text-primary-20 dark:active:text-primary-10',
+        link: 'bg-transparent text-primary no-underline hover:text-primary-70 focus-visible:text-primary-70 active:text-primary-80 disabled:opacity-50 data-disabled:opacity-50',
       },
       tone: { primary: '', secondary: '', accent: '' },
       size: {
@@ -40,37 +40,37 @@ const buttonVariants = cva(
         variant: 'default',
         tone: 'primary',
         className:
-          'bg-primary-70 text-neutral-10 hover:bg-primary-80 active:bg-primary-80 dark:bg-primary-30 dark:text-primary-80 dark:hover:bg-primary-20 dark:active:bg-primary-40',
+          'bg-primary-70 text-neutral-10 hover:bg-primary-80 active:bg-primary-80',
       },
       {
         variant: 'default',
         tone: 'secondary',
         className:
-          'bg-secondary-70 text-white hover:bg-secondary-80 active:bg-secondary-80 dark:bg-secondary-70 dark:text-white dark:hover:bg-secondary-80 dark:active:bg-secondary-80',
+          'bg-secondary-70 text-white hover:bg-secondary-80 active:bg-secondary-80',
       },
       {
         variant: 'default',
         tone: 'accent',
         className:
-          'bg-accent-40 text-white hover:bg-accent-50 active:bg-accent-70 dark:active:bg-accent-50',
+          'bg-accent-40 text-white hover:bg-accent-50 active:bg-accent-70',
       },
       {
         variant: 'outline',
         tone: 'primary',
         className:
-          'border-primary-70 text-primary-70 hover:bg-primary-10 active:bg-primary-20 dark:border-primary-30 dark:text-primary-30 dark:hover:bg-primary-80 dark:active:bg-primary-70',
+          'border-primary-70 text-primary-70 hover:bg-primary-10 active:bg-primary-20',
       },
       {
         variant: 'outline',
         tone: 'secondary',
         className:
-          'border-secondary-70 text-secondary-70 hover:bg-secondary-10 active:bg-secondary-20 dark:border-secondary-30 dark:text-secondary-30 dark:hover:bg-secondary-80 dark:active:bg-secondary-80',
+          'border-secondary-70 text-secondary-70 hover:bg-secondary-10 active:bg-secondary-20',
       },
       {
         variant: 'outline',
         tone: 'accent',
         className:
-          'border-accent-50 text-accent-50 hover:bg-accent-10 active:bg-accent-20 dark:border-accent-30 dark:text-accent-30 dark:hover:bg-accent-80 dark:active:bg-accent-80',
+          'border-accent-50 text-accent-50 hover:bg-accent-10 active:bg-accent-20',
       },
     ],
     defaultVariants: {

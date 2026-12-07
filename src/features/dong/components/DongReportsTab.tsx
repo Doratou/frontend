@@ -1,9 +1,9 @@
 import React, { Suspense, lazy, useState } from 'react';
 import { GitGraph, Info } from 'lucide-react';
+import { SegmentedSwitch } from '@/components/custom/segmented-switch';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import type { ApiGraphSummary, ApiRawExpenseGraph } from '../api/dong-api';
 import type { GraphLink, GraphNode } from '../types';
-import { DongSegmentedSwitch } from './DongSegmentedSwitch';
 import { MobileReportsSection } from './reports/MobileReportsSection';
 
 const DesktopReportsSection = lazy(() =>
@@ -114,7 +114,7 @@ export const DongReportsTab: React.FC<DongReportsTabProps> = ({
           )}
         </div>
 
-        <DongSegmentedSwitch
+        <SegmentedSwitch
           options={GRAPH_TYPE_OPTIONS}
           value={graphType}
           onChange={setGraphType}

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { RouterProvider } from 'react-router/dom';
-import { AppProviders } from '@/app/providers';
-import { router } from '@/app/router';
+import { AppProviders } from './providers';
+import { router } from './router';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { GroupEntryPortal } from '@/features/groups/components/GroupEntryPortal';
 import { useGroupEntryStore } from '@/stores/group-entry-store';

@@ -31,7 +31,7 @@ export function OptionAvatar({
       fallbackAvatarUrl={member.fallbackAvatarUrl}
       size={avatarSize}
       className={cn(
-        'font-bold text-white dark:text-white',
+        'font-bold text-white',
         getMemberTone(member.id),
         sizeClass,
         className,

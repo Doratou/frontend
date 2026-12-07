@@ -6,7 +6,7 @@ import { PasswordChangedSuccess } from '@/components/custom/password-changed-suc
 import { Button } from '@/components/ui/button';
 import { authKeys } from '@/features/auth/api/query-keys';
 import type { AuthView } from '@/features/auth/config';
-import { useAuthStore } from '@/features/auth/stores/auth-store';
+import { useAuthStore } from '@/stores/auth-store';
 import { useAuthFlow } from '@/features/auth/hooks/use-auth-flow';
 import { AuthFooter, AuthMethods, AuthRecovery } from './auth-form-parts';
 import { PasswordLoginForm } from './password-login-form';
@@ -86,7 +86,7 @@ function AuthScreen({ view }: { view: AuthView }) {
             <Button
               asChild
               variant="link"
-              className="min-h-11 text-button-md font-bold text-primary-60 hover:text-primary-70 dark:text-primary-30"
+              className="min-h-11 text-button-md font-bold text-primary-60 hover:text-primary-70"
             >
               <Link
                 to={isChangeView ? '/home' : '/login'}

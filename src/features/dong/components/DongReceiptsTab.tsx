@@ -1,54 +1,38 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import type { ApiSettlementDirectionCounts } from '../api/dong-api';
-import type { Receipt } from '../types';
+import { RECEIPTS_PAGE_SIZE } from '../constants';
+import type { Receipt, ReceiptTabFilter } from '../types';
 import { DesktopReceiptsSection } from './receipts/DesktopReceiptsSection';
 import { MobileReceiptsSection } from './receipts/MobileReceiptsSection';
-import {
-  RECEIPTS_PAGE_SIZE,
-  computeReceiptCounts,
-  sortPendingFirst,
-  type ReceiptTabFilter,
-} from './receipts/receipt-filters';
+import { computeReceiptCounts } from './receipts/receipt-filters';
 
 interface DongReceiptsTabProps {
   receivedReceipts: Receipt[];
   sentReceipts: Receipt[];
   isReceivedFetching?: boolean;
   isSentFetching?: boolean;
-  receivedTotalCount?: number;
-  sentTotalCount?: number;
+  receivedTotalCount: number;
+  sentTotalCount: number;
   receivedCounts?: ApiSettlementDirectionCounts;
   sentCounts?: ApiSettlementDirectionCounts;
-  receivedFilter?: ReceiptTabFilter;
-  sentFilter?: ReceiptTabFilter;
-  receivedPage?: number;
-  sentPage?: number;
+  receivedFilter: ReceiptTabFilter;
+  sentFilter: ReceiptTabFilter;
+  receivedPage: number;
+  sentPage: number;
   canRegisterPayments?: boolean;
   busyReceiptIds?: Set<string>;
-  onReceivedFilterChange?: (filter: ReceiptTabFilter) => void;
-  onSentFilterChange?: (filter: ReceiptTabFilter) => void;
-  onReceivedPageChange?: (page: number) => void;
-  onSentPageChange?: (page: number) => void;
+  onReceivedFilterChange: (filter: ReceiptTabFilter) => void;
+  onSentFilterChange: (filter: ReceiptTabFilter) => void;
+  onReceivedPageChange: (page: number) => void;
+  onSentPageChange: (page: number) => void;
   onRegisterNewReceipt: () => void;
   onOpenReceiptDetails: (receipt: Receipt) => void;
   onApproveReceipt: (receipt: Receipt) => void;
   onRejectReceipt: (receipt: Receipt) => void;
-  onDeleteReceipt?: (receipt: Receipt) => void;
+  onDeleteReceipt?: (receipt: Receipt) => Promise<boolean | void> | void;
 }
 
-function matchesReceiptFilter(
-  receipt: Receipt,
-  filter: ReceiptTabFilter,
-): boolean {
-  if (filter === 'all') return true;
-  if (filter === 'canceled') return receipt.rawStatus === 'CANCELED';
-  if (filter === 'rejected') {
-    return receipt.status === 'rejected' && receipt.rawStatus !== 'CANCELED';
-  }
-  return receipt.status === filter;
-}
-
-export const DongReceiptsTab: React.FC<DongReceiptsTabProps> = ({
+export function DongReceiptsTab({
   receivedReceipts,
   sentReceipts,
   isReceivedFetching = false,
@@ -57,10 +41,10 @@ export const DongReceiptsTab: React.FC<DongReceiptsTabProps> = ({
   sentTotalCount,
   receivedCounts,
   sentCounts,
-  receivedFilter: controlledReceivedFilter,
-  sentFilter: controlledSentFilter,
-  receivedPage: controlledReceivedPage,
-  sentPage: controlledSentPage,
+  receivedFilter,
+  sentFilter,
+  receivedPage,
+  sentPage,
   canRegisterPayments = true,
   busyReceiptIds,
   onReceivedFilterChange,
@@ -72,106 +56,23 @@ export const DongReceiptsTab: React.FC<DongReceiptsTabProps> = ({
   onApproveReceipt,
   onRejectReceipt,
   onDeleteReceipt,
-}) => {
+}: DongReceiptsTabProps) {
   const [mobileDirection, setMobileDirection] = useState<'received' | 'sent'>(
     'received',
   );
-  const [localReceivedFilter, setLocalReceivedFilter] =
-    useState<ReceiptTabFilter>('all');
-  const [localSentFilter, setLocalSentFilter] =
-    useState<ReceiptTabFilter>('all');
-  const [localReceivedPage, setLocalReceivedPage] = useState(1);
-  const [localSentPage, setLocalSentPage] = useState(1);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-
-  const isServerDriven = Boolean(
-    onReceivedFilterChange &&
-    onSentFilterChange &&
-    onReceivedPageChange &&
-    onSentPageChange,
-  );
-
-  const receivedFilter = controlledReceivedFilter ?? localReceivedFilter;
-  const sentFilter = controlledSentFilter ?? localSentFilter;
-  const receivedPage = controlledReceivedPage ?? localReceivedPage;
-  const sentPage = controlledSentPage ?? localSentPage;
-
-  const handleReceivedFilterChange = (filter: ReceiptTabFilter) => {
-    if (onReceivedFilterChange) {
-      onReceivedFilterChange(filter);
-    } else {
-      setLocalReceivedFilter(filter);
-      setLocalReceivedPage(1);
-    }
-  };
-
-  const handleSentFilterChange = (filter: ReceiptTabFilter) => {
-    if (onSentFilterChange) {
-      onSentFilterChange(filter);
-    } else {
-      setLocalSentFilter(filter);
-      setLocalSentPage(1);
-    }
-  };
-
-  const handleReceivedPageChange = (page: number) => {
-    if (onReceivedPageChange) {
-      onReceivedPageChange(page);
-    } else {
-      setLocalReceivedPage(page);
-    }
-  };
-
-  const handleSentPageChange = (page: number) => {
-    if (onSentPageChange) {
-      onSentPageChange(page);
-    } else {
-      setLocalSentPage(page);
-    }
-  };
-
-  const filteredReceived = isServerDriven
-    ? receivedReceipts
-    : sortPendingFirst(
-        receivedReceipts.filter((r) => matchesReceiptFilter(r, receivedFilter)),
-      );
-
-  const filteredSent = isServerDriven
-    ? sentReceipts
-    : sortPendingFirst(
-        sentReceipts.filter((r) => matchesReceiptFilter(r, sentFilter)),
-      );
-
-  const effectiveReceivedTotal = isServerDriven
-    ? (receivedTotalCount ?? filteredReceived.length)
-    : filteredReceived.length;
-  const effectiveSentTotal = isServerDriven
-    ? (sentTotalCount ?? filteredSent.length)
-    : filteredSent.length;
 
   const receivedTotalPages = Math.max(
     1,
-    Math.ceil(effectiveReceivedTotal / RECEIPTS_PAGE_SIZE),
+    Math.ceil(receivedTotalCount / RECEIPTS_PAGE_SIZE),
   );
   const safeReceivedPage = Math.min(receivedPage, receivedTotalPages);
-  const paginatedReceived = isServerDriven
-    ? filteredReceived
-    : filteredReceived.slice(
-        (safeReceivedPage - 1) * RECEIPTS_PAGE_SIZE,
-        safeReceivedPage * RECEIPTS_PAGE_SIZE,
-      );
 
   const sentTotalPages = Math.max(
     1,
-    Math.ceil(effectiveSentTotal / RECEIPTS_PAGE_SIZE),
+    Math.ceil(sentTotalCount / RECEIPTS_PAGE_SIZE),
   );
   const safeSentPage = Math.min(sentPage, sentTotalPages);
-  const paginatedSent = isServerDriven
-    ? filteredSent
-    : filteredSent.slice(
-        (safeSentPage - 1) * RECEIPTS_PAGE_SIZE,
-        safeSentPage * RECEIPTS_PAGE_SIZE,
-      );
 
   const resolvedReceivedCounts = computeReceiptCounts(
     receivedReceipts,
@@ -183,20 +84,16 @@ export const DongReceiptsTab: React.FC<DongReceiptsTabProps> = ({
     mobileDirection === 'received' ? receivedFilter : sentFilter;
   const setActiveMobileFilter =
     mobileDirection === 'received'
-      ? handleReceivedFilterChange
-      : handleSentFilterChange;
+      ? onReceivedFilterChange
+      : onSentFilterChange;
   const activeMobileFilteredTotal =
-    mobileDirection === 'received'
-      ? effectiveReceivedTotal
-      : effectiveSentTotal;
+    mobileDirection === 'received' ? receivedTotalCount : sentTotalCount;
   const activeMobilePaginated =
-    mobileDirection === 'received' ? paginatedReceived : paginatedSent;
+    mobileDirection === 'received' ? receivedReceipts : sentReceipts;
   const activeMobilePage =
     mobileDirection === 'received' ? safeReceivedPage : safeSentPage;
   const setActiveMobilePage =
-    mobileDirection === 'received'
-      ? handleReceivedPageChange
-      : handleSentPageChange;
+    mobileDirection === 'received' ? onReceivedPageChange : onSentPageChange;
 
   const mobileCounts =
     mobileDirection === 'received'
@@ -241,10 +138,10 @@ export const DongReceiptsTab: React.FC<DongReceiptsTabProps> = ({
         isSentFetching={isSentFetching}
         receivedCounts={receivedCounts}
         sentCounts={sentCounts}
-        filteredReceivedCount={effectiveReceivedTotal}
-        filteredSentCount={effectiveSentTotal}
-        paginatedReceived={paginatedReceived}
-        paginatedSent={paginatedSent}
+        filteredReceivedCount={receivedTotalCount}
+        filteredSentCount={sentTotalCount}
+        paginatedReceived={receivedReceipts}
+        paginatedSent={sentReceipts}
         receivedFilter={receivedFilter}
         sentFilter={sentFilter}
         receivedPage={safeReceivedPage}
@@ -252,10 +149,10 @@ export const DongReceiptsTab: React.FC<DongReceiptsTabProps> = ({
         canRegisterPayments={canRegisterPayments}
         busyReceiptIds={busyReceiptIds}
         confirmDeleteId={confirmDeleteId}
-        onReceivedFilterChange={handleReceivedFilterChange}
-        onSentFilterChange={handleSentFilterChange}
-        onReceivedPageChange={handleReceivedPageChange}
-        onSentPageChange={handleSentPageChange}
+        onReceivedFilterChange={onReceivedFilterChange}
+        onSentFilterChange={onSentFilterChange}
+        onReceivedPageChange={onReceivedPageChange}
+        onSentPageChange={onSentPageChange}
         onConfirmDeleteIdChange={setConfirmDeleteId}
         onRegisterNewReceipt={onRegisterNewReceipt}
         onOpenReceiptDetails={onOpenReceiptDetails}
@@ -265,4 +162,4 @@ export const DongReceiptsTab: React.FC<DongReceiptsTabProps> = ({
       />
     </div>
   );
-};
+}

@@ -15,6 +15,8 @@ import heroBannerBg from '@/assets/profile/hero-banner.webp';
 import { toast } from '@/components/custom/toast';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { differenceInMonths } from 'date-fns-jalali';
+import { inIran, iranTimeZone } from '@/lib/persian-date';
 import { cn } from '@/lib/utils';
 import { formatNumber, toPersianDigits } from '@/utils/format';
 import { PROFILE_AVATAR_MAX_BYTES, PROFILE_ROLE_LABELS } from '../schemas';
@@ -40,6 +42,7 @@ const ROLE_ICONS: Record<ProfileRole, typeof User> = {
 };
 
 const PERSIAN_MONTH_YEAR = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+  timeZone: iranTimeZone,
   month: 'long',
   year: 'numeric',
 });
@@ -52,13 +55,9 @@ function getFriendshipMilestone(joinedAtMs: number | null) {
     };
   }
 
-  const joinedDate = new Date(joinedAtMs);
-  const now = new Date();
-  const totalMonths = Math.max(
-    0,
-    (now.getFullYear() - joinedDate.getFullYear()) * 12 +
-      (now.getMonth() - joinedDate.getMonth()),
-  );
+  const joinedDate = inIran(new Date(joinedAtMs));
+  const now = inIran();
+  const totalMonths = Math.max(0, differenceInMonths(now, joinedDate));
   const monthYear = PERSIAN_MONTH_YEAR.format(joinedDate);
 
   if (totalMonths >= 12) {
@@ -195,9 +194,9 @@ export function ProfileHeroCard({
           <div className="relative shrink-0 sm:translate-y-4">
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute -inset-1.5 hidden rounded-full bg-white/18 blur-md sm:block dark:bg-primary-30/15"
+              className="pointer-events-none absolute -inset-1.5 hidden rounded-full bg-white/18 blur-md sm:block"
             />
-            <div className="relative flex size-22 items-center justify-center overflow-hidden rounded-full bg-[#3d3494] shadow-[0_6px_18px_rgba(58,53,135,0.16)] ring-[3.5px] ring-white sm:size-26 sm:shadow-[0_0_16px_rgba(255,255,255,0.32),0_8px_20px_rgba(25,20,76,0.28)] dark:ring-card">
+            <div className="relative flex size-22 items-center justify-center overflow-hidden rounded-full bg-[#3d3494] shadow-[0_6px_18px_rgba(58,53,135,0.16)] ring-[3.5px] ring-white sm:size-26 sm:shadow-[0_0_16px_rgba(255,255,255,0.32),0_8px_20px_rgba(25,20,76,0.28)]">
               {activeAvatarUrl ? (
                 <img
                   src={activeAvatarUrl}
@@ -234,7 +233,7 @@ export function ProfileHeroCard({
               disabled={isUploadingAvatar}
               onClick={() => inputRef.current?.click()}
               aria-label="تغییر تصویر پروفایل"
-              className="absolute -end-0.5 bottom-0.5 z-10 flex size-8.5 touch-manipulation items-center justify-center rounded-full border border-white/85 bg-gradient-to-br from-[#c9bcff] via-[#aa99f8] to-[#8d7aec] text-white shadow-[0_4px_12px_rgba(124,92,232,0.38),inset_0_1px_2px_rgba(255,255,255,0.7)] transition-[filter,transform] hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-95 disabled:cursor-not-allowed disabled:opacity-75 dark:border-card"
+              className="absolute -end-0.5 bottom-0.5 z-10 flex size-8.5 touch-manipulation items-center justify-center rounded-full border border-white/85 bg-gradient-to-br from-[#c9bcff] via-[#aa99f8] to-[#8d7aec] text-white shadow-[0_4px_12px_rgba(124,92,232,0.38),inset_0_1px_2px_rgba(255,255,255,0.7)] transition-[filter,transform] hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-95 disabled:cursor-not-allowed disabled:opacity-75"
             >
               {isUploadingAvatar ? (
                 <Spinner aria-hidden="true" className="size-4 text-white" />
@@ -245,13 +244,13 @@ export function ProfileHeroCard({
           </div>
 
           <div className="flex min-w-0 flex-1 flex-col items-center gap-1 pb-1 text-center sm:pb-3">
-            <h2 className="max-w-full truncate text-heading-mobile-1 leading-tight text-primary-80 sm:text-heading-2 sm:leading-tight sm:text-white sm:drop-shadow-[0_2px_12px_rgba(20,16,66,0.38)] dark:text-foreground sm:dark:text-white">
+            <h2 className="max-w-full truncate text-heading-mobile-1 leading-tight text-primary-80 sm:text-heading-2 sm:leading-tight sm:text-white sm:drop-shadow-[0_2px_12px_rgba(20,16,66,0.38)]">
               <bdi>{displayName}</bdi>
             </h2>
-            <span className="mt-1 inline-flex h-7 items-center justify-center gap-1.5 rounded-full border border-primary-20 bg-primary-10/75 px-3.5 text-caption font-semibold text-primary-70 sm:border-white/35 sm:bg-white/15 sm:text-white sm:shadow-[0_4px_14px_rgba(20,14,68,0.28),inset_0_1px_1px_rgba(255,255,255,0.45)] sm:backdrop-blur-md dark:border-border dark:bg-card dark:text-primary-30 sm:dark:border-white/35 sm:dark:bg-white/15 sm:dark:text-white">
+            <span className="mt-1 inline-flex h-7 items-center justify-center gap-1.5 rounded-full border border-primary-20 bg-primary-10/75 px-3.5 text-caption font-semibold text-primary-70 sm:border-white/35 sm:bg-white/15 sm:text-white sm:shadow-[0_4px_14px_rgba(20,14,68,0.28),inset_0_1px_1px_rgba(255,255,255,0.45)] sm:backdrop-blur-md">
               <RoleIcon
                 aria-hidden="true"
-                className="size-3.5 shrink-0 text-primary-60 sm:text-[#ddd6fe] dark:text-primary-30 sm:dark:text-[#ddd6fe]"
+                className="size-3.5 shrink-0 text-primary-60 sm:text-[#ddd6fe]"
               />
               <span>{roleLabel}</span>
             </span>
@@ -263,7 +262,7 @@ export function ProfileHeroCard({
 
       <div className="relative z-10 flex flex-col gap-3 pt-2 sm:pt-3 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
         <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-stretch sm:justify-between lg:gap-4">
-          <div className="flex w-full shrink-0 items-center gap-3 rounded-[20px] border border-neutral-20/70 bg-white/95 px-4 py-3 shadow-[0_4px_14px_rgba(58,53,135,0.06)] sm:w-auto sm:border-white dark:border-border dark:bg-muted/45 dark:shadow-none">
+          <div className="flex w-full shrink-0 items-center gap-3 rounded-[20px] border border-neutral-20/70 bg-white/95 px-4 py-3 shadow-[0_4px_14px_rgba(58,53,135,0.06)] sm:w-auto sm:border-white">
             <img
               src={friendshipCalendarIcon}
               alt=""
@@ -273,20 +272,20 @@ export function ProfileHeroCard({
               className="size-11 shrink-0 object-contain drop-shadow-[0_4px_10px_rgba(86,80,176,0.18)] md:size-12"
             />
             <div className="flex min-w-0 flex-col gap-0.5 text-start">
-              <p className="text-sm font-bold whitespace-nowrap text-primary-80 dark:text-foreground">
+              <p className="text-sm font-bold whitespace-nowrap text-primary-80">
                 آغاز این دوستی: {milestone.monthYear}
               </p>
-              <span className="inline-flex items-center gap-1 text-caption whitespace-nowrap text-neutral-70 dark:text-muted-foreground">
+              <span className="inline-flex items-center gap-1 text-caption whitespace-nowrap text-neutral-70">
                 <BadgeCheck
                   aria-hidden="true"
-                  className="size-3.5 shrink-0 fill-primary-60 text-white dark:fill-primary-30 dark:text-primary-80"
+                  className="size-3.5 shrink-0 fill-primary-60 text-white"
                 />
                 <span>{milestone.subtitle}</span>
               </span>
             </div>
           </div>
 
-          <div className="flex w-full shrink-0 items-center justify-between gap-3 rounded-[20px] border border-neutral-20/70 bg-white/95 py-3 ps-4 pe-3 shadow-[0_4px_14px_rgba(58,53,135,0.06)] sm:w-auto sm:justify-start sm:border-white lg:w-[20.5rem] lg:justify-between xl:w-[22rem] dark:border-border dark:bg-muted/45 dark:shadow-none">
+          <div className="flex w-full shrink-0 items-center justify-between gap-3 rounded-[20px] border border-neutral-20/70 bg-white/95 py-3 ps-4 pe-3 shadow-[0_4px_14px_rgba(58,53,135,0.06)] sm:w-auto sm:justify-start sm:border-white lg:w-[20.5rem] lg:justify-between xl:w-[22rem]">
             <div className="flex min-w-0 items-center gap-3">
               <img
                 src={friendInviteIcon}
@@ -297,10 +296,10 @@ export function ProfileHeroCard({
                 className="size-11 shrink-0 object-contain drop-shadow-[0_4px_10px_rgba(20,184,166,0.2)] md:size-12"
               />
               <div className="flex min-w-0 flex-col gap-0.5 text-start">
-                <span className="text-caption whitespace-nowrap text-neutral-70 dark:text-muted-foreground">
+                <span className="text-caption whitespace-nowrap text-neutral-70">
                   کد دوستی شما
                 </span>
-                <span className="truncate text-sm font-bold tracking-wide text-primary-80 tabular-nums md:text-[15px] dark:text-foreground">
+                <span className="truncate text-sm font-bold tracking-wide text-primary-80 tabular-nums md:text-[15px]">
                   <bdi dir="ltr">{formatFriendCodeDisplay(friendCode)}</bdi>
                 </span>
               </div>
@@ -315,9 +314,8 @@ export function ProfileHeroCard({
                 onClick={() => void handleCopyCode()}
                 aria-label="کپی کد دوستی"
                 className={cn(
-                  'size-9 touch-manipulation rounded-xl border-primary-20 bg-primary-10/60 text-primary-70 hover:bg-primary-10 dark:border-border dark:bg-card dark:text-primary-30 dark:hover:bg-muted',
-                  copied &&
-                    'border-success-50 bg-success-10 text-success-50 dark:border-success-40 dark:bg-success-60/20 dark:text-success-20',
+                  'size-9 touch-manipulation rounded-xl border-primary-20 bg-primary-10/60 text-primary-70 hover:bg-primary-10',
+                  copied && 'border-success-50 bg-success-10 text-success-50',
                 )}
               >
                 {copied ? (
@@ -339,7 +337,7 @@ export function ProfileHeroCard({
                       size="icon-md"
                       disabled={isRegeneratingFriendCode}
                       aria-label="تولید کد دوستی جدید"
-                      className="size-9 touch-manipulation rounded-xl border-primary-20 bg-primary-10/60 text-primary-70 hover:bg-primary-10 dark:border-border dark:bg-card dark:text-primary-30 dark:hover:bg-muted"
+                      className="size-9 touch-manipulation rounded-xl border-primary-20 bg-primary-10/60 text-primary-70 hover:bg-primary-10"
                     >
                       <RefreshCw
                         aria-hidden="true"
@@ -368,7 +366,7 @@ export function ProfileHeroCard({
                   >
                     <Popover.Popup
                       dir="rtl"
-                      className="w-56 origin-(--transform-origin) rounded-2xl border border-primary-20 bg-white/95 p-3 text-start shadow-[0_10px_28px_-6px_rgba(58,53,135,0.22)] outline-hidden backdrop-blur-md transition-[opacity,transform] duration-150 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 dark:border-border dark:bg-card"
+                      className="w-56 origin-(--transform-origin) rounded-2xl border border-primary-20 bg-white/95 p-3 text-start shadow-[0_10px_28px_-6px_rgba(58,53,135,0.22)] outline-hidden backdrop-blur-md transition-[opacity,transform] duration-150 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0"
                     >
                       <Popover.Arrow className="data-[side=bottom]:-top-2 data-[side=bottom]:rotate-180 data-[side=top]:-bottom-2">
                         <svg
@@ -380,15 +378,15 @@ export function ProfileHeroCard({
                         >
                           <path
                             d="M0 0L7 7L14 0"
-                            className="fill-white stroke-primary-20 dark:fill-card dark:stroke-border"
+                            className="fill-white stroke-primary-20"
                             strokeWidth="1.2"
                           />
                         </svg>
                       </Popover.Arrow>
-                      <p className="text-caption font-bold text-primary-80 dark:text-foreground">
+                      <p className="text-caption font-bold text-primary-80">
                         کد دوستی تغییر کند؟
                       </p>
-                      <p className="mt-0.5 text-[11px] leading-relaxed text-neutral-60 dark:text-muted-foreground">
+                      <p className="mt-0.5 text-[11px] leading-relaxed text-neutral-60">
                         کد قبلی شما دیگر قابل استفاده نخواهد بود.
                       </p>
                       <div className="mt-2.5 flex items-center justify-end gap-1.5">

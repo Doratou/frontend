@@ -33,7 +33,7 @@ export function MemberAvatar({
       size="md"
       style={style}
       className={cn(
-        'bg-secondary-70 text-[14px] font-semibold text-white dark:bg-secondary-70 dark:text-white',
+        'bg-secondary-70 text-[14px] font-semibold text-white',
         className,
       )}
     />

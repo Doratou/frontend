@@ -118,7 +118,7 @@ function ProfilePasswordDialogBody({
               type="button"
               variant="link"
               onClick={onClose}
-              className="min-h-11 text-button-md font-bold text-primary-60 hover:text-primary-70 dark:text-primary-30"
+              className="min-h-11 text-button-md font-bold text-primary-60 hover:text-primary-70"
             >
               بازگشت به پروفایل
             </Button>

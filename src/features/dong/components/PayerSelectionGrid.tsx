@@ -1,4 +1,4 @@
-import React, { useId, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Banknote, Lock, Wallet } from 'lucide-react';
 import { UserAvatar } from '@/components/custom/user-avatar';
@@ -7,6 +7,7 @@ import type { DongMember } from '../types';
 interface PayerSelectionGridProps {
   members: DongMember[];
   selectedPayerId: string;
+  isEditMode?: boolean;
 }
 
 const BILL_PARTICLES = [
@@ -211,19 +212,26 @@ function GoldCoinArt() {
 }
 
 /**
- * Interactive payer selector grid where picking a payer launches realistic
- * fluttering banknotes and spinning gold coins out of that member's card.
+ * Displays the group's members while highlighting the locked current-user payer.
+ * The backend always attributes new expenses to the authenticated creator.
  */
 export const PayerSelectionGrid: React.FC<PayerSelectionGridProps> = ({
   members,
   selectedPayerId,
+  isEditMode = false,
 }) => {
   const gridId = useId();
   const labelId = useId();
   const shouldReduceMotion = useReducedMotion();
   const [burst, setBurst] = useState<{ id: string; key: number } | null>(null);
 
-  const handleClick = (id: string) => {
+  useEffect(() => {
+    if (!burst) return;
+    const timer = window.setTimeout(() => setBurst(null), 1300);
+    return () => window.clearTimeout(timer);
+  }, [burst]);
+
+  const handleSelectedCardClick = (id: string) => {
     if (!shouldReduceMotion) {
       setBurst((prev) => ({ id, key: (prev?.key ?? 0) + 1 }));
     }
@@ -242,12 +250,13 @@ export const PayerSelectionGrid: React.FC<PayerSelectionGridProps> = ({
         </div>
         <span className="inline-flex items-center gap-1 text-[11px] font-medium text-neutral-60">
           <Lock className="size-3" aria-hidden="true" />
-          ثبت هزینه با نام حساب شما انجام می‌شود
+          {isEditMode
+            ? 'پرداخت‌کننده هزینه قابل تغییر نیست'
+            : 'ثبت هزینه با نام حساب شما انجام می‌شود'}
         </span>
       </div>
 
-      <div
-        role="group"
+      <ul
         aria-labelledby={labelId}
         className="grid grid-cols-2 gap-2 sm:grid-cols-3"
       >
@@ -255,167 +264,177 @@ export const PayerSelectionGrid: React.FC<PayerSelectionGridProps> = ({
           const isSelected = selectedPayerId === m.id;
           const showBurst = !shouldReduceMotion && burst?.id === m.id;
 
+          if (!isSelected) {
+            return (
+              <li
+                key={m.id}
+                className="relative z-0 flex min-h-11 items-center justify-between gap-2 rounded-xl border border-neutral-20/70 bg-neutral-10/35 px-3 py-2 text-start text-neutral-60 opacity-55 sm:min-h-0 sm:py-2.5"
+              >
+                <div className="relative z-10 flex min-w-0 items-center gap-2">
+                  <UserAvatar
+                    name={m.name}
+                    avatarUrl={m.avatarUrl}
+                    fallbackAvatarUrl={m.fallbackAvatarUrl}
+                    size="xs"
+                  />
+                  <span className="truncate text-xs font-semibold text-primary-80">
+                    {m.name}
+                  </span>
+                </div>
+              </li>
+            );
+          }
+
           return (
-            <motion.button
-              key={m.id}
-              type="button"
-              disabled={!isSelected}
-              aria-pressed={isSelected}
-              onClick={() => handleClick(m.id)}
-              whileTap={
-                isSelected && !shouldReduceMotion ? { scale: 0.95 } : undefined
-              }
-              animate={
-                showBurst && !shouldReduceMotion
-                  ? { scale: [1, 0.96, 1.04, 1] }
-                  : { scale: 1 }
-              }
-              transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
-              className={`relative flex min-h-11 items-center justify-between gap-2 overflow-visible rounded-xl border px-3 py-2 text-start transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-h-0 sm:py-2.5 ${
-                showBurst ? 'z-30' : isSelected ? 'z-10' : 'z-0'
-              } ${
-                isSelected
-                  ? 'cursor-pointer border-secondary-70 text-white shadow-[0_6px_18px_rgba(1,133,118,0.24)]'
-                  : 'cursor-not-allowed border-neutral-20/70 bg-neutral-10/35 text-neutral-60 opacity-55'
-              }`}
-            >
-              {/* Gliding active background */}
-              {isSelected && (
+            <li key={m.id} className="list-none">
+              <motion.button
+                type="button"
+                aria-label={`${m.name} (پرداخت‌کننده فعلی)`}
+                onClick={() => handleSelectedCardClick(m.id)}
+                whileTap={!shouldReduceMotion ? { scale: 0.95 } : undefined}
+                animate={
+                  showBurst && !shouldReduceMotion
+                    ? { scale: [1, 0.96, 1.04, 1] }
+                    : { scale: 1 }
+                }
+                transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
+                className={`relative flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 overflow-visible rounded-xl border border-secondary-70 px-3 py-2 text-start text-white shadow-[0_6px_18px_rgba(1,133,118,0.24)] transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-h-0 sm:py-2.5 ${
+                  showBurst ? 'z-30' : 'z-10'
+                }`}
+              >
+                {/* Gliding active background */}
                 <motion.span
                   layoutId={`payer-active-card-bg-${gridId}`}
                   transition={{ type: 'spring', stiffness: 420, damping: 32 }}
                   aria-hidden="true"
                   className="absolute inset-0 rounded-[11px] bg-linear-to-l from-secondary-70 to-[#0e9f8e]"
                 />
-              )}
 
-              {/* Illustrated Money & Gold Coin Outflow Burst */}
-              <AnimatePresence>
-                {showBurst && (
-                  <span
-                    key={burst.key}
-                    aria-hidden="true"
-                    style={{ perspective: 520 }}
-                    className="pointer-events-none absolute inset-x-0 top-0 z-30 flex justify-center"
-                  >
-                    {/* Subtle dual pulse wave */}
-                    <motion.span
-                      initial={{ scale: 0.88, opacity: 0.7 }}
-                      animate={{ scale: 1.18, opacity: 0 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.5, ease: 'easeOut' }}
-                      className="absolute top-0.5 h-9.5 w-[94%] rounded-xl border-2 border-[#f4b738]"
-                    />
-
-                    {/* Fluttering Banknotes Cascading Out & Down */}
-                    {BILL_PARTICLES.map((b, idx) => (
+                {/* Illustrated Money & Gold Coin Outflow Burst */}
+                <AnimatePresence>
+                  {showBurst && (
+                    <span
+                      key={burst.key}
+                      aria-hidden="true"
+                      style={{ perspective: 520 }}
+                      className="pointer-events-none absolute inset-x-0 top-0 z-30 flex justify-center"
+                    >
+                      {/* Subtle dual pulse wave */}
                       <motion.span
-                        key={`bill-${idx}`}
-                        initial={{
-                          opacity: 0,
-                          x: b.x[0],
-                          y: b.y[0],
-                          scale: 0.45,
-                          rotate: b.rot[0],
-                        }}
-                        animate={{
-                          opacity: [0, 1, 1, 0],
-                          x: [...b.x],
-                          y: [...b.y],
-                          scale: [0.55, 1.05, 1, 0.88],
-                          rotate: [...b.rot],
-                        }}
-                        transition={{
-                          duration: b.dur,
-                          delay: b.delay,
-                          times: [0, 0.2, 0.68, 1],
-                          ease: [0.22, 1, 0.36, 1],
-                        }}
-                        className="absolute top-0"
-                      >
-                        <PaperBanknoteArt />
-                      </motion.span>
-                    ))}
+                        initial={{ scale: 0.88, opacity: 0.7 }}
+                        animate={{ scale: 1.18, opacity: 0 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.5, ease: 'easeOut' }}
+                        className="absolute top-0.5 h-9.5 w-[94%] rounded-xl border-2 border-[#f4b738]"
+                      />
 
-                    {/* 3D Spinning Gold Coins Spilling Downward */}
-                    {COIN_PARTICLES.map((c, idx) => (
-                      <motion.span
-                        key={`coin-${idx}`}
-                        initial={{
-                          opacity: 0,
-                          x: c.x[0],
-                          y: c.y[0],
-                          scale: 0.45,
-                          rotateY: 0,
-                        }}
-                        animate={{
-                          opacity: [0, 1, 1, 0],
-                          x: [...c.x],
-                          y: [...c.y],
-                          scale: [0.55, 1.12, 1, 0.8],
-                          rotateY: [0, c.spinY * 0.35, c.spinY * 0.72, c.spinY],
-                        }}
-                        transition={{
-                          duration: c.dur,
-                          delay: c.delay,
-                          times: [0, 0.2, 0.68, 1],
-                          ease: [0.22, 1, 0.36, 1],
-                        }}
-                        className="absolute top-0"
-                      >
-                        <GoldCoinArt />
-                      </motion.span>
-                    ))}
+                      {/* Fluttering Banknotes Cascading Out & Down */}
+                      {BILL_PARTICLES.map((b, idx) => (
+                        <motion.span
+                          key={`bill-${idx}`}
+                          initial={{
+                            opacity: 0,
+                            x: b.x[0],
+                            y: b.y[0],
+                            scale: 0.45,
+                            rotate: b.rot[0],
+                          }}
+                          animate={{
+                            opacity: [0, 1, 1, 0],
+                            x: [...b.x],
+                            y: [...b.y],
+                            scale: [0.55, 1.05, 1, 0.88],
+                            rotate: [...b.rot],
+                          }}
+                          transition={{
+                            duration: b.dur,
+                            delay: b.delay,
+                            times: [0, 0.2, 0.68, 1],
+                            ease: [0.22, 1, 0.36, 1],
+                          }}
+                          className="absolute top-0"
+                        >
+                          <PaperBanknoteArt />
+                        </motion.span>
+                      ))}
 
-                    {/* Apex Shimmer Sparkles */}
-                    {SPARKLE_PARTICLES.map((s, idx) => (
-                      <motion.span
-                        key={`spark-${idx}`}
-                        style={{ width: s.size, height: s.size }}
-                        initial={{ opacity: 0, scale: 0, x: s.x, y: s.y }}
-                        animate={{
-                          opacity: [0, 1, 0],
-                          scale: [0, 1.3, 0],
-                          rotate: [0, 45],
-                        }}
-                        transition={{
-                          duration: 0.52,
-                          delay: s.delay,
-                          ease: 'easeOut',
-                        }}
-                        className="absolute top-0 text-accent-30 drop-shadow-[0_0_6px_rgba(255,217,102,0.9)]"
-                      >
-                        <svg viewBox="0 0 24 24" fill="currentColor">
-                          <path d="M12 1L14.9 9.1L23 12L14.9 14.9L12 23L9.1 14.9L1 12L9.1 9.1L12 1Z" />
-                        </svg>
-                      </motion.span>
-                    ))}
+                      {/* 3D Spinning Gold Coins Spilling Downward */}
+                      {COIN_PARTICLES.map((c, idx) => (
+                        <motion.span
+                          key={`coin-${idx}`}
+                          initial={{
+                            opacity: 0,
+                            x: c.x[0],
+                            y: c.y[0],
+                            scale: 0.45,
+                            rotateY: 0,
+                          }}
+                          animate={{
+                            opacity: [0, 1, 1, 0],
+                            x: [...c.x],
+                            y: [...c.y],
+                            scale: [0.55, 1.12, 1, 0.8],
+                            rotateY: [
+                              0,
+                              c.spinY * 0.35,
+                              c.spinY * 0.72,
+                              c.spinY,
+                            ],
+                          }}
+                          transition={{
+                            duration: c.dur,
+                            delay: c.delay,
+                            times: [0, 0.2, 0.68, 1],
+                            ease: [0.22, 1, 0.36, 1],
+                          }}
+                          className="absolute top-0"
+                        >
+                          <GoldCoinArt />
+                        </motion.span>
+                      ))}
+
+                      {/* Apex Shimmer Sparkles */}
+                      {SPARKLE_PARTICLES.map((s, idx) => (
+                        <motion.span
+                          key={`spark-${idx}`}
+                          style={{ width: s.size, height: s.size }}
+                          initial={{ opacity: 0, scale: 0, x: s.x, y: s.y }}
+                          animate={{
+                            opacity: [0, 1, 0],
+                            scale: [0, 1.3, 0],
+                            rotate: [0, 45],
+                          }}
+                          transition={{
+                            duration: 0.52,
+                            delay: s.delay,
+                            ease: 'easeOut',
+                          }}
+                          className="absolute top-0 text-accent-30 drop-shadow-[0_0_6px_rgba(255,217,102,0.9)]"
+                        >
+                          <svg viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 1L14.9 9.1L23 12L14.9 14.9L12 23L9.1 14.9L1 12L9.1 9.1L12 1Z" />
+                          </svg>
+                        </motion.span>
+                      ))}
+                    </span>
+                  )}
+                </AnimatePresence>
+
+                {/* Avatar + Name (RTL Start / Right) */}
+                <div className="relative z-10 flex min-w-0 items-center gap-2">
+                  <UserAvatar
+                    name={m.name}
+                    avatarUrl={m.avatarUrl}
+                    fallbackAvatarUrl={m.fallbackAvatarUrl}
+                    size="xs"
+                    className="ring-2 ring-white/40"
+                  />
+                  <span className="truncate text-xs font-bold text-white">
+                    {m.name}
                   </span>
-                )}
-              </AnimatePresence>
+                </div>
 
-              {/* Avatar + Name (RTL Start / Right) */}
-              <div className="relative z-10 flex min-w-0 items-center gap-2">
-                <UserAvatar
-                  name={m.name}
-                  avatarUrl={m.avatarUrl}
-                  fallbackAvatarUrl={m.fallbackAvatarUrl}
-                  size="xs"
-                  className={isSelected ? 'ring-2 ring-white/40' : undefined}
-                />
-                <span
-                  className={`truncate text-xs ${
-                    isSelected
-                      ? 'font-bold text-white'
-                      : 'font-semibold text-primary-80'
-                  }`}
-                >
-                  {m.name}
-                </span>
-              </div>
-
-              {/* Active Cash Indicator (RTL End / Left) */}
-              {isSelected && (
+                {/* Active Cash Indicator (RTL End / Left) */}
                 <motion.span
                   initial={{ scale: 0, rotate: -20 }}
                   animate={{ scale: 1, rotate: 0 }}
@@ -424,11 +443,11 @@ export const PayerSelectionGrid: React.FC<PayerSelectionGridProps> = ({
                 >
                   <Banknote className="size-3" />
                 </motion.span>
-              )}
-            </motion.button>
+              </motion.button>
+            </li>
           );
         })}
-      </div>
+      </ul>
     </div>
   );
 };

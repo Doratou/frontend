@@ -28,15 +28,22 @@ export function formatJalaliTriggerDate(dateApi: string): string {
   return fullDateFormatter.format(parsed);
 }
 
+const MS_PER_DAY = 86_400_000;
+
 export function getForecastBounds(): {
   minDateApi: string;
   maxDateApi: string;
 } {
-  const today = inIran();
-  const maxDay = addDays(today, MAX_FORECAST_DAYS);
+  const todayIran = inIran();
+  // Backend validates start_date/end_date against UTC today..today+14 days; keep maxDateApi within UTC window
+  // so requests made between 00:00 and 03:30 IRST do not exceed the backend upper bound.
+  const utcMaxDate = new Date(Date.now() + MAX_FORECAST_DAYS * MS_PER_DAY)
+    .toISOString()
+    .slice(0, 10);
+  const iranMaxDate = dateToApi(addDays(todayIran, MAX_FORECAST_DAYS));
   return {
-    minDateApi: dateToApi(today),
-    maxDateApi: dateToApi(maxDay),
+    minDateApi: dateToApi(todayIran),
+    maxDateApi: utcMaxDate < iranMaxDate ? utcMaxDate : iranMaxDate,
   };
 }
 

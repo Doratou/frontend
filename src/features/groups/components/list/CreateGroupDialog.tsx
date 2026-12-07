@@ -22,6 +22,7 @@ import {
 } from '@/components/ui/dialog';
 import { useFriendsList } from '@/features/groups/hooks/use-group-settings';
 import { cn } from '@/lib/utils';
+import { getMemberTone } from '@/utils/member-tone';
 
 const createGroupSchema = z.object({
   title: z
@@ -42,23 +43,8 @@ export interface CreateGroupSubmitPayload extends CreateGroupFormValues {
   coverFile?: File;
 }
 
-const AVATAR_COLORS = [
-  'bg-primary-60',
-  'bg-danger-40',
-  'bg-warning-50',
-  'bg-secondary-70',
-  'bg-primary-50',
-  'bg-info-50',
-];
-
 function getInitial(name: string): string {
   return name.trim().charAt(0) || 'ک';
-}
-
-function getAvatarBg(id: string): string {
-  const num = Number.parseInt(id, 10);
-  const idx = Number.isFinite(num) ? Math.abs(num) % AVATAR_COLORS.length : 0;
-  return AVATAR_COLORS[idx] ?? 'bg-primary-60';
 }
 
 interface CreateGroupDialogProps {
@@ -180,9 +166,9 @@ function CreateGroupForm({
   const invitedIds = useWatch({ control, name: 'invitedFriendIds' });
 
   const filteredFriends = useMemo(() => {
-    const q = friendSearch.trim();
+    const q = friendSearch.trim().toLowerCase();
     if (!q) return friends;
-    return friends.filter((f) => f.name.includes(q));
+    return friends.filter((f) => f.name.toLowerCase().includes(q));
   }, [friends, friendSearch]);
 
   const handlePhotoChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -331,7 +317,7 @@ function CreateGroupForm({
                     <span
                       className={cn(
                         'grid size-5.5 shrink-0 place-items-center rounded-full text-[11px] font-bold text-white',
-                        getAvatarBg(friend.id),
+                        getMemberTone(friend.id),
                       )}
                     >
                       {getInitial(friend.name)}
@@ -389,7 +375,7 @@ function CreateGroupForm({
                         <span
                           className={cn(
                             'grid size-7 shrink-0 place-items-center rounded-full text-caption font-bold text-white',
-                            getAvatarBg(friend.id),
+                            getMemberTone(friend.id),
                           )}
                         >
                           {getInitial(friend.name)}

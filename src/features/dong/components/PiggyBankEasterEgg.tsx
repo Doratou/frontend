@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   AnimatePresence,
@@ -78,12 +78,12 @@ export const PiggyBankEasterEggTrigger: React.FC<
     }
   };
 
-  const closeStage = () => {
+  const closeStage = useCallback(() => {
     setIsOpen(false);
     window.requestAnimationFrame(() => {
       triggerRef.current?.focus();
     });
-  };
+  }, []);
 
   const openStageNow = () => {
     preloadFrames();
@@ -114,7 +114,12 @@ export const PiggyBankEasterEggTrigger: React.FC<
 
   useEffect(() => {
     return () => {
-      clearHoverTimers();
+      if (chargeTimerRef.current !== null) {
+        window.clearTimeout(chargeTimerRef.current);
+      }
+      if (openTimerRef.current !== null) {
+        window.clearTimeout(openTimerRef.current);
+      }
     };
   }, []);
 
@@ -158,7 +163,7 @@ export const PiggyBankEasterEggTrigger: React.FC<
       if (idleWinkInterval !== null) window.clearInterval(idleWinkInterval);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen, shouldReduceMotion]);
+  }, [closeStage, isOpen, shouldReduceMotion]);
 
   return (
     <MotionConfig reducedMotion="user">

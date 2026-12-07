@@ -1,10 +1,22 @@
-import type { GroupStatus } from './types';
+import type { GroupListStatus, GroupStatus } from './types';
 
-export const GROUP_STATUS_LABELS: Readonly<Record<GroupStatus, string>> = {
+export const GROUP_STATUS_LABELS: Readonly<
+  Record<GroupStatus | GroupListStatus, string>
+> = {
   ACTIVE: 'فعال',
   SETTLING: 'در حال تسویه',
   CLOSED: 'آرشیو شده',
+  ARCHIVED: 'آرشیو شده',
 };
+
+export const GROUP_HEADER_LABELS = {
+  settings: 'تنظیمات',
+  premium: 'پریمیوم کردن',
+  moreAria: 'گزینه‌های بیشتر',
+  createdBy: 'ایجاد شده توسط',
+  backAria: 'بازگشت',
+  menuAria: 'باز کردن منو',
+} as const;
 
 export const GROUP_TITLE_MAX_LENGTH = 150;
 export const GROUP_DESCRIPTION_MAX_LENGTH = 5000;

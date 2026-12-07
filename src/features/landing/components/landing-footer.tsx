@@ -29,12 +29,17 @@ export function LandingFooter() {
 
           {footerGroups.map((group) => (
             <nav key={group.title} aria-label={group.title}>
-              <h2 className="text-paragraph-sm font-bold text-secondary-30">{group.title}</h2>
+              <h2 className="text-paragraph-sm font-bold text-secondary-30">
+                {group.title}
+              </h2>
               <ul className="mt-3 flex flex-col gap-2">
                 {group.links.map((link) => (
                   <li key={link.label}>
                     {link.sectionId ? (
-                      <SectionLink sectionId={link.sectionId} className={linkClassName}>
+                      <SectionLink
+                        sectionId={link.sectionId}
+                        className={linkClassName}
+                      >
                         {link.label}
                       </SectionLink>
                     ) : link.href ? (
@@ -47,7 +52,9 @@ export function LandingFooter() {
                         {link.label}
                       </a>
                     ) : (
-                      <span className="text-paragraph-sm text-primary-30">{link.label}</span>
+                      <span className="text-paragraph-sm text-primary-30">
+                        {link.label}
+                      </span>
                     )}
                   </li>
                 ))}

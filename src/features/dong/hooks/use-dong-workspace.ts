@@ -12,14 +12,8 @@ import type {
   ApiSettlementStatus,
 } from '../api/dong-api';
 import { dongKeys } from '../api/query-keys';
-import {
-  EXPENSES_PAGE_SIZE,
-  type ExpenseFilter,
-} from '../components/DongExpensesTab';
-import {
-  RECEIPTS_PAGE_SIZE,
-  type ReceiptTabFilter,
-} from '../components/receipts/receipt-filters';
+import { EXPENSES_PAGE_SIZE, RECEIPTS_PAGE_SIZE } from '../constants';
+import type { ExpenseFilter, ReceiptTabFilter } from '../types';
 import {
   useConfirmSettlement,
   useCreateExpense,
@@ -229,15 +223,23 @@ export function useDongWorkspace(groupId: string) {
   const participantItems = participantsQuery.data?.items;
   const activeRecipientsData = useMemo<ApiActiveRecipient[] | undefined>(() => {
     if (!hasSharedGroupMembers) return undefined;
-    return sharedGroupMembers.map((m) => ({
-      member_id: m.memberIdNum,
-      user_id: m.userIdNum,
-      name: m.name,
-      role: m.role.toUpperCase() === 'OWNER' ? 'OWNER' : 'MEMBER',
-      joined_at: m.joinedAt ?? '',
-      avatar_attachment_id: m.avatarAttachmentIdNum,
-      avatar_url: m.avatarUrl ?? null,
-    }));
+    return sharedGroupMembers.map((m) => {
+      const parsedAttachmentId = m.avatarAttachmentId
+        ? Number(m.avatarAttachmentId)
+        : NaN;
+      return {
+        member_id: Number(m.memberId),
+        user_id: Number(m.userId),
+        name: m.name,
+        role: m.role.toUpperCase() === 'OWNER' ? 'OWNER' : 'MEMBER',
+        joined_at: m.joinedAt ?? '',
+        avatar_attachment_id:
+          Number.isInteger(parsedAttachmentId) && parsedAttachmentId > 0
+            ? parsedAttachmentId
+            : null,
+        avatar_url: m.avatarUrl ?? null,
+      };
+    });
   }, [hasSharedGroupMembers, sharedGroupMembers]);
   const rawGraphNodes = rawGraphQuery.data?.nodes;
   const minGraphNodes = minGraphQuery.data?.nodes;
@@ -559,29 +561,6 @@ export function useDongWorkspace(groupId: string) {
     }
   };
 
-  const handleDeleteReceipt = async (receipt: Receipt): Promise<boolean> => {
-    try {
-      await deleteSettlementMutation.mutateAsync(Number(receipt.id));
-      toast.success('رسید لغو و حذف شد', {
-        description: `رسید مبلغ ${formatNumber(receipt.amount)} تومان حذف گردید.`,
-      });
-      return true;
-    } catch (err) {
-      toast.error(getApiErrorMessage(err, { fallback: 'حذف رسید انجام نشد.' }));
-      return false;
-    }
-  };
-
-  const handleOpenReceiptDetails = (receipt: Receipt) => {
-    setSelectedReceipt(receipt);
-    setReceiptDetailsOpen(true);
-  };
-
-  const handleOpenExpenseDetails = (expense: Expense) => {
-    setSelectedExpense(expense);
-    setExpenseDetailsOpen(true);
-  };
-
   const runBusyReceiptAction = async (
     receiptId: string,
     action: () => Promise<void>,
@@ -600,6 +579,34 @@ export function useDongWorkspace(groupId: string) {
         return next;
       });
     }
+  };
+
+  const handleDeleteReceipt = async (receipt: Receipt): Promise<boolean> => {
+    let deleted = false;
+    await runBusyReceiptAction(receipt.id, async () => {
+      try {
+        await deleteSettlementMutation.mutateAsync(Number(receipt.id));
+        toast.success('رسید لغو و حذف شد', {
+          description: `رسید مبلغ ${formatNumber(receipt.amount)} تومان حذف گردید.`,
+        });
+        deleted = true;
+      } catch (err) {
+        toast.error(
+          getApiErrorMessage(err, { fallback: 'حذف رسید انجام نشد.' }),
+        );
+      }
+    });
+    return deleted;
+  };
+
+  const handleOpenReceiptDetails = (receipt: Receipt) => {
+    setSelectedReceipt(receipt);
+    setReceiptDetailsOpen(true);
+  };
+
+  const handleOpenExpenseDetails = (expense: Expense) => {
+    setSelectedExpense(expense);
+    setExpenseDetailsOpen(true);
   };
 
   const handleApproveReceipt = (receipt: Receipt) =>
@@ -756,13 +763,16 @@ export function useDongWorkspace(groupId: string) {
     recentExpenses,
     expenses,
     isExpensesFetching: expensesQuery.isFetching,
-    totalExpensesCount: expensesQuery.data?.pagination.total,
+    totalExpensesCount: expensesQuery.data?.pagination.total ?? expenses.length,
     receivedReceipts,
     sentReceipts,
     isReceivedReceiptsFetching: incomingSettlementsQuery.isFetching,
     isSentReceiptsFetching: outgoingSettlementsQuery.isFetching,
-    receivedTotalCount: incomingSettlementsQuery.data?.pagination.total,
-    sentTotalCount: outgoingSettlementsQuery.data?.pagination.total,
+    receivedTotalCount:
+      incomingSettlementsQuery.data?.pagination.total ??
+      receivedReceipts.length,
+    sentTotalCount:
+      outgoingSettlementsQuery.data?.pagination.total ?? sentReceipts.length,
     receivedCounts:
       incomingSettlementsQuery.data?.counts?.incoming ??
       overviewQuery.data?.receipt_counts.incoming,

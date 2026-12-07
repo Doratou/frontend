@@ -25,14 +25,10 @@ const sharedGroupMemberDtoSchema = z.object({
 export interface SharedGroupMember {
   memberId: string;
   userId: string;
-  memberIdNum: number;
-  userIdNum: number;
   name: string;
   role: string;
   joinedAt?: string;
   avatarAttachmentId?: string;
-  avatarAttachmentIdNum: number | null;
-  avatarSrc?: string;
   avatarUrl?: string;
   fallbackAvatarUrl?: string;
 }
@@ -50,15 +46,11 @@ function mapSharedGroupMember(
   return {
     memberId: String(member.member_id),
     userId: String(member.user_id),
-    memberIdNum: member.member_id,
-    userIdNum: member.user_id,
     name: member.name,
     role: member.role,
     joinedAt: member.joined_at,
     avatarAttachmentId:
       avatarAttachmentIdNum != null ? String(avatarAttachmentIdNum) : undefined,
-    avatarAttachmentIdNum,
-    avatarSrc: avatarUrl,
     avatarUrl,
     fallbackAvatarUrl,
   };

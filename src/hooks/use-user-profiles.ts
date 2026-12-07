@@ -2,7 +2,7 @@ import { useQueries, type UseQueryResult } from '@tanstack/react-query';
 import {
   userProfileQueryOptions,
   type UserProfile,
-} from '@/features/users/api/get-user-profile';
+} from '@/lib/api/user-profile';
 
 // Only the profiles that loaded; users that cannot be fetched (deleted or
 // deactivated accounts) are simply missing and get a fallback in the UI.

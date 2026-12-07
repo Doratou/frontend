@@ -47,7 +47,7 @@ export const ReceiptDetailsModal: React.FC<ReceiptDetailsModalProps> = ({
     (receipt.canDelete ??
       (receipt.status === 'pending' && receipt.sender.isCurrentUser)),
   );
-  const isCanceled = receipt.rawStatus === 'CANCELED';
+  const isCanceled = receipt.status === 'canceled';
 
   const safeImageUrl = sanitizeExternalUrl(receipt.imageUrl);
   const isPdfAttachment = Boolean(
@@ -74,7 +74,7 @@ export const ReceiptDetailsModal: React.FC<ReceiptDetailsModalProps> = ({
           proofIconBg: 'bg-success-20 text-success-60',
           proofIcon: <Check className="size-4 stroke-[2.5]" />,
         }
-      : receipt.status === 'rejected'
+      : receipt.status === 'rejected' || receipt.status === 'canceled'
         ? {
             label: isCanceled ? 'لغو شده' : 'رد شده',
             proofTag: isCanceled ? 'لغو شده' : 'رد شده',
@@ -265,7 +265,8 @@ export const ReceiptDetailsModal: React.FC<ReceiptDetailsModalProps> = ({
                       </div>
                       <span
                         className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
-                          receipt.status === 'rejected'
+                          receipt.status === 'rejected' ||
+                          receipt.status === 'canceled'
                             ? 'border-danger-30 bg-danger-10 text-danger-50'
                             : 'border-success-30 bg-success-10 text-success-60'
                         }`}
@@ -309,7 +310,9 @@ export const ReceiptDetailsModal: React.FC<ReceiptDetailsModalProps> = ({
                           dir="ltr"
                           className="font-bold text-secondary-70 tabular-nums"
                         >
-                          {toPersianDigits(receipt.trackingCode)}
+                          {/^\d+$/.test(receipt.trackingCode)
+                            ? `#${toPersianDigits(receipt.trackingCode)}`
+                            : toPersianDigits(receipt.trackingCode)}
                         </span>
                       </div>
                     )}

@@ -44,7 +44,7 @@ export function PasswordChangedSuccess({
           initial={reduced ? false : { scale: 0.7, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ duration: reduced ? 0 : 0.45, ease: EASE_OUT }}
-          className="flex size-28 items-center justify-center rounded-full bg-primary-10/90 dark:bg-primary-80/25"
+          className="flex size-28 items-center justify-center rounded-full bg-primary-10/90"
         >
           <motion.div
             initial={reduced ? false : { scale: 0.65, opacity: 0 }}
@@ -54,7 +54,7 @@ export function PasswordChangedSuccess({
               delay: reduced ? 0 : 0.08,
               ease: EASE_OUT,
             }}
-            className="flex size-20 items-center justify-center rounded-full bg-white shadow-xs dark:bg-card"
+            className="flex size-20 items-center justify-center rounded-full bg-white shadow-xs"
           >
             <motion.div
               initial={reduced ? false : { scale: 0, rotate: -18 }}
@@ -105,7 +105,7 @@ export function PasswordChangedSuccess({
           delay: reduced ? 0 : 0.26,
           ease: EASE_OUT,
         }}
-        className="text-primary-90 text-heading-4 font-extrabold sm:text-heading-3 dark:text-primary-10"
+        className="text-primary-90 text-heading-4 font-extrabold sm:text-heading-3"
       >
         {title}
       </motion.h2>

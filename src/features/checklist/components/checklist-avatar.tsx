@@ -1,5 +1,5 @@
-import { useParams } from 'react-router';
 import { UserAvatar } from '@/components/custom/user-avatar';
+import { useGroupId } from '@/hooks/use-group-id';
 import { useGroupMembersCache } from '@/hooks/use-group-members-cache';
 import { cn } from '@/lib/utils';
 import { getMemberTone } from '@/utils/member-tone';
@@ -17,7 +17,7 @@ export function ChecklistAvatar({
   avatarUrl,
   className,
 }: ChecklistAvatarProps) {
-  const { groupId = '' } = useParams<{ groupId: string }>();
+  const groupId = useGroupId();
   const { byUserId } = useGroupMembersCache(groupId);
   const cachedMember = byUserId.get(userId);
 
@@ -31,7 +31,7 @@ export function ChecklistAvatar({
       fallbackAvatarUrl={cachedMember?.fallbackAvatarUrl}
       size="xs"
       className={cn(
-        'size-5 text-[10px] font-bold text-white dark:text-white',
+        'size-5 text-[10px] font-bold text-white',
         getMemberTone(userId),
         className,
       )}

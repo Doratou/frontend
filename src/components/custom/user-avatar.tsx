@@ -99,7 +99,7 @@ export const UserAvatar = memo(function UserAvatar({
       ref={rootRef}
       style={style}
       className={cn(
-        'relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-20 font-bold text-primary-80 select-none dark:bg-primary-70 dark:text-primary-10',
+        'relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-20 font-bold text-primary-80 select-none',
         AVATAR_SIZE_CLASSES[size],
         className,
       )}
@@ -129,7 +129,7 @@ export const UserAvatar = memo(function UserAvatar({
       ) : (
         <User
           aria-hidden="true"
-          className="size-1/2 shrink-0 text-primary-70 dark:text-primary-20"
+          className="size-1/2 shrink-0 text-primary-70"
           strokeWidth={2}
         />
       )}

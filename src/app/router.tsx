@@ -1,7 +1,8 @@
 import { preload } from 'react-dom';
-import { createBrowserRouter, type RouteObject } from 'react-router';
+import { createBrowserRouter, Navigate, type RouteObject } from 'react-router';
 import desktopAuthBackground from '@/assets/auth/desktop-background.webp';
 import mobileAuthBackground from '@/assets/auth/mobile-background.webp';
+import { ComingSoonPage } from '@/app/pages/coming-soon';
 import { PublicLayout } from '@/app/layouts/public-layout';
 import { RouteError } from '@/app/pages/route-error';
 import { PageLoading } from '@/components/custom/page-loading';
@@ -73,12 +74,24 @@ export const routes: RouteObject[] = [
     HydrateFallback: PageLoading,
     lazy: () =>
       import('./layouts/AppLayout').then((m) => ({
-        Component: m.DashboardLayout,
+        Component: m.AppLayout,
       })),
     children: [
       {
+        index: true,
+        element: <Navigate to="groups" replace />,
+      },
+      {
         path: 'groups',
         lazy: () => import('@/app/pages/home/groups'),
+      },
+      {
+        path: 'memories',
+        element: <ComingSoonPage title="خاطرات" />,
+      },
+      {
+        path: 'friends',
+        element: <ComingSoonPage title="دوستان" />,
       },
       {
         path: 'notification',
@@ -86,11 +99,15 @@ export const routes: RouteObject[] = [
       },
       {
         path: 'wallet',
-        element: <p>کیف پول</p>,
+        element: <ComingSoonPage title="کیف پول" />,
       },
       {
         path: 'profile',
         lazy: () => import('@/app/pages/profile'),
+      },
+      {
+        path: '*',
+        lazy: () => import('@/app/pages/not-found'),
       },
     ],
   },
@@ -113,7 +130,7 @@ export const routes: RouteObject[] = [
       },
       {
         path: 'dong',
-        lazy: () => import('@/app/pages/group/dong'),
+        element: <Navigate to="../coins" replace />,
       },
       {
         path: 'poll',
@@ -125,7 +142,13 @@ export const routes: RouteObject[] = [
       },
       {
         path: 'notification',
-        element: <p>اعلانات</p>,
+        lazy: () => import('@/app/pages/notifications'),
+      },
+      {
+        path: 'gallery',
+        element: (
+          <ComingSoonPage title="گالری" backTo=".." backLabel="داشبورد اکیپ" />
+        ),
       },
       {
         path: 'lottery',
@@ -134,6 +157,10 @@ export const routes: RouteObject[] = [
       {
         path: 'assistant',
         lazy: () => import('@/app/pages/group/assistant'),
+      },
+      {
+        path: '*',
+        lazy: () => import('@/app/pages/not-found'),
       },
     ],
   },

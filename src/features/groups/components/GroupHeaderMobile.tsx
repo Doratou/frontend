@@ -7,16 +7,15 @@ import {
   Menu,
   Settings,
 } from 'lucide-react';
-import { formatGroupStorage } from '../constants';
+import { formatGroupStorage, GROUP_HEADER_LABELS } from '../constants';
 import type { GroupHeaderProps } from './GroupHeader';
 import { GROUP_HEADER_ASSETS } from './groupHeaderAssets';
 import { GroupMemberStack } from './MemberAvatar';
 
-const SETTINGS_LABEL = 'تنظیمات';
-const PREMIUM_LABEL = 'پریمیوم کردن';
-const MORE_ARIA_LABEL = 'گزینه‌های بیشتر';
-const BACK_ARIA_LABEL = 'بازگشت';
-const MENU_ARIA_LABEL = 'باز کردن منو';
+export interface GroupHeaderMobileProps extends GroupHeaderProps {
+  onBackClick?: () => void;
+  onMenuClick?: () => void;
+}
 
 export function GroupHeaderMobile({
   title,
@@ -35,9 +34,8 @@ export function GroupHeaderMobile({
   onBackClick,
   onMenuClick,
   className = '',
-}: GroupHeaderProps) {
-  const { label: storageLabel, percent: storagePercent } =
-    formatGroupStorage(storage);
+}: GroupHeaderMobileProps) {
+  const storageInfo = storage ? formatGroupStorage(storage) : null;
 
   return (
     <header
@@ -69,7 +67,7 @@ export function GroupHeaderMobile({
           <button
             type="button"
             onClick={onBackClick}
-            aria-label={BACK_ARIA_LABEL}
+            aria-label={GROUP_HEADER_LABELS.backAria}
             className="m-0 flex h-9.5 w-10 cursor-pointer items-center justify-center rounded-xl border border-[#d93a3f] bg-neutral-10 p-2 text-[#d93a3f] transition-colors hover:bg-primary-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d93a3f]"
           >
             <ArrowLeft className="pointer-events-none h-5 w-5 stroke-[1.8]" />
@@ -78,7 +76,7 @@ export function GroupHeaderMobile({
           <button
             type="button"
             onClick={onMenuClick}
-            aria-label={MENU_ARIA_LABEL}
+            aria-label={GROUP_HEADER_LABELS.menuAria}
             className="m-0 flex h-9.5 w-9.5 cursor-pointer items-center justify-center rounded-xl border-0 bg-[#018576] p-2 text-white transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#018576]"
           >
             <Menu className="pointer-events-none h-5 w-5 stroke-[1.8]" />
@@ -132,59 +130,67 @@ export function GroupHeaderMobile({
               dir="auto"
               className="text-xs leading-5 font-medium whitespace-nowrap text-[#018576]"
             >
-              {SETTINGS_LABEL}
+              {GROUP_HEADER_LABELS.settings}
             </span>
             <Settings className="pointer-events-none h-4 w-4 stroke-[1.8] text-[#018576]" />
           </button>
 
-          <button
-            type="button"
-            onClick={onPremiumClick}
-            className="m-0 flex h-8 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#d0901d] bg-[#fff7ea] px-3 text-[#7f5201] transition-colors hover:bg-accent-20/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d0901d]"
-          >
-            <span
-              dir="auto"
-              className="text-xs leading-5 font-medium whitespace-nowrap text-[#7f5201]"
+          {onPremiumClick && (
+            <button
+              type="button"
+              onClick={onPremiumClick}
+              className="m-0 flex h-8 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#d0901d] bg-[#fff7ea] px-3 text-[#7f5201] transition-colors hover:bg-accent-20/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d0901d]"
             >
-              {PREMIUM_LABEL}
-            </span>
-            <Crown className="pointer-events-none h-4 w-4 stroke-[1.8] text-[#d0901d]" />
-          </button>
+              <span
+                dir="auto"
+                className="text-xs leading-5 font-medium whitespace-nowrap text-[#7f5201]"
+              >
+                {GROUP_HEADER_LABELS.premium}
+              </span>
+              <Crown className="pointer-events-none h-4 w-4 stroke-[1.8] text-[#d0901d]" />
+            </button>
+          )}
 
-          <button
-            type="button"
-            onClick={onMoreClick}
-            aria-label={MORE_ARIA_LABEL}
-            className="m-0 flex h-8 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#018576] bg-white px-2 text-[#018576] transition-colors hover:bg-neutral-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#018576]"
-          >
-            <Ellipsis className="pointer-events-none h-4.5 w-4.5 stroke-[1.8] text-[#018576]" />
-          </button>
+          {onMoreClick && (
+            <button
+              type="button"
+              onClick={onMoreClick}
+              aria-label={GROUP_HEADER_LABELS.moreAria}
+              className="m-0 flex h-8 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#018576] bg-white px-2 text-[#018576] transition-colors hover:bg-neutral-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#018576]"
+            >
+              <Ellipsis className="pointer-events-none h-4.5 w-4.5 stroke-[1.8] text-[#018576]" />
+            </button>
+          )}
         </div>
       </div>
 
       <div className="flex w-full items-start overflow-hidden border-t border-[#dddffb] bg-[#f5f4ff] text-[#3a3587]">
-        <div className="flex min-w-0 flex-1 flex-col items-end justify-center gap-1.5 overflow-hidden px-3.5 py-2.5">
-          <div className="flex items-center gap-1.5">
-            <span
-              dir="auto"
-              className="text-right text-xs leading-4.5 font-normal tracking-normal whitespace-nowrap text-[#3a3587]"
-            >
-              {storageLabel}
-            </span>
-            <Cloud className="pointer-events-none h-4 w-4 shrink-0 stroke-[1.8] text-[#3a3587]" />
-          </div>
+        {storageInfo && (
+          <>
+            <div className="flex min-w-0 flex-1 flex-col items-end justify-center gap-1.5 overflow-hidden px-3.5 py-2.5">
+              <div className="flex items-center gap-1.5">
+                <span
+                  dir="auto"
+                  className="text-right text-xs leading-4.5 font-normal tracking-normal whitespace-nowrap text-[#3a3587]"
+                >
+                  {storageInfo.label}
+                </span>
+                <Cloud className="pointer-events-none h-4 w-4 shrink-0 stroke-[1.8] text-[#3a3587]" />
+              </div>
 
-          <div className="flex h-1.5 w-full items-center justify-end overflow-hidden rounded-xs bg-[#d7d4ff]">
-            <div
-              style={{ width: `${storagePercent}%` }}
-              className="h-1.5 rounded-xs bg-[#7771d9]"
-            />
-          </div>
-        </div>
+              <div className="flex h-1.5 w-full items-center justify-end overflow-hidden rounded-xs bg-[#d7d4ff]">
+                <div
+                  style={{ width: `${storageInfo.percent}%` }}
+                  className="h-1.5 rounded-xs bg-[#7771d9]"
+                />
+              </div>
+            </div>
 
-        <div className="w-px shrink-0 self-stretch bg-[#dddffb]" />
+            <div className="w-px shrink-0 self-stretch bg-[#dddffb]" />
+          </>
+        )}
 
-        <div className="flex shrink-0 items-center gap-1.5 self-stretch overflow-hidden px-3.5 py-2.5">
+        <div className="flex flex-1 shrink-0 items-center justify-center gap-1.5 self-stretch overflow-hidden px-3.5 py-2.5">
           <span
             dir="auto"
             className="text-right text-xs leading-4.5 font-medium tracking-normal whitespace-nowrap text-[#3a3587]"
@@ -197,5 +203,3 @@ export function GroupHeaderMobile({
     </header>
   );
 }
-
-export default GroupHeaderMobile;

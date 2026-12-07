@@ -1,13 +1,8 @@
-import {
-  lazy,
-  Suspense,
-  useCallback,
-  useState,
-  useSyncExternalStore,
-} from 'react';
+import { lazy, Suspense, useCallback, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
+import { z } from 'zod';
 import { Button } from '@/components/ui/button';
-import { useAuthStore } from '@/features/auth/stores/auth-store';
+import { useAuthStore } from '@/stores/auth-store';
 import { GroupHeader } from '@/features/groups/components/GroupHeader';
 import { GROUP_HEADER_ASSETS } from '@/features/groups/components/groupHeaderAssets';
 import { GroupHeaderMobile } from '@/features/groups/components/GroupHeaderMobile';
@@ -18,6 +13,7 @@ import {
   useGroupSettings,
 } from '@/features/groups/hooks/use-group-settings';
 import { useGroupMembersCache } from '@/hooks/use-group-members-cache';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { getApiErrorMessage } from '@/lib/api/error';
 import {
   type GroupEntryPreview,
@@ -27,6 +23,28 @@ import { useSidebarStore } from '@/stores/sidebar-store';
 
 const DESKTOP_MEDIA_QUERY = '(min-width: 768px)';
 
+const entryPreviewLocationSchema = z.object({
+  entryPreview: z.object({
+    id: z.string(),
+    title: z.string(),
+    description: z.string(),
+    plan: z.enum(['NORMAL', 'PREMIUM']),
+    status: z.enum(['ACTIVE', 'SETTLING', 'ARCHIVED']),
+    memberCount: z.number(),
+    photoSrc: z.string().optional(),
+    coverAttachmentId: z.string().optional(),
+    bannerSrc: z.string().optional(),
+    creatorName: z.string().optional(),
+    creatorAvatarSrc: z.string().optional(),
+    dateRangeLabel: z.string().optional(),
+  }),
+});
+
+function parseRouteEntryPreview(state: unknown): GroupEntryPreview | null {
+  const parsed = entryPreviewLocationSchema.safeParse(state);
+  return parsed.success ? parsed.data.entryPreview : null;
+}
+
 const loadGroupSettingsDialog = () =>
   import('@/features/groups/components/GroupSettingsDialog').then((m) => ({
     default: m.GroupSettingsDialog,
@@ -34,29 +52,11 @@ const loadGroupSettingsDialog = () =>
 
 const GroupSettingsDialog = lazy(loadGroupSettingsDialog);
 
-function subscribeDesktopMedia(callback: () => void) {
-  const mql = window.matchMedia(DESKTOP_MEDIA_QUERY);
-  mql.addEventListener('change', callback);
-  return () => mql.removeEventListener('change', callback);
-}
-
-function getDesktopSnapshot() {
-  return window.matchMedia(DESKTOP_MEDIA_QUERY).matches;
-}
-
-function useIsDesktop() {
-  return useSyncExternalStore(
-    subscribeDesktopMedia,
-    getDesktopSnapshot,
-    () => true,
-  );
-}
-
 export function Component() {
   const { groupId = '' } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const isDesktop = useIsDesktop();
+  const isDesktop = useMediaQuery(DESKTOP_MEDIA_QUERY, true);
   const authUser = useAuthStore((state) => state.user);
   const currentUserId = authUser?.id;
   const currentUserAvatarAttachmentId =
@@ -64,9 +64,7 @@ export function Component() {
       ? String(authUser.avatarAttachmentId)
       : null;
   const openMobileSidebar = useSidebarStore((state) => state.openMobile);
-  const routeEntryPreview =
-    (location.state as { entryPreview?: GroupEntryPreview } | null)
-      ?.entryPreview ?? null;
+  const routeEntryPreview = parseRouteEntryPreview(location.state);
   const storeEntryPreview = useGroupEntryStore((state) =>
     state.targetGroup?.id === groupId ? state.targetGroup : null,
   );
@@ -101,10 +99,6 @@ export function Component() {
           createdDateLabel: entryPreview.dateRangeLabel ?? '',
           members: [],
           memberCount: entryPreview.memberCount,
-          storage: {
-            usedGb: 0,
-            totalGb: entryPreview.plan === 'PREMIUM' ? 20 : 5,
-          },
         }
       : undefined);
   const coverImage = useGroupCoverImage(group);

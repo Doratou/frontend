@@ -352,51 +352,6 @@
     caret-color: color-mix(in srgb, var(--color-danger-40) 80%, white);
   }
 
-  .dark .dorato-text-field {
-    --field-surface: var(--card);
-    --field-color: var(--color-primary-30);
-    --field-halo: var(--color-primary-70);
-  }
-
-  .dark .dorato-text-field[data-status='success'] {
-    --field-color: var(--color-secondary-30);
-    --field-border: var(--color-secondary-30);
-    --field-halo: var(--color-secondary-80);
-  }
-
-  .dark .dorato-text-field[data-status='error'] {
-    --field-color: var(--destructive);
-    --field-border: var(--destructive);
-    --field-halo: var(--color-danger-60);
-  }
-
-  .dark .dorato-text-field[data-disabled] {
-    --field-color: var(--muted-foreground);
-    --field-border: var(--input);
-    --field-halo: var(--muted);
-  }
-
-  .dark .dorato-otp-slot {
-    border-color: var(--color-primary-30);
-  }
-
-  .dark .dorato-otp-row[data-filled] .dorato-otp-slot {
-    border-color: var(--color-primary-40);
-  }
-
-  .dark .dorato-otp-slot:focus {
-    border-color: var(--primary);
-  }
-
-  .dark .dorato-otp-row[data-status='confirmed'] .dorato-otp-slot {
-    border-color: var(--success);
-  }
-
-  .dark .dorato-otp-row[data-status='error'] .dorato-otp-slot {
-    border-color: var(--destructive);
-    caret-color: color-mix(in srgb, var(--destructive) 80%, white);
-  }
-
   @keyframes dorato-world-arrive {
     from {
       opacity: 0.45;

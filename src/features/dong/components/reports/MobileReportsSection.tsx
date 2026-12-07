@@ -1,11 +1,12 @@
 import React from 'react';
 import { ArrowLeft, GitGraph, Maximize2, X } from 'lucide-react';
+import { SegmentedSwitch } from '@/components/custom/segmented-switch';
 import { UserAvatar } from '@/components/custom/user-avatar';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { formatNumber, toPersianDigits } from '@/utils/format';
 import type { GraphLink, GraphNode } from '../../types';
 import { DebtFlowGraph } from '../DebtFlowGraph';
-import { DongSegmentedSwitch } from '../DongSegmentedSwitch';
+import { DivergingBalanceBar } from '../DivergingBalanceBar';
 import { GraphLegend } from './GraphLegend';
 
 const GRAPH_TYPE_OPTIONS = [
@@ -73,6 +74,17 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
           l.from === activeSelectedNode.id || l.to === activeSelectedNode.id,
       )
     : links;
+
+  const selectedSums = (() => {
+    if (!activeSelectedNode) return { incoming: 0, outgoing: 0 };
+    let incoming = 0;
+    let outgoing = 0;
+    for (const l of links) {
+      if (l.to === activeSelectedNode.id) incoming += l.amount;
+      if (l.from === activeSelectedNode.id) outgoing += l.amount;
+    }
+    return { incoming, outgoing };
+  })();
 
   return (
     <>
@@ -170,26 +182,9 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
               const isNeg = node.balance < 0;
               const isFormer = Boolean(node.isFormerMember);
               const isSelected = activeSelectedNode?.id === node.id;
-              const pct =
-                node.balance === 0
-                  ? 0
-                  : Math.max(
-                      10,
-                      Math.round(
-                        (Math.abs(node.balance) / maxAbsNodeBalance) * 100,
-                      ),
-                    );
 
-              const incomingSum = isSelected
-                ? links
-                    .filter((l) => l.to === node.id)
-                    .reduce((acc, l) => acc + l.amount, 0)
-                : 0;
-              const outgoingSum = isSelected
-                ? links
-                    .filter((l) => l.from === node.id)
-                    .reduce((acc, l) => acc + l.amount, 0)
-                : 0;
+              const incomingSum = isSelected ? selectedSums.incoming : 0;
+              const outgoingSum = isSelected ? selectedSums.outgoing : 0;
 
               return (
                 <button
@@ -255,36 +250,11 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
                     </span>
                   </div>
 
-                  <div className="relative flex h-2.5 w-full items-center overflow-hidden rounded-full bg-white ring-1 ring-neutral-20/70">
-                    <div className="flex h-full flex-1 justify-end overflow-hidden">
-                      {isPos && (
-                        <span
-                          style={{ width: `${pct}%` }}
-                          className={`h-full rounded-r-full transition-all duration-300 ${
-                            isFormer
-                              ? 'bg-[#9ca3af]'
-                              : 'bg-linear-to-l from-[#14b8a6] to-[#018576]'
-                          }`}
-                        />
-                      )}
-                    </div>
-                    <span
-                      aria-hidden="true"
-                      className="z-10 h-full w-0.5 shrink-0 bg-primary-20"
-                    />
-                    <div className="flex h-full flex-1 justify-start overflow-hidden">
-                      {isNeg && (
-                        <span
-                          style={{ width: `${pct}%` }}
-                          className={`h-full rounded-l-full transition-all duration-300 ${
-                            isFormer
-                              ? 'bg-[#9ca3af]'
-                              : 'bg-linear-to-r from-[#ff585d] to-[#d93a3f]'
-                          }`}
-                        />
-                      )}
-                    </div>
-                  </div>
+                  <DivergingBalanceBar
+                    balance={node.balance}
+                    maxAbs={maxAbsNodeBalance}
+                    isFormer={isFormer}
+                  />
 
                   {isSelected && (
                     <div className="flex items-center justify-between gap-2 border-t border-secondary-20/60 pt-1.5 text-[11px] font-semibold">
@@ -345,6 +315,7 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
                 const isFormerLink = Boolean(
                   fromNode?.isFormerMember || toNode?.isFormerMember,
                 );
+
                 return (
                   <div
                     key={link.id}
@@ -422,7 +393,7 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
               </button>
             </div>
 
-            <DongSegmentedSwitch
+            <SegmentedSwitch
               options={GRAPH_TYPE_OPTIONS}
               value={graphType}
               onChange={onGraphTypeChange}

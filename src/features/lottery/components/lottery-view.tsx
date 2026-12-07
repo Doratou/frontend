@@ -25,10 +25,7 @@ import {
   resolveOptionProfiles,
   toHistoryEntries,
 } from '@/features/lottery/utils';
-// eslint-disable-next-line import-x/no-restricted-paths -- existing shared user-profile hook
-import { useUserProfiles } from '@/features/users/hooks/use-user-profiles';
-
-// Stable fallback removed now that useLotteryMembers returns a memoized array.
+import { useUserProfiles } from '@/hooks/use-user-profiles';
 
 interface LotteryViewProps {
   // Values the create dialog opens with as soon as the page is ready (for example
@@ -145,8 +142,13 @@ function LotteryContent({
   const hasDraft = stageLottery?.status === 'draft';
   const isCheckingDraft = pinned === null && activeQuery.isPending;
   // The create dialog opens by itself for a pending draft, once it is known that
-  // the group has no unexecuted lottery.
-  const isDraftOpen = draft !== null && !isCheckingDraft && !hasDraft;
+  // the group has no unexecuted lottery, no fetch error, and no finished spin on screen.
+  const isDraftOpen =
+    draft !== null &&
+    pinned === null &&
+    !isCheckingDraft &&
+    !activeQuery.isError &&
+    !hasDraft;
   const openCreate = () => setIsCreateOpen(true);
   const handleCreateOpenChange = (next: boolean) => {
     setIsCreateOpen(next);

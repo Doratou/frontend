@@ -36,7 +36,7 @@ function GroupWorldBackdrop({ groupId }: { groupId?: string }) {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-0 overflow-hidden bg-linear-to-b from-secondary-10/55 via-white to-white dark:from-secondary-80/25 dark:via-background dark:to-background"
+      className="pointer-events-none absolute inset-0 z-0 overflow-hidden bg-linear-to-b from-secondary-10/55 via-white to-white"
     >
       <div
         className="absolute inset-x-0 top-0 h-72 overflow-hidden"
@@ -54,7 +54,7 @@ function GroupWorldBackdrop({ groupId }: { groupId?: string }) {
               ? coverImage.onError
               : undefined
           }
-          className="size-full object-cover opacity-[0.08] saturate-125 select-none dark:opacity-[0.14]"
+          className="size-full object-cover opacity-[0.08] saturate-125 select-none"
         />
       </div>
     </div>
@@ -107,7 +107,7 @@ export const GroupLayout: React.FC<GroupLayoutProps> = ({
       <GroupArrivalSignal groupId={groupId || undefined} />
       <div
         dir="rtl"
-        className="fixed inset-0 box-border flex h-dvh w-full overflow-hidden overscroll-none bg-white dark:bg-background"
+        className="fixed inset-0 box-border flex h-dvh w-full overflow-hidden overscroll-none bg-white"
       >
         <GroupWorldBackdrop groupId={groupId || undefined} />
 
@@ -138,5 +138,4 @@ export const GroupLayout: React.FC<GroupLayoutProps> = ({
   );
 };
 
-export const DashboardLayout = GroupLayout;
 export default GroupLayout;

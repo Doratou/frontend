@@ -38,6 +38,8 @@ function ContactTextField({
   label,
   type,
   createLabel,
+  emptyStatusLabel,
+  unverifiedLabel,
   displayValue,
   isVerified,
   icon,
@@ -67,7 +69,8 @@ function ContactTextField({
           dir={hasValue ? 'ltr' : 'rtl'}
           readOnly
           iconCircle={false}
-          value={displayValue ?? 'هنوز ثبت نشده'}
+          value={displayValue ?? emptyStatusLabel}
+          description={hasValue && !verified ? unverifiedLabel : undefined}
           status={verified ? 'success' : 'default'}
           statusIconPosition="inside"
           startAdornment={icon}
@@ -187,14 +190,14 @@ export function ProfilePersonalInfoCard({
   return (
     <section
       aria-label="اطلاعات شخصی"
-      className="flex h-full flex-col gap-4 rounded-[20px] border border-white bg-white/95 p-4.5 shadow-[0_4px_14px_rgba(58,53,135,0.05)] md:p-5 dark:border-border dark:bg-muted/45 dark:shadow-none"
+      className="flex h-full flex-col gap-4 rounded-[20px] border border-white bg-white/95 p-4.5 shadow-[0_4px_14px_rgba(58,53,135,0.05)] md:p-5"
     >
       <div className="relative flex items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-0.5">
-          <h2 className="text-heading-6 text-primary-80 md:text-heading-5 dark:text-foreground">
+          <h2 className="text-heading-6 text-primary-80 md:text-heading-5">
             اطلاعات شخصی
           </h2>
-          <p className="text-caption text-neutral-70 dark:text-muted-foreground">
+          <p className="text-caption text-neutral-70">
             اطلاعات حساب خود را مشاهده و ویرایش کنید
           </p>
         </div>
@@ -317,7 +320,7 @@ export function ProfilePersonalInfoCard({
           </div>
         </div>
 
-        <div className="h-px w-full bg-primary-10 dark:bg-border/70" />
+        <div className="h-px w-full bg-primary-10" />
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <ContactTextField
@@ -345,21 +348,19 @@ export function ProfilePersonalInfoCard({
           />
         </div>
 
-        <div className="h-px w-full bg-primary-10 dark:bg-border/70" />
+        <div className="h-px w-full bg-primary-10" />
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <div
               aria-hidden="true"
-              className="flex size-10.5 shrink-0 items-center justify-center rounded-[13px] bg-primary-10 text-primary-70 dark:bg-muted dark:text-primary-30"
+              className="flex size-10.5 shrink-0 items-center justify-center rounded-[13px] bg-primary-10 text-primary-70"
             >
               <Lock className="size-5" />
             </div>
             <div className="min-w-0">
-              <p className="text-button-sm text-neutral-80 dark:text-foreground">
-                رمز عبور
-              </p>
-              <p className="text-caption text-neutral-70 dark:text-muted-foreground">
+              <p className="text-button-sm text-neutral-80">رمز عبور</p>
+              <p className="text-caption text-neutral-70">
                 {passwordLastChangedLabel}
               </p>
             </div>

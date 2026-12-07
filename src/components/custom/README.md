@@ -17,7 +17,6 @@
 | `password-field.tsx`                                       | نمایش/پنهان‌سازی رمز بر TextField                        |
 | `otp-input.tsx`                                            | خانه‌های OTP، normalization و نمایش زمان/ارسال مجدد      |
 | `loading-button.tsx`                                       | جلوگیری از کلیک مجدد و `aria-busy` هنگام عملیات          |
-| `theme-toggle.tsx`                                         | تغییر تم موجود                                           |
 | `custom-toast.tsx`                                         | ظاهر و آیکون‌های متحرک اعلان‌ها بر Sonner                |
 | `page-loading.tsx` / `empty-state.tsx` / `error-state.tsx` | وضعیت‌های مشترک موجود                                    |
 
@@ -243,6 +242,5 @@ Controller از react-hook-form، z از zod و resolver/schema/hook از فای
 - Focus و reduced-motion افزوده شدند. label در disabledِ دارای مقدار بالا می‌ماند، اما disabled واقعی focus نمی‌شود. وضعیت بیرون قاب تصمیم ترکیب API است؛ property مستقل منتشرشدهٔ Figma نیست.
 - هاله پس از بازخورد بصری کاربر به ۷۵٪ مقدار Figma کاهش یافت: عادی ۲٫۲۵px بیرونی، شناور ۶px مرکزی با ۳px در هر سمت؛ opacity رنگ‌ها مطابق مشخصات باقی است.
 - آیکون وضعیت به درخواست کاربر روشن‌تر و هم‌رنگ قاب است: موفق Secondary/70 و خطا Danger/40؛ رنگ تیره‌تر label برای کنتراست متن حفظ می‌شود.
-- Dark Theme طراحی مستقلی در Figma ندارد؛ نگاشت فعلی برای کنترل‌ها مصرف شد. این تطبیق فنی است، نه تأیید طراحی نهایی Dark.
 
 ## اعتبارسنجی

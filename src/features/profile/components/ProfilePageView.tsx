@@ -193,7 +193,7 @@ export function ProfilePageView({
             onChangePreference={onChangePreference}
             mobileExtraContent={
               <>
-                <div className="h-px w-full bg-primary-10 dark:bg-border/70" />
+                <div className="h-px w-full bg-primary-10" />
                 <ProfileTelegramCard
                   embedded
                   isConnected={profile.isTelegramConnected}
