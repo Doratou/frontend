@@ -329,7 +329,7 @@ export function GroupsView() {
           size="md"
           radius="lg"
           onClick={handleOpenCreate}
-          startIcon={<Plus className="size-4" aria-hidden="true" />}
+          endIcon={<Plus className="size-4" aria-hidden="true" />}
           className="h-9.5 w-full justify-center text-button-sm @2xl:order-2 @2xl:h-10 @2xl:w-auto @2xl:px-4"
         >
           ایجاد اکیپ جدید

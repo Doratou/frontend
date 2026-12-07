@@ -126,7 +126,7 @@ export function GroupCard({
       <div className="relative flex flex-1 flex-col gap-2.5 px-3 pt-2.5 pb-3 sm:gap-3 sm:px-4 sm:pt-3 sm:pb-4">
         {/* Header Row: Overlapping Photo on Right + Title/Desc */}
         <div className="flex items-start gap-2.5 sm:gap-3">
-          <div className="-mt-8 grid size-16 shrink-0 place-items-center overflow-hidden rounded-2xl border-2 border-primary-30 bg-white p-0.5 shadow-sm sm:-mt-11 sm:size-21 lg:-mt-13 lg:size-24">
+          <div className="-mt-10 grid size-20 shrink-0 place-items-center overflow-hidden rounded-2xl border-2 border-primary-30 bg-white p-0.5 shadow-sm sm:-mt-11 sm:size-21 lg:-mt-13 lg:size-24">
             {photoSrc ? (
               <img
                 src={photoSrc}
@@ -140,10 +140,7 @@ export function GroupCard({
               />
             ) : (
               <div className="grid size-full place-items-center rounded-xl bg-linear-to-br from-primary-10 to-secondary-10 text-primary-60">
-                <Users
-                  className="size-8 stroke-[1.6] lg:size-9"
-                  aria-hidden="true"
-                />
+                <Users className="size-9 stroke-[1.6]" aria-hidden="true" />
               </div>
             )}
           </div>
@@ -287,9 +284,11 @@ export function GroupCard({
 
       {/* Footer Meta Strip */}
       <footer className="flex flex-col border-t border-neutral-20 bg-primary-10/70 text-caption text-primary-70 sm:flex-row sm:items-center">
-        <div className="flex min-w-0 flex-1 items-center justify-center gap-1.5 px-3 py-1.5 sm:py-2">
+        <div className="flex min-w-0 items-center justify-center gap-1.5 px-3 py-1.5 sm:max-w-[45%] sm:flex-none sm:py-2">
           <Calendar className="size-3.5 shrink-0" aria-hidden="true" />
-          <span className="truncate font-medium">{group.dateRangeLabel}</span>
+          <span title={group.dateRangeLabel} className="truncate font-medium">
+            {group.dateRangeLabel}
+          </span>
         </div>
 
         <div className="h-px w-full shrink-0 bg-neutral-20 sm:h-8 sm:w-px" />
@@ -297,7 +296,9 @@ export function GroupCard({
         <div className="flex min-w-0 flex-1 items-center justify-center gap-1.5 px-3 py-1.5 sm:py-2">
           <User className="size-3.5 shrink-0" aria-hidden="true" />
           <span className="shrink-0 text-neutral-60">ایجاد شده توسط</span>
-          <span className="truncate font-medium">{creatorName}</span>
+          <span title={creatorName} className="truncate font-medium">
+            {creatorName}
+          </span>
         </div>
       </footer>
     </article>

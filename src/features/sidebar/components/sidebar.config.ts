@@ -34,12 +34,12 @@ export const SIDEBAR_NAV_ITEMS: Record<SidebarPage, SidebarNavItem[]> = {
       icon: LayoutGrid,
     },
     { id: 'groups', label: 'اکیپ‌ها', href: '/home/groups', icon: Users },
-    {
-      id: 'memories',
-      label: 'خاطرات',
-      href: '/home/memories',
-      icon: ImageIcon,
-    },
+    // {
+    //   id: 'memories',
+    //   label: 'خاطرات',
+    //   href: '/home/memories',
+    //   icon: ImageIcon,
+    // },
     { id: 'friends', label: 'دوستان', href: '/home/friends', icon: UserCheck },
     { id: 'wallet', label: 'کیف پول', href: '/home/wallet', icon: Wallet },
     { id: 'profile', label: 'پروفایل', href: '/home/profile', icon: User },
