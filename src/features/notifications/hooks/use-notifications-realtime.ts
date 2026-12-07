@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router';
 import { toast } from '@/components/custom/toast';
 import { ROOT_QUERY_KEYS } from '@/lib/query-keys';
-import { wsEnvelopeSchema } from '../api/contracts';
+import { useAuthStore } from '@/stores/auth-store';
+import { isHiddenNotificationEvent, wsEnvelopeSchema } from '../api/contracts';
 import {
   buildNotificationsWsUrl,
   syncNotifications,
@@ -32,35 +32,57 @@ function extractEventGroupId(
 }
 
 export function useNotificationsRealtime({
-  accessToken,
   enabled = true,
+  getAccessToken,
+  onNavigate,
 }: {
-  accessToken: string | null;
   enabled?: boolean;
-}) {
+  getAccessToken?: () => Promise<string | null>;
+  onNavigate?: (to: string) => void;
+} = {}) {
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
-  const navigateRef = useRef(navigate);
+  const sessionKey = useAuthStore((state) =>
+    state.status === 'authenticated' &&
+    state.user?.id &&
+    state.tokens?.accessToken
+      ? state.user.id
+      : null,
+  );
+  const getAccessTokenRef = useRef(getAccessToken);
+  const onNavigateRef = useRef(onNavigate);
   useEffect(() => {
-    navigateRef.current = navigate;
-  }, [navigate]);
+    getAccessTokenRef.current = getAccessToken;
+  }, [getAccessToken]);
+  useEffect(() => {
+    onNavigateRef.current = onNavigate;
+  }, [onNavigate]);
   const reconnectAttemptRef = useRef(0);
   const hasConnectedBeforeRef = useRef(false);
 
   useEffect(() => {
-    if (!enabled || !accessToken) return;
+    if (!enabled || !sessionKey) return;
 
     let socket: WebSocket | null = null;
     let reconnectTimer: number | null = null;
     let syncTimer: number | null = null;
+    let connectInFlight = false;
     let syncInFlight = false;
     let pendingSync = false;
+    let pendingForceInvalidate = false;
     let disposed = false;
 
-    const runSync = async () => {
+    const clearReconnectTimer = () => {
+      if (reconnectTimer !== null) {
+        window.clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+      }
+    };
+
+    const runSync = async (forceListInvalidateOnEmpty = false) => {
       if (disposed) return;
       if (syncInFlight) {
         pendingSync = true;
+        if (forceListInvalidateOnEmpty) pendingForceInvalidate = true;
         return;
       }
       syncInFlight = true;
@@ -70,6 +92,14 @@ export function useNotificationsRealtime({
           const synced = await syncNotifications({ sinceId });
           if (!disposed && synced.items.length > 0) {
             mergeSyncedNotificationsIntoCache(queryClient, synced.items);
+          } else if (
+            !disposed &&
+            forceListInvalidateOnEmpty &&
+            synced.items.length === 0
+          ) {
+            void queryClient.invalidateQueries({
+              queryKey: notificationKeys.lists(),
+            });
           }
           if (!disposed && synced.hasMore) {
             void queryClient.invalidateQueries({
@@ -90,32 +120,87 @@ export function useNotificationsRealtime({
         // Fallback to standard React Query refetch when sync fails transiently.
         if (!disposed) {
           void queryClient.invalidateQueries({
+            queryKey: notificationKeys.lists(),
+          });
+          void queryClient.invalidateQueries({
             queryKey: notificationKeys.unreadCounts(),
           });
         }
       } finally {
         syncInFlight = false;
         if (pendingSync && !disposed) {
+          const forceNext = pendingForceInvalidate;
           pendingSync = false;
-          void runSync();
+          pendingForceInvalidate = false;
+          void runSync(forceNext);
         }
       }
     };
 
-    const scheduleSync = () => {
+    const scheduleSync = (forceListInvalidateOnEmpty = false) => {
       if (disposed) return;
+      if (forceListInvalidateOnEmpty) pendingForceInvalidate = true;
       if (syncTimer !== null) window.clearTimeout(syncTimer);
       syncTimer = window.setTimeout(() => {
         syncTimer = null;
-        void runSync();
+        const force = pendingForceInvalidate;
+        pendingForceInvalidate = false;
+        void runSync(force);
       }, SYNC_DEBOUNCE_MS);
     };
 
-    const connect = () => {
+    const scheduleReconnect = () => {
+      if (disposed || reconnectTimer !== null) return;
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        return;
+      }
+      const delay = Math.min(
+        INITIAL_RECONNECT_MS * 2 ** reconnectAttemptRef.current,
+        MAX_RECONNECT_MS,
+      );
+      reconnectAttemptRef.current += 1;
+      reconnectTimer = window.setTimeout(() => {
+        reconnectTimer = null;
+        void connect();
+      }, delay);
+    };
+
+    const connect = async () => {
+      if (disposed || connectInFlight) return;
+      if (
+        socket &&
+        (socket.readyState === WebSocket.OPEN ||
+          socket.readyState === WebSocket.CONNECTING)
+      ) {
+        return;
+      }
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        return;
+      }
+
+      connectInFlight = true;
+      let token: string | null;
+      try {
+        token = getAccessTokenRef.current
+          ? await getAccessTokenRef.current()
+          : (useAuthStore.getState().tokens?.accessToken ?? null);
+      } catch {
+        token = null;
+      } finally {
+        connectInFlight = false;
+      }
+
       if (disposed) return;
+      if (!token) {
+        if (useAuthStore.getState().status === 'authenticated') {
+          scheduleReconnect();
+        }
+        return;
+      }
+
       let wsUrl: string;
       try {
-        wsUrl = buildNotificationsWsUrl(accessToken);
+        wsUrl = buildNotificationsWsUrl(token);
       } catch {
         return;
       }
@@ -123,8 +208,26 @@ export function useNotificationsRealtime({
       const ws = new WebSocket(wsUrl);
       socket = ws;
 
+      ws.onopen = () => {
+        if (disposed || socket !== ws) {
+          ws.close(1000, 'component unmounted');
+          return;
+        }
+        reconnectAttemptRef.current = 0;
+        if (hasConnectedBeforeRef.current) {
+          scheduleSync();
+        }
+        hasConnectedBeforeRef.current = true;
+      };
+
       ws.onmessage = (messageEvent) => {
-        if (typeof messageEvent.data !== 'string') return;
+        if (
+          disposed ||
+          socket !== ws ||
+          typeof messageEvent.data !== 'string'
+        ) {
+          return;
+        }
         let parsedJson: unknown;
         try {
           parsedJson = JSON.parse(messageEvent.data);
@@ -132,18 +235,19 @@ export function useNotificationsRealtime({
           return;
         }
         const parsed = wsEnvelopeSchema.safeParse(parsedJson);
-        if (!parsed.success) return;
-
-        const { event, data } = parsed.data;
-        if (event === 'ws.connected') {
-          reconnectAttemptRef.current = 0;
-          if (hasConnectedBeforeRef.current) {
-            scheduleSync();
+        if (!parsed.success) {
+          if (import.meta.env.DEV) {
+            console.warn(
+              '[WS] Unrecognized message envelope:',
+              parsedJson,
+              parsed.error.issues,
+            );
           }
-          hasConnectedBeforeRef.current = true;
           return;
         }
 
+        const { event } = parsed.data;
+        const data = parsed.data.data ?? undefined;
         if (event.startsWith('ws.') || event === 'token.price_updated') {
           return;
         }
@@ -242,7 +346,7 @@ export function useNotificationsRealtime({
                 ? {
                     label: 'مشاهده',
                     onClick: () => {
-                      void navigateRef.current(
+                      onNavigateRef.current?.(
                         `/group/${encodeURIComponent(groupId)}/assistant?tab=checklist`,
                       );
                     },
@@ -261,7 +365,7 @@ export function useNotificationsRealtime({
                     ? {
                         label: 'مشاهده',
                         onClick: () => {
-                          void navigateRef.current(
+                          onNavigateRef.current?.(
                             `/group/${encodeURIComponent(groupId)}/assistant?tab=checklist&suggestionId=${encodeURIComponent(String(suggestionId))}`,
                           );
                         },
@@ -272,39 +376,41 @@ export function useNotificationsRealtime({
           }
         }
 
-        scheduleSync();
+        if (!isHiddenNotificationEvent(event, extractEventGroupId(data))) {
+          scheduleSync(true);
+        }
       };
 
       ws.onclose = (closeEvent) => {
         if (disposed || socket !== ws) return;
+        if (import.meta.env.DEV) {
+          console.warn('[WS] Closed:', closeEvent.code, closeEvent.reason);
+        }
+        ws.onopen = null;
+        ws.onmessage = null;
+        ws.onclose = null;
+        ws.onerror = null;
         socket = null;
-        // 1000 = Normal Closure; do not auto-reconnect on intentional close.
-        if (closeEvent.code === 1000) return;
-        const delay = Math.min(
-          INITIAL_RECONNECT_MS * 2 ** reconnectAttemptRef.current,
-          MAX_RECONNECT_MS,
-        );
-        reconnectAttemptRef.current += 1;
-        reconnectTimer = window.setTimeout(() => {
-          reconnectTimer = null;
-          connect();
-        }, delay);
+        scheduleReconnect();
       };
     };
 
     const handleVisibilityOrOnline = () => {
-      if (document.visibilityState !== 'visible') return;
+      if (disposed || document.visibilityState !== 'visible') return;
       const isSocketOpen = socket?.readyState === WebSocket.OPEN;
+      const isSocketActive =
+        isSocketOpen || socket?.readyState === WebSocket.CONNECTING;
       if (!isSocketOpen) {
         scheduleSync();
       }
-      if (!socket && reconnectTimer === null && !disposed) {
+      if (!isSocketActive && !connectInFlight) {
+        clearReconnectTimer();
         reconnectAttemptRef.current = 0;
-        connect();
+        void connect();
       }
     };
 
-    connect();
+    void connect();
     window.addEventListener('online', handleVisibilityOrOnline);
     document.addEventListener('visibilitychange', handleVisibilityOrOnline);
 
@@ -317,12 +423,25 @@ export function useNotificationsRealtime({
         'visibilitychange',
         handleVisibilityOrOnline,
       );
-      if (reconnectTimer !== null) window.clearTimeout(reconnectTimer);
+      clearReconnectTimer();
       if (syncTimer !== null) window.clearTimeout(syncTimer);
       if (socket) {
-        socket.close(1000, 'component unmounted');
+        const currentSocket = socket;
         socket = null;
+        currentSocket.onmessage = null;
+        currentSocket.onclose = null;
+        currentSocket.onerror = null;
+        if (currentSocket.readyState === WebSocket.OPEN) {
+          currentSocket.onopen = null;
+          currentSocket.close(1000, 'component unmounted');
+        } else if (currentSocket.readyState === WebSocket.CONNECTING) {
+          currentSocket.onopen = () => {
+            currentSocket.close(1000, 'component unmounted');
+          };
+        } else {
+          currentSocket.onopen = null;
+        }
       }
     };
-  }, [accessToken, enabled, queryClient]);
+  }, [enabled, sessionKey, queryClient]);
 }

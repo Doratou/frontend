@@ -270,7 +270,10 @@ function GroupSettingsContent({
                 onError={cover.onError}
                 className="size-18 shrink-0 text-2xl"
               />
-              <h3 className="mt-3 line-clamp-1 w-full text-heading-5 font-black text-neutral-80">
+              <h3
+                dir="auto"
+                className="mt-3 line-clamp-1 w-full font-['IRANYekan','Vazirmatn',Tahoma,sans-serif] text-heading-5 font-bold text-[#005249]"
+              >
                 {group.title}
               </h3>
               <div className="mt-2.5">
@@ -317,7 +320,10 @@ function GroupSettingsContent({
                   className="size-12 shrink-0 rounded-2xl border-secondary-30/80 text-base"
                 />
                 <div className="min-w-0 flex-1">
-                  <h3 className="line-clamp-1 text-heading-6 font-black text-neutral-80">
+                  <h3
+                    dir="auto"
+                    className="line-clamp-1 font-['IRANYekan','Vazirmatn',Tahoma,sans-serif] text-heading-6 font-bold text-[#005249]"
+                  >
                     {group.title}
                   </h3>
                   <div className="mt-1.5 flex flex-wrap items-center gap-1.5">

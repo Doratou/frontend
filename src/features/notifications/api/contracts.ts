@@ -51,14 +51,47 @@ export const deleteNotificationDtoSchema = z.object({
 });
 
 export const wsEnvelopeSchema = z.object({
-  id: z.string().optional(),
+  id: z.union([z.string(), z.number()]).nullable().optional(),
   event: z.string().min(1),
-  channel: z.string().optional(),
-  data: z.record(z.string(), z.unknown()).optional(),
-  timestamp: z.string().optional(),
+  channel: z.string().nullable().optional(),
+  data: z.record(z.string(), z.unknown()).nullable().optional(),
+  timestamp: z.string().nullable().optional(),
 });
 
 export type WsEnvelope = z.infer<typeof wsEnvelopeSchema>;
+
+const HIDDEN_NOTIFICATION_EVENTS = new Set([
+  'checklist.updated',
+  'hamyar.trip_suggestion_ready',
+  'settlement.paid',
+  'poll.created',
+  'poll.closed',
+  'draw.created',
+  'draw.result',
+  'group.member_joined',
+  'group.member_left',
+  'group.announcement',
+]);
+
+export function isHiddenNotificationEvent(
+  event: string,
+  groupId: string | number | null | undefined,
+): boolean {
+  if (HIDDEN_NOTIFICATION_EVENTS.has(event)) return true;
+  if (event.startsWith('checklist.')) return true;
+  const hasGroup =
+    typeof groupId === 'number'
+      ? Number.isInteger(groupId) && groupId > 0
+      : typeof groupId === 'string' && groupId.trim().length > 0;
+  return hasGroup && event !== 'group.invite_received';
+}
+
+export function isVisibleNotification(
+  item: Pick<NotificationItem, 'event' | 'category' | 'groupId'>,
+): boolean {
+  if (item.category === 'checklist') return false;
+  return !isHiddenNotificationEvent(item.event, item.groupId);
+}
 
 function readString(
   data: Record<string, unknown>,

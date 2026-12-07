@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useLocation } from 'react-router';
 import { Bell, Home, type LucideIcon } from 'lucide-react';
 import { useAttachmentUrl } from '@/hooks/use-attachment-url';
@@ -10,11 +10,7 @@ import { NotificationsMenu } from '@/features/home-header/components/Notificatio
 import { ProfileMenu } from '@/features/home-header/components/ProfileMenu';
 import type { HomeHeaderProps } from '@/features/home-header/types';
 import { projectNotificationPreview } from '@/features/notifications/format';
-import {
-  useNotificationsInfiniteQuery,
-  useUnreadNotificationsCount,
-} from '@/features/notifications/hooks/use-notifications';
-import { useNotificationsRealtime } from '@/features/notifications/hooks/use-notifications-realtime';
+import { useNotificationsInfiniteQuery } from '@/features/notifications/hooks/use-notifications';
 import { SIDEBAR_NAV_ITEMS } from '@/features/sidebar/components/sidebar.config';
 import { useSidebarStore } from '@/stores/sidebar-store';
 
@@ -62,24 +58,14 @@ export function AppHomeHeader({ headerProps }: AppHomeHeaderProps) {
   );
   const openMobileSidebar = useSidebarStore((state) => state.openMobile);
   const { logout, isLoggingOut } = useLogout();
-  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
-
-  useNotificationsRealtime({
-    accessToken,
-    enabled: Boolean(accessToken),
-  });
 
   const {
     items: notificationItems,
     latestUnreadCount,
     isLoading: isNotificationsLoading,
   } = useNotificationsInfiniteQuery({
-    enabled: Boolean(accessToken) && isNotificationsOpen,
+    enabled: Boolean(accessToken),
   });
-  const { data: unreadData } = useUnreadNotificationsCount(
-    undefined,
-    Boolean(accessToken),
-  );
 
   const avatarAttachmentId =
     authUser?.avatarAttachmentId != null
@@ -87,7 +73,7 @@ export function AppHomeHeader({ headerProps }: AppHomeHeaderProps) {
       : null;
   const { data: avatarUrl } = useAttachmentUrl(avatarAttachmentId);
 
-  const hasUnread = (unreadData?.unreadCount ?? latestUnreadCount ?? 0) > 0;
+  const hasUnread = (latestUnreadCount ?? 0) > 0;
 
   const headerNotifications = useMemo(
     () => projectNotificationPreview(notificationItems, HEADER_PREVIEW_LIMIT),
@@ -112,7 +98,6 @@ export function AppHomeHeader({ headerProps }: AppHomeHeaderProps) {
       user={user}
       hasUnread={hasUnread}
       onOpenMobileMenu={openMobileSidebar}
-      onNotificationsOpenChange={setIsNotificationsOpen}
       profileMenu={
         <ProfileMenu
           user={user}

@@ -186,7 +186,10 @@ export function OverviewSection() {
           )}
         </div>
         <div className="min-w-0">
-          <h3 className="line-clamp-1 text-heading-5 font-black text-neutral-80">
+          <h3
+            dir="auto"
+            className="line-clamp-1 font-['IRANYekan','Vazirmatn',Tahoma,sans-serif] text-heading-5 font-bold text-[#005249]"
+          >
             {group.title}
           </h3>
           <p className="mt-1 line-clamp-2 text-caption text-neutral-60">

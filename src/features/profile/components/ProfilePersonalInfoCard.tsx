@@ -84,7 +84,7 @@ function ContactTextField({
           }
         />
       </div>
-      <div className="mt-[0.45rem] flex h-11 shrink-0 items-center md:h-12">
+      <div className="mt-[0.45rem] flex h-11 shrink-0 items-center md:h-10">
         {hasValue ? (
           <Button
             type="button"
@@ -278,7 +278,7 @@ export function ProfilePersonalInfoCard({
               }}
             />
           </div>
-          <div className="mt-[0.45rem] flex h-11 shrink-0 items-center md:h-12">
+          <div className="mt-[0.45rem] flex h-11 shrink-0 items-center md:h-10">
             {isSavingName ? (
               <span
                 aria-hidden="true"

@@ -68,6 +68,29 @@ function removeGroupFromCache(queryClient: QueryClient, groupId: string) {
   void queryClient.invalidateQueries({ queryKey: groupKeys.lists() });
 }
 
+function applyUpdatedGroupSettings(
+  queryClient: QueryClient,
+  groupId: string,
+  updated: GroupSettingsData,
+) {
+  const key = groupKeys.settings(groupId);
+  const prev = queryClient.getQueryData<GroupSettingsData>(key);
+  const merged =
+    prev && updated.members.length === 0
+      ? {
+          ...updated,
+          members: prev.members,
+          memberCount:
+            updated.memberCount > 0 ? updated.memberCount : prev.memberCount,
+          creator: prev.creator,
+        }
+      : updated;
+  queryClient.setQueryData(key, merged);
+  if (merged.members.length === 0) {
+    void queryClient.invalidateQueries({ queryKey: key });
+  }
+}
+
 function toSharedMembers(data: GroupSettingsData): SharedGroupMember[] {
   return data.members.map((member) => {
     const attachmentIdNum =
@@ -171,7 +194,7 @@ export function useUpdateGroupInfo(groupId: string) {
     mutationFn: (data: { title?: string; description?: string }) =>
       updateGroupInfo(groupId, data),
     onSuccess: (updated) => {
-      queryClient.setQueryData(groupKeys.settings(groupId), updated);
+      applyUpdatedGroupSettings(queryClient, groupId, updated);
       toast.success('مشخصات اکیپ با موفقیت ذخیره شد');
       void queryClient.invalidateQueries({ queryKey: groupKeys.lists() });
     },
@@ -198,7 +221,7 @@ export function useUpdateGroupCover(groupId: string) {
           accessUrl: updated.groupPhotoSrc,
         });
       }
-      queryClient.setQueryData(groupKeys.settings(groupId), updated);
+      applyUpdatedGroupSettings(queryClient, groupId, updated);
       toast.success('عکس اکیپ به‌روزرسانی شد');
       void queryClient.invalidateQueries({ queryKey: groupKeys.lists() });
     },

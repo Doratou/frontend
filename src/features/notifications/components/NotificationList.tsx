@@ -118,13 +118,27 @@ export function NotificationList({
           ) : null}
         </div>
       ) : items.length === 0 ? (
-        <div className="flex flex-1 items-center justify-center p-4">
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 p-4">
           <EmptyState
             icon={<BellOff strokeWidth={1.8} />}
             title="اعلانی وجود ندارد"
             description="هر زمان اعلان جدیدی ثبت شود اینجا نمایش داده می‌شود."
             className="w-full border-0 p-4"
           />
+          {hasMore && onLoadMore ? (
+            <LoadingButton
+              type="button"
+              variant="outline"
+              size="md"
+              radius="lg"
+              isLoading={isFetchingNextPage}
+              loadingText="در حال بارگذاری…"
+              onClick={onLoadMore}
+              className="h-8.5 touch-manipulation rounded-[10px] px-4 text-caption font-medium"
+            >
+              بارگذاری اعلانات قدیمی‌تر
+            </LoadingButton>
+          ) : null}
         </div>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-3">

@@ -53,12 +53,12 @@ export function CreateCustomOption({ onAdd }: CreateCustomOptionProps) {
             }
           }}
         />
-        {/* Match the md text field height (44px on mobile, 40px on desktop). */}
+        {/* Match the md text field top offset (0.45rem) and height (44px on mobile, 40px on desktop). */}
         <Button
           variant="outline"
           tone="secondary"
           radius="md"
-          className="h-11 shrink-0 md:h-10"
+          className="mt-[0.45rem] h-11 shrink-0 md:h-10"
           onClick={submit}
           endIcon={<Plus className="size-4" />}
         >
