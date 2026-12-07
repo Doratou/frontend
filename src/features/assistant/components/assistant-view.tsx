@@ -1,9 +1,11 @@
-import { useMemo, useState } from 'react';
-import { Sparkles } from 'lucide-react';
-import { ErrorState } from '@/components/custom/error-state';
+import { useState } from 'react';
+import { CheckSquare, Sparkles } from 'lucide-react';
 import { GroupPageHeader } from '@/components/custom/group-page-header';
-import { cn } from '@/lib/utils';
-import { useAssistantGroupId } from '../hooks/use-assistant-group-id';
+import {
+  SegmentedSwitch,
+  type SegmentedOption,
+} from '@/components/custom/segmented-switch';
+import { useGroupId } from '@/hooks/use-group-id';
 import { usePopularCities } from '../hooks/use-popular-cities';
 import { useTripSuggestions } from '../hooks/use-trip-suggestions';
 import { useWeatherForecast } from '../hooks/use-weather-forecast';
@@ -21,13 +23,13 @@ import { SuggestionDetailsDialog } from './suggestion-details-dialog';
 import { WeatherMapPicker } from './weather-map-picker';
 import { WeatherResults } from './weather-results';
 
-const ASSISTANT_TABS: { value: AssistantTab; label: string }[] = [
-  { value: 'weather', label: 'آب و هوا' },
-  { value: 'checklist', label: 'چک لیست' },
+const ASSISTANT_TABS: readonly SegmentedOption<AssistantTab>[] = [
+  { id: 'weather', label: 'آب و هوا' },
+  { id: 'checklist', label: 'چک لیست' },
 ];
 
 export function AssistantView() {
-  const groupId = useAssistantGroupId();
+  const groupId = useGroupId();
   const [activeTab, setActiveTab] = useState<AssistantTab>('weather');
 
   // Weather tab state
@@ -38,13 +40,7 @@ export function AssistantView() {
     null,
   );
 
-  // Checklist tab state
-  const [isCreatingSuggestion, setIsCreatingSuggestion] = useState(false);
-  const [suggestionsPage, setSuggestionsPage] = useState(1);
-  const [selectedSuggestion, setSelectedSuggestion] =
-    useState<TripSuggestion | null>(null);
-
-  const { minDateApi, maxDateApi } = useMemo(() => getForecastBounds(), []);
+  const { minDateApi, maxDateApi } = getForecastBounds();
   const { cities } = usePopularCities(groupId);
   const weatherQuery = useWeatherForecast(groupId, queryParams);
   const suggestionsQuery = useTripSuggestions(groupId, suggestionsPage, 6);
@@ -58,61 +54,40 @@ export function AssistantView() {
 
   const handleFetchForecast = () => {
     if (!location || !startDate || !endDate) return;
-    setQueryParams({
+    const nextParams: WeatherQueryParams = {
       lat: location.latitude,
       lng: location.longitude,
       startDate,
       endDate,
-    });
+    };
+    if (
+      queryParams &&
+      queryParams.lat === nextParams.lat &&
+      queryParams.lng === nextParams.lng &&
+      queryParams.startDate === nextParams.startDate &&
+      queryParams.endDate === nextParams.endDate
+    ) {
+      void weatherQuery.refetch();
+      return;
+    }
+    setQueryParams(nextParams);
   };
-
-  if (groupId === null) {
-    return (
-      <ErrorState error={new Error('Missing group id')} title="اکیپ پیدا نشد" />
-    );
-  }
 
   return (
     <div className="flex flex-col gap-4 px-3 py-2.5 sm:px-4 sm:py-3 xl:p-0">
       <GroupPageHeader title="همیار" logo={<Sparkles className="size-6" />} />
 
-      <div className="flex flex-col gap-4 rounded-2xl border border-secondary-60/30 bg-white p-4 md:p-5 dark:border-border dark:bg-card">
-        {/* Segmented Tab Switcher (hidden while creating a new suggestion) */}
-        {!(activeTab === 'checklist' && isCreatingSuggestion) && (
-          <div className="flex items-center">
-            <div
-              role="tablist"
-              aria-label="بخش‌های همیار"
-              className="grid w-full grid-cols-2 items-center gap-1 rounded-xl border border-secondary-20/70 bg-secondary-10/60 p-1 sm:inline-flex sm:w-auto dark:border-secondary-80/50 dark:bg-secondary-80/25"
-            >
-              {ASSISTANT_TABS.map((tab) => {
-                const isSelected = activeTab === tab.value;
-                return (
-                  <button
-                    key={tab.value}
-                    type="button"
-                    role="tab"
-                    aria-selected={isSelected}
-                    onClick={() => {
-                      setActiveTab(tab.value);
-                      if (tab.value === 'weather') {
-                        setIsCreatingSuggestion(false);
-                      }
-                    }}
-                    className={cn(
-                      'rounded-lg px-4 py-2 text-center text-button-sm transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-60 sm:py-1.5',
-                      isSelected
-                        ? 'bg-secondary-70 text-white shadow-xs'
-                        : 'text-secondary-70 hover:bg-secondary-20/50 dark:text-secondary-30',
-                    )}
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
+      <div className="flex flex-col gap-4 rounded-2xl border border-secondary-60/30 bg-white p-4 md:p-5">
+        {/* Segmented Tab Switcher */}
+        <div className="flex items-center">
+          <SegmentedSwitch
+            options={ASSISTANT_TABS}
+            value={activeTab}
+            onChange={setActiveTab}
+            mobileLayout="fill"
+            ariaLabel="بخش‌های همیار"
+          />
+        </div>
 
         {activeTab === 'weather' ? (
           <div className="flex flex-col gap-4">
@@ -141,30 +116,34 @@ export function AssistantView() {
 
             <WeatherResults
               forecast={weatherQuery.data ?? null}
-              isLoading={weatherQuery.isFetching}
+              isLoading={
+                weatherQuery.isPending && weatherQuery.fetchStatus !== 'idle'
+              }
               isError={weatherQuery.isError}
+              isRetrying={weatherQuery.isRefetching}
               error={weatherQuery.error}
               onRetry={() => void weatherQuery.refetch()}
             />
           </div>
-        ) : isCreatingSuggestion ? (
-          <CreateSuggestionView
-            groupId={groupId}
-            cities={cities}
-            onBackToOverview={() => setIsCreatingSuggestion(false)}
-          />
         ) : (
-          <ChecklistOverview
-            data={suggestionsQuery.data}
-            isLoading={suggestionsQuery.isFetching}
-            isError={suggestionsQuery.isError}
-            error={suggestionsQuery.error}
-            page={suggestionsPage}
-            onPageChange={setSuggestionsPage}
-            onRetry={() => void suggestionsQuery.refetch()}
-            onCreateNew={() => setIsCreatingSuggestion(true)}
-            onOpenDetails={setSelectedSuggestion}
-          />
+          <section
+            aria-label="چک لیست هوشمند"
+            className="flex min-h-72 flex-col items-center justify-center rounded-2xl border border-neutral-20 bg-neutral-10/60 px-6 py-16 text-center"
+          >
+            <span
+              aria-hidden="true"
+              className="mb-3 grid size-12 place-items-center rounded-xl bg-secondary-20/70 text-secondary-70"
+            >
+              <CheckSquare className="size-6" />
+            </span>
+            <h2 className="text-heading-6 text-foreground">
+              بخش چک‌لیست به‌زودی اضافه می‌شود
+            </h2>
+            <p className="mt-1.5 max-w-md text-caption leading-relaxed text-neutral-50">
+              در این بخش می‌توانید چک‌لیست هوشمند سفر و وسایل موردنیاز اکیپ را
+              بر اساس مقصد و وضعیت آب‌وهوا بسازید.
+            </p>
+          </section>
         )}
       </div>
 

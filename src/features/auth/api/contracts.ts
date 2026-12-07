@@ -5,11 +5,7 @@ import type {
   SessionUser,
   SystemRole,
 } from '@/features/auth/types';
-
-export const authEnvelopeSchema = z.object({
-  success: z.literal(true),
-  data: z.unknown(),
-});
+import { baseUserDtoSchema } from '@/lib/api/user-dto';
 
 export function parseDateToMs(
   val: string | number | undefined,
@@ -23,27 +19,7 @@ export function parseDateToMs(
   return Number.isFinite(parsed) ? parsed : fallbackMs;
 }
 
-export const userDtoSchema = z.object({
-  id: z.union([z.number().int().positive(), z.string().min(1)]),
-  name: z.string().nullable().optional(),
-  friend_code: z.string().nullable().optional(),
-  email: z.string().nullable().optional(),
-  phone: z.string().nullable().optional(),
-  is_email_verified: z.boolean().optional(),
-  is_phone_verified: z.boolean().optional(),
-  avatar_attachment_id: z.union([z.number(), z.string()]).nullable().optional(),
-  system_role: z
-    .string()
-    .transform((val) => val.toUpperCase())
-    .pipe(z.enum(['USER', 'ADMIN'])),
-  status: z
-    .string()
-    .transform((val) => val.toUpperCase())
-    .pipe(z.enum(['ACTIVE', 'INACTIVE']))
-    .optional(),
-  wallet: z.number().optional(),
-  created_at: z.string().optional(),
-});
+export const userDtoSchema = baseUserDtoSchema;
 
 export type UserDto = z.infer<typeof userDtoSchema>;
 
@@ -114,71 +90,3 @@ export const otpVerifiedSchema = z.object({
   status: z.enum(['VERIFIED', 'verified']).optional(),
 });
 export const authMessageSchema = z.object({ message: z.string().optional() });
-
-export type CodePurpose = 'login' | 'signup' | 'password-reset';
-
-// Local UI state; Bruno identifies OTP sessions by identifier, not challenge IDs.
-export interface OtpChallenge {
-  identifier: string;
-  purpose: CodePurpose;
-  codeLength: number;
-  expiresAt: number;
-  resendAt: number;
-}
-
-// The backend keeps the verified identifier in Redis for 15 minutes.
-export interface ResetGrant {
-  identifier: string;
-  expiresAt: number;
-}
-
-export interface CaptchaSolution {
-  id: string;
-  code: string;
-}
-
-export interface RegistrationInput {
-  identifier: string;
-  password: string;
-}
-
-export type VerificationResult =
-  | { type: 'authenticated'; user: SessionUser }
-  | { type: 'password-reset'; grant: ResetGrant };
-
-export interface AuthApi {
-  signIn: (
-    input: { identifier: string; password: string },
-    signal?: AbortSignal,
-  ) => Promise<SessionUser>;
-  signUp: (
-    input: RegistrationInput,
-    signal?: AbortSignal,
-  ) => Promise<SessionUser>;
-  requestCode: (
-    input: {
-      identifier: string;
-      purpose: CodePurpose;
-      captcha?: CaptchaSolution;
-    },
-    signal?: AbortSignal,
-  ) => Promise<OtpChallenge>;
-  verifyCode: (
-    input: { identifier: string; code: string },
-    signal?: AbortSignal,
-  ) => Promise<void>;
-  signInWithOtp: (
-    input: { identifier: string },
-    signal?: AbortSignal,
-  ) => Promise<SessionUser>;
-  refreshSession: () => Promise<AuthTokens>;
-  changePassword: (
-    input: { oldPassword: string; newPassword: string },
-    signal?: AbortSignal,
-  ) => Promise<void>;
-  resetPassword: (
-    input: { identifier: string; password: string; captcha?: CaptchaSolution },
-    signal?: AbortSignal,
-  ) => Promise<void>;
-  logout: (signal?: AbortSignal) => Promise<void>;
-}

@@ -16,7 +16,7 @@ export function ChecklistAssigneeChip({
       className={cn(
         'flex max-w-32 shrink-0 items-center gap-1.5 rounded-full border py-0.5 ps-2 pe-0.5 text-caption',
         isMine
-          ? 'border-secondary-60 bg-secondary-10 text-secondary-80 dark:bg-secondary-80/40 dark:text-secondary-20'
+          ? 'border-secondary-60 bg-secondary-10 text-secondary-80'
           : 'border-primary-20 bg-background text-primary-80',
       )}
     >

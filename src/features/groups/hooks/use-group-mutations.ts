@@ -15,8 +15,17 @@ export function useCreateGroup() {
 
   return useMutation({
     mutationFn: (input: CreateGroupInput) => createGroup(input),
-    onSuccess: (created) => {
-      toast.success(`اکیپ «${created.title}» ساخته شد`);
+    onSuccess: ({ group, coverFailed, invitesFailed }) => {
+      toast.success(`اکیپ «${group.title}» ساخته شد`);
+      if (coverFailed || invitesFailed) {
+        const failedParts = [
+          coverFailed ? 'بارگذاری تصویر اکیپ' : null,
+          invitesFailed ? 'ارسال دعوت‌نامه‌ها' : null,
+        ].filter(Boolean);
+        toast.warning(
+          `${failedParts.join(' و ')} ناموفق بود؛ می‌توانید از تنظیمات اکیپ دوباره تلاش کنید.`,
+        );
+      }
       void queryClient.invalidateQueries({ queryKey: groupKeys.lists() });
     },
     onError: (error) => {

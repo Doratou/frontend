@@ -8,16 +8,20 @@ import { LoadingButton } from '@/components/custom/loading-button';
 import { Button } from '@/components/ui/button';
 import { authApi } from '@/features/auth/api/auth-api';
 import { AuthError } from '@/features/auth/api/auth-error';
-import type {
-  OtpChallenge,
-  VerificationResult,
-} from '@/features/auth/api/contracts';
+import type { OtpChallenge, ResetGrant } from '@/features/auth/types';
 import { useCompleteSignIn } from '@/features/auth/hooks/use-complete-sign-in';
 import { verificationSchema } from '@/features/auth/schemas';
 import { useAuthFlow } from '@/features/auth/hooks/use-auth-flow';
 import { useAuthMutation } from '@/features/auth/hooks/use-auth-mutation';
 import { useCountdown } from '@/hooks/use-countdown';
 import { applyAuthFieldErrors } from './auth-form-errors';
+
+type VerificationResult =
+  | {
+      type: 'authenticated';
+      user: Awaited<ReturnType<typeof authApi.signInWithOtp>>;
+    }
+  | { type: 'password-reset'; grant: ResetGrant };
 
 export function VerifyCodeForm({
   challenge,

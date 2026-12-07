@@ -1,4 +1,3 @@
-import { useCallback, useMemo, useState } from 'react';
 import {
   useMutation,
   useQuery,
@@ -7,8 +6,19 @@ import {
 } from '@tanstack/react-query';
 import axios from 'axios';
 import { toast } from '@/components/custom/toast';
+import {
+  ATTACHMENT_URL_STALE_MS,
+  attachmentUrlKey,
+} from '@/hooks/use-attachment-url';
+import { getAttachmentDownloadUrl } from '@/lib/api/attachments';
 import { getApiErrorMessage } from '@/lib/api/error';
+import {
+  GROUP_MEMBERS_STALE_MS,
+  sharedGroupMembersKey,
+  type SharedGroupMember,
+} from '@/lib/api/group-members';
 import { formatNumber } from '@/utils/format';
+import { sanitizeExternalUrl } from '@/utils/url';
 import { GroupError } from '../api/group-error';
 import {
   archiveGroup,
@@ -17,8 +27,6 @@ import {
   deactivateGroupInviteLink,
   deleteGroup,
   getFriendsList,
-  getGroupAttachmentDownloadUrl,
-  getGroupAttachmentUrl,
   getGroupInviteLinks,
   getGroupSettings,
   getLatestGroupCoverAttachment,
@@ -32,6 +40,7 @@ import {
 } from '../api/group-settings-api';
 import { groupKeys } from '../api/query-keys';
 import type { GroupInviteLink, GroupSettingsData } from '../types';
+import { useGroupCoverPhoto } from './use-group-cover-photo';
 
 function showGroupError(error: unknown, fallback: string) {
   if (axios.isCancel(error)) return;
@@ -87,11 +96,57 @@ function useGroupMutation<TVariables>({
   });
 }
 
+function toSharedMembers(data: GroupSettingsData): SharedGroupMember[] {
+  return data.members.map((member) => {
+    const attachmentIdNum =
+      member.avatarAttachmentId != null
+        ? Number(member.avatarAttachmentId)
+        : null;
+    const validAttachmentId =
+      attachmentIdNum != null &&
+      Number.isInteger(attachmentIdNum) &&
+      attachmentIdNum > 0
+        ? attachmentIdNum
+        : null;
+    const avatarUrl = sanitizeExternalUrl(member.avatarSrc);
+
+    return {
+      memberId: member.memberId,
+      userId: member.userId,
+      name: member.name,
+      role: member.role,
+      avatarAttachmentId:
+        validAttachmentId != null ? String(validAttachmentId) : undefined,
+      avatarUrl,
+      fallbackAvatarUrl:
+        validAttachmentId != null
+          ? getAttachmentDownloadUrl(validAttachmentId)
+          : undefined,
+    };
+  });
+}
+
 export function useGroupSettings(groupId: string, enabled = true) {
+  const queryClient = useQueryClient();
   return useQuery({
     queryKey: groupKeys.settings(groupId),
-    queryFn: ({ signal }) => getGroupSettings(groupId, signal),
+    queryFn: async ({ signal }) => {
+      const data = await getGroupSettings(groupId, signal);
+      // Seed shared group members cache if GET /groups/:groupId resolved first
+      // so other group features reuse these members + avatars without waiting.
+      if (
+        data.members.length > 0 &&
+        !queryClient.getQueryData(sharedGroupMembersKey(groupId))
+      ) {
+        queryClient.setQueryData(
+          sharedGroupMembersKey(groupId),
+          toSharedMembers(data),
+        );
+      }
+      return data;
+    },
     enabled: Boolean(groupId) && enabled,
+    staleTime: GROUP_MEMBERS_STALE_MS,
   });
 }
 
@@ -111,23 +166,11 @@ export function useFriendsList(enabled = true) {
   });
 }
 
-const ATTACHMENT_URL_STALE_MS = 30 * 60_000;
-
-export function useGroupAttachmentUrl(attachmentId: string | null) {
-  return useQuery({
-    queryKey: groupKeys.attachmentUrl(attachmentId ?? ''),
-    queryFn: ({ signal }) => getGroupAttachmentUrl(attachmentId ?? '', signal),
-    enabled: Boolean(attachmentId),
-    staleTime: ATTACHMENT_URL_STALE_MS,
-  });
-}
-
 export function useGroupCoverImage(
   group:
     | Pick<GroupSettingsData, 'id' | 'groupPhotoSrc' | 'coverAttachmentId'>
     | undefined,
 ) {
-  const [failedUrls, setFailedUrls] = useState<string[]>([]);
   const directAttachmentId = group?.coverAttachmentId ?? null;
 
   const { data: latestCover } = useQuery({
@@ -138,26 +181,11 @@ export function useGroupCoverImage(
     staleTime: ATTACHMENT_URL_STALE_MS,
   });
 
-  const effectiveAttachmentId = directAttachmentId ?? latestCover?.id ?? null;
-  const { data: resolvedAccessUrl } = useGroupAttachmentUrl(directAttachmentId);
-
-  const candidates = [
-    resolvedAccessUrl,
-    latestCover?.accessUrl,
-    group?.groupPhotoSrc,
-    effectiveAttachmentId
-      ? getGroupAttachmentDownloadUrl(effectiveAttachmentId)
-      : undefined,
-  ].filter((url): url is string => Boolean(url));
-
-  const src = candidates.find((url) => !failedUrls.includes(url));
-
-  const onError = useCallback(() => {
-    if (!src) return;
-    setFailedUrls((prev) => (prev.includes(src) ? prev : [...prev, src]));
-  }, [src]);
-
-  return useMemo(() => ({ src, onError }), [src, onError]);
+  const effectiveAttachmentId = directAttachmentId ?? latestCover?.id;
+  return useGroupCoverPhoto(
+    group?.groupPhotoSrc ?? latestCover?.accessUrl,
+    effectiveAttachmentId ?? undefined,
+  );
 }
 
 export function useUpdateGroupInfo(groupId: string) {
@@ -177,7 +205,7 @@ export function useUpdateGroupCover(groupId: string) {
     onSuccess: (updated) => {
       if (updated.coverAttachmentId && updated.groupPhotoSrc) {
         queryClient.setQueryData(
-          groupKeys.attachmentUrl(updated.coverAttachmentId),
+          attachmentUrlKey(updated.coverAttachmentId),
           updated.groupPhotoSrc,
         );
       }

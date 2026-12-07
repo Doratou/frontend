@@ -222,7 +222,7 @@ export function LotteryHistory({
                 </div>
                 <div className="flex items-center justify-between gap-2 rounded-lg bg-muted px-3 py-2">
                   <Winner winner={entry.winner} />
-                  <span className="flex shrink-0 items-center gap-1 text-caption text-accent-70 dark:text-accent-30">
+                  <span className="flex shrink-0 items-center gap-1 text-caption text-accent-70">
                     <Crown className="size-4" aria-hidden="true" />
                     گزینه‌ی انتخاب‌شده
                   </span>

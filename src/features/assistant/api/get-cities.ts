@@ -1,6 +1,6 @@
 import { apiClient } from '@/lib/api/client';
 import type { WeatherLocation } from '../types';
-import { hamyarCitiesResponseSchema, unwrapEnvelope } from './contracts';
+import { hamyarCitiesResponseSchema, parseHamyarResponse } from './contracts';
 import { hamyarCitiesPath } from './paths';
 
 export async function getPopularCities(
@@ -10,7 +10,7 @@ export async function getPopularCities(
   const response = await apiClient.get<unknown>(hamyarCitiesPath(groupId), {
     signal,
   });
-  const parsed = unwrapEnvelope(hamyarCitiesResponseSchema, response.data);
+  const parsed = parseHamyarResponse(response.data, hamyarCitiesResponseSchema);
   return parsed.cities.map((city) => ({
     name: city.name,
     slug: city.slug,

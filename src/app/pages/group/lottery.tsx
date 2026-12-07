@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { LotteryView } from '@/features/lottery/components/lottery-view';
-import { useGroupId } from '@/features/groups/hooks/use-group-id';
+import { useGroupId } from '@/hooks/use-group-id';
 import { useClosePoll } from '@/features/poll/hooks/use-manage-poll';
 import { parsePollLotteryState } from '@/features/poll/to-lottery';
 

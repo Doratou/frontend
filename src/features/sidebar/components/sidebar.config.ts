@@ -1,4 +1,4 @@
-﻿// src/components/Sidebar/sidebar.config.ts
+// src/components/Sidebar/sidebar.config.ts
 import type { LucideIcon } from 'lucide-react';
 import {
   LayoutGrid,
@@ -7,7 +7,6 @@ import {
   UserCheck,
   Wallet,
   User,
-  Bell,
   Coins,
   CheckSquare,
   BarChart2,
@@ -47,7 +46,6 @@ export const SIDEBAR_NAV_ITEMS: Record<SidebarPage, SidebarNavItem[]> = {
   ],
   group: [
     { id: 'dashboard', label: 'داشبورد', href: '', icon: LayoutGrid },
-    { id: 'notification', label: 'اعلانات', href: 'notification', icon: Bell },
     { id: 'coins', label: 'هزینه‌ها و دنگ', href: 'coins', icon: Coins },
     {
       id: 'checklist',
@@ -87,7 +85,7 @@ export const SIDEBAR_PAGE_THEME: Record<SidebarPage, PageThemeClasses> = {
     activeIndicatorClass: 'bg-primary-60',
     activeClosedBorderClass: 'border-primary-40',
     tooltipClass:
-      'border-primary-50/40 bg-primary-80 text-primary-10 shadow-[0_10px_24px_-4px_rgba(35,31,94,0.36),0_2px_6px_-1px_rgba(35,31,94,0.18)] dark:border-primary-40/35 dark:bg-primary-70',
+      'border-primary-50/40 bg-primary-80 text-primary-10 shadow-[0_10px_24px_-4px_rgba(35,31,94,0.36),0_2px_6px_-1px_rgba(35,31,94,0.18)]',
     focusOutlineClass:
       'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-60',
     navTopMarginClass: 'mt-16',
@@ -101,7 +99,7 @@ export const SIDEBAR_PAGE_THEME: Record<SidebarPage, PageThemeClasses> = {
     activeIndicatorClass: 'bg-secondary-60',
     activeClosedBorderClass: 'border-secondary-40',
     tooltipClass:
-      'border-secondary-50/40 bg-secondary-80 text-secondary-10 shadow-[0_10px_24px_-4px_rgba(0,82,73,0.36),0_2px_6px_-1px_rgba(0,82,73,0.18)] dark:border-secondary-40/35 dark:bg-secondary-70',
+      'border-secondary-50/40 bg-secondary-80 text-secondary-10 shadow-[0_10px_24px_-4px_rgba(0,82,73,0.36),0_2px_6px_-1px_rgba(0,82,73,0.18)]',
     focusOutlineClass:
       'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-60',
     navTopMarginClass: 'mt-12',

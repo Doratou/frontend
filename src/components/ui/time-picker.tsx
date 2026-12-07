@@ -33,7 +33,7 @@ export function TimePicker({
   const boundary = useRef<HTMLDivElement>(null);
   const columns = showSeconds ? timeColumns : minuteColumns;
   useEffect(() => {
-    // shortcut: WheelPicker 1.2.3 has no ARIA props; remove this DOM adapter when upstream exposes them.
+    // WheelPicker 1.2.3 has no ARIA props; remove this DOM adapter when upstream exposes them.
     const wheels =
       boundary.current?.querySelectorAll<HTMLElement>('[data-rwp]');
     wheels?.forEach((wheel, index) => {

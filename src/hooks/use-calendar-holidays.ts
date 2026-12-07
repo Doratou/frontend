@@ -21,7 +21,7 @@ function combineHolidays(queries: UseQueryResult<HolidayResult>[]) {
       (query) => query.isPending && query.fetchStatus !== 'idle',
     ),
     stale: queries.some((query) => query.data?.stale),
-    unavailable: queries.some((query) => query.isError),
+    unavailable: Boolean(queries[0]?.isError),
     refreshing: queries.some((query) => query.isFetching),
   };
 }
@@ -39,7 +39,7 @@ export function useCalendarHolidays(month: Date, enabled = true) {
       ...years.map((value) =>
         queryOptions({
           queryKey: ['calendar-holidays', value] as const,
-          queryFn: () => holidayService.getYear(value),
+          queryFn: ({ signal }) => holidayService.getYear(value, signal),
           enabled,
           staleTime: holidayRefreshMs,
           gcTime: holidayRefreshMs,
@@ -50,7 +50,8 @@ export function useCalendarHolidays(month: Date, enabled = true) {
       ),
       queryOptions({
         queryKey: ['calendar-events', year, monthNumber],
-        queryFn: () => holidayService.getMonth(year, monthNumber),
+        queryFn: ({ signal }) =>
+          holidayService.getMonth(year, monthNumber, signal),
         enabled: enabled && year >= 1347,
         staleTime: holidayRefreshMs,
         gcTime: holidayRefreshMs,

@@ -1,10 +1,10 @@
 import { env } from '@/lib/api/env';
-import { useAuthStore } from '@/features/auth/stores/auth-store';
+import { useAuthStore } from '@/stores/auth-store';
+import type { AuthApi, OtpChallenge } from '@/features/auth/types';
 import { AuthError } from './auth-error';
-import type { AuthApi, OtpChallenge } from './contracts';
-import { createPreviewTokens, previewUser } from './preview-session';
+import { previewUser } from './preview-session';
 
-// shortcut: preview state resets on reload; remove this adapter when backend integration is ready.
+// Preview state resets on reload; this adapter is only active when auth API is disabled.
 let currentChallenge: OtpChallenge | null = null;
 let verifiedIdentifier: { identifier: string; expiresAt: number } | null = null;
 
@@ -55,7 +55,6 @@ export const devAuthApi: AuthApi = {
     verifiedIdentifier = null;
     return Promise.resolve(previewUser);
   },
-  refreshSession: () => Promise.resolve(createPreviewTokens()),
   changePassword() {
     if (!useAuthStore.getState().user) throw new AuthError('session_expired');
     return Promise.resolve();

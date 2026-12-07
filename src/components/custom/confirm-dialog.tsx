@@ -18,6 +18,7 @@ interface ConfirmDialogProps {
   loadingText?: string;
   tone?: 'primary' | 'danger';
   isLoading?: boolean;
+  confirmDisabled?: boolean;
   onConfirm: () => void;
   contentClassName?: string;
 }
@@ -31,6 +32,7 @@ export function ConfirmDialog({
   loadingText,
   tone = 'primary',
   isLoading = false,
+  confirmDisabled = false,
   onConfirm,
   contentClassName,
 }: ConfirmDialogProps) {
@@ -55,6 +57,7 @@ export function ConfirmDialog({
           <LoadingButton
             type="button"
             size="lg"
+            disabled={confirmDisabled}
             isLoading={isLoading}
             loadingText={loadingText}
             onClick={onConfirm}

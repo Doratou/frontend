@@ -30,17 +30,24 @@ export function useVotePoll(groupId: string) {
     onMutate: async ({ pollId, optionIds }) => {
       // Stop in-flight refetches so they cannot overwrite the optimistic state.
       await queryClient.cancelQueries({ queryKey });
-      const previous = queryClient.getQueryData<Poll[]>(queryKey);
+      const prevPoll = queryClient
+        .getQueryData<Poll[]>(queryKey)
+        ?.find((poll) => poll.id === pollId);
       queryClient.setQueryData<Poll[]>(queryKey, (polls) =>
         polls?.map((poll) =>
           poll.id === pollId ? withVote(poll, optionIds) : poll,
         ),
       );
-      return { previous };
+      return { prevPoll };
     },
-    onError: (error, _variables, context) => {
-      if (context?.previous) {
-        queryClient.setQueryData(queryKey, context.previous);
+    onError: (error, variables, context) => {
+      if (context?.prevPoll) {
+        const previousPoll = context.prevPoll;
+        queryClient.setQueryData<Poll[]>(queryKey, (polls) =>
+          polls?.map((poll) =>
+            poll.id === variables.pollId ? previousPoll : poll,
+          ),
+        );
       }
       toast.error('ثبت رأی انجام نشد', {
         description: getApiErrorMessage(error),

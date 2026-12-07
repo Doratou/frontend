@@ -51,8 +51,12 @@ const itemSchema = z.object({
 export type HolidayItem = z.infer<typeof itemSchema>;
 export interface HolidayProvider {
   id: string;
-  loadYear: (year: number) => Promise<HolidayItem[]>;
-  loadMonth: (year: number, month: number) => Promise<HolidayItem[]>;
+  loadYear: (year: number, signal?: AbortSignal) => Promise<HolidayItem[]>;
+  loadMonth: (
+    year: number,
+    month: number,
+    signal?: AbortSignal,
+  ) => Promise<HolidayItem[]>;
 }
 const cacheSchema = z.object({
   fetchedAt: z.number().nonnegative(),
@@ -90,9 +94,19 @@ function normalize(
   };
 }
 
+function createRequestSignal(signal?: AbortSignal): AbortSignal {
+  const timeout = AbortSignal.timeout(10_000);
+  if (!signal) return timeout;
+  if (typeof AbortSignal.any === 'function') {
+    return AbortSignal.any([signal, timeout]);
+  }
+  return signal;
+}
+
 async function request(
   path: string,
   params: Record<string, number>,
+  signal?: AbortSignal,
 ): Promise<unknown> {
   const url = new URL(`https://www.persian-calendar.com/api/${path}`);
   for (const [key, value] of Object.entries(params))
@@ -101,7 +115,7 @@ async function request(
     credentials: 'omit',
     cache: 'no-cache',
     headers: { Accept: 'application/json' },
-    signal: AbortSignal.timeout(10_000),
+    signal: createRequestSignal(signal),
   });
   if (!response.ok)
     throw new Error(`Holiday provider returned ${response.status}`);
@@ -110,9 +124,9 @@ async function request(
 
 export const persianCalendarProvider: HolidayProvider = {
   id: 'persian-calendar.com',
-  async loadYear(year) {
+  async loadYear(year, signal) {
     const response = yearsResponse.parse(
-      await request('holidays', { year: yearSchema.parse(year) }),
+      await request('holidays', { year: yearSchema.parse(year) }, signal),
     );
     if (response.year !== year)
       throw new Error('Holiday response year does not match');
@@ -120,12 +134,16 @@ export const persianCalendarProvider: HolidayProvider = {
       day.events.map((event) => normalize({ ...day, ...event }, year)),
     );
   },
-  async loadMonth(year, month) {
+  async loadMonth(year, month, signal) {
     const response = monthResponse.parse(
-      await request('events', {
-        year: yearSchema.parse(year),
-        month_sh: monthSchema.parse(month),
-      }),
+      await request(
+        'events',
+        {
+          year: yearSchema.parse(year),
+          month_sh: monthSchema.parse(month),
+        },
+        signal,
+      ),
     );
     if (response.year !== year)
       throw new Error('Event response year does not match');
@@ -209,15 +227,17 @@ export class HolidayService {
     this.requests.set(key, task);
     return task;
   }
-  getYear(year: number) {
+  getYear(year: number, signal?: AbortSignal) {
     yearSchema.parse(year);
-    return this.load(`${year}:holidays`, () => this.provider.loadYear(year));
+    return this.load(`${year}:holidays`, () =>
+      this.provider.loadYear(year, signal),
+    );
   }
-  getMonth(year: number, month: number) {
+  getMonth(year: number, month: number, signal?: AbortSignal) {
     yearSchema.parse(year);
     monthSchema.parse(month);
     return this.load(`${year}:events:${month}`, () =>
-      this.provider.loadMonth(year, month),
+      this.provider.loadMonth(year, month, signal),
     );
   }
   invalidate(year?: number) {
