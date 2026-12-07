@@ -95,6 +95,15 @@ export interface CreateTripSuggestionPayload {
   notes?: string;
 }
 
+export type TripSuggestionStatus =
+  'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED';
+
+export interface SubmitTripSuggestionResult {
+  id: number;
+  status: TripSuggestionStatus;
+  createdAt: string;
+}
+
 export interface TripSuggestion {
   id: number;
   groupId: number;
@@ -107,6 +116,8 @@ export interface TripSuggestion {
   tripType?: string;
   accommodation?: string;
   summary: string;
+  status: TripSuggestionStatus;
+  errorMessage?: string | null;
   items: SuggestedItem[];
   createdAt: string;
 }

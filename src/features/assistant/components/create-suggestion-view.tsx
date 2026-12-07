@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import axios from 'axios';
 import {
   ArrowLeft,
   CalendarCheck,
@@ -13,7 +14,11 @@ import { LoadingButton } from '@/components/custom/loading-button';
 import { PersianDatePicker } from '@/components/custom/persian-picker';
 import { toast } from '@/components/custom/toast';
 import { Button } from '@/components/ui/button';
-import { getApiErrorMessage } from '@/lib/api/error';
+import {
+  ApiError,
+  extractApiErrorCode,
+  getApiErrorMessage,
+} from '@/lib/api/error';
 import { cn } from '@/lib/utils';
 import { toEnglishDigits, toPersianDigits } from '@/utils/format';
 import {
@@ -45,7 +50,10 @@ import { WeatherMapPicker } from './weather-map-picker';
 interface CreateSuggestionViewProps {
   groupId: string;
   cities: WeatherLocation[];
+  hasActiveSuggestion?: boolean;
   onBackToOverview: () => void;
+  onSuggestionSubmitted?: (suggestionId: number) => void;
+  onConflictInProgress?: () => void;
 }
 
 interface SubmittedSummary {
@@ -76,7 +84,7 @@ function SelectChip({
         'rounded-lg border px-3 py-1.5 text-caption font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-secondary-60/40',
         selected
           ? 'border-secondary-70 bg-secondary-70 text-white'
-          : 'border-secondary-20 bg-white text-secondary-80 hover:border-secondary-60/50 hover:bg-secondary-10/50 dark:border-border dark:bg-card dark:text-foreground',
+          : 'border-secondary-20 bg-white text-secondary-80 hover:border-secondary-60/50 hover:bg-secondary-10/50',
       )}
     >
       {children}
@@ -87,7 +95,10 @@ function SelectChip({
 export function CreateSuggestionView({
   groupId,
   cities,
+  hasActiveSuggestion = false,
   onBackToOverview,
+  onSuggestionSubmitted,
+  onConflictInProgress,
 }: CreateSuggestionViewProps) {
   const { minDateApi, maxDateApi } = useMemo(() => getForecastBounds(), []);
   const createMutation = useCreateTripSuggestion(groupId);
@@ -122,10 +133,21 @@ export function CreateSuggestionView({
     parsedPeopleCount >= 1 &&
     parsedPeopleCount <= 100;
 
-  const cityError =
-    hasAttemptedSubmit && !cityName.trim()
+  const trimmedCity = cityName.trim();
+  const isCityFormatValid =
+    trimmedCity.length > 0 &&
+    trimmedCity.length <= 60 &&
+    /^[\p{L}\p{M}\s\u200c\-'.]+$/u.test(trimmedCity);
+
+  const cityError = hasAttemptedSubmit
+    ? !trimmedCity
       ? 'وارد کردن نام شهر مقصد الزامی است.'
-      : '';
+      : trimmedCity.length > 60
+        ? 'نام شهر مقصد نباید بیشتر از ۶۰ کاراکتر باشد.'
+        : !isCityFormatValid
+          ? 'نام شهر فقط می‌تواند شامل حروف، فاصله، نیم‌فاصله، خط تیره، آپاستروف و نقطه باشد.'
+          : ''
+    : '';
   const locationError =
     hasAttemptedSubmit && !location
       ? 'انتخاب موقعیت مقصد روی نقشه الزامی است.'
@@ -146,9 +168,15 @@ export function CreateSuggestionView({
 
   const handleMapSelect = (picked: WeatherLocation) => {
     setLocation(picked);
-    if (!cityName.trim() && picked.name !== 'موقعیت انتخابی') {
+    if (picked.name && picked.name !== 'موقعیت انتخابی') {
       setCityName(picked.name);
+      return;
     }
+    setCityName((prev) => {
+      const trimmed = prev.trim();
+      const wasPresetCity = cities.some((c) => c.name === trimmed);
+      return wasPresetCity ? '' : prev;
+    });
   };
 
   const handleStartDateChange = (nextStart: string | null) => {
@@ -183,19 +211,48 @@ export function CreateSuggestionView({
   };
 
   const handleSubmit = () => {
+    const freshBounds = getForecastBounds();
+    const isStartInWindow =
+      Boolean(startDate) &&
+      startDate! >= freshBounds.minDateApi &&
+      startDate! <= freshBounds.maxDateApi;
+    const isEndInWindow =
+      Boolean(endDate) &&
+      Boolean(startDate) &&
+      endDate! >= startDate! &&
+      endDate! <= freshBounds.maxDateApi;
+
     if (
-      !cityName.trim() ||
+      !isCityFormatValid ||
       !location ||
       !startDate ||
       !endDate ||
+      !isStartInWindow ||
+      !isEndInWindow ||
       !isPeopleCountValid
     ) {
       setHasAttemptedSubmit(true);
+      const firstError = !trimmedCity
+        ? 'لطفاً نام شهر مقصد را وارد کنید.'
+        : trimmedCity.length > 60
+          ? 'نام شهر مقصد نباید بیشتر از ۶۰ کاراکتر باشد.'
+          : !isCityFormatValid
+            ? 'نام شهر فقط می‌تواند شامل حروف، فاصله، نیم‌فاصله، خط تیره، آپاستروف و نقطه باشد.'
+            : !location
+              ? 'لطفاً موقعیت مقصد را روی نقشه انتخاب کنید.'
+              : !startDate
+                ? 'لطفاً تاریخ شروع سفر را انتخاب کنید.'
+                : !endDate
+                  ? 'لطفاً تاریخ پایان سفر را انتخاب کنید.'
+                  : !isStartInWindow || !isEndInWindow
+                    ? 'تاریخ شروع و پایان سفر باید از امروز تا حداکثر ۱۴ روز آینده و تاریخ پایان پس از تاریخ شروع باشد.'
+                    : 'تعداد نفرات باید عددی بین ۱ تا ۱۰۰ باشد.';
+      toast.error(firstError);
       return;
     }
 
     const payload: CreateTripSuggestionPayload = {
-      city_name: cityName.trim().slice(0, 100),
+      city_name: trimmedCity,
       lat: location.latitude,
       lng: location.longitude,
       start_date: startDate,
@@ -211,8 +268,16 @@ export function CreateSuggestionView({
       ...(notes.trim() ? { notes: notes.trim().slice(0, 250) } : {}),
     };
 
+    if (hasActiveSuggestion || createMutation.isPending) return;
+
     createMutation.mutate(payload, {
-      onSuccess: () => {
+      onSuccess: (result) => {
+        if (onSuggestionSubmitted) {
+          toast.success('درخواست شما ثبت شد و در حال آماده‌سازی است.');
+          onSuggestionSubmitted(result.id);
+          return;
+        }
+        toast.success('درخواست شما ثبت شد و در صف پردازش قرار گرفت.');
         setSubmitted({
           cityName: payload.city_name,
           peopleCount: payload.people_count,
@@ -229,11 +294,62 @@ export function CreateSuggestionView({
         });
       },
       onError: (err) => {
+        const status = err instanceof ApiError ? err.status : undefined;
+        const cause = err instanceof ApiError ? err.cause : err;
+        const body = axios.isAxiosError(cause)
+          ? (cause.response?.data as
+              | {
+                  code?: string;
+                  error?: string | { code?: string; message?: string };
+                  message?: string;
+                }
+              | undefined)
+          : undefined;
+        const resolvedCode =
+          extractApiErrorCode(err) ??
+          body?.code ??
+          (typeof body?.error === 'object' ? body.error?.code : undefined);
+        const rawMessage =
+          typeof body?.error === 'string'
+            ? body.error
+            : (body?.error?.message ?? body?.message ?? '');
+
+        const lowerMessage = rawMessage.toLowerCase();
+
+        if (
+          status === 409 ||
+          (axios.isAxiosError(err) && err.response?.status === 409)
+        ) {
+          if (resolvedCode !== 'GROUP_HAMYAR_QUOTA') {
+            toast.warning(
+              'در حال حاضر یک درخواست پیشنهاد سفر برای این اکیپ در حال پردازش است.',
+            );
+            onConflictInProgress?.();
+            return;
+          }
+        }
+
+        const message422 = lowerMessage.includes('14-day')
+          ? 'تاریخ شروع و پایان سفر باید از امروز تا حداکثر ۱۴ روز آینده باشد.'
+          : lowerMessage.includes('city_name')
+            ? 'نام شهر مقصد معتبر نیست (حداکثر ۶۰ کاراکتر و فقط حروف، فاصله، نیم‌فاصله، خط تیره، آپاستروف و نقطه).'
+            : lowerMessage.includes('notes')
+              ? 'توضیحات تکمیلی نباید بیشتر از ۲۵۰ کاراکتر باشد.'
+              : lowerMessage.includes('end_date before start_date')
+                ? 'تاریخ پایان سفر نمی‌تواند قبل از تاریخ شروع باشد.'
+                : lowerMessage.includes('trip too long')
+                  ? 'مدت سفر نباید بیشتر از ۶۰ روز باشد.'
+                  : 'اطلاعات واردشده معتبر نیست. نام شهر و بازه‌ی تاریخ ۱۴ روزه را بررسی کنید.';
+
         toast.error(
           getApiErrorMessage(err, {
             statusMessages: {
-              409: 'سهمیه استفاده از همیار برای این اکیپ به پایان رسیده است.',
+              400: 'اطلاعات ارسالی نامعتبر است. لطفاً مقادیر انتخاب‌شده را بررسی کنید.',
               403: 'فقط مالک اکیپ می‌تواند درخواست پیشنهاد سفر ثبت کند.',
+              404: 'اکیپ مورد نظر پیدا نشد.',
+              409: 'این اکیپ برای استفاده از همیار نیاز به اشتراک ویژه فعال و سهمیه باقیمانده دارد.',
+              422: message422,
+              500: 'خطای سرور در ثبت درخواست رخ داد. لطفاً دوباره تلاش کنید.',
             },
           }),
         );
@@ -283,14 +399,14 @@ export function CreateSuggestionView({
         </div>
 
         {/* Success Card */}
-        <section className="flex flex-col items-center justify-center rounded-2xl border border-success-30/70 bg-success-10/60 px-6 py-10 text-center dark:border-success-50/30 dark:bg-success-60/15">
-          <span className="mb-3 grid size-12 place-items-center rounded-xl bg-success-20 text-success-60 dark:bg-success-60/30 dark:text-success-30">
+        <section className="flex flex-col items-center justify-center rounded-2xl border border-success-30/70 bg-success-10/60 px-6 py-10 text-center">
+          <span className="mb-3 grid size-12 place-items-center rounded-xl bg-success-20 text-success-60">
             <Check className="size-6" />
           </span>
           <h3 className="text-heading-5 text-foreground">درخواست شما ثبت شد</h3>
           <p className="mt-1.5 max-w-lg text-caption leading-relaxed text-neutral-60">
-            همیار پیشنهاد سفر را با هوش مصنوعی تولید کرد و در بخش «پیشنهادهای
-            سفر» قرار داد.
+            درخواست شما در صف پردازش همیار قرار گرفت و به‌محض آماده شدن در بخش
+            «پیشنهادهای سفر» نمایش داده می‌شود.
           </p>
 
           <div className="mt-5 flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row">
@@ -321,7 +437,7 @@ export function CreateSuggestionView({
 
         {/* Processing Status + Request Summary */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-          <section className="flex flex-col gap-3 rounded-2xl border border-neutral-20 bg-white p-4 lg:col-span-6 dark:border-border dark:bg-card">
+          <section className="flex flex-col gap-3 rounded-2xl border border-neutral-20 bg-white p-4 lg:col-span-6">
             <div className="flex items-center gap-2.5">
               <span className="grid size-8 place-items-center rounded-lg bg-secondary-10 text-secondary-70">
                 <Sparkles className="size-4.5" />
@@ -353,7 +469,7 @@ export function CreateSuggestionView({
                     تولید پیشنهاد با هوش مصنوعی
                   </span>
                   <span className="text-label-md text-neutral-50">
-                    وسایل و توضیحات متناسب با شرایط سفر آماده شد
+                    در حال تحلیل شرایط سفر و تهیه فهرست وسایل
                   </span>
                 </div>
               </div>
@@ -374,7 +490,7 @@ export function CreateSuggestionView({
             </div>
           </section>
 
-          <section className="flex flex-col gap-3 rounded-2xl border border-neutral-20 bg-white p-4 lg:col-span-6 dark:border-border dark:bg-card">
+          <section className="flex flex-col gap-3 rounded-2xl border border-neutral-20 bg-white p-4 lg:col-span-6">
             <div className="flex items-center gap-2.5">
               <span className="grid size-8 place-items-center rounded-lg bg-secondary-10 text-secondary-70">
                 <CalendarCheck className="size-4.5" />
@@ -461,7 +577,7 @@ export function CreateSuggestionView({
       {/* Warning Banner */}
       <div
         role="note"
-        className="flex items-start gap-2.5 rounded-xl border border-warning-30/60 bg-warning-10 px-3.5 py-2.5 text-caption text-warning-60 dark:border-warning-40/30 dark:bg-warning-60/15 dark:text-warning-20"
+        className="flex items-start gap-2.5 rounded-xl border border-warning-30/60 bg-warning-10 px-3.5 py-2.5 text-caption text-warning-60"
       >
         <Info className="mt-0.5 size-4 shrink-0 text-warning-50" />
         <p>
@@ -472,7 +588,7 @@ export function CreateSuggestionView({
 
       {/* Row 1: Map Picker (Right) + Destination Name (Left) */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <section className="flex flex-col gap-3 rounded-2xl border border-neutral-20 bg-white p-4 lg:order-2 lg:col-span-5 dark:border-border dark:bg-card">
+        <section className="flex flex-col gap-3 rounded-2xl border border-neutral-20 bg-white p-4 lg:order-2 lg:col-span-5">
           <div className="flex items-center gap-2.5">
             <span className="grid size-8 place-items-center rounded-lg bg-secondary-10 text-secondary-70">
               <Cloud className="size-4.5" />
@@ -495,7 +611,7 @@ export function CreateSuggestionView({
               onChange={(e) => setCityName(e.target.value)}
               placeholder="مثلاً رامسر"
               className={cn(
-                'h-10 rounded-lg border bg-white px-3 text-caption text-foreground transition-colors outline-none focus:border-primary-60 focus:ring-2 focus:ring-primary-20/50 dark:bg-card',
+                'h-10 rounded-lg border bg-white px-3 text-caption text-foreground transition-colors outline-none focus:border-primary-60 focus:ring-2 focus:ring-primary-20/50',
                 cityError ? 'border-danger-40' : 'border-neutral-20',
               )}
             />
@@ -552,7 +668,7 @@ export function CreateSuggestionView({
 
       {/* Row 2: Trip Type & Time (Right) + Dates & People Count (Left) */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <section className="flex flex-col gap-3 rounded-2xl border border-neutral-20 bg-white p-4 lg:order-2 lg:col-span-5 dark:border-border dark:bg-card">
+        <section className="flex flex-col gap-3 rounded-2xl border border-neutral-20 bg-white p-4 lg:order-2 lg:col-span-5">
           <div className="flex items-center gap-2.5">
             <span className="grid size-8 place-items-center rounded-lg bg-secondary-10 text-secondary-70">
               <CalendarCheck className="size-4.5" />
@@ -579,7 +695,7 @@ export function CreateSuggestionView({
                     type="button"
                     aria-label="تاریخ شروع"
                     className={cn(
-                      'flex h-10 w-full items-center justify-between gap-2 rounded-lg border bg-white px-3 text-right text-caption transition-colors outline-none dark:bg-card',
+                      'flex h-10 w-full items-center justify-between gap-2 rounded-lg border bg-white px-3 text-right text-caption transition-colors outline-none',
                       startDateError
                         ? 'border-danger-40 text-danger-50'
                         : value
@@ -621,7 +737,7 @@ export function CreateSuggestionView({
                     type="button"
                     aria-label="تاریخ پایان"
                     className={cn(
-                      'flex h-10 w-full items-center justify-between gap-2 rounded-lg border bg-white px-3 text-right text-caption transition-colors outline-none dark:bg-card',
+                      'flex h-10 w-full items-center justify-between gap-2 rounded-lg border bg-white px-3 text-right text-caption transition-colors outline-none',
                       endDateError
                         ? 'border-danger-40 text-danger-50'
                         : value
@@ -662,7 +778,7 @@ export function CreateSuggestionView({
               value={peopleCountText}
               onChange={(e) => setPeopleCountText(e.target.value)}
               className={cn(
-                'h-10 rounded-lg border bg-white px-3 text-caption text-foreground transition-colors outline-none focus:border-primary-60 focus:ring-2 focus:ring-primary-20/50 dark:bg-card',
+                'h-10 rounded-lg border bg-white px-3 text-caption text-foreground transition-colors outline-none focus:border-primary-60 focus:ring-2 focus:ring-primary-20/50',
                 peopleError ? 'border-danger-40' : 'border-neutral-20',
               )}
             />
@@ -678,7 +794,7 @@ export function CreateSuggestionView({
           </div>
         </section>
 
-        <section className="flex flex-col gap-3 rounded-2xl border border-neutral-20 bg-white p-4 lg:order-1 lg:col-span-7 dark:border-border dark:bg-card">
+        <section className="flex flex-col gap-3 rounded-2xl border border-neutral-20 bg-white p-4 lg:order-1 lg:col-span-7">
           <div className="flex items-center gap-2">
             <span className="grid size-8 place-items-center rounded-lg bg-secondary-10 text-secondary-70">
               <CalendarCheck className="size-4.5" />
@@ -739,7 +855,7 @@ export function CreateSuggestionView({
 
       {/* Row 3: Meal & Companions (Right) + Transport & Accommodation (Left) */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <section className="flex flex-col gap-3 rounded-2xl border border-neutral-20 bg-white p-4 lg:order-2 lg:col-span-6 dark:border-border dark:bg-card">
+        <section className="flex flex-col gap-3 rounded-2xl border border-neutral-20 bg-white p-4 lg:order-2 lg:col-span-6">
           <div className="flex items-center gap-2">
             <span className="grid size-8 place-items-center rounded-lg bg-secondary-10 text-secondary-70">
               <CheckSquare className="size-4.5" />
@@ -791,7 +907,7 @@ export function CreateSuggestionView({
           </div>
         </section>
 
-        <section className="flex flex-col gap-3 rounded-2xl border border-neutral-20 bg-white p-4 lg:order-1 lg:col-span-6 dark:border-border dark:bg-card">
+        <section className="flex flex-col gap-3 rounded-2xl border border-neutral-20 bg-white p-4 lg:order-1 lg:col-span-6">
           <div className="flex items-center gap-2">
             <span className="grid size-8 place-items-center rounded-lg bg-secondary-10 text-secondary-70">
               <CheckSquare className="size-4.5" />
@@ -843,7 +959,7 @@ export function CreateSuggestionView({
 
       {/* Row 4: Activities (Right) + Notes (Left; last on mobile) */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <section className="flex flex-col gap-3 rounded-2xl border border-neutral-20 bg-white p-4 lg:order-1 lg:col-span-7 dark:border-border dark:bg-card">
+        <section className="flex flex-col gap-3 rounded-2xl border border-neutral-20 bg-white p-4 lg:order-1 lg:col-span-7">
           <div className="flex items-center gap-2">
             <span className="grid size-8 place-items-center rounded-lg bg-secondary-10 text-secondary-70">
               <CheckSquare className="size-4.5" />
@@ -867,7 +983,7 @@ export function CreateSuggestionView({
           </div>
         </section>
 
-        <section className="flex flex-col gap-3 rounded-2xl border border-neutral-20 bg-white p-4 lg:order-2 lg:col-span-5 dark:border-border dark:bg-card">
+        <section className="flex flex-col gap-3 rounded-2xl border border-neutral-20 bg-white p-4 lg:order-2 lg:col-span-5">
           <div className="flex items-center gap-2">
             <span className="grid size-8 place-items-center rounded-lg bg-secondary-10 text-secondary-70">
               <CheckSquare className="size-4.5" />
@@ -890,7 +1006,7 @@ export function CreateSuggestionView({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="می‌خواهیم دو شب در جنگل چادر بزنیم و کنار آتش شام بخوریم..."
-              className="resize-none rounded-lg border border-neutral-20 bg-white p-3 text-caption text-foreground transition-colors outline-none focus:border-primary-60 focus:ring-2 focus:ring-primary-20/50 dark:border-border dark:bg-card"
+              className="resize-none rounded-lg border border-neutral-20 bg-white p-3 text-caption text-foreground transition-colors outline-none focus:border-primary-60 focus:ring-2 focus:ring-primary-20/50"
             />
             <span className="text-left text-label-md text-neutral-50">
               {toPersianDigits(notes.length)} / ۲۵۰ کاراکتر
@@ -900,7 +1016,7 @@ export function CreateSuggestionView({
       </div>
 
       {/* Bottom Submit Bar */}
-      <div className="flex flex-col justify-between gap-3 rounded-2xl border border-secondary-20/70 bg-secondary-10/60 p-4 sm:flex-row sm:flex-wrap sm:items-center dark:border-secondary-80/50 dark:bg-secondary-80/20">
+      <div className="flex flex-col justify-between gap-3 rounded-2xl border border-secondary-20/70 bg-secondary-10/60 p-4 sm:flex-row sm:flex-wrap sm:items-center">
         <div className="flex items-center gap-2.5 text-caption text-neutral-60">
           <Sparkles className="size-4.5 shrink-0 text-secondary-70" />
           <span>
@@ -915,8 +1031,9 @@ export function CreateSuggestionView({
             tone="secondary"
             size="md"
             radius="lg"
+            disabled={hasActiveSuggestion}
             isLoading={createMutation.isPending}
-            loadingText="در حال تولید پیشنهاد..."
+            loadingText="در حال ثبت درخواست..."
             onClick={handleSubmit}
             endIcon={<Sparkles />}
             className="w-full bg-secondary-70 px-4 text-button-sm text-white hover:bg-secondary-80 sm:w-auto [&_svg]:size-4"

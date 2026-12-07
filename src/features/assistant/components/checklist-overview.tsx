@@ -1,10 +1,12 @@
 import {
+  AlertCircle,
   CheckSquare,
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
   Cloud,
+  Loader2,
   Plus,
   Sparkles,
 } from 'lucide-react';
@@ -14,6 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { toPersianDigits } from '@/utils/format';
 import { TRIP_TYPE_LABELS } from '../constants';
+import { formatSuggestionErrorMessage } from '../format';
 import type { TripSuggestion, TripSuggestionsPage } from '../types';
 import { formatJalaliCreatedAt, formatJalaliShortRange } from '../utils';
 
@@ -23,6 +26,11 @@ interface ChecklistOverviewProps {
   isError: boolean;
   error: unknown;
   page: number;
+  latestSuggestion?: TripSuggestion | null;
+  isLatestDetailLoading?: boolean;
+  activeSuggestion?: TripSuggestion | null;
+  hasActiveSuggestion?: boolean;
+  canCreateSuggestion?: boolean;
   onPageChange: (page: number) => void;
   onRetry: () => void;
   onCreateNew: () => void;
@@ -35,6 +43,11 @@ export function ChecklistOverview({
   isError,
   error,
   page,
+  latestSuggestion: latestSuggestionProp,
+  isLatestDetailLoading = false,
+  activeSuggestion = null,
+  hasActiveSuggestion = false,
+  canCreateSuggestion = true,
   onPageChange,
   onRetry,
   onCreateNew,
@@ -44,24 +57,61 @@ export function ChecklistOverview({
   const total = data?.total ?? 0;
   const limit = data?.limit ?? 6;
   const totalPages = Math.max(1, Math.ceil(total / limit));
-  const latestSuggestion = page === 1 ? items[0] : undefined;
+  const latestSuggestion =
+    latestSuggestionProp !== undefined
+      ? latestSuggestionProp
+      : page === 1
+        ? (items[0] ?? null)
+        : null;
 
   const startItem = total === 0 ? 0 : (page - 1) * limit + 1;
   const endItem = Math.min(page * limit, total);
 
   return (
     <div className="flex flex-col gap-4">
+      {hasActiveSuggestion && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex flex-col gap-2 rounded-2xl border border-secondary-30 bg-secondary-10/70 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex items-start gap-3 sm:items-center">
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-secondary-70 text-white">
+              <Loader2 className="size-4.5 animate-spin" aria-hidden="true" />
+            </span>
+            <div className="flex flex-col gap-0.5">
+              <p className="text-paragraph-sm font-bold text-secondary-80">
+                در حال آماده‌سازی پیشنهاد سفر
+                {activeSuggestion?.cityName
+                  ? ` برای «${activeSuggestion.cityName}»`
+                  : ''}
+                ...
+              </p>
+              <p className="text-caption text-neutral-60">
+                می‌توانید آزادانه در سایت جابه‌جا شوید؛ به‌محض آماده شدن
+                پیشنهاد، به شما اطلاع می‌دهیم.
+              </p>
+            </div>
+          </div>
+          <span className="self-start rounded-full border border-secondary-30 bg-white px-3 py-1 text-label-md font-medium text-secondary-70 sm:self-center">
+            {activeSuggestion?.status === 'PROCESSING'
+              ? 'در حال پردازش'
+              : 'در صف پردازش'}
+          </span>
+        </div>
+      )}
+
       {/* Top Row: Smart Trip Suggestion Hero + Latest Suggestion */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* Right Card (7 cols): Smart Trip Suggestion */}
         <section
           aria-label="پیشنهاد سفر هوشمند"
-          className="flex flex-col justify-between gap-4 rounded-2xl border border-secondary-20/70 bg-secondary-10/60 p-5 lg:col-span-7 dark:border-secondary-80/50 dark:bg-secondary-80/20"
+          className="flex flex-col justify-between gap-4 rounded-2xl border border-secondary-20/70 bg-secondary-10/60 p-5 lg:col-span-7"
         >
           <div className="flex items-start gap-3.5">
             <span
               aria-hidden="true"
-              className="grid size-11 shrink-0 place-items-center rounded-xl bg-secondary-20/80 text-secondary-70 dark:bg-secondary-70/40 dark:text-secondary-20"
+              className="grid size-11 shrink-0 place-items-center rounded-xl bg-secondary-20/80 text-secondary-70"
             >
               <Sparkles className="size-5" />
             </span>
@@ -78,10 +128,10 @@ export function ChecklistOverview({
 
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             <div className="flex flex-wrap items-center gap-2">
-              {/* <span className="rounded-full border border-neutral-20 bg-white px-3 py-1 text-label-md text-neutral-60 dark:border-border dark:bg-card">
+              {/* <span className="rounded-full border border-neutral-20 bg-white px-3 py-1 text-label-md text-neutral-60">
                 حداکثر ۶۰ روز سفر
               </span> */}
-              <span className="rounded-full border border-warning-30/70 bg-warning-10 px-3 py-1 text-label-md text-warning-60 dark:border-warning-40/30 dark:bg-warning-60/20 dark:text-warning-20">
+              <span className="rounded-full border border-warning-30/70 bg-warning-10 px-3 py-1 text-label-md text-warning-60">
                 پیش‌بینی هواشناسی تا ۱۴ روز آینده
               </span>
             </div>
@@ -91,19 +141,31 @@ export function ChecklistOverview({
               size="lg"
               tone="secondary"
               radius="lg"
+              disabled={!canCreateSuggestion || hasActiveSuggestion}
               onClick={onCreateNew}
               endIcon={<Plus />}
-              className="w-full bg-secondary-70 text-white hover:bg-secondary-80 sm:w-auto [&_svg]:size-5"
+              className="w-full bg-secondary-70 text-white hover:bg-secondary-80 disabled:opacity-60 sm:w-auto [&_svg]:size-5"
             >
-              درخواست جدید
+              {!canCreateSuggestion
+                ? 'مخصوص مالک اکیپ'
+                : hasActiveSuggestion
+                  ? 'در حال آماده‌سازی...'
+                  : 'درخواست جدید'}
             </Button>
           </div>
+          {!canCreateSuggestion && (
+            <p className="text-label-md text-neutral-60">
+              ثبت درخواست پیشنهاد سفر هوشمند فقط توسط مالک اکیپ امکان‌پذیر است؛
+              اما می‌توانید پیشنهادهای آماده را مشاهده کرده و به چک‌لیست اضافه
+              کنید.
+            </p>
+          )}
         </section>
 
         {/* Left Card (5 cols): Latest Suggestion */}
         <section
           aria-label="آخرین پیشنهاد"
-          className="flex flex-col justify-between gap-3 rounded-2xl border border-neutral-20 bg-white p-5 lg:col-span-5 dark:border-border dark:bg-card"
+          className="flex flex-col justify-between gap-3 rounded-2xl border border-neutral-20 bg-white p-5 lg:col-span-5"
         >
           {isLoading && !data ? (
             <div className="flex flex-col gap-3">
@@ -118,7 +180,7 @@ export function ChecklistOverview({
                   <div className="flex items-center gap-2">
                     <span
                       aria-hidden="true"
-                      className="grid size-7 shrink-0 place-items-center rounded-lg bg-secondary-10 text-secondary-70 dark:bg-secondary-80/50 dark:text-secondary-30"
+                      className="grid size-7 shrink-0 place-items-center rounded-lg bg-secondary-10 text-secondary-70"
                     >
                       <CheckSquare className="size-4" />
                     </span>
@@ -131,19 +193,64 @@ export function ChecklistOverview({
                   </span>
                 </div>
 
-                <p className="line-clamp-2 text-caption text-neutral-60">
-                  {latestSuggestion.summary}
-                </p>
+                {latestSuggestion.status === 'FAILED' ? (
+                  <p className="flex items-start gap-1.5 rounded-xl border border-danger-30/60 bg-danger-10/70 px-3 py-2 text-caption text-danger-50">
+                    <AlertCircle className="mt-0.5 size-4 shrink-0" />
+                    <span>
+                      {formatSuggestionErrorMessage(
+                        latestSuggestion.errorMessage,
+                      )}
+                    </span>
+                  </p>
+                ) : latestSuggestion.status === 'PENDING' ||
+                  latestSuggestion.status === 'PROCESSING' ? (
+                  <p className="flex items-center gap-2 text-caption text-secondary-70">
+                    <Loader2 className="size-4 shrink-0 animate-spin" />
+                    <span>
+                      {latestSuggestion.status === 'PROCESSING'
+                        ? 'در حال آماده‌سازی پیشنهاد سفر...'
+                        : 'در صف پردازش همیار...'}
+                    </span>
+                  </p>
+                ) : isLatestDetailLoading &&
+                  latestSuggestion.items.length === 0 &&
+                  !latestSuggestion.summary ? (
+                  <div className="flex flex-col gap-1.5">
+                    <Skeleton className="h-4 w-full rounded" />
+                    <Skeleton className="h-4 w-2/3 rounded" />
+                  </div>
+                ) : latestSuggestion.summary ? (
+                  <p className="line-clamp-2 text-caption text-neutral-60">
+                    {latestSuggestion.summary}
+                  </p>
+                ) : null}
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full border border-primary-20 bg-primary-10/60 px-2.5 py-0.5 text-label-md font-medium text-primary-70 dark:border-primary-70/40 dark:bg-primary-80/30 dark:text-primary-20">
+                  <span className="rounded-full border border-primary-20 bg-primary-10/60 px-2.5 py-0.5 text-label-md font-medium text-primary-70">
                     {latestSuggestion.cityName} ·{' '}
                     {toPersianDigits(latestSuggestion.peopleCount)} نفر
                   </span>
-                  <span className="rounded-full border border-secondary-20 bg-secondary-10 px-2.5 py-0.5 text-label-md font-medium text-secondary-70 dark:border-secondary-80/50 dark:bg-secondary-80/30 dark:text-secondary-30">
-                    {toPersianDigits(latestSuggestion.items.length)} آیتم
-                    پیشنهادی
-                  </span>
+                  {latestSuggestion.status === 'COMPLETED' ? (
+                    isLatestDetailLoading &&
+                    latestSuggestion.items.length === 0 ? (
+                      <Skeleton className="h-6 w-24 rounded-full" />
+                    ) : (
+                      <span className="rounded-full border border-secondary-20 bg-secondary-10 px-2.5 py-0.5 text-label-md font-medium text-secondary-70">
+                        {toPersianDigits(latestSuggestion.items.length)} آیتم
+                        پیشنهادی
+                      </span>
+                    )
+                  ) : latestSuggestion.status === 'FAILED' ? (
+                    <span className="rounded-full border border-danger-30/70 bg-danger-10 px-2.5 py-0.5 text-label-md font-medium text-danger-50">
+                      ناموفق
+                    </span>
+                  ) : (
+                    <span className="rounded-full border border-warning-30/70 bg-warning-10 px-2.5 py-0.5 text-label-md font-medium text-warning-60">
+                      {latestSuggestion.status === 'PROCESSING'
+                        ? 'در حال پردازش'
+                        : 'در صف پردازش'}
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -152,10 +259,15 @@ export function ChecklistOverview({
                 variant="outline"
                 tone="secondary"
                 radius="lg"
+                disabled={latestSuggestion.status !== 'COMPLETED'}
                 onClick={() => onOpenDetails(latestSuggestion)}
                 className="w-full"
               >
-                مشاهده جزئیات
+                {latestSuggestion.status === 'COMPLETED'
+                  ? 'مشاهده جزئیات'
+                  : latestSuggestion.status === 'FAILED'
+                    ? 'پیشنهاد ناموفق'
+                    : 'در حال آماده‌سازی...'}
               </Button>
             </>
           ) : (
@@ -180,13 +292,13 @@ export function ChecklistOverview({
       {/* Bottom Section: Trip Suggestions History Table */}
       <section
         aria-label="پیشنهادهای سفر"
-        className="flex flex-col gap-3 rounded-2xl border border-neutral-20 bg-white p-4 md:p-5 dark:border-border dark:bg-card"
+        className="flex flex-col gap-3 rounded-2xl border border-neutral-20 bg-white p-4 md:p-5"
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <span
               aria-hidden="true"
-              className="grid size-8 shrink-0 place-items-center rounded-lg bg-secondary-10 text-secondary-70 dark:bg-secondary-80/50 dark:text-secondary-30"
+              className="grid size-8 shrink-0 place-items-center rounded-lg bg-secondary-10 text-secondary-70"
             >
               <CheckSquare className="size-4.5" />
             </span>
@@ -223,7 +335,7 @@ export function ChecklistOverview({
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-right">
                 <thead className="hidden sm:table-header-group">
-                  <tr className="rounded-lg bg-secondary-10/70 text-caption font-medium text-neutral-60 dark:bg-secondary-80/30 dark:text-neutral-30">
+                  <tr className="rounded-lg bg-secondary-10/70 text-caption font-medium text-neutral-60">
                     <th className="rounded-r-lg px-3 py-2.5 font-medium">
                       درخواست
                     </th>
@@ -234,7 +346,7 @@ export function ChecklistOverview({
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-neutral-20/70 dark:divide-border">
+                <tbody className="divide-y divide-neutral-20/70">
                   {items.map((row) => {
                     const tripTypeLabel = row.tripType
                       ? TRIP_TYPE_LABELS[row.tripType]
@@ -253,7 +365,7 @@ export function ChecklistOverview({
                           <div className="flex items-center gap-3">
                             <span
                               aria-hidden="true"
-                              className="grid size-9 shrink-0 place-items-center rounded-xl bg-secondary-10 text-secondary-70 dark:bg-secondary-80/40 dark:text-secondary-30"
+                              className="grid size-9 shrink-0 place-items-center rounded-xl bg-secondary-10 text-secondary-70"
                             >
                               <Cloud className="size-4.5" />
                             </span>
@@ -283,15 +395,33 @@ export function ChecklistOverview({
                           {peopleText}
                         </td>
                         <td className="px-1 py-3 text-left sm:px-3">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            tone="secondary"
-                            radius="md"
-                            onClick={() => onOpenDetails(row)}
-                          >
-                            جزئیات
-                          </Button>
+                          {row.status === 'COMPLETED' ? (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              tone="secondary"
+                              radius="md"
+                              onClick={() => onOpenDetails(row)}
+                            >
+                              جزئیات
+                            </Button>
+                          ) : row.status === 'FAILED' ? (
+                            <span
+                              title={formatSuggestionErrorMessage(
+                                row.errorMessage,
+                              )}
+                              className="inline-flex items-center rounded-full border border-danger-30/70 bg-danger-10 px-2.5 py-1 text-label-md font-medium text-danger-50"
+                            >
+                              ناموفق
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-warning-30/70 bg-warning-10 px-2.5 py-1 text-label-md font-medium text-warning-60">
+                              <Loader2 className="size-3.5 animate-spin" />
+                              {row.status === 'PROCESSING'
+                                ? 'در حال پردازش'
+                                : 'در صف پردازش'}
+                            </span>
+                          )}
                         </td>
                       </tr>
                     );

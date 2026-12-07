@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router';
+import { toast } from '@/components/custom/toast';
 import { ROOT_QUERY_KEYS } from '@/lib/query-keys';
 import { wsEnvelopeSchema } from '../api/contracts';
 import {
@@ -37,6 +39,11 @@ export function useNotificationsRealtime({
   enabled?: boolean;
 }) {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const navigateRef = useRef(navigate);
+  useEffect(() => {
+    navigateRef.current = navigate;
+  }, [navigate]);
   const reconnectAttemptRef = useRef(0);
   const hasConnectedBeforeRef = useRef(false);
 
@@ -174,6 +181,68 @@ export function useNotificationsRealtime({
               ? ROOT_QUERY_KEYS.dongGroup(groupId)
               : ROOT_QUERY_KEYS.dong,
           });
+        } else if (event === 'hamyar.trip_suggestion_ready') {
+          const groupId = extractEventGroupId(data);
+          const rawSuggestionId = data?.suggestion_id;
+          const suggestionId =
+            typeof rawSuggestionId === 'number' &&
+            Number.isFinite(rawSuggestionId)
+              ? rawSuggestionId
+              : typeof rawSuggestionId === 'string' && rawSuggestionId.trim()
+                ? rawSuggestionId.trim()
+                : null;
+          const status = typeof data?.status === 'string' ? data.status : null;
+          const cityName =
+            typeof data?.city_name === 'string' && data.city_name.trim()
+              ? data.city_name.trim()
+              : null;
+          const errorMessage =
+            typeof data?.error_message === 'string' && data.error_message.trim()
+              ? data.error_message.trim()
+              : null;
+
+          void queryClient.invalidateQueries({
+            queryKey: groupId
+              ? ROOT_QUERY_KEYS.assistantGroup(groupId)
+              : ROOT_QUERY_KEYS.assistant,
+          });
+
+          if (status === 'FAILED') {
+            toast.error('آماده‌سازی پیشنهاد سفر ناموفق بود', {
+              description:
+                errorMessage ?? 'لطفاً دوباره درخواست پیشنهاد سفر ثبت کنید.',
+              action: groupId
+                ? {
+                    label: 'مشاهده',
+                    onClick: () => {
+                      void navigateRef.current(
+                        `/group/${encodeURIComponent(groupId)}/assistant?tab=checklist`,
+                      );
+                    },
+                  }
+                : undefined,
+            });
+          } else {
+            toast.success(
+              cityName
+                ? `پیشنهاد سفر «${cityName}» آماده شد`
+                : 'پیشنهاد سفر همیار آماده شد',
+              {
+                description: 'لیست وسایل و پیشنهادهای سفر آماده مشاهده است.',
+                action:
+                  groupId && suggestionId
+                    ? {
+                        label: 'مشاهده',
+                        onClick: () => {
+                          void navigateRef.current(
+                            `/group/${encodeURIComponent(groupId)}/assistant?tab=checklist&suggestionId=${encodeURIComponent(String(suggestionId))}`,
+                          );
+                        },
+                      }
+                    : undefined,
+              },
+            );
+          }
         }
 
         scheduleSync();

@@ -1,13 +1,23 @@
-import { useState } from 'react';
-import { CheckSquare, Sparkles } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { Info, Sparkles } from 'lucide-react';
+import { useSearchParams } from 'react-router';
 import { GroupPageHeader } from '@/components/custom/group-page-header';
 import {
   SegmentedSwitch,
   type SegmentedOption,
 } from '@/components/custom/segmented-switch';
 import { useGroupId } from '@/hooks/use-group-id';
+import { useGroupMembersCache } from '@/hooks/use-group-members-cache';
+import { ApiError } from '@/lib/api/error';
+import { useAuthStore } from '@/stores/auth-store';
+import { assistantKeys } from '../api/query-keys';
 import { usePopularCities } from '../hooks/use-popular-cities';
-import { useTripSuggestions } from '../hooks/use-trip-suggestions';
+import {
+  isSuggestionInProgress,
+  useTripSuggestionDetail,
+  useTripSuggestions,
+} from '../hooks/use-trip-suggestions';
 import { useWeatherForecast } from '../hooks/use-weather-forecast';
 import type {
   AssistantTab,
@@ -30,7 +40,29 @@ const ASSISTANT_TABS: readonly SegmentedOption<AssistantTab>[] = [
 
 export function AssistantView() {
   const groupId = useGroupId();
-  const [activeTab, setActiveTab] = useState<AssistantTab>('weather');
+  const queryClient = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const urlTab = searchParams.get('tab');
+  const urlSuggestionIdRaw = searchParams.get('suggestionId');
+  const urlSuggestionId =
+    urlSuggestionIdRaw && /^\d+$/.test(urlSuggestionIdRaw)
+      ? Number(urlSuggestionIdRaw)
+      : null;
+
+  const activeTab: AssistantTab =
+    urlTab === 'checklist' ? 'checklist' : 'weather';
+
+  const handleTabChange = (nextTab: AssistantTab) => {
+    const next = new URLSearchParams(searchParams);
+    if (nextTab === 'checklist') {
+      next.set('tab', 'checklist');
+    } else {
+      next.delete('tab');
+      next.delete('suggestionId');
+    }
+    setSearchParams(next, { replace: true });
+  };
 
   // Weather tab state
   const [location, setLocation] = useState<WeatherLocation | null>(null);
@@ -40,10 +72,150 @@ export function AssistantView() {
     null,
   );
 
+  // Checklist tab state
+  const [checklistMode, setChecklistMode] = useState<'overview' | 'create'>(
+    'overview',
+  );
+  const [suggestionsPage, setSuggestionsPage] = useState(1);
+  const [selectedSuggestion, setSelectedSuggestion] =
+    useState<TripSuggestion | null>(null);
+  const [submittedSuggestionId, setSubmittedSuggestionId] = useState<
+    number | null
+  >(null);
+
   const { minDateApi, maxDateApi } = getForecastBounds();
-  const { cities } = usePopularCities(groupId);
+  const currentUserId = useAuthStore((state) => state.user?.id ?? null);
+  const { byUserId } = useGroupMembersCache(groupId);
+  const currentGroupMember = currentUserId
+    ? byUserId.get(currentUserId)
+    : undefined;
+  const isNonOwnerMember = Boolean(
+    currentGroupMember && currentGroupMember.role.toUpperCase() !== 'OWNER',
+  );
+
+  const { cities } = usePopularCities(groupId, !isNonOwnerMember);
   const weatherQuery = useWeatherForecast(groupId, queryParams);
+  const page1SuggestionsQuery = useTripSuggestions(groupId, 1, 6);
   const suggestionsQuery = useTripSuggestions(groupId, suggestionsPage, 6);
+
+  // Detect any in-progress suggestion returned by the list endpoint (e.g. after navigating back)
+  const listInProgressItem =
+    page1SuggestionsQuery.data?.items.find((item) =>
+      isSuggestionInProgress(item.status),
+    ) ?? null;
+
+  const trackedSuggestionId =
+    submittedSuggestionId ?? listInProgressItem?.id ?? null;
+
+  const trackedDetailQuery = useTripSuggestionDetail(
+    groupId,
+    trackedSuggestionId,
+    {
+      pollWhileActive: trackedSuggestionId !== null,
+    },
+  );
+
+  // Fetch full details for the latest completed suggestion (list items omit summary/items)
+  const latestListSuggestion = page1SuggestionsQuery.data?.items[0] ?? null;
+  const latestDetailQuery = useTripSuggestionDetail(
+    groupId,
+    latestListSuggestion?.status === 'COMPLETED' &&
+      latestListSuggestion.items.length === 0
+      ? latestListSuggestion.id
+      : null,
+  );
+  const latestSuggestion: TripSuggestion | null =
+    latestListSuggestion &&
+    latestDetailQuery.data &&
+    latestDetailQuery.data.id === latestListSuggestion.id
+      ? latestDetailQuery.data
+      : latestListSuggestion;
+
+  const enrichedSuggestionsData =
+    suggestionsQuery.data &&
+    suggestionsPage === 1 &&
+    latestDetailQuery.data &&
+    suggestionsQuery.data.items[0]?.id === latestDetailQuery.data.id
+      ? {
+          ...suggestionsQuery.data,
+          items: [
+            latestDetailQuery.data,
+            ...suggestionsQuery.data.items.slice(1),
+          ],
+        }
+      : suggestionsQuery.data;
+
+  // Fetch full details when a suggestion is opened from the list (or via ?suggestionId=XX)
+  const selectedIdToFetch =
+    selectedSuggestion && selectedSuggestion.items.length === 0
+      ? selectedSuggestion.id
+      : urlSuggestionId !== null && !selectedSuggestion
+        ? urlSuggestionId
+        : null;
+  const selectedDetailQuery = useTripSuggestionDetail(
+    groupId,
+    selectedIdToFetch,
+    {
+      pollWhileActive: selectedIdToFetch !== null,
+    },
+  );
+
+  const effectiveSelectedSuggestion =
+    selectedSuggestion && selectedSuggestion.items.length > 0
+      ? selectedSuggestion
+      : selectedDetailQuery.data &&
+          (selectedDetailQuery.data.id === selectedSuggestion?.id ||
+            selectedDetailQuery.data.id === urlSuggestionId)
+        ? selectedDetailQuery.data
+        : selectedSuggestion;
+
+  const isDetailsDialogOpen =
+    selectedSuggestion !== null || urlSuggestionId !== null;
+
+  const lastInvalidatedDetailIdRef = useRef<number | null>(null);
+
+  // Refresh suggestions list once when tracked suggestion finishes (COMPLETED or FAILED)
+  useEffect(() => {
+    const detail = trackedDetailQuery.data;
+    if (!detail || !groupId) return;
+    if (
+      !isSuggestionInProgress(detail.status) &&
+      lastInvalidatedDetailIdRef.current !== detail.id
+    ) {
+      lastInvalidatedDetailIdRef.current = detail.id;
+      void queryClient.invalidateQueries({
+        queryKey: assistantKeys.suggestionsPrefix(groupId),
+      });
+    }
+  }, [trackedDetailQuery.data, groupId, queryClient]);
+
+  const trackedFinishedSameAsList =
+    Boolean(listInProgressItem) &&
+    trackedDetailQuery.data?.id === listInProgressItem?.id &&
+    !isSuggestionInProgress(trackedDetailQuery.data?.status);
+
+  const activeSuggestion: TripSuggestion | null =
+    trackedDetailQuery.data &&
+    isSuggestionInProgress(trackedDetailQuery.data.status)
+      ? trackedDetailQuery.data
+      : !trackedFinishedSameAsList
+        ? listInProgressItem
+        : null;
+
+  const isTracked404 =
+    trackedDetailQuery.isError &&
+    trackedDetailQuery.error instanceof ApiError &&
+    trackedDetailQuery.error.status === 404;
+
+  const isSubmittedStillActive =
+    submittedSuggestionId !== null &&
+    !isTracked404 &&
+    (!trackedDetailQuery.data ||
+      trackedDetailQuery.data.id !== submittedSuggestionId ||
+      isSuggestionInProgress(trackedDetailQuery.data.status));
+
+  const hasActiveSuggestion =
+    isSubmittedStillActive || isSuggestionInProgress(activeSuggestion?.status);
 
   const handleStartDateChange = (nextStart: string | null) => {
     setStartDate(nextStart);
@@ -83,7 +255,7 @@ export function AssistantView() {
           <SegmentedSwitch
             options={ASSISTANT_TABS}
             value={activeTab}
-            onChange={setActiveTab}
+            onChange={handleTabChange}
             mobileLayout="fill"
             ariaLabel="بخش‌های همیار"
           />
@@ -91,6 +263,18 @@ export function AssistantView() {
 
         {activeTab === 'weather' ? (
           <div className="flex flex-col gap-4">
+            {isNonOwnerMember && (
+              <div
+                role="note"
+                className="flex items-start gap-2.5 rounded-xl border border-warning-30/60 bg-warning-10 px-3.5 py-2.5 text-caption text-warning-60"
+              >
+                <Info className="mt-0.5 size-4 shrink-0 text-warning-50" />
+                <p>
+                  دریافت پیش‌بینی آب‌وهوا فقط برای مالک اکیپ فعال است؛ در تب
+                  «چک‌لیست» می‌توانید پیشنهادهای ثبت‌شده‌ی سفر را مشاهده کنید.
+                </p>
+              </div>
+            )}
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
               <div className="lg:col-span-7">
                 <WeatherMapPicker
@@ -125,35 +309,72 @@ export function AssistantView() {
               onRetry={() => void weatherQuery.refetch()}
             />
           </div>
+        ) : checklistMode === 'overview' ? (
+          <ChecklistOverview
+            data={enrichedSuggestionsData}
+            isLoading={suggestionsQuery.isPending}
+            isError={suggestionsQuery.isError}
+            error={suggestionsQuery.error}
+            page={suggestionsPage}
+            latestSuggestion={latestSuggestion}
+            isLatestDetailLoading={
+              latestDetailQuery.isPending &&
+              latestDetailQuery.fetchStatus !== 'idle'
+            }
+            activeSuggestion={activeSuggestion}
+            hasActiveSuggestion={hasActiveSuggestion}
+            canCreateSuggestion={!isNonOwnerMember}
+            onPageChange={setSuggestionsPage}
+            onRetry={() => void suggestionsQuery.refetch()}
+            onCreateNew={() => setChecklistMode('create')}
+            onOpenDetails={setSelectedSuggestion}
+          />
         ) : (
-          <section
-            aria-label="چک لیست هوشمند"
-            className="flex min-h-72 flex-col items-center justify-center rounded-2xl border border-neutral-20 bg-neutral-10/60 px-6 py-16 text-center"
-          >
-            <span
-              aria-hidden="true"
-              className="mb-3 grid size-12 place-items-center rounded-xl bg-secondary-20/70 text-secondary-70"
-            >
-              <CheckSquare className="size-6" />
-            </span>
-            <h2 className="text-heading-6 text-foreground">
-              بخش چک‌لیست به‌زودی اضافه می‌شود
-            </h2>
-            <p className="mt-1.5 max-w-md text-caption leading-relaxed text-neutral-50">
-              در این بخش می‌توانید چک‌لیست هوشمند سفر و وسایل موردنیاز اکیپ را
-              بر اساس مقصد و وضعیت آب‌وهوا بسازید.
-            </p>
-          </section>
+          <CreateSuggestionView
+            groupId={groupId}
+            cities={cities}
+            hasActiveSuggestion={hasActiveSuggestion}
+            onBackToOverview={() => setChecklistMode('overview')}
+            onSuggestionSubmitted={(suggestionId) => {
+              setSubmittedSuggestionId(suggestionId);
+              setSuggestionsPage(1);
+              setChecklistMode('overview');
+            }}
+            onConflictInProgress={() => {
+              setSuggestionsPage(1);
+              if (groupId) {
+                void queryClient.invalidateQueries({
+                  queryKey: assistantKeys.suggestionsPrefix(groupId),
+                });
+              }
+              setChecklistMode('overview');
+            }}
+          />
         )}
       </div>
 
       <SuggestionDetailsDialog
-        key={selectedSuggestion?.id ?? 'empty'}
+        key={`${effectiveSelectedSuggestion?.id ?? urlSuggestionId ?? 'empty'}-${effectiveSelectedSuggestion?.items.length ?? 0}`}
         groupId={groupId}
-        suggestion={selectedSuggestion}
-        open={selectedSuggestion !== null}
+        suggestion={effectiveSelectedSuggestion}
+        isLoading={
+          selectedIdToFetch !== null &&
+          selectedDetailQuery.isPending &&
+          !selectedDetailQuery.data
+        }
+        isError={selectedIdToFetch !== null && selectedDetailQuery.isError}
+        error={selectedDetailQuery.error}
+        onRetry={() => void selectedDetailQuery.refetch()}
+        open={isDetailsDialogOpen}
         onOpenChange={(open) => {
-          if (!open) setSelectedSuggestion(null);
+          if (!open) {
+            setSelectedSuggestion(null);
+            if (urlSuggestionId !== null) {
+              const next = new URLSearchParams(searchParams);
+              next.delete('suggestionId');
+              setSearchParams(next, { replace: true });
+            }
+          }
         }}
       />
     </div>

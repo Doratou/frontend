@@ -1,5 +1,6 @@
 import type {
   CreateTripSuggestionPayload,
+  SubmitTripSuggestionResult,
   SuggestedItem,
   TripSuggestion,
   TripSuggestionsPage,
@@ -21,6 +22,7 @@ let mockSuggestionsStore: TripSuggestion[] = [
     accommodation: 'tent',
     summary:
       'وسایل پیشنهادی سفر جنگلی رامسر متناسب با هوای مرطوب آماده شده‌اند.',
+    status: 'COMPLETED',
     items: [
       {
         name: 'کفش مناسب پیاده‌روی',
@@ -97,6 +99,7 @@ let mockSuggestionsStore: TripSuggestion[] = [
     tripType: 'mountain_hiking',
     accommodation: 'guesthouse',
     summary: 'چک‌لیست سفر کوهستانی ماسوله با تمرکز بر لباس گرم و پیاده‌روی.',
+    status: 'COMPLETED',
     items: [
       {
         name: 'پانچو یا بارانی سبک',
@@ -131,6 +134,7 @@ let mockSuggestionsStore: TripSuggestion[] = [
     tripType: 'cultural_historical',
     accommodation: 'hotel',
     summary: 'وسایل مناسب برای گشت‌وگذار تاریخی و عکاسی در شیراز.',
+    status: 'COMPLETED',
     items: [
       {
         name: 'کتانی راحت',
@@ -165,6 +169,7 @@ let mockSuggestionsStore: TripSuggestion[] = [
     tripType: 'beach',
     accommodation: 'villa',
     summary: 'تجهیزات ساحلی و تفریحات آبی برای سفر ۴ روزه به کیش.',
+    status: 'COMPLETED',
     items: [
       {
         name: 'لباس نخی خنک',
@@ -205,6 +210,7 @@ let mockSuggestionsStore: TripSuggestion[] = [
     tripType: 'city_tour',
     accommodation: 'hotel',
     summary: 'چک‌لیست گروهی ۶ نفره برای شهرگردی در اصفهان.',
+    status: 'COMPLETED',
     items: [
       {
         name: 'بطری آب قابل حمل',
@@ -239,6 +245,7 @@ let mockSuggestionsStore: TripSuggestion[] = [
     tripType: 'picnic',
     accommodation: 'none_day_trip',
     summary: 'فهرست وسایل پیک‌نیک یک‌روزه در اطراف تهران.',
+    status: 'COMPLETED',
     items: [
       {
         name: 'زیرانداز ضدآب',
@@ -273,6 +280,7 @@ let mockSuggestionsStore: TripSuggestion[] = [
     tripType: 'road_trip',
     accommodation: 'villa',
     summary: 'وسایل سفر جاده‌ای و اقامت در ویلای رامسر.',
+    status: 'COMPLETED',
     items: [
       {
         name: 'کابل شارژ فندکی خودرو',
@@ -307,6 +315,7 @@ let mockSuggestionsStore: TripSuggestion[] = [
     tripType: 'desert',
     accommodation: 'guesthouse',
     summary: 'تجهیزات کویرگردی و شب‌مانی در بوم‌گردی یزد.',
+    status: 'COMPLETED',
     items: [
       {
         name: 'ژاکت گرم شبانه',
@@ -345,10 +354,21 @@ export function getMockTripSuggestionsPage(
   };
 }
 
+export function getMockTripSuggestionById(
+  suggestionId: number | string,
+): TripSuggestion {
+  const numericId = Number(suggestionId);
+  const found = mockSuggestionsStore.find((item) => item.id === numericId);
+  if (!found) {
+    throw new Error('پیشنهاد سفر مورد نظر پیدا نشد.');
+  }
+  return found;
+}
+
 export async function createMockTripSuggestion(
   groupId: string,
   payload: CreateTripSuggestionPayload,
-): Promise<{ summary: string; items: SuggestedItem[] }> {
+): Promise<SubmitTripSuggestionResult> {
   await new Promise((resolve) => setTimeout(resolve, 600));
 
   const summary = `وسایل پیشنهادی سفر ${payload.city_name} برای ${payload.people_count} نفر آماده شده‌اند.`;
@@ -391,8 +411,11 @@ export async function createMockTripSuggestion(
     },
   ];
 
+  const createdAt = new Date().toISOString();
+  const id = nextSuggestionId++;
+
   const created: TripSuggestion = {
-    id: nextSuggestionId++,
+    id,
     groupId: Number(groupId) || 1,
     cityName: payload.city_name,
     latitude: payload.lat,
@@ -402,12 +425,24 @@ export async function createMockTripSuggestion(
     peopleCount: payload.people_count,
     tripType: payload.trip_type,
     accommodation: payload.accommodation,
-    summary,
-    items,
-    createdAt: new Date().toISOString(),
+    summary: '',
+    status: 'PENDING',
+    items: [],
+    createdAt,
   };
 
   mockSuggestionsStore = [created, ...mockSuggestionsStore];
 
-  return { summary, items };
+  // Simulate async background worker completing the suggestion.
+  setTimeout(() => {
+    mockSuggestionsStore = mockSuggestionsStore.map((item) =>
+      item.id === id ? { ...item, status: 'COMPLETED', summary, items } : item,
+    );
+  }, 3500);
+
+  return {
+    id,
+    status: 'PENDING',
+    createdAt,
+  };
 }
