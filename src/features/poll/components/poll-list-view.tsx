@@ -78,9 +78,9 @@ export function PollListView() {
             radius="md"
             endIcon={<Plus className="size-4" />}
             onClick={() => setIsCreateOpen(true)}
-            className="shrink-0 max-[400px]:w-8.75 max-[400px]:px-0"
+            className="shrink-0 max-sm:w-8.75 max-sm:gap-0 max-sm:px-0"
           >
-            <span className="max-[400px]:sr-only">نظرسنجی جدید</span>
+            <span className="max-sm:sr-only">نظرسنجی جدید</span>
           </Button>
         }
       />

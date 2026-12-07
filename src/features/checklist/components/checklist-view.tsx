@@ -154,7 +154,7 @@ export function ChecklistView() {
       <ConfirmDialog
         open={itemToDelete !== null}
         onOpenChange={(open) => {
-          if (!open) setItemToDelete(null);
+          if (!open && !remove.isPending) setItemToDelete(null);
         }}
         title="حذف آیتم"
         description={

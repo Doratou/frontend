@@ -1,11 +1,12 @@
 import { useId } from 'react';
 import { Check, Trash2 } from 'lucide-react';
+import { motion, useReducedMotion } from 'motion/react';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
-import { useGroupId } from '@/hooks/use-group-id';
 import { useToggleClaim } from '@/features/checklist/hooks/use-toggle-claim';
-import { ChecklistAssigneeChip } from './checklist-assignee-chip';
 import type { ChecklistItem } from '@/features/checklist/types';
+import { useGroupId } from '@/hooks/use-group-id';
+import { cn } from '@/lib/utils';
+import { ChecklistAssigneeChip } from './checklist-assignee-chip';
 
 interface ChecklistItemRowProps {
   item: ChecklistItem;
@@ -20,6 +21,7 @@ export function ChecklistItemRow({
 }: ChecklistItemRowProps) {
   const groupId = useGroupId();
   const titleId = useId();
+  const reducedMotion = useReducedMotion();
   const toggleClaim = useToggleClaim(groupId);
 
   const isPersonal = item.type === 'PERSONAL';
@@ -28,21 +30,7 @@ export function ChecklistItemRow({
   const canToggle = item.canClaim || item.canRelease;
 
   return (
-    <li
-      className={cn(
-        'flex items-center gap-2.5 rounded-xl border px-3 py-2',
-        isPersonal && 'border-primary-20 bg-primary-10/60',
-        !isPersonal && !isClaimed && 'border-neutral-20 bg-background',
-        !isPersonal &&
-          isClaimed &&
-          isMine &&
-          'border-secondary-60 bg-secondary-10',
-        !isPersonal &&
-          isClaimed &&
-          !isMine &&
-          'border-primary-20 bg-primary-10',
-      )}
-    >
+    <>
       {isPersonal ? (
         <span
           aria-hidden="true"
@@ -71,7 +59,14 @@ export function ChecklistItemRow({
           )}
         >
           {isClaimed && (
-            <Check className="size-3.5" strokeWidth={3} aria-hidden="true" />
+            <motion.span
+              initial={reducedMotion ? false : { scale: 0.4, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ type: 'spring', stiffness: 500, damping: 24 }}
+              className="inline-flex"
+            >
+              <Check className="size-3.5" strokeWidth={3} aria-hidden="true" />
+            </motion.span>
           )}
         </button>
       )}
@@ -100,6 +95,6 @@ export function ChecklistItemRow({
           <Trash2 className="size-4" aria-hidden="true" />
         </Button>
       )}
-    </li>
+    </>
   );
 }

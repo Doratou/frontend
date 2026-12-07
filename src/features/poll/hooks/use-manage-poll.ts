@@ -3,41 +3,78 @@ import { toast } from '@/components/custom/toast';
 import { closePoll } from '@/features/poll/api/close-poll';
 import { deletePoll } from '@/features/poll/api/delete-poll';
 import { pollKeys } from '@/features/poll/api/query-keys';
+import type { Poll } from '@/features/poll/types';
 import { getApiErrorMessage } from '@/lib/api/error';
-
-function usePollActionMutation(
-  groupId: string,
-  action: (input: { groupId: string; pollId: string }) => Promise<void>,
-  messages: { success: string; errorTitle: string },
-) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (pollId: string) => action({ groupId, pollId }),
-    onSuccess: () => {
-      toast.success(messages.success);
-      void queryClient.invalidateQueries({
-        queryKey: pollKeys.group(groupId),
-      });
-    },
-    onError: (error) =>
-      toast.error(messages.errorTitle, {
-        description: getApiErrorMessage(error),
-      }),
-  });
-}
+import {
+  flushPollRefreshIfSettled,
+  markPollDirtyIfStale,
+  markPollListDirty,
+} from './poll-refresh';
 
 /** Ends a poll (owner only). The poll becomes read-only for everyone. */
 export function useClosePoll(groupId: string) {
-  return usePollActionMutation(groupId, closePoll, {
-    success: 'نظرسنجی پایان یافت',
-    errorTitle: 'پایان نظرسنجی انجام نشد',
+  const queryClient = useQueryClient();
+  const listKey = pollKeys.list(groupId);
+
+  return useMutation({
+    mutationKey: pollKeys.group(groupId),
+    mutationFn: (pollId: string) => closePoll({ groupId, pollId }),
+    onSuccess: (_data, pollId) => {
+      toast.success('نظرسنجی پایان یافت');
+      const current = queryClient.getQueryData<Poll[]>(listKey);
+      if (current) {
+        const closedAt = new Date().toISOString();
+        queryClient.setQueryData<Poll[]>(listKey, (polls) =>
+          polls?.map((poll) =>
+            poll.id === pollId
+              ? {
+                  ...poll,
+                  status: 'closed',
+                  closedAt: poll.closedAt ?? closedAt,
+                }
+              : poll,
+          ),
+        );
+      }
+      // Refresh only the list (for authoritative closed_at), never voters.
+      markPollListDirty(groupId);
+    },
+    onError: (error, pollId) => {
+      toast.error('پایان نظرسنجی انجام نشد', {
+        description: getApiErrorMessage(error),
+      });
+      markPollDirtyIfStale(groupId, error, pollId);
+    },
+    onSettled: () => flushPollRefreshIfSettled(queryClient, groupId),
   });
 }
 
-/** Deletes a poll with all its votes (owner only). */
+/** Deletes a poll with all its votes (owner only) without refetching deleted voters. */
 export function useDeletePoll(groupId: string) {
-  return usePollActionMutation(groupId, deletePoll, {
-    success: 'نظرسنجی حذف شد',
-    errorTitle: 'حذف نظرسنجی انجام نشد',
+  const queryClient = useQueryClient();
+  const listKey = pollKeys.list(groupId);
+
+  return useMutation({
+    mutationKey: pollKeys.group(groupId),
+    mutationFn: (pollId: string) => deletePoll({ groupId, pollId }),
+    onSuccess: (_data, pollId) => {
+      toast.success('نظرسنجی حذف شد');
+      queryClient.removeQueries({ queryKey: pollKeys.voters(groupId, pollId) });
+      const current = queryClient.getQueryData<Poll[]>(listKey);
+      if (current) {
+        queryClient.setQueryData<Poll[]>(listKey, (polls) =>
+          polls?.filter((poll) => poll.id !== pollId),
+        );
+      } else {
+        markPollListDirty(groupId);
+      }
+    },
+    onError: (error, pollId) => {
+      toast.error('حذف نظرسنجی انجام نشد', {
+        description: getApiErrorMessage(error),
+      });
+      markPollDirtyIfStale(groupId, error, pollId);
+    },
+    onSettled: () => flushPollRefreshIfSettled(queryClient, groupId),
   });
 }
