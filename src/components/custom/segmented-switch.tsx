@@ -13,6 +13,7 @@ export interface SegmentedSwitchProps<T extends string> {
   value: T;
   onChange: (value: T) => void;
   size?: 'sm' | 'md';
+  tone?: 'secondary' | 'primary';
   mobileLayout?: 'scroll' | 'fill' | 'wrap';
   equalGrid?: boolean;
   fullWidth?: boolean;
@@ -20,6 +21,18 @@ export interface SegmentedSwitchProps<T extends string> {
   ariaLabel?: string;
   className?: string;
 }
+
+const TONE_INDICATOR_CLASSES = {
+  secondary: 'bg-secondary-70 shadow-[0_2px_8px_rgba(0,115,103,0.24)]',
+  primary: 'bg-primary-70 shadow-[0_2px_8px_rgba(58,53,135,0.26)]',
+} as const;
+
+const TONE_FALLBACK_CLASSES = {
+  secondary:
+    'group-not-data-[indicator-ready=true]/track:bg-secondary-70 group-not-data-[indicator-ready=true]/track:shadow-[0_2px_8px_rgba(0,115,103,0.24)]',
+  primary:
+    'group-not-data-[indicator-ready=true]/track:bg-primary-70 group-not-data-[indicator-ready=true]/track:shadow-[0_2px_8px_rgba(58,53,135,0.26)]',
+} as const;
 
 const PILL_TRANSITION =
   'transform 240ms cubic-bezier(0.22, 1, 0.36, 1), width 240ms cubic-bezier(0.22, 1, 0.36, 1), height 240ms cubic-bezier(0.22, 1, 0.36, 1)';
@@ -70,6 +83,7 @@ export function SegmentedSwitch<T extends string>({
   value,
   onChange,
   size = 'md',
+  tone = 'secondary',
   mobileLayout = 'scroll',
   equalGrid = false,
   fullWidth = false,
@@ -99,7 +113,7 @@ export function SegmentedSwitch<T extends string>({
       valueChanged,
       hasPositionedRef,
     );
-  });
+  }, [value, activeIndex, options, size, mobileLayout, equalGrid, fullWidth]);
 
   useLayoutEffect(() => {
     const track = trackRef.current;
@@ -129,11 +143,10 @@ export function SegmentedSwitch<T extends string>({
   ) => {
     if (options.length === 0) return;
     let nextIndex: number | null = null;
-    // In RTL, ArrowLeft advances to the next option and ArrowRight goes back.
-    if (e.key === 'ArrowLeft') {
-      nextIndex = (index + 1) % options.length;
-    } else if (e.key === 'ArrowRight') {
-      nextIndex = (index - 1 + options.length) % options.length;
+    const isRtl = getComputedStyle(e.currentTarget).direction === 'rtl';
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      const step = (e.key === 'ArrowLeft') === isRtl ? 1 : -1;
+      nextIndex = (index + step + options.length) % options.length;
     } else if (e.key === 'Home') {
       nextIndex = 0;
     } else if (e.key === 'End') {
@@ -151,7 +164,7 @@ export function SegmentedSwitch<T extends string>({
   return (
     <div
       className={cn(
-        'border border-neutral-20/90 bg-neutral-10/95 shadow-[inset_0_1px_2px_rgba(35,31,94,0.04)] dark:border-border dark:bg-muted/60',
+        'border border-neutral-20/90 bg-neutral-10/95 shadow-[inset_0_1px_2px_rgba(35,31,94,0.04)]',
         isCompact ? 'rounded-md p-1' : 'rounded-lg p-1.5',
         equalGrid || fullWidth
           ? 'w-full'
@@ -199,7 +212,8 @@ export function SegmentedSwitch<T extends string>({
           aria-hidden="true"
           style={{ opacity: 0 }}
           className={cn(
-            'pointer-events-none absolute top-0 left-0 bg-secondary-70 shadow-[0_2px_8px_rgba(0,115,103,0.24)] motion-reduce:transition-none!',
+            'pointer-events-none absolute top-0 left-0 motion-reduce:transition-none!',
+            TONE_INDICATOR_CLASSES[tone],
             isCompact ? 'rounded-[7px]' : 'rounded-sm',
           )}
         />
@@ -231,8 +245,8 @@ export function SegmentedSwitch<T extends string>({
                 fullWidth && 'sm:flex-1',
                 equalGrid && 'px-2 text-center',
                 isActive
-                  ? 'text-white group-not-data-[indicator-ready=true]/track:bg-secondary-70 group-not-data-[indicator-ready=true]/track:shadow-[0_2px_8px_rgba(0,115,103,0.24)]'
-                  : 'text-neutral-60 hover:bg-card/75 hover:text-primary-80 dark:text-muted-foreground dark:hover:text-foreground',
+                  ? cn('text-white', TONE_FALLBACK_CLASSES[tone])
+                  : 'text-neutral-60 hover:bg-card/75 hover:text-primary-80',
               )}
             >
               {opt.label}

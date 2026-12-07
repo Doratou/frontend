@@ -1,6 +1,9 @@
+import {
+  LOTTERY_WEIGHT_TOTAL,
+  splitEvenly,
+  type LotteryDraft,
+} from '@/lib/lottery-draft';
 import { formatNumber } from '@/utils/format';
-import { LOTTERY_WEIGHT_TOTAL } from './config';
-import type { LotteryDraft } from './draft';
 import type {
   Lottery,
   LotteryHistoryEntry,
@@ -28,12 +31,18 @@ export function findOption(
   return lottery.options.find((option) => option.id === optionId) ?? null;
 }
 
+export { splitEvenly };
+
+export function formatFallbackMemberName(userId: string): string {
+  return `کاربر ${formatNumber(Number(userId))}`;
+}
+
 function resolveUser(userId: string, members: LotteryMember[]): LotteryWinner {
   const member = members.find((item) => item.id === userId);
   // A user who is no longer in the group has no entry in the members list.
   return member
     ? { label: member.name, member }
-    : { label: `کاربر ${formatNumber(Number(userId))}`, member: null };
+    : { label: formatFallbackMemberName(userId), member: null };
 }
 
 // USER candidates only carry a user ID, so names and avatars come from the
@@ -139,7 +148,9 @@ export function pickStageLottery(
 ): Lottery | null {
   if (!pinned) return active;
   if (!active || active.id === pinned.id) return pinned;
-  return active.createdAt > pinned.createdAt ? active : pinned;
+  return Date.parse(active.createdAt) > Date.parse(pinned.createdAt)
+    ? active
+    : pinned;
 }
 
 // In a weighted lottery the last option is not typed in: it takes whatever the
@@ -150,6 +161,26 @@ export function getLastWeight(weights: number[]): number {
     .reduce((sum, weight) => sum + (Number.isFinite(weight) ? weight : 0), 0);
   // Rounded to hundredths so values such as 0.1 + 0.2 do not leave a remainder.
   return Math.max(0, Math.round((LOTTERY_WEIGHT_TOTAL - others) * 100) / 100);
+}
+
+export function summarizeWeights(
+  weights: number[],
+  optionCount: number,
+  isWeighted: boolean,
+): { lastWeight: number; total: number; totalIsValid: boolean } {
+  const lastWeight = getLastWeight(weights);
+  const enteredSum = weights
+    .slice(0, Math.max(0, optionCount - 1))
+    .reduce((sum, weight) => sum + (Number.isFinite(weight) ? weight : 0), 0);
+  const total =
+    Math.round(
+      (enteredSum + (isWeighted && optionCount > 0 ? lastWeight : 0)) * 100,
+    ) / 100;
+  return {
+    lastWeight,
+    total,
+    totalIsValid: Math.round(total * 100) === LOTTERY_WEIGHT_TOTAL * 100,
+  };
 }
 
 // "Create again": a finished lottery becomes the starting values of the create
@@ -166,17 +197,6 @@ export function toDraft(lottery: Lottery): LotteryDraft {
       weight: option.weight,
     })),
   };
-}
-
-// Splits 100 into `count` whole numbers that add up to exactly 100.
-export function splitEvenly(count: number): number[] {
-  if (count <= 0) return [];
-  const base = Math.floor(LOTTERY_WEIGHT_TOTAL / count);
-  const remainder = LOTTERY_WEIGHT_TOTAL - base * count;
-  return Array.from(
-    { length: count },
-    (_, index) => base + (index < remainder ? 1 : 0),
-  );
 }
 
 export function withEvenWeights<T extends { weight: number }>(items: T[]): T[] {

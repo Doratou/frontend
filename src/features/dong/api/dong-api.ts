@@ -6,6 +6,18 @@ import {
 import { apiClient } from '@/lib/api/client';
 import { unwrapEnvelope } from '@/lib/api/envelope';
 import { toDongError } from './dong-error';
+import {
+  apiActiveRecipientsResponseSchema,
+  apiExpenseParticipantsResponseSchema,
+  apiExpenseSchema,
+  apiExpensesResponseSchema,
+  apiFinancialOverviewSchema,
+  apiMinimumSettlementGraphSchema,
+  apiMySettlementPlanSchema,
+  apiRawExpenseGraphSchema,
+  apiSettlementListResponseSchema,
+  apiSettlementSchema,
+} from './schemas';
 
 // --- Backend DTO Types (from Doratou API Docs) ---
 
@@ -316,10 +328,7 @@ export function getExpenseParticipants(
       `${groupBase(groupId)}/expenses/participants`,
       { params: { page, limit }, signal },
     );
-    return unwrapEnvelope(res.data) as {
-      items: ApiParticipant[];
-      pagination: ApiPagination;
-    };
+    return unwrapEnvelope(res.data, apiExpenseParticipantsResponseSchema);
   });
 }
 
@@ -333,10 +342,7 @@ export function getExpenses(
       params,
       signal,
     });
-    return unwrapEnvelope(res.data) as {
-      items: ApiExpense[];
-      pagination: ApiPagination;
-    };
+    return unwrapEnvelope(res.data, apiExpensesResponseSchema);
   });
 }
 
@@ -350,7 +356,7 @@ export function getExpense(
       `${groupBase(groupId)}/expenses/${safeId(expenseId, 'expenseId')}`,
       { signal },
     );
-    return unwrapEnvelope(res.data) as ApiExpense;
+    return unwrapEnvelope(res.data, apiExpenseSchema);
   });
 }
 
@@ -363,7 +369,7 @@ export function createExpense(
       `${groupBase(groupId)}/expenses`,
       payload,
     );
-    return unwrapEnvelope(res.data) as ApiExpense;
+    return unwrapEnvelope(res.data, apiExpenseSchema);
   });
 }
 
@@ -377,7 +383,7 @@ export function updateExpense(
       `${groupBase(groupId)}/expenses/${safeId(expenseId, 'expenseId')}`,
       payload,
     );
-    return unwrapEnvelope(res.data) as ApiExpense;
+    return unwrapEnvelope(res.data, apiExpenseSchema);
   });
 }
 
@@ -400,7 +406,7 @@ export function getActiveRecipients(
     const res = await apiClient.get<unknown>(`${groupBase(groupId)}/members`, {
       signal,
     });
-    return unwrapEnvelope(res.data) as ApiActiveRecipient[];
+    return unwrapEnvelope(res.data, apiActiveRecipientsResponseSchema);
   });
 }
 
@@ -419,7 +425,7 @@ export function getSettlements(
       `${groupBase(groupId)}/settlements`,
       { params, signal },
     );
-    return unwrapEnvelope(res.data) as ApiSettlementListResponse;
+    return unwrapEnvelope(res.data, apiSettlementListResponseSchema);
   });
 }
 
@@ -433,7 +439,7 @@ export function getSettlement(
       `${groupBase(groupId)}/settlements/${safeId(settlementId, 'settlementId')}`,
       { signal },
     );
-    return unwrapEnvelope(res.data) as ApiSettlement;
+    return unwrapEnvelope(res.data, apiSettlementSchema);
   });
 }
 
@@ -446,7 +452,7 @@ export function createSettlement(
       `${groupBase(groupId)}/settlements`,
       payload,
     );
-    return unwrapEnvelope(res.data) as ApiSettlement;
+    return unwrapEnvelope(res.data, apiSettlementSchema);
   });
 }
 
@@ -458,7 +464,7 @@ export function confirmSettlement(
     const res = await apiClient.patch<unknown>(
       `${groupBase(groupId)}/settlements/${safeId(settlementId, 'settlementId')}/confirm`,
     );
-    return unwrapEnvelope(res.data) as ApiSettlement;
+    return unwrapEnvelope(res.data, apiSettlementSchema);
   });
 }
 
@@ -470,7 +476,7 @@ export function rejectSettlement(
     const res = await apiClient.patch<unknown>(
       `${groupBase(groupId)}/settlements/${safeId(settlementId, 'settlementId')}/reject`,
     );
-    return unwrapEnvelope(res.data) as ApiSettlement;
+    return unwrapEnvelope(res.data, apiSettlementSchema);
   });
 }
 
@@ -494,7 +500,7 @@ export function getRawExpenseGraph(
       `${groupBase(groupId)}/reports/expenses/graph`,
       { signal },
     );
-    return unwrapEnvelope(res.data) as ApiRawExpenseGraph;
+    return unwrapEnvelope(res.data, apiRawExpenseGraphSchema);
   });
 }
 
@@ -507,7 +513,7 @@ export function getMinimumSettlementGraph(
       `${groupBase(groupId)}/reports/settlements/graph`,
       { signal },
     );
-    return unwrapEnvelope(res.data) as ApiMinimumSettlementGraph;
+    return unwrapEnvelope(res.data, apiMinimumSettlementGraphSchema);
   });
 }
 
@@ -520,7 +526,7 @@ export function getMySettlementPlan(
       `${groupBase(groupId)}/reports/settlements/me`,
       { signal },
     );
-    return unwrapEnvelope(res.data) as ApiMySettlementPlan;
+    return unwrapEnvelope(res.data, apiMySettlementPlanSchema);
   });
 }
 
@@ -533,6 +539,6 @@ export function getFinancialOverview(
       `${groupBase(groupId)}/reports/overview`,
       { signal },
     );
-    return unwrapEnvelope(res.data) as ApiFinancialOverview;
+    return unwrapEnvelope(res.data, apiFinancialOverviewSchema);
   });
 }

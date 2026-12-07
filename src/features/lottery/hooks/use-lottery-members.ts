@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
+import { formatFallbackMemberName } from '@/features/lottery/utils';
 import { useGroupMembersCache } from '@/hooks/use-group-members-cache';
-import { formatNumber } from '@/utils/format';
 import type { LotteryMember } from '@/features/lottery/types';
 
 /**
@@ -15,8 +15,7 @@ export function useLotteryMembers(groupId: string) {
       members.map((member) => ({
         // Draw candidates refer to the USER ID, not to the membership ID.
         id: member.userId,
-        name:
-          member.name.trim() || `کاربر ${formatNumber(Number(member.userId))}`,
+        name: member.name.trim() || formatFallbackMemberName(member.userId),
         avatarUrl: member.avatarUrl,
         fallbackAvatarUrl: member.fallbackAvatarUrl,
       })),

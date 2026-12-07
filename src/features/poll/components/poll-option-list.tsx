@@ -1,6 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useVotePoll } from '@/features/poll/hooks/use-vote-poll';
-import { useGroupId } from '@/hooks/use-group-id';
 import {
   getOptionPercent,
   isPollVotable,
@@ -11,6 +9,27 @@ import type { Poll } from '@/features/poll/types';
 
 const FADE = '1.25rem';
 
+const resizeListeners = new WeakMap<Element, () => void>();
+let sharedResizeObserver: ResizeObserver | null = null;
+
+function observeListResize(element: Element, onResize: () => void) {
+  if (typeof ResizeObserver === 'undefined') return () => {};
+  if (!sharedResizeObserver) {
+    sharedResizeObserver = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        resizeListeners.get(entry.target)?.();
+      }
+    });
+  }
+  resizeListeners.set(element, onResize);
+  sharedResizeObserver.observe(element);
+  onResize();
+  return () => {
+    resizeListeners.delete(element);
+    sharedResizeObserver?.unobserve(element);
+  };
+}
+
 /**
  * Options of one poll. Roughly five rows are visible; the rest scroll inside
  * the list so cards in the same grid row keep a similar height. The max height
@@ -20,9 +39,15 @@ const FADE = '1.25rem';
  * Active polls are votable: every row is a button with a leading ring, and the
  * chosen row shows a filled check. Closed polls are read-only.
  */
-export function PollOptionList({ poll }: { poll: Poll }) {
-  const groupId = useGroupId();
-  const vote = useVotePoll(groupId);
+export function PollOptionList({
+  poll,
+  isVoting,
+  onVote,
+}: {
+  poll: Poll;
+  isVoting: boolean;
+  onVote: (pollId: string, optionIds: string[]) => void;
+}) {
   const listRef = useRef<HTMLUListElement>(null);
   const [edges, setEdges] = useState({ top: false, bottom: false });
 
@@ -41,10 +66,7 @@ export function PollOptionList({ poll }: { poll: Poll }) {
   useEffect(() => {
     const list = listRef.current;
     if (!list) return;
-    // ResizeObserver reports once on observe(), which also sets the initial state.
-    const observer = new ResizeObserver(updateEdges);
-    observer.observe(list);
-    return () => observer.disconnect();
+    return observeListResize(list, updateEdges);
   }, [updateEdges, poll.options.length]);
 
   const isScrollable = edges.top || edges.bottom;
@@ -64,7 +86,7 @@ export function PollOptionList({ poll }: { poll: Poll }) {
       // Votable rows are focusable already; read-only lists need a stop to scroll by keyboard.
       tabIndex={isScrollable && !canVote ? 0 : undefined}
       aria-label="گزینه‌های نظرسنجی"
-      aria-busy={vote.isPending}
+      aria-busy={isVoting}
       style={{ maskImage: mask, WebkitMaskImage: mask }}
       className="flex max-h-54 [scrollbar-width:thin] [scrollbar-gutter:stable] flex-col gap-1 overflow-y-auto rounded-sm pe-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
@@ -83,14 +105,10 @@ export function PollOptionList({ poll }: { poll: Poll }) {
               // Clicking a chosen option again takes that choice back.
               onSelect={
                 canVote
-                  ? () =>
-                      vote.mutate({
-                        pollId: poll.id,
-                        optionIds: toggleSelection(poll, option.id),
-                      })
+                  ? () => onVote(poll.id, toggleSelection(poll, option.id))
                   : undefined
               }
-              disabled={vote.isPending}
+              disabled={isVoting}
             />
           </li>
         );

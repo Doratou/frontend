@@ -46,7 +46,7 @@ export function ChecklistMemberShares({
       <ul
         tabIndex={0}
         aria-label="سهم اعضا"
-        className="flex max-h-64 [scrollbar-width:thin] [scrollbar-color:var(--color-neutral-30)_transparent] flex-col gap-3 overflow-y-auto overscroll-contain pe-2.5 outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-60 dark:[scrollbar-color:var(--color-neutral-60)_transparent]"
+        className="flex max-h-64 [scrollbar-width:thin] [scrollbar-color:var(--color-neutral-30)_transparent] flex-col gap-3 overflow-y-auto overscroll-contain pe-2.5 outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-60"
       >
         {members.map((member) => {
           const share =

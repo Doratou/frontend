@@ -5,38 +5,39 @@ import { deletePoll } from '@/features/poll/api/delete-poll';
 import { pollKeys } from '@/features/poll/api/query-keys';
 import { getApiErrorMessage } from '@/lib/api/error';
 
-/** Ends a poll (owner only). The poll becomes read-only for everyone. */
-export function useClosePoll(groupId: string) {
+function usePollActionMutation(
+  groupId: string,
+  action: (input: { groupId: string; pollId: string }) => Promise<void>,
+  messages: { success: string; errorTitle: string },
+) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (pollId: string) => closePoll({ groupId, pollId }),
+    mutationFn: (pollId: string) => action({ groupId, pollId }),
     onSuccess: () => {
-      toast.success('نظرسنجی پایان یافت');
+      toast.success(messages.success);
       void queryClient.invalidateQueries({
         queryKey: pollKeys.group(groupId),
       });
     },
     onError: (error) =>
-      toast.error('پایان نظرسنجی انجام نشد', {
+      toast.error(messages.errorTitle, {
         description: getApiErrorMessage(error),
       }),
   });
 }
 
+/** Ends a poll (owner only). The poll becomes read-only for everyone. */
+export function useClosePoll(groupId: string) {
+  return usePollActionMutation(groupId, closePoll, {
+    success: 'نظرسنجی پایان یافت',
+    errorTitle: 'پایان نظرسنجی انجام نشد',
+  });
+}
+
 /** Deletes a poll with all its votes (owner only). */
 export function useDeletePoll(groupId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (pollId: string) => deletePoll({ groupId, pollId }),
-    onSuccess: () => {
-      toast.success('نظرسنجی حذف شد');
-      void queryClient.invalidateQueries({
-        queryKey: pollKeys.group(groupId),
-      });
-    },
-    onError: (error) =>
-      toast.error('حذف نظرسنجی انجام نشد', {
-        description: getApiErrorMessage(error),
-      }),
+  return usePollActionMutation(groupId, deletePoll, {
+    success: 'نظرسنجی حذف شد',
+    errorTitle: 'حذف نظرسنجی انجام نشد',
   });
 }

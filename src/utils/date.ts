@@ -1,3 +1,5 @@
+import { iranTimeZone } from '@/lib/persian-date';
+
 type DateInput = Date | string | number;
 
 export function formatDate(
@@ -7,6 +9,7 @@ export function formatDate(
   const date = value instanceof Date ? value : new Date(value);
   if (!Number.isFinite(date.getTime())) return '—';
   return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+    timeZone: iranTimeZone,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',

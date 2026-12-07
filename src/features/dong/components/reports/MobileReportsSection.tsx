@@ -1,11 +1,20 @@
 import React from 'react';
 import { ArrowLeft, GitGraph, Maximize2, X } from 'lucide-react';
+import { SegmentedSwitch } from '@/components/custom/segmented-switch';
 import { UserAvatar } from '@/components/custom/user-avatar';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { formatNumber, toPersianDigits } from '@/utils/format';
 import type { GraphLink, GraphNode } from '../../types';
 import { DebtFlowGraph } from '../DebtFlowGraph';
-import { DongSegmentedSwitch } from '../DongSegmentedSwitch';
+import { GraphDisplayControls } from '../debt-flow/GraphDisplayControls';
+import {
+  DEFAULT_VISIBLE_CATEGORIES,
+  countGraphLinksByCategory,
+  filterGraphData,
+  type EdgeCategory,
+  type GraphDisplayOptions,
+} from '../debt-flow/graph-display-options';
+import { DivergingBalanceBar } from '../DivergingBalanceBar';
 import { GraphLegend } from './GraphLegend';
 
 const GRAPH_TYPE_OPTIONS = [
@@ -28,6 +37,10 @@ interface MobileReportsSectionProps {
   confirmedSettlementsTotal: number;
   hasFormerMembers: boolean;
   hasConfirmedSettlements: boolean;
+  displayOptions: GraphDisplayOptions;
+  onDisplayOptionsChange: React.Dispatch<
+    React.SetStateAction<GraphDisplayOptions>
+  >;
   selectedMemberId: string | null;
   mobileGraphOpen: boolean;
   onGraphTypeChange: (type: 'full' | 'simplified') => void;
@@ -50,12 +63,36 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
   confirmedSettlementsTotal,
   hasFormerMembers,
   hasConfirmedSettlements,
+  displayOptions,
+  onDisplayOptionsChange,
   selectedMemberId,
   mobileGraphOpen,
   onGraphTypeChange,
   onSelectMemberId,
   onMobileGraphOpenChange,
 }) => {
+  const categoryCounts = countGraphLinksByCategory(visibleNodes, links);
+  const {
+    filteredNodes: filteredGraphNodes,
+    filteredLinks: filteredGraphLinks,
+  } = filterGraphData(visibleNodes, links, displayOptions, graphType);
+
+  const toggleCategory = (category: EdgeCategory) => {
+    onDisplayOptionsChange((prev) => ({
+      ...prev,
+      visibleCategories: {
+        ...prev.visibleCategories,
+        [category]: !prev.visibleCategories[category],
+      },
+    }));
+  };
+
+  const resetCategories = () => {
+    onDisplayOptionsChange((prev) => ({
+      ...prev,
+      visibleCategories: DEFAULT_VISIBLE_CATEGORIES,
+    }));
+  };
   const rankedMobileNodes = [...visibleNodes].sort((a, b) => {
     if (a.isCurrentUser !== b.isCurrentUser) return a.isCurrentUser ? -1 : 1;
     return b.balance - a.balance;
@@ -73,6 +110,17 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
           l.from === activeSelectedNode.id || l.to === activeSelectedNode.id,
       )
     : links;
+
+  const selectedSums = (() => {
+    if (!activeSelectedNode) return { incoming: 0, outgoing: 0 };
+    let incoming = 0;
+    let outgoing = 0;
+    for (const l of links) {
+      if (l.to === activeSelectedNode.id) incoming += l.amount;
+      if (l.from === activeSelectedNode.id) outgoing += l.amount;
+    }
+    return { incoming, outgoing };
+  })();
 
   return (
     <>
@@ -170,26 +218,9 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
               const isNeg = node.balance < 0;
               const isFormer = Boolean(node.isFormerMember);
               const isSelected = activeSelectedNode?.id === node.id;
-              const pct =
-                node.balance === 0
-                  ? 0
-                  : Math.max(
-                      10,
-                      Math.round(
-                        (Math.abs(node.balance) / maxAbsNodeBalance) * 100,
-                      ),
-                    );
 
-              const incomingSum = isSelected
-                ? links
-                    .filter((l) => l.to === node.id)
-                    .reduce((acc, l) => acc + l.amount, 0)
-                : 0;
-              const outgoingSum = isSelected
-                ? links
-                    .filter((l) => l.from === node.id)
-                    .reduce((acc, l) => acc + l.amount, 0)
-                : 0;
+              const incomingSum = isSelected ? selectedSums.incoming : 0;
+              const outgoingSum = isSelected ? selectedSums.outgoing : 0;
 
               return (
                 <button
@@ -255,36 +286,11 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
                     </span>
                   </div>
 
-                  <div className="relative flex h-2.5 w-full items-center overflow-hidden rounded-full bg-white ring-1 ring-neutral-20/70">
-                    <div className="flex h-full flex-1 justify-end overflow-hidden">
-                      {isPos && (
-                        <span
-                          style={{ width: `${pct}%` }}
-                          className={`h-full rounded-r-full transition-all duration-300 ${
-                            isFormer
-                              ? 'bg-[#9ca3af]'
-                              : 'bg-linear-to-l from-[#14b8a6] to-[#018576]'
-                          }`}
-                        />
-                      )}
-                    </div>
-                    <span
-                      aria-hidden="true"
-                      className="z-10 h-full w-0.5 shrink-0 bg-primary-20"
-                    />
-                    <div className="flex h-full flex-1 justify-start overflow-hidden">
-                      {isNeg && (
-                        <span
-                          style={{ width: `${pct}%` }}
-                          className={`h-full rounded-l-full transition-all duration-300 ${
-                            isFormer
-                              ? 'bg-[#9ca3af]'
-                              : 'bg-linear-to-r from-[#ff585d] to-[#d93a3f]'
-                          }`}
-                        />
-                      )}
-                    </div>
-                  </div>
+                  <DivergingBalanceBar
+                    balance={node.balance}
+                    maxAbs={maxAbsNodeBalance}
+                    isFormer={isFormer}
+                  />
 
                   {isSelected && (
                     <div className="flex items-center justify-between gap-2 border-t border-secondary-20/60 pt-1.5 text-[11px] font-semibold">
@@ -345,6 +351,7 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
                 const isFormerLink = Boolean(
                   fromNode?.isFormerMember || toNode?.isFormerMember,
                 );
+
                 return (
                   <div
                     key={link.id}
@@ -412,17 +419,25 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
                   گراف تعاملی بدهی‌ها
                 </DialogTitle>
               </div>
-              <button
-                type="button"
-                onClick={() => onMobileGraphOpenChange(false)}
-                aria-label="بستن گراف"
-                className="flex size-11 cursor-pointer items-center justify-center rounded-full border border-secondary-20 bg-white text-neutral-70 hover:bg-neutral-10 focus-visible:outline-2 focus-visible:outline-ring"
-              >
-                <X className="size-4.5" />
-              </button>
+              <div className="flex items-center gap-2">
+                <GraphDisplayControls
+                  options={displayOptions}
+                  onChange={onDisplayOptionsChange}
+                  graphType={graphType}
+                  variant="mobile"
+                />
+                <button
+                  type="button"
+                  onClick={() => onMobileGraphOpenChange(false)}
+                  aria-label="بستن گراف"
+                  className="flex size-10 cursor-pointer items-center justify-center rounded-full border border-secondary-20 bg-white text-neutral-70 hover:bg-neutral-10 focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                  <X className="size-4.5" />
+                </button>
+              </div>
             </div>
 
-            <DongSegmentedSwitch
+            <SegmentedSwitch
               options={GRAPH_TYPE_OPTIONS}
               value={graphType}
               onChange={onGraphTypeChange}
@@ -433,9 +448,11 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
 
           <div className="min-h-0 flex-1">
             <DebtFlowGraph
-              nodes={visibleNodes}
-              links={links}
+              nodes={filteredGraphNodes}
+              links={filteredGraphLinks}
               graphKey={`mobile-${graphType}-${String(mobileGraphOpen)}`}
+              aggregateEdges={displayOptions.aggregateEdges}
+              labelMode={displayOptions.labelMode}
               selectedMemberId={selectedMemberId}
               onSelectMemberId={(id) => onSelectMemberId(id)}
               className="h-full min-h-0 rounded-none border-0"
@@ -447,6 +464,10 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
             graphType={graphType}
             hasConfirmedSettlements={hasConfirmedSettlements}
             hasFormerMembers={hasFormerMembers}
+            visibleCategories={displayOptions.visibleCategories}
+            categoryCounts={categoryCounts}
+            onToggleCategory={toggleCategory}
+            onResetCategories={resetCategories}
           />
         </DialogContent>
       </Dialog>

@@ -31,7 +31,9 @@ interface RegisterReceiptModalProps {
   defaultReceiverId?: string;
   defaultAmount?: number;
   onUploadAttachment?: (file: File) => Promise<{ id: number }>;
-  onCreateSettlement: (payload: CreateSettlementPayload) => Promise<unknown>;
+  onCreateSettlement: (payload: CreateSettlementPayload) => Promise<{
+    warnings?: readonly { code: string; message: string }[];
+  } | void>;
   onSuccess?: () => void;
 }
 
@@ -272,13 +274,7 @@ export const RegisterReceiptModal: React.FC<RegisterReceiptModalProps> = ({
       toast.success('رسید پرداخت با موفقیت ثبت شد', {
         description: 'رسید جهت بررسی و تأیید برای گیرنده ارسال گردید.',
       });
-      const warnings =
-        created &&
-        typeof created === 'object' &&
-        'warnings' in created &&
-        Array.isArray(created.warnings)
-          ? (created.warnings as { code: string; message: string }[])
-          : [];
+      const warnings = created?.warnings ?? [];
       for (const warning of warnings) {
         if (warning.code === 'PAYMENT_EXCEEDS_CURRENT_DEBT') {
           toast.info('مبلغ رسید بیشتر از بدهی فعلی شماست', {

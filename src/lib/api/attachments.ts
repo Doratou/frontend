@@ -1,4 +1,4 @@
-import { isAxiosError } from 'axios';
+import axios, { isAxiosError } from 'axios';
 import { z } from 'zod';
 import { apiClient } from './client';
 import { successEnvelopeSchema, unwrapEnvelope } from './envelope';
@@ -114,24 +114,32 @@ const batchAttachmentUrlsSchema = z.object({
 });
 
 const BATCH_URLS_MAX_IDS = 100;
+let preferredBatchField: 'attachment_ids' | 'ids' = 'attachment_ids';
 
 async function fetchBatchUrlChunk(
   chunk: number[],
   expiry: string,
   signal?: AbortSignal,
 ) {
-  const postWithBody = (body: Record<string, number[]>) =>
-    apiClient.post<unknown>('/attachments/batch/urls', body, {
-      params: { expiry },
-      signal,
-    });
+  const postWithBody = (field: 'attachment_ids' | 'ids') =>
+    apiClient.post<unknown>(
+      '/attachments/batch/urls',
+      { [field]: chunk },
+      { params: { expiry }, signal },
+    );
 
   try {
-    return await postWithBody({ ids: chunk });
+    return await postWithBody(preferredBatchField);
   } catch (error) {
-    // Bruno collection examples use `ids` while its schema table lists `attachment_ids`.
-    if (isAxiosError(error) && error.response?.status === 400) {
-      return await postWithBody({ attachment_ids: chunk });
+    // Current Bruno docs specify `attachment_ids`; fall back to legacy `ids` only if 400 occurs.
+    if (
+      preferredBatchField === 'attachment_ids' &&
+      isAxiosError(error) &&
+      error.response?.status === 400
+    ) {
+      const retryResponse = await postWithBody('ids');
+      preferredBatchField = 'ids';
+      return retryResponse;
     }
     throw error;
   }
@@ -167,8 +175,11 @@ export async function getBatchAttachmentUrls(
         }
       }
     } catch (error) {
-      if (isAxiosError(error) && error.code === 'ERR_CANCELED') {
+      if (axios.isCancel(error)) {
         throw error;
+      }
+      if (import.meta.env.DEV) {
+        console.warn('Batch attachment URL resolution failed:', error);
       }
     }
   }

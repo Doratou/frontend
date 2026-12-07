@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { ROOT_QUERY_KEYS } from '@/lib/query-keys';
 import { wsEnvelopeSchema } from '../api/contracts';
 import {
   buildNotificationsWsUrl,
@@ -75,14 +76,14 @@ export function useNotificationsRealtime({
         }
         if (!disposed) {
           void queryClient.invalidateQueries({
-            queryKey: notificationKeys.unreadCount(),
+            queryKey: notificationKeys.unreadCounts(),
           });
         }
       } catch {
         // Fallback to standard React Query refetch when sync fails transiently.
         if (!disposed) {
           void queryClient.invalidateQueries({
-            queryKey: notificationKeys.unreadCount(),
+            queryKey: notificationKeys.unreadCounts(),
           });
         }
       } finally {
@@ -146,7 +147,7 @@ export function useNotificationsRealtime({
           event === 'group.member_left'
         ) {
           void queryClient.invalidateQueries({
-            queryKey: notificationKeys.groupsAll,
+            queryKey: ROOT_QUERY_KEYS.groups,
           });
           if (
             event === 'group.member_joined' ||
@@ -155,8 +156,8 @@ export function useNotificationsRealtime({
             const groupId = extractEventGroupId(data);
             void queryClient.invalidateQueries({
               queryKey: groupId
-                ? notificationKeys.dongGroup(groupId)
-                : notificationKeys.dongAll,
+                ? ROOT_QUERY_KEYS.dongGroup(groupId)
+                : ROOT_QUERY_KEYS.dong,
             });
           }
         } else if (
@@ -164,14 +165,14 @@ export function useNotificationsRealtime({
           event === 'friend_request.responded'
         ) {
           void queryClient.invalidateQueries({
-            queryKey: notificationKeys.friendsAll,
+            queryKey: ROOT_QUERY_KEYS.friends,
           });
         } else if (event === 'settlement.paid') {
           const groupId = extractEventGroupId(data);
           void queryClient.invalidateQueries({
             queryKey: groupId
-              ? notificationKeys.dongGroup(groupId)
-              : notificationKeys.dongAll,
+              ? ROOT_QUERY_KEYS.dongGroup(groupId)
+              : ROOT_QUERY_KEYS.dong,
           });
         }
 

@@ -1,24 +1,23 @@
-import React from 'react';
+import {
+  createElement,
+  type ComponentType,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 import { Menu } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useSidebarStore } from '@/stores/sidebar-store';
 
 export interface GroupPageHeaderProps {
   /** Page title text or element */
-  title: React.ReactNode;
+  title: ReactNode;
   /** Logo or icon element, or Lucide icon component */
-  logo?: React.ReactNode | React.ComponentType<{ className?: string }>;
-  /** Alias for logo */
-  icon?: React.ReactNode | React.ComponentType<{ className?: string }>;
+  logo?: ReactNode | ComponentType<{ className?: string }>;
   /**
    * Action button element passed from the page component,
    * with its click handlers and props already configured.
    */
-  action?: React.ReactElement | null;
-  /** Alias for action */
-  actionButton?: React.ReactElement | null;
-  /** Alias for action */
-  button?: React.ReactElement | null;
+  action?: ReactElement | null;
   /**
    * Whether to show hamburger menu button on mobile instead of the icon/logo.
    * Defaults to true.
@@ -34,44 +33,38 @@ export interface GroupPageHeaderProps {
   /** Optional extra classes for the title */
   titleClassName?: string;
   /** Optional extra children */
-  children?: React.ReactNode;
+  children?: ReactNode;
 }
 
-export const GroupPageHeader: React.FC<GroupPageHeaderProps> = ({
+export function GroupPageHeader({
   title,
   logo,
-  icon,
   action,
-  actionButton,
-  button,
   showMenuOnMobile = true,
   onMenuClick,
   className,
   titleClassName,
   children,
-}) => {
-  const resolvedLogo = logo ?? icon;
-  const resolvedAction = action ?? actionButton ?? button;
+}: GroupPageHeaderProps) {
   const openMobile = useSidebarStore((state) => state.openMobile);
   const handleMenuClick = onMenuClick ?? openMobile;
 
   const renderLogoContent = () => {
-    if (!resolvedLogo) return null;
+    if (!logo) return null;
 
-    if (typeof resolvedLogo === 'function') {
-      return React.createElement(
-        resolvedLogo as React.ComponentType<{ className?: string }>,
-        { className: 'size-6' },
-      );
+    if (typeof logo === 'function') {
+      return createElement(logo as ComponentType<{ className?: string }>, {
+        className: 'size-6',
+      });
     }
 
-    return resolvedLogo;
+    return logo;
   };
 
   return (
     <header
       className={cn(
-        'flex items-center justify-between gap-3 rounded-2xl border border-secondary-60/40 bg-secondary-10 px-3 py-2.5 sm:px-4 sm:py-3 dark:bg-secondary-80/40',
+        'flex items-center justify-between gap-3 rounded-2xl border border-secondary-60/40 bg-secondary-10 px-3 py-2.5 sm:px-4 sm:py-3',
         className,
       )}
     >
@@ -89,7 +82,7 @@ export const GroupPageHeader: React.FC<GroupPageHeaderProps> = ({
         )}
 
         {/* On desktop (>= md): Prop logo/icon. Shown on mobile only if showMenuOnMobile is false */}
-        {resolvedLogo && (
+        {logo && (
           <span
             aria-hidden="true"
             className={cn(
@@ -103,7 +96,7 @@ export const GroupPageHeader: React.FC<GroupPageHeaderProps> = ({
 
         <h1
           className={cn(
-            'truncate text-heading-mobile-2 text-secondary-80 sm:text-heading-4 dark:text-secondary-20',
+            'truncate text-heading-mobile-2 text-secondary-80 sm:text-heading-4',
             titleClassName,
           )}
         >
@@ -111,14 +104,12 @@ export const GroupPageHeader: React.FC<GroupPageHeaderProps> = ({
         </h1>
       </div>
 
-      {(resolvedAction || children) && (
+      {(action || children) && (
         <div className="flex shrink-0 items-center gap-2">
-          {resolvedAction}
+          {action}
           {children}
         </div>
       )}
     </header>
   );
-};
-
-export default GroupPageHeader;
+}

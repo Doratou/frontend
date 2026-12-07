@@ -1,19 +1,17 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router';
-import { sectionIds } from '@/features/landing/config';
-import { useForceLightTheme } from '@/features/landing/hooks/use-force-light-theme';
+import { sectionIds } from '@/features/landing/data/navigation';
 import { scrollToSection } from '@/features/landing/lib/scroll';
-import { FaqSection } from './faq-section';
-import { HeroSection } from './hero-section';
-import { HowSection } from './how-section';
-import { LandingFooter } from './landing-footer';
-import { LandingHeader } from './landing-header';
-import { PricingSection } from './pricing-section';
-import { ShowcaseSection } from './showcase-section';
-import { WhySection } from './why-section';
+import { LandingFooter } from './chrome/landing-footer';
+import { LandingHeader } from './chrome/landing-header';
+import { FaqSection } from './sections/faq-section';
+import { HeroSection } from './sections/hero-section';
+import { HowSection } from './sections/how-section';
+import { PricingSection } from './sections/pricing-section';
+import { ShowcaseSection } from './sections/showcase-section';
+import { WhySection } from './sections/why-section';
 
 export function LandingView() {
-  useForceLightTheme();
   const { hash } = useLocation();
 
   // Support direct links such as /#plans.
@@ -36,7 +34,7 @@ export function LandingView() {
       <LandingHeader />
       <main id="main-content" tabIndex={-1} className="outline-none">
         <HeroSection />
-        <div id={sectionIds.features}>
+        <div id={sectionIds.features} className="scroll-mt-16 lg:scroll-mt-20">
           <WhySection />
           <ShowcaseSection />
         </div>

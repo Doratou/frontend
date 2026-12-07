@@ -142,10 +142,20 @@ function isBypassUrl(rawUrl: string): boolean {
 }
 
 function rememberMemoryUrl(cacheKey: string, objectUrl: string): string {
-  if (memoryUrlByKey.size >= MAX_MEMORY_ENTRIES) {
+  const existing = memoryUrlByKey.get(cacheKey);
+  if (existing !== undefined) {
+    memoryUrlByKey.delete(cacheKey);
+    if (existing !== objectUrl && existing.startsWith('blob:')) {
+      URL.revokeObjectURL(existing);
+    }
+  } else if (memoryUrlByKey.size >= MAX_MEMORY_ENTRIES) {
     const oldestKey = memoryUrlByKey.keys().next().value;
-    if (oldestKey !== undefined && oldestKey !== cacheKey) {
+    if (oldestKey !== undefined) {
+      const oldestUrl = memoryUrlByKey.get(oldestKey);
       memoryUrlByKey.delete(oldestKey);
+      if (oldestUrl?.startsWith('blob:')) {
+        URL.revokeObjectURL(oldestUrl);
+      }
     }
   }
   memoryUrlByKey.set(cacheKey, objectUrl);
@@ -157,7 +167,11 @@ export function getCachedAvatarMemorySrc(rawUrl: string): string | null {
   if (isBypassUrl(rawUrl)) return rawUrl;
   const key = getAvatarCacheKey(rawUrl);
   const cached = memoryUrlByKey.get(key);
-  if (cached) return cached;
+  if (cached) {
+    memoryUrlByKey.delete(key);
+    memoryUrlByKey.set(key, cached);
+    return cached;
+  }
   if (directFallbackKeys.has(key)) return rawUrl;
   return null;
 }
@@ -379,6 +393,8 @@ export function resolveLightweightAvatarUrl(
   const cacheKey = getAvatarCacheKey(rawUrl);
   const memoryHit = memoryUrlByKey.get(cacheKey);
   if (memoryHit) {
+    memoryUrlByKey.delete(cacheKey);
+    memoryUrlByKey.set(cacheKey, memoryHit);
     return Promise.resolve({ status: 'ready', src: memoryHit });
   }
   if (directFallbackKeys.has(cacheKey)) {

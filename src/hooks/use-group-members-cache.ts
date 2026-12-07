@@ -29,8 +29,9 @@ export function useGroupMembersCache(
   const missingAvatarAttachmentIds = useMemo(() => {
     const ids: number[] = [];
     for (const member of rawMembers) {
-      if (!member.avatarUrl && member.avatarAttachmentIdNum != null) {
-        ids.push(member.avatarAttachmentIdNum);
+      if (!member.avatarUrl && member.avatarAttachmentId) {
+        const parsedId = Number(member.avatarAttachmentId);
+        if (Number.isInteger(parsedId) && parsedId > 0) ids.push(parsedId);
       }
     }
     return ids;
@@ -43,16 +44,15 @@ export function useGroupMembersCache(
     if (batchAvatarUrls.size === 0) return rawMembers;
 
     return rawMembers.map((member) => {
-      if (member.avatarUrl || member.avatarAttachmentIdNum == null) {
+      if (member.avatarUrl || !member.avatarAttachmentId) {
         return member;
       }
-      const resolvedUrl = sanitizeExternalUrl(
-        batchAvatarUrls.get(member.avatarAttachmentIdNum),
-      );
+      const parsedId = Number(member.avatarAttachmentId);
+      if (!Number.isInteger(parsedId) || parsedId <= 0) return member;
+      const resolvedUrl = sanitizeExternalUrl(batchAvatarUrls.get(parsedId));
       if (!resolvedUrl) return member;
       return {
         ...member,
-        avatarSrc: resolvedUrl,
         avatarUrl: resolvedUrl,
       };
     });

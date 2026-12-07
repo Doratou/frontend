@@ -4,37 +4,7 @@ import type {
   LotteryOption,
   LotterySummary,
 } from '../types';
-
-export interface CandidateDto {
-  type: 'TEXT' | 'USER';
-  // TEXT: a label. USER: the user ID.
-  value: string | number;
-  weight: number;
-}
-
-// Fields shared by every draw response; List items stop here.
-export interface DrawSummaryDto {
-  id: number;
-  group_id: number;
-  created_by_member_id: number;
-  title: string;
-  draw_type: 'EQUAL' | 'WEIGHTED';
-  candidate_count: number;
-  status: 'DRAFT' | 'COMPLETED';
-  is_frozen: boolean;
-  can_edit: boolean;
-  can_run: boolean;
-  result: (CandidateDto & { index: number }) | null;
-  completed_at: string | null;
-  created_at: string;
-  updated_at: string;
-}
-
-// Create, Get, Update and Run also return the candidates.
-export interface DrawDetailDto extends DrawSummaryDto {
-  candidates: CandidateDto[];
-  total_weight: number;
-}
+import type { CandidateDto, DrawDetailDto, DrawSummaryDto } from './schemas';
 
 const toMode = (drawType: DrawSummaryDto['draw_type']): LotteryMode =>
   drawType === 'WEIGHTED' ? 'weighted' : 'equal';

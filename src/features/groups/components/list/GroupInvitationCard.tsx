@@ -41,7 +41,7 @@ export function GroupInvitationCard({
               name={invitation.inviterName}
               avatarUrl={invitation.inviterAvatarSrc}
               size="xs"
-              className="size-4 bg-accent-20 text-[9px] text-accent-70 dark:bg-accent-20 dark:text-accent-70"
+              className="size-4 bg-accent-20 text-[9px] text-accent-70"
             />
             <span className="truncate">
               <strong className="font-medium">{invitation.inviterName}</strong>{' '}
@@ -50,8 +50,17 @@ export function GroupInvitationCard({
           </div>
 
           <p className="truncate text-caption text-neutral-60">
-            {toPersianDigits(invitation.memberCount)} عضو ·{' '}
-            {invitation.startDateLabel} · {invitation.invitedAtLabel}
+            {[
+              invitation.memberCount != null
+                ? `${toPersianDigits(invitation.memberCount)} عضو`
+                : null,
+              invitation.startDateLabel ?? null,
+              invitation.startDateLabel
+                ? invitation.invitedAtLabel
+                : `دعوت در ${invitation.invitedAtLabel}`,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </p>
         </div>
       </div>

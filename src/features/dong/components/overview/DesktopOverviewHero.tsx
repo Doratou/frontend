@@ -2,7 +2,6 @@ import React from 'react';
 import { ArrowUpRight, Coins, FileCheck, FileText, Wallet } from 'lucide-react';
 import dongHeroBg from '@/assets/dong/dong-hero-bg.webp';
 import statMyPaymentsImg from '@/assets/dong/stat-my-payments.webp';
-import statMyShareImg from '@/assets/dong/stat-my-share.webp';
 import statPendingReceiptsImg from '@/assets/dong/stat-pending-receipts.webp';
 import statTotalExpensesImg from '@/assets/dong/stat-total-expenses.webp';
 import { formatPersianDayMonthTime } from '@/lib/persian-date';
@@ -212,9 +211,6 @@ export const DesktopOverviewHero: React.FC<DesktopOverviewHeroProps> = ({
           unit="تومان"
           icon={<Wallet className="size-4" />}
           iconBgClass="bg-primary-10 text-primary-70"
-          illustrationSrc={statMyShareImg}
-          illustrationWidth={720}
-          illustrationHeight={540}
           renderIllustration={(cls) => (
             <PiggyBankEasterEggTrigger className={cls} />
           )}

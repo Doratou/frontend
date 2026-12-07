@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAttachmentUrl } from '@/hooks/use-attachment-url';
 import { useGroupMembersCache } from '@/hooks/use-group-members-cache';
-import { usePollVoters } from '@/features/poll/api/get-poll-voters';
+import { usePollVoters } from '@/features/poll/hooks/use-poll-voters';
 import { formatVoteTime } from '@/features/poll/format';
 import { useGroupId } from '@/hooks/use-group-id';
 import { getAttachmentDownloadUrl } from '@/lib/api/attachments';
@@ -39,7 +39,7 @@ function VoterAvatar({
       avatarUrl={cachedAvatarUrl ?? resolvedUrl}
       fallbackAvatarUrl={fallbackUrl}
       size="lg"
-      className="size-9 bg-primary-50 text-button-sm text-white dark:bg-primary-50 dark:text-white"
+      className="size-9 bg-primary-50 text-button-sm text-white"
     />
   );
 }

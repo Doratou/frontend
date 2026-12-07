@@ -72,6 +72,15 @@ export function WeatherMapPicker({
 
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const blurTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (blurTimerRef.current !== null) {
+        window.clearTimeout(blurTimerRef.current);
+      }
+    };
+  }, []);
 
   const filteredCities = useMemo(() => {
     const query = searchQuery.trim();
@@ -93,11 +102,12 @@ export function WeatherMapPicker({
       minZoom: 4,
       maxZoom: 18,
       zoomControl: false,
-      attributionControl: false,
+      attributionControl: true,
     });
 
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors',
     }).addTo(map);
 
     map.on('click', (event: L.LeafletMouseEvent) => {
@@ -161,14 +171,14 @@ export function WeatherMapPicker({
   return (
     <section
       aria-label="انتخاب موقعیت روی نقشه"
-      className="flex flex-col gap-3 rounded-2xl border border-neutral-20 bg-white p-4 dark:border-border dark:bg-card"
+      className="flex flex-col gap-3 rounded-2xl border border-neutral-20 bg-white p-4"
     >
       {/* Card Header + Search */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <span
             aria-hidden="true"
-            className="grid size-8 shrink-0 place-items-center rounded-lg bg-secondary-10 text-secondary-70 dark:bg-secondary-80/50 dark:text-secondary-30"
+            className="grid size-8 shrink-0 place-items-center rounded-lg bg-secondary-10 text-secondary-70"
           >
             <Cloud className="size-4.5" />
           </span>
@@ -178,15 +188,36 @@ export function WeatherMapPicker({
         </div>
 
         {/* City / Address Search */}
-        <div className="relative w-full sm:w-64">
-          <div className="flex h-9 items-center gap-2 rounded-lg border border-primary-60/70 bg-white px-3 transition-colors focus-within:border-primary-60 focus-within:ring-2 focus-within:ring-primary-20/50 dark:bg-card">
+        <div data-city-search className="relative w-full sm:w-64">
+          <div className="flex h-9 items-center gap-2 rounded-lg border border-primary-60/70 bg-white px-3 transition-colors focus-within:border-primary-60 focus-within:ring-2 focus-within:ring-primary-20/50">
             <Search className="size-4 shrink-0 text-neutral-50" />
             <input
               type="text"
+              aria-label="جستجوی شهر یا آدرس"
               value={searchQuery}
-              onFocus={() => setIsSearchOpen(true)}
-              onBlur={() => {
-                setTimeout(() => setIsSearchOpen(false), 150);
+              onFocus={() => {
+                if (blurTimerRef.current !== null) {
+                  window.clearTimeout(blurTimerRef.current);
+                  blurTimerRef.current = null;
+                }
+                setIsSearchOpen(true);
+              }}
+              onBlur={(e) => {
+                if (
+                  e.relatedTarget instanceof Node &&
+                  e.currentTarget
+                    .closest('[data-city-search]')
+                    ?.contains(e.relatedTarget)
+                ) {
+                  return;
+                }
+                if (blurTimerRef.current !== null) {
+                  window.clearTimeout(blurTimerRef.current);
+                }
+                blurTimerRef.current = window.setTimeout(() => {
+                  setIsSearchOpen(false);
+                  blurTimerRef.current = null;
+                }, 150);
               }}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
@@ -201,20 +232,24 @@ export function WeatherMapPicker({
             <ul
               role="listbox"
               aria-label="نتایج جستجوی شهر"
-              className="absolute inset-x-0 top-10.5 z-30 max-h-48 overflow-y-auto rounded-xl border border-neutral-20 bg-white p-1 shadow-lg dark:border-border dark:bg-card"
+              className="absolute inset-x-0 top-10.5 z-30 max-h-48 overflow-y-auto rounded-xl border border-neutral-20 bg-white p-1 shadow-lg"
             >
               {filteredCities.map((city) => (
-                <li key={city.name}>
+                <li
+                  key={city.name}
+                  role="option"
+                  aria-selected={location?.name === city.name}
+                >
                   <button
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => handleCityPick(city)}
-                    className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-right text-caption text-foreground transition-colors hover:bg-secondary-10 dark:hover:bg-secondary-80/40"
+                    className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-start text-caption text-foreground transition-colors hover:bg-secondary-10"
                   >
                     <span className="font-medium">
                       {city.name}
                       {city.province && city.province !== city.name ? (
-                        <span className="mr-1.5 text-label-md text-neutral-50">
+                        <span className="ms-1.5 text-label-md text-neutral-50">
                           ({city.province})
                         </span>
                       ) : null}
@@ -235,17 +270,37 @@ export function WeatherMapPicker({
       <div className="relative h-64 w-full overflow-hidden rounded-xl border border-secondary-60/25 md:h-70">
         <div
           ref={containerRef}
-          aria-label="نقشه ایران برای انتخاب موقعیت"
-          className="z-0 size-full cursor-crosshair"
+          tabIndex={0}
+          role="application"
+          aria-label="نقشه ایران برای انتخاب موقعیت (برای انتخاب مرکز نقشه Enter بزنید)"
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              const center = mapRef.current?.getCenter();
+              if (!center) return;
+              const latitude = Number(center.lat.toFixed(4));
+              const longitude = Number(center.lng.toFixed(4));
+              onSelectRef.current({
+                name: resolveLocationName(
+                  latitude,
+                  longitude,
+                  citiesRef.current,
+                ),
+                latitude,
+                longitude,
+              });
+            }
+          }}
+          className="z-0 size-full cursor-crosshair focus-visible:outline-2 focus-visible:outline-ring"
         />
 
         {/* Zoom Controls (+ / -) */}
-        <div className="absolute top-3 left-3 z-20 flex flex-col overflow-hidden rounded-lg border border-secondary-60/30 bg-white/95 shadow-xs dark:bg-card">
+        <div className="absolute end-3 top-3 z-20 flex flex-col overflow-hidden rounded-lg border border-secondary-60/30 bg-white/95 shadow-xs">
           <button
             type="button"
             aria-label="بزرگ‌نمایی نقشه"
             onClick={() => mapRef.current?.zoomIn()}
-            className="grid size-8 place-items-center text-foreground transition-colors hover:bg-secondary-10 dark:hover:bg-secondary-80/40"
+            className="grid size-8 place-items-center text-foreground transition-colors hover:bg-secondary-10"
           >
             <Plus className="size-4" />
           </button>
@@ -254,7 +309,7 @@ export function WeatherMapPicker({
             type="button"
             aria-label="کوچک‌نمایی نقشه"
             onClick={() => mapRef.current?.zoomOut()}
-            className="grid size-8 place-items-center text-foreground transition-colors hover:bg-secondary-10 dark:hover:bg-secondary-80/40"
+            className="grid size-8 place-items-center text-foreground transition-colors hover:bg-secondary-10"
           >
             <Minus className="size-4" />
           </button>
@@ -263,11 +318,11 @@ export function WeatherMapPicker({
         {/* Empty prompt overlay */}
         {location === null ? (
           <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center px-4">
-            <div className="flex items-center gap-2.5 rounded-xl border border-secondary-60/20 bg-white/95 px-4 py-2.5 shadow-sm dark:bg-card/95">
+            <div className="flex items-center gap-2.5 rounded-xl border border-secondary-60/20 bg-white/95 px-4 py-2.5 shadow-sm">
               <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-secondary-10 text-secondary-70">
                 <Search className="size-4" />
               </span>
-              <span className="text-caption font-medium text-neutral-70 dark:text-foreground">
+              <span className="text-caption font-medium text-neutral-70">
                 روی نقشه کلیک کنید تا موقعیت پیش‌بینی را انتخاب کنید
               </span>
             </div>
@@ -275,7 +330,7 @@ export function WeatherMapPicker({
         ) : (
           <div
             className={cn(
-              'pointer-events-none absolute bottom-3 left-3 z-20 rounded-lg border border-secondary-60/25 bg-white/95 px-3 py-1.5 text-label-md font-medium text-neutral-60 shadow-xs dark:bg-card dark:text-neutral-30',
+              'pointer-events-none absolute end-3 bottom-3 z-20 rounded-lg border border-secondary-60/25 bg-white/95 px-3 py-1.5 text-label-md font-medium text-neutral-60 shadow-xs',
             )}
           >
             عرض و طول جغرافیایی:{' '}

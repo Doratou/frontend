@@ -17,6 +17,11 @@ import { DongReportsTab } from '@/features/dong/components/DongReportsTab';
 import { ExpenseDetailsModal } from '@/features/dong/components/ExpenseDetailsModal';
 import { ReceiptDetailsModal } from '@/features/dong/components/ReceiptDetailsModal';
 import { RegisterReceiptModal } from '@/features/dong/components/RegisterReceiptModal';
+import { sortPendingFirst } from '@/features/dong/components/receipts/receipt-filters';
+import {
+  EXPENSES_PAGE_SIZE,
+  RECEIPTS_PAGE_SIZE,
+} from '@/features/dong/constants';
 import {
   MOCK_EXPENSES,
   MOCK_FULL_LINKS,
@@ -31,41 +36,43 @@ import type {
   DongMember,
   DongTab,
   Expense,
+  ExpenseFilter,
   Receipt,
+  ReceiptTabFilter,
 } from '@/features/dong/types';
 import { Sidebar } from '@/features/sidebar/components/Sidebar';
 import { toPersianDigits } from '@/utils/format';
 
 const EXTRA_DEV_RECEIVER_MEMBERS: DongMember[] = [
-  { id: 'm8', name: 'زهرا کریمی', balance: 0, cardNumber: '6037997144112233' },
-  { id: 'm9', name: 'حسین رضوان', balance: 0, cardNumber: '6219861077223344' },
-  { id: 'm10', name: 'پویا شریفی', balance: 0, cardNumber: '6104337811998877' },
+  { id: '8', name: 'زهرا کریمی', balance: 0, cardNumber: '6037997144112233' },
+  { id: '9', name: 'حسین رضوان', balance: 0, cardNumber: '6219861077223344' },
+  { id: '10', name: 'پویا شریفی', balance: 0, cardNumber: '6104337811998877' },
   {
-    id: 'm11',
+    id: '11',
     name: 'نازنین طاهری',
     balance: 0,
     cardNumber: '5022291066554433',
   },
   {
-    id: 'm12',
+    id: '12',
     name: 'سینا محمدپور',
     balance: 0,
     cardNumber: '6221061299887766',
   },
   {
-    id: 'm13',
+    id: '13',
     name: 'المیرا نادری',
     balance: 0,
     cardNumber: '5892101133445566',
   },
   {
-    id: 'm14',
+    id: '14',
     name: 'کیوان صالحی',
     balance: 0,
     cardNumber: '6274129188776655',
   },
   {
-    id: 'm15',
+    id: '15',
     name: 'فرناز عباسی',
     balance: 0,
     cardNumber: '6037701022334455',
@@ -81,7 +88,7 @@ const EXTRA_MOCK_EXPENSES: Expense[] = [
     subtitle: 'عصرانه ساحل',
     description: 'اسپرسو، موهیتو و کیک شکلاتی برای کل اکیپ',
     amount: 920000,
-    payerId: 'm3',
+    payerId: '3',
     payer: MOCK_MEMBERS[2]!,
     date: '۲۴ آبان',
     myShare: 153000,
@@ -98,7 +105,7 @@ const EXTRA_MOCK_EXPENSES: Expense[] = [
     subtitle: 'مسیر برگشت لاهیجان',
     description: 'کلوچه سنتی، چای بهاره و زیتون پرورده',
     amount: 1500000,
-    payerId: 'm1',
+    payerId: '1',
     payer: MOCK_MEMBERS[0]!,
     date: '۲۸ آبان',
     myShare: 250000,
@@ -175,12 +182,112 @@ export function Component() {
 
   const [selectedExpense, setSelectedExpense] = useState<Expense | null>(null);
   const [expenseDetailsOpen, setExpenseDetailsOpen] = useState(false);
+  const [expenseFilter, setExpenseFilter] = useState<ExpenseFilter>('all');
+  const [expensePage, setExpensePage] = useState(1);
+  const [receivedFilter, setReceivedFilter] = useState<ReceiptTabFilter>('all');
+  const [sentFilter, setSentFilter] = useState<ReceiptTabFilter>('all');
+  const [receivedPage, setReceivedPage] = useState(1);
+  const [sentPage, setSentPage] = useState(1);
   const [pendingReceiptConfirm, setPendingReceiptConfirm] = useState<{
     action: 'approve' | 'reject';
     receipt: Receipt;
   } | null>(null);
 
   const preset = SCENARIO_PRESETS[scenario];
+
+  const filteredExpenses = useMemo(
+    () =>
+      expenses.filter((e) => {
+        if (expenseFilter === 'created_by_me') return e.payer.isCurrentUser;
+        if (expenseFilter === 'my_presence') {
+          return e.viewerParticipated ?? e.myShare > 0;
+        }
+        return true;
+      }),
+    [expenses, expenseFilter],
+  );
+  const paginatedExpenses = useMemo(
+    () =>
+      filteredExpenses.slice(
+        (expensePage - 1) * EXPENSES_PAGE_SIZE,
+        expensePage * EXPENSES_PAGE_SIZE,
+      ),
+    [filteredExpenses, expensePage],
+  );
+
+  const baseReceivedReceipts = useMemo(
+    () =>
+      SCENARIO_PRESETS[scenario].hidePending
+        ? receivedReceipts.filter((r) => r.status !== 'pending')
+        : receivedReceipts,
+    [scenario, receivedReceipts],
+  );
+  const receivedCounts = useMemo(() => {
+    const counts = { pending: 0, confirmed: 0, rejected: 0, canceled: 0 };
+    for (const r of baseReceivedReceipts) {
+      if (r.status === 'pending') counts.pending += 1;
+      else if (r.status === 'approved') counts.confirmed += 1;
+      else if (r.status === 'rejected') counts.rejected += 1;
+      else if (r.status === 'canceled') counts.canceled += 1;
+    }
+    return counts;
+  }, [baseReceivedReceipts]);
+  const filteredReceivedReceipts = useMemo(
+    () =>
+      sortPendingFirst(
+        baseReceivedReceipts.filter(
+          (r) => receivedFilter === 'all' || r.status === receivedFilter,
+        ),
+      ),
+    [baseReceivedReceipts, receivedFilter],
+  );
+  const safeReceivedPage = Math.min(
+    receivedPage,
+    Math.max(
+      1,
+      Math.ceil(filteredReceivedReceipts.length / RECEIPTS_PAGE_SIZE),
+    ),
+  );
+  const paginatedReceivedReceipts = useMemo(
+    () =>
+      filteredReceivedReceipts.slice(
+        (safeReceivedPage - 1) * RECEIPTS_PAGE_SIZE,
+        safeReceivedPage * RECEIPTS_PAGE_SIZE,
+      ),
+    [filteredReceivedReceipts, safeReceivedPage],
+  );
+
+  const sentCounts = useMemo(() => {
+    const counts = { pending: 0, confirmed: 0, rejected: 0, canceled: 0 };
+    for (const r of sentReceipts) {
+      if (r.status === 'pending') counts.pending += 1;
+      else if (r.status === 'approved') counts.confirmed += 1;
+      else if (r.status === 'rejected') counts.rejected += 1;
+      else if (r.status === 'canceled') counts.canceled += 1;
+    }
+    return counts;
+  }, [sentReceipts]);
+  const filteredSentReceipts = useMemo(
+    () =>
+      sortPendingFirst(
+        sentReceipts.filter(
+          (r) => sentFilter === 'all' || r.status === sentFilter,
+        ),
+      ),
+    [sentReceipts, sentFilter],
+  );
+  const safeSentPage = Math.min(
+    sentPage,
+    Math.max(1, Math.ceil(filteredSentReceipts.length / RECEIPTS_PAGE_SIZE)),
+  );
+  const paginatedSentReceipts = useMemo(
+    () =>
+      filteredSentReceipts.slice(
+        (safeSentPage - 1) * RECEIPTS_PAGE_SIZE,
+        safeSentPage * RECEIPTS_PAGE_SIZE,
+      ),
+    [filteredSentReceipts, safeSentPage],
+  );
 
   const totalGroupExpenses = useMemo(
     () => expenses.reduce((sum, item) => sum + item.amount, 0),
@@ -419,11 +526,18 @@ export function Component() {
 
                       {activeTab === 'expenses' && (
                         <DongExpensesTab
-                          expenses={expenses}
+                          expenses={paginatedExpenses}
                           totalGroupExpenses={totalGroupExpenses}
                           myShareTotal={myShareTotal}
                           myPaidTotal={myPaidTotal}
-                          totalCount={expenses.length}
+                          totalCount={filteredExpenses.length}
+                          page={expensePage}
+                          filter={expenseFilter}
+                          onFilterChange={(next) => {
+                            setExpenseFilter(next);
+                            setExpensePage(1);
+                          }}
+                          onPageChange={setExpensePage}
                           onRegisterNewExpense={() =>
                             setIsRegisteringExpense(true)
                           }
@@ -436,14 +550,26 @@ export function Component() {
 
                       {activeTab === 'receipts' && (
                         <DongReceiptsTab
-                          receivedReceipts={
-                            preset.hidePending
-                              ? receivedReceipts.filter(
-                                  (r) => r.status !== 'pending',
-                                )
-                              : receivedReceipts
-                          }
-                          sentReceipts={sentReceipts}
+                          receivedReceipts={paginatedReceivedReceipts}
+                          sentReceipts={paginatedSentReceipts}
+                          receivedTotalCount={filteredReceivedReceipts.length}
+                          sentTotalCount={filteredSentReceipts.length}
+                          receivedCounts={receivedCounts}
+                          sentCounts={sentCounts}
+                          receivedFilter={receivedFilter}
+                          sentFilter={sentFilter}
+                          receivedPage={safeReceivedPage}
+                          sentPage={safeSentPage}
+                          onReceivedFilterChange={(next) => {
+                            setReceivedFilter(next);
+                            setReceivedPage(1);
+                          }}
+                          onSentFilterChange={(next) => {
+                            setSentFilter(next);
+                            setSentPage(1);
+                          }}
+                          onReceivedPageChange={setReceivedPage}
+                          onSentPageChange={setSentPage}
                           onRegisterNewReceipt={() =>
                             handleOpenRegisterReceipt()
                           }

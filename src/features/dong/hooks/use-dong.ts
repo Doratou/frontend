@@ -1,5 +1,6 @@
 import {
   keepPreviousData,
+  skipToken,
   useMutation,
   useQuery,
   useQueryClient,
@@ -80,10 +81,13 @@ export function useExpense(
   expenseId: number | null | undefined,
   enabled = true,
 ) {
+  const isReady =
+    Boolean(groupId) && expenseId != null && expenseId > 0 && enabled;
   return useQuery({
     queryKey: dongKeys.expense(groupId, expenseId ?? 0),
-    queryFn: ({ signal }) => getExpense(groupId, expenseId as number, signal),
-    enabled: Boolean(groupId) && Boolean(expenseId) && enabled,
+    queryFn: isReady
+      ? ({ signal }) => getExpense(groupId, expenseId, signal)
+      : skipToken,
   });
 }
 
@@ -147,11 +151,13 @@ export function useSettlement(
   settlementId: number | null | undefined,
   enabled = true,
 ) {
+  const isReady =
+    Boolean(groupId) && settlementId != null && settlementId > 0 && enabled;
   return useQuery({
     queryKey: dongKeys.settlement(groupId, settlementId ?? 0),
-    queryFn: ({ signal }) =>
-      getSettlement(groupId, settlementId as number, signal),
-    enabled: Boolean(groupId) && Boolean(settlementId) && enabled,
+    queryFn: isReady
+      ? ({ signal }) => getSettlement(groupId, settlementId, signal)
+      : skipToken,
   });
 }
 

@@ -106,11 +106,13 @@ export const MemberBalancesChart: React.FC<MemberBalancesChartProps> = ({
 
     const syncRowY = () => {
       const next: Record<string, number> = {};
+      const isUnknownArray = (value: unknown): value is readonly unknown[] =>
+        Array.isArray(value);
       for (let i = 0; i < chartMembers.length; i++) {
         const member = chartMembers[i];
         if (!member) continue;
         const px: unknown = instance.convertToPixel({ yAxisIndex: 0 }, i);
-        const y: unknown = Array.isArray(px) ? (px as unknown[])[0] : px;
+        const y = isUnknownArray(px) ? px[0] : px;
         if (typeof y === 'number' && Number.isFinite(y)) {
           next[member.id] = y;
         }

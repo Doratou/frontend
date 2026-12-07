@@ -1,12 +1,10 @@
 import type { ComponentProps, CSSProperties } from 'react';
-import { useTheme } from '@/lib/theme';
 import { Toaster as Sonner } from 'sonner';
 
 export function Toaster({ style, ...props }: ComponentProps<typeof Sonner>) {
-  const { resolvedTheme } = useTheme();
   return (
     <Sonner
-      theme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+      theme="light"
       dir="rtl"
       position="bottom-center"
       closeButton

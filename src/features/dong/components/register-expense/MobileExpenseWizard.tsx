@@ -4,12 +4,12 @@ import { Check, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { LoadingButton } from '@/components/custom/loading-button';
 import { PersianDatePicker } from '@/components/custom/persian-picker';
+import { SegmentedSwitch } from '@/components/custom/segmented-switch';
 import { TextField } from '@/components/custom/text-field';
 import { TextareaField } from '@/components/custom/textarea-field';
 import { formatNumber, toEnglishDigits, toPersianDigits } from '@/utils/format';
 import { MAX_EXPENSE_TITLE_LENGTH } from '../../api/dong-api';
 import type { DongMember, ExpenseAttachment, SplitMethod } from '../../types';
-import { DongSegmentedSwitch } from '../DongSegmentedSwitch';
 import { PayerSelectionGrid } from '../PayerSelectionGrid';
 import { ExpenseAttachmentsBox } from './ExpenseAttachmentsBox';
 import {
@@ -209,7 +209,11 @@ export const MobileExpenseWizard: React.FC<MobileExpenseWizardProps> = ({
               placeholder="توضیحات تکمیلی..."
             />
 
-            <PayerSelectionGrid members={members} selectedPayerId={payerId} />
+            <PayerSelectionGrid
+              members={members}
+              selectedPayerId={payerId}
+              isEditMode={isEditMode}
+            />
           </motion.div>
         )}
 
@@ -283,7 +287,7 @@ export const MobileExpenseWizard: React.FC<MobileExpenseWizardProps> = ({
                 </span>
               </div>
 
-              <DongSegmentedSwitch
+              <SegmentedSwitch
                 options={SPLIT_METHOD_OPTIONS}
                 value={splitMethod}
                 onChange={onSplitMethodChange}

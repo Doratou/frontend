@@ -2,6 +2,7 @@ import React from 'react';
 import { UserAvatar } from '@/components/custom/user-avatar';
 import { formatNumber, toPersianDigits } from '@/utils/format';
 import type { DongMember } from '../../types';
+import { DivergingBalanceBar } from '../DivergingBalanceBar';
 
 interface MobileDivergingBalancesProps {
   members: DongMember[];
@@ -36,10 +37,6 @@ export const MobileDivergingBalances: React.FC<
           const isPositive = member.balance > 0;
           const isNeg = member.balance < 0;
           const absVal = Math.abs(member.balance);
-          const pct =
-            member.balance === 0
-              ? 0
-              : Math.max(10, Math.round((absVal / maxAbs) * 100));
           const sharePct = isPositive
             ? totalPositive > 0
               ? Math.round((absVal / totalPositive) * 100)
@@ -106,30 +103,11 @@ export const MobileDivergingBalances: React.FC<
                   </span>
                 </div>
 
-                <div className="relative flex h-2.5 w-full items-center overflow-hidden rounded-full bg-card ring-1 ring-neutral-20/70">
-                  <div className="flex h-full flex-1 justify-end overflow-hidden">
-                    {isPositive && (
-                      <span
-                        style={{ width: `${pct}%` }}
-                        className="h-full rounded-r-full bg-linear-to-l from-[#14b8a6] to-[#018576] transition-all duration-300"
-                      />
-                    )}
-                  </div>
-
-                  <span
-                    aria-hidden="true"
-                    className="z-10 h-full w-0.5 shrink-0 bg-primary-20"
-                  />
-
-                  <div className="flex h-full flex-1 justify-start overflow-hidden">
-                    {isNeg && (
-                      <span
-                        style={{ width: `${pct}%` }}
-                        className="h-full rounded-l-full bg-linear-to-r from-[#ff585d] to-[#d93a3f] transition-all duration-300"
-                      />
-                    )}
-                  </div>
-                </div>
+                <DivergingBalanceBar
+                  balance={member.balance}
+                  maxAbs={maxAbs}
+                  trackClassName="bg-card"
+                />
               </button>
 
               {isInspected && (

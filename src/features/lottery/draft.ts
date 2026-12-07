@@ -1,7 +1,6 @@
-import type { CreateLotteryFormValues } from './schemas';
+import type { LotteryDraft } from '@/lib/lottery-draft';
 
-/** Values the create dialog can start with, for example when built from a poll. */
-export type LotteryDraft = CreateLotteryFormValues;
+export type { LotteryDraft };
 
 export function emptyLotteryDraft(): LotteryDraft {
   return { title: '', mode: 'equal', options: [] };

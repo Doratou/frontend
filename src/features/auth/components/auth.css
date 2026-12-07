@@ -41,25 +41,12 @@
     background: color-mix(in srgb, var(--color-primary-60) 52%, transparent);
   }
 
-  .dark .auth-layout::-webkit-scrollbar-thumb {
-    background: color-mix(in srgb, var(--color-primary-30) 35%, transparent);
-  }
-
   @supports not selector(::-webkit-scrollbar) {
     .auth-layout {
       scrollbar-width: thin;
       scrollbar-color: color-mix(
           in srgb,
           var(--color-primary-60) 35%,
-          transparent
-        )
-        transparent;
-    }
-
-    .dark .auth-layout {
-      scrollbar-color: color-mix(
-          in srgb,
-          var(--color-primary-30) 35%,
           transparent
         )
         transparent;
@@ -116,15 +103,6 @@
 
   .auth-card .dorato-floating-control {
     font-size: 1rem;
-  }
-
-  .dark .auth-layout {
-    --auth-surface: var(--card);
-  }
-
-  .dark .auth-backdrop,
-  .dark .auth-mobile-art {
-    opacity: 0.2;
   }
 
   .auth-card .dorato-otp-slot {

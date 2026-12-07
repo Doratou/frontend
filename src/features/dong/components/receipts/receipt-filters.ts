@@ -1,15 +1,14 @@
 import type { ApiSettlementDirectionCounts } from '../../api/dong-api';
-import type { Receipt } from '../../types';
+import { RECEIPTS_PAGE_SIZE } from '../../constants';
+import type { Receipt, ReceiptTabFilter } from '../../types';
 
-export type ReceiptTabFilter =
-  'all' | 'approved' | 'rejected' | 'pending' | 'canceled';
-
-export const RECEIPTS_PAGE_SIZE = 5;
+export { RECEIPTS_PAGE_SIZE, type ReceiptTabFilter };
 
 const STATUS_PRIORITY: Record<Receipt['status'], number> = {
   pending: 0,
   approved: 1,
   rejected: 2,
+  canceled: 3,
 };
 
 export function sortPendingFirst(items: Receipt[]): Receipt[] {
@@ -40,9 +39,7 @@ export function computeReceiptCounts(
     all: receipts.length,
     pending: receipts.filter((r) => r.status === 'pending').length,
     approved: receipts.filter((r) => r.status === 'approved').length,
-    rejected: receipts.filter(
-      (r) => r.status === 'rejected' && r.rawStatus !== 'CANCELED',
-    ).length,
-    canceled: receipts.filter((r) => r.rawStatus === 'CANCELED').length,
+    rejected: receipts.filter((r) => r.status === 'rejected').length,
+    canceled: receipts.filter((r) => r.status === 'canceled').length,
   };
 }

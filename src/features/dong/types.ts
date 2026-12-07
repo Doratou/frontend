@@ -59,7 +59,12 @@ export interface Expense {
   viewerParticipated?: boolean;
 }
 
-export type ReceiptStatus = 'pending' | 'approved' | 'rejected';
+export type ExpenseFilter = 'all' | 'my_presence' | 'created_by_me';
+
+export type ReceiptTabFilter =
+  'all' | 'approved' | 'rejected' | 'pending' | 'canceled';
+
+export type ReceiptStatus = 'pending' | 'approved' | 'rejected' | 'canceled';
 
 export interface ReceiptWarning {
   code: string;
@@ -74,6 +79,7 @@ export interface Receipt {
   receiver: DongMember;
   amount: number;
   date: string;
+  paidAt?: string;
   time?: string;
   status: ReceiptStatus;
   rawStatus?: 'PENDING' | 'SUCCESS' | 'REJECT' | 'CANCELED';

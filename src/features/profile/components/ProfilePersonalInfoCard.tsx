@@ -38,6 +38,8 @@ function ContactTextField({
   label,
   type,
   createLabel,
+  emptyStatusLabel,
+  unverifiedLabel,
   displayValue,
   isVerified,
   icon,
@@ -67,37 +69,23 @@ function ContactTextField({
           dir={hasValue ? 'ltr' : 'rtl'}
           readOnly
           iconCircle={false}
-          value={displayValue ?? 'هنوز ثبت نشده'}
+          value={displayValue ?? emptyStatusLabel}
+          description={hasValue && !verified ? unverifiedLabel : undefined}
           status={verified ? 'success' : 'default'}
           statusIconPosition="inside"
           startAdornment={icon}
           onClick={!hasValue ? onOpen : undefined}
           className={
             !hasValue
-              ? 'cursor-pointer text-neutral-60'
+              ? 'cursor-pointer text-neutral-50'
               : tabularNums
                 ? 'tabular-nums'
                 : undefined
           }
-          endAdornment={
-            !hasValue ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="md"
-                radius="full"
-                onClick={onOpen}
-                startIcon={<Plus className="size-3.5" />}
-                className="h-6.5 border-primary-20 bg-primary-10/80 px-2.5 text-caption font-medium text-primary-70 shadow-2xs hover:border-primary-30 hover:bg-primary-20/60"
-              >
-                {createLabel}
-              </Button>
-            ) : undefined
-          }
         />
       </div>
-      {hasValue ? (
-        <div className="mt-[0.45rem] flex h-11 shrink-0 items-center md:h-12">
+      <div className="mt-[0.45rem] flex h-11 shrink-0 items-center md:h-12">
+        {hasValue ? (
           <Button
             type="button"
             variant="outline"
@@ -115,8 +103,20 @@ function ContactTextField({
           >
             <Pencil aria-hidden="true" className="size-3.5" />
           </Button>
-        </div>
-      ) : null}
+        ) : (
+          <Button
+            type="button"
+            variant="outline"
+            size="md"
+            radius="sm"
+            onClick={onOpen}
+            startIcon={<Plus className="size-3" />}
+            className="h-7.5 shrink-0 gap-1 rounded-lg border-primary-30/80 bg-primary-10/70 px-2 text-[11px] font-semibold whitespace-nowrap text-primary-70 shadow-2xs transition-colors hover:border-primary-40 hover:bg-primary-10 active:bg-primary-20/60"
+          >
+            {createLabel}
+          </Button>
+        )}
+      </div>
     </div>
   );
 }
@@ -187,14 +187,14 @@ export function ProfilePersonalInfoCard({
   return (
     <section
       aria-label="اطلاعات شخصی"
-      className="flex h-full flex-col gap-4 rounded-[20px] border border-white bg-white/95 p-4.5 shadow-[0_4px_14px_rgba(58,53,135,0.05)] md:p-5 dark:border-border dark:bg-muted/45 dark:shadow-none"
+      className="flex h-full flex-col gap-4 rounded-[20px] border border-white bg-white/95 p-4.5 shadow-[0_4px_14px_rgba(58,53,135,0.05)] md:p-5"
     >
       <div className="relative flex items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-0.5">
-          <h2 className="text-heading-6 text-primary-80 md:text-heading-5 dark:text-foreground">
+          <h2 className="text-heading-6 text-primary-80 md:text-heading-5">
             اطلاعات شخصی
           </h2>
-          <p className="text-caption text-neutral-70 dark:text-muted-foreground">
+          <p className="text-caption text-neutral-70">
             اطلاعات حساب خود را مشاهده و ویرایش کنید
           </p>
         </div>
@@ -317,14 +317,14 @@ export function ProfilePersonalInfoCard({
           </div>
         </div>
 
-        <div className="h-px w-full bg-primary-10 dark:bg-border/70" />
+        <div className="h-px w-full bg-primary-10" />
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <ContactTextField
             label="ایمیل"
             type="email"
             createLabel="ثبت ایمیل"
-            emptyStatusLabel="هنوز ایمیلی ثبت نشده است."
+            emptyStatusLabel="ایمیلی ثبت نشده است"
             unverifiedLabel="ایمیل ثبت شده است."
             displayValue={email?.trim() || null}
             isVerified={isEmailVerified}
@@ -335,7 +335,7 @@ export function ProfilePersonalInfoCard({
             label="شماره تلفن"
             type="tel"
             createLabel="ثبت شماره"
-            emptyStatusLabel="هنوز شماره تلفنی ثبت نشده است."
+            emptyStatusLabel="شماره‌ای ثبت نشده است"
             unverifiedLabel="در انتظار تأیید"
             displayValue={phone?.trim() ? formatIranPhone(phone) : null}
             isVerified={isPhoneVerified}
@@ -345,21 +345,19 @@ export function ProfilePersonalInfoCard({
           />
         </div>
 
-        <div className="h-px w-full bg-primary-10 dark:bg-border/70" />
+        <div className="h-px w-full bg-primary-10" />
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <div
               aria-hidden="true"
-              className="flex size-10.5 shrink-0 items-center justify-center rounded-[13px] bg-primary-10 text-primary-70 dark:bg-muted dark:text-primary-30"
+              className="flex size-10.5 shrink-0 items-center justify-center rounded-[13px] bg-primary-10 text-primary-70"
             >
               <Lock className="size-5" />
             </div>
             <div className="min-w-0">
-              <p className="text-button-sm text-neutral-80 dark:text-foreground">
-                رمز عبور
-              </p>
-              <p className="text-caption text-neutral-70 dark:text-muted-foreground">
+              <p className="text-button-sm text-neutral-80">رمز عبور</p>
+              <p className="text-caption text-neutral-70">
                 {passwordLastChangedLabel}
               </p>
             </div>

@@ -22,6 +22,8 @@ import {
 } from '@/components/ui/dialog';
 import { useFriendsList } from '@/features/groups/hooks/use-group-settings';
 import { cn } from '@/lib/utils';
+import { MemberAvatar } from '../MemberAvatar';
+import { SelectedFriendsStrip } from '../SelectedFriendsStrip';
 
 const createGroupSchema = z.object({
   title: z
@@ -40,25 +42,6 @@ export type CreateGroupFormValues = z.infer<typeof createGroupSchema>;
 
 export interface CreateGroupSubmitPayload extends CreateGroupFormValues {
   coverFile?: File;
-}
-
-const AVATAR_COLORS = [
-  'bg-primary-60',
-  'bg-danger-40',
-  'bg-warning-50',
-  'bg-secondary-70',
-  'bg-primary-50',
-  'bg-info-50',
-];
-
-function getInitial(name: string): string {
-  return name.trim().charAt(0) || 'ک';
-}
-
-function getAvatarBg(id: string): string {
-  const num = Number.parseInt(id, 10);
-  const idx = Number.isFinite(num) ? Math.abs(num) % AVATAR_COLORS.length : 0;
-  return AVATAR_COLORS[idx] ?? 'bg-primary-60';
 }
 
 interface CreateGroupDialogProps {
@@ -180,9 +163,9 @@ function CreateGroupForm({
   const invitedIds = useWatch({ control, name: 'invitedFriendIds' });
 
   const filteredFriends = useMemo(() => {
-    const q = friendSearch.trim();
+    const q = friendSearch.trim().toLowerCase();
     if (!q) return friends;
-    return friends.filter((f) => f.name.includes(q));
+    return friends.filter((f) => f.name.toLowerCase().includes(q));
   }, [friends, friendSearch]);
 
   const handlePhotoChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -318,29 +301,12 @@ function CreateGroupForm({
           </div>
 
           {invitedIds.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {friends
-                .filter((f) => invitedIds.includes(f.id))
-                .map((friend) => (
-                  <button
-                    key={friend.id}
-                    type="button"
-                    onClick={() => toggleFriend(friend.id)}
-                    className="inline-flex h-7.5 cursor-pointer items-center gap-1.5 rounded-full border border-primary-30 bg-primary-10/70 pr-1 pl-2.5 text-caption font-medium text-primary-80 transition-colors hover:bg-primary-20/70"
-                  >
-                    <span
-                      className={cn(
-                        'grid size-5.5 shrink-0 place-items-center rounded-full text-[11px] font-bold text-white',
-                        getAvatarBg(friend.id),
-                      )}
-                    >
-                      {getInitial(friend.name)}
-                    </span>
-                    <span>{friend.name.split(' ')[0]}</span>
-                    <X className="size-3.5" aria-hidden="true" />
-                  </button>
-                ))}
-            </div>
+            <SelectedFriendsStrip
+              friends={friends.filter((f) => invitedIds.includes(f.id))}
+              onRemove={toggleFriend}
+              tone="primary"
+              showFullName={false}
+            />
           )}
 
           <div className="relative">
@@ -379,22 +345,15 @@ function CreateGroupForm({
                     )}
                   >
                     <div className="flex min-w-0 items-center gap-2">
-                      {friend.avatarSrc ? (
-                        <img
-                          src={friend.avatarSrc}
-                          alt={friend.name}
-                          className="size-7 shrink-0 rounded-full object-cover"
-                        />
-                      ) : (
-                        <span
-                          className={cn(
-                            'grid size-7 shrink-0 place-items-center rounded-full text-caption font-bold text-white',
-                            getAvatarBg(friend.id),
-                          )}
-                        >
-                          {getInitial(friend.name)}
-                        </span>
-                      )}
+                      <MemberAvatar
+                        member={{
+                          id: friend.id,
+                          name: friend.name,
+                          avatarAttachmentId: friend.avatarAttachmentId,
+                          avatarSrc: friend.avatarSrc,
+                        }}
+                        className="size-7 text-caption"
+                      />
                       <span className="truncate text-caption font-medium text-primary-80">
                         {friend.name}
                       </span>

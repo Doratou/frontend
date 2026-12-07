@@ -3,7 +3,6 @@ import { cn } from '@/lib/utils';
 
 interface LotterySectionCardProps {
   title: ReactNode;
-  accent?: 'teal' | 'amber';
   // Rendered at the opposite end of the title row.
   aside?: ReactNode;
   className?: string;
@@ -12,7 +11,6 @@ interface LotterySectionCardProps {
 
 export function LotterySectionCard({
   title,
-  accent = 'teal',
   aside,
   className,
   children,
@@ -33,10 +31,7 @@ export function LotterySectionCard({
         >
           <span
             aria-hidden="true"
-            className={cn(
-              'size-2 shrink-0 rounded-full',
-              accent === 'teal' ? 'bg-secondary-60' : 'bg-accent-50',
-            )}
+            className="size-2 shrink-0 rounded-full bg-secondary-60"
           />
           <span className="truncate">{title}</span>
         </h2>

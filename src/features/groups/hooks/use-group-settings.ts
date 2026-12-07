@@ -113,14 +113,10 @@ function toSharedMembers(data: GroupSettingsData): SharedGroupMember[] {
     return {
       memberId: member.memberId,
       userId: member.userId,
-      memberIdNum: Number(member.memberId),
-      userIdNum: Number(member.userId),
       name: member.name,
       role: member.role,
       avatarAttachmentId:
         validAttachmentId != null ? String(validAttachmentId) : undefined,
-      avatarAttachmentIdNum: validAttachmentId,
-      avatarSrc: avatarUrl,
       avatarUrl,
       fallbackAvatarUrl:
         validAttachmentId != null

@@ -1,6 +1,8 @@
+import { ROOT_QUERY_KEYS } from '@/lib/query-keys';
+
 export const dongKeys = {
-  all: ['dong'] as const,
-  group: (groupId: string) => [...dongKeys.all, groupId] as const,
+  all: ROOT_QUERY_KEYS.dong,
+  group: ROOT_QUERY_KEYS.dongGroup,
   overview: (groupId: string) =>
     [...dongKeys.group(groupId), 'overview'] as const,
   participants: (groupId: string) =>

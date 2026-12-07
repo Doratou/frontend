@@ -1,11 +1,11 @@
 import React from 'react';
 import { Plus } from 'lucide-react';
+import { SegmentedSwitch } from '@/components/custom/segmented-switch';
 import { UserAvatar } from '@/components/custom/user-avatar';
 import { formatNumber, toPersianDigits } from '@/utils/format';
-import type { Receipt } from '../../types';
+import type { Receipt, ReceiptTabFilter } from '../../types';
 import { DongPagination } from '../DongPagination';
-import { DongSegmentedSwitch } from '../DongSegmentedSwitch';
-import { RECEIPTS_PAGE_SIZE, type ReceiptTabFilter } from './receipt-filters';
+import { RECEIPTS_PAGE_SIZE } from './receipt-filters';
 
 interface MobileReceiptsSectionProps {
   mobileDirection: 'received' | 'sent';
@@ -29,7 +29,7 @@ interface MobileReceiptsSectionProps {
   onOpenReceiptDetails: (receipt: Receipt) => void;
   onApproveReceipt: (receipt: Receipt) => void;
   onRejectReceipt: (receipt: Receipt) => void;
-  onDeleteReceipt?: (receipt: Receipt) => void;
+  onDeleteReceipt?: (receipt: Receipt) => Promise<boolean | void> | void;
 }
 
 export const MobileReceiptsSection: React.FC<MobileReceiptsSectionProps> = ({
@@ -80,7 +80,7 @@ export const MobileReceiptsSection: React.FC<MobileReceiptsSectionProps> = ({
       </div>
 
       {/* Direction Switcher: Received vs Sent */}
-      <DongSegmentedSwitch
+      <SegmentedSwitch
         options={[
           {
             id: 'received' as const,
@@ -208,18 +208,19 @@ export const MobileReceiptsSection: React.FC<MobileReceiptsSectionProps> = ({
                           className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-bold ${
                             receipt.status === 'approved'
                               ? 'bg-success-10 text-success-60'
-                              : receipt.status === 'rejected'
+                              : receipt.status === 'rejected' ||
+                                  receipt.status === 'canceled'
                                 ? 'bg-danger-10 text-danger-50'
                                 : 'bg-warning-10 text-warning-60'
                           }`}
                         >
                           {receipt.status === 'approved'
                             ? 'تأیید شده'
-                            : receipt.status === 'rejected'
-                              ? receipt.rawStatus === 'CANCELED'
-                                ? 'لغو شده'
-                                : 'رد شده'
-                              : 'در انتظار'}
+                            : receipt.status === 'canceled'
+                              ? 'لغو شده'
+                              : receipt.status === 'rejected'
+                                ? 'رد شده'
+                                : 'در انتظار'}
                         </span>
                       )}
                     </div>
@@ -266,18 +267,21 @@ export const MobileReceiptsSection: React.FC<MobileReceiptsSectionProps> = ({
                           <>
                             <button
                               type="button"
+                              disabled={isBusy}
                               onClick={() => {
-                                onConfirmDeleteIdChange(null);
-                                onDeleteReceipt(receipt);
+                                void Promise.resolve(
+                                  onDeleteReceipt(receipt),
+                                ).finally(() => onConfirmDeleteIdChange(null));
                               }}
-                              className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-danger-50 px-3 text-xs font-bold text-white focus-visible:outline-2 focus-visible:outline-ring active:scale-97"
+                              className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-danger-50 px-3 text-xs font-bold text-white focus-visible:outline-2 focus-visible:outline-ring active:scale-97 disabled:cursor-not-allowed disabled:opacity-50"
                             >
                               تأیید حذف
                             </button>
                             <button
                               type="button"
+                              disabled={isBusy}
                               onClick={() => onConfirmDeleteIdChange(null)}
-                              className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-neutral-20 bg-white px-2.5 text-xs font-medium text-neutral-70 focus-visible:outline-2 focus-visible:outline-ring"
+                              className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-neutral-20 bg-white px-2.5 text-xs font-medium text-neutral-70 focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
                             >
                               انصراف
                             </button>

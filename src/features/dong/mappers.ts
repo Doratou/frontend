@@ -1,4 +1,5 @@
 import { getAttachmentDownloadUrl } from '@/lib/api/attachments';
+import { formatPersianClock } from '@/lib/persian-date';
 import { formatDate } from '@/utils/date';
 import { sanitizeExternalUrl } from '@/utils/url';
 import type {
@@ -57,8 +58,9 @@ export function mapSettlementStatus(
     case 'SUCCESS':
       return 'approved';
     case 'REJECT':
-    case 'CANCELED':
       return 'rejected';
+    case 'CANCELED':
+      return 'canceled';
     case 'PENDING':
     default:
       return 'pending';
@@ -228,10 +230,8 @@ function resolveMemberAvatar(
 function formatMemberDisplayName(
   name: string | undefined | null,
   memberId: number,
-  isCurrentUser: boolean,
 ): string {
-  const base = name?.trim() || `عضو ${memberId}`;
-  return isCurrentUser ? `${base} (من)` : base;
+  return name?.trim() || `عضو ${memberId}`;
 }
 
 function mapParticipantProfile(
@@ -250,7 +250,7 @@ function mapParticipantProfile(
 
   return {
     id: String(p.member_id),
-    name: formatMemberDisplayName(p.name, p.member_id, isMe),
+    name: formatMemberDisplayName(p.name, p.member_id),
     avatarUrl,
     fallbackAvatarUrl,
     isCurrentUser: isMe,
@@ -309,7 +309,7 @@ export function mapActiveRecipientsToMembers(
     );
     return {
       id: String(r.member_id),
-      name: formatMemberDisplayName(r.name, r.member_id, isMe),
+      name: formatMemberDisplayName(r.name, r.member_id),
       avatarUrl,
       fallbackAvatarUrl,
       isCurrentUser: isMe,
@@ -352,11 +352,7 @@ export function mapApiExpense(
         )
       : {
           id: payerId,
-          name: formatMemberDisplayName(
-            null,
-            item.paid_by_member_id,
-            isPayerMe,
-          ),
+          name: formatMemberDisplayName(null, item.paid_by_member_id),
           avatarUrl: fallbackAvatar.avatarUrl,
           fallbackAvatarUrl: fallbackAvatar.fallbackAvatarUrl,
           isCurrentUser: isPayerMe,
@@ -427,11 +423,7 @@ export function mapApiSettlementToReceipt(
 
   const sender: DongMember = {
     id: String(item.from_member.member_id),
-    name: formatMemberDisplayName(
-      item.from_member.name,
-      item.from_member_id,
-      isSenderMe,
-    ),
+    name: formatMemberDisplayName(item.from_member.name, item.from_member_id),
     avatarUrl: senderAvatar.avatarUrl,
     fallbackAvatarUrl: senderAvatar.fallbackAvatarUrl,
     isCurrentUser: isSenderMe,
@@ -441,17 +433,15 @@ export function mapApiSettlementToReceipt(
 
   const receiver: DongMember = {
     id: String(item.to_member.member_id),
-    name: formatMemberDisplayName(
-      item.to_member.name,
-      item.to_member_id,
-      isReceiverMe,
-    ),
+    name: formatMemberDisplayName(item.to_member.name, item.to_member_id),
     avatarUrl: receiverAvatar.avatarUrl,
     fallbackAvatarUrl: receiverAvatar.fallbackAvatarUrl,
     isCurrentUser: isReceiverMe,
     isFormerMember: item.to_member.is_former_member,
     balance: 0,
   };
+
+  const paidAtMs = Date.parse(item.paid_at);
 
   return {
     id: String(item.id),
@@ -461,12 +451,14 @@ export function mapApiSettlementToReceipt(
     receiver,
     amount: item.amount_toman,
     date: formatDate(item.paid_at, { month: 'long', day: 'numeric' }),
+    paidAt: item.paid_at,
+    time: Number.isFinite(paidAtMs) ? formatPersianClock(paidAtMs) : undefined,
     status: mapSettlementStatus(item.status),
     rawStatus: item.status,
     imageUrl: sanitizeExternalUrl(item.attachments[0]?.access_url),
     attachmentMimeType: item.attachments[0]?.mime_type ?? null,
     attachmentFileName: item.attachments[0]?.original_filename ?? null,
-    trackingCode: `#${item.id}`,
+    trackingCode: String(item.id),
     note: item.note ?? undefined,
     canConfirm: item.can_confirm,
     canReject: item.can_reject,
@@ -505,9 +497,7 @@ export function mapSettlementGraphToSuggestions(
       id: `sg-${edge.from_member_id}-${edge.to_member_id}-${idx}`,
       fromMember: {
         id: String(edge.from_member_id),
-        name: isFromMe
-          ? `${fromNode?.name ?? 'من'} (من)`
-          : (fromNode?.name ?? `عضو ${edge.from_member_id}`),
+        name: formatMemberDisplayName(fromNode?.name, edge.from_member_id),
         avatarUrl: fromAvatar.avatarUrl,
         fallbackAvatarUrl: fromAvatar.fallbackAvatarUrl,
         isCurrentUser: isFromMe,
@@ -515,9 +505,7 @@ export function mapSettlementGraphToSuggestions(
       },
       toMember: {
         id: String(edge.to_member_id),
-        name: isToMe
-          ? `${toNode?.name ?? 'من'} (من)`
-          : (toNode?.name ?? `عضو ${edge.to_member_id}`),
+        name: formatMemberDisplayName(toNode?.name, edge.to_member_id),
         avatarUrl: toAvatar.avatarUrl,
         fallbackAvatarUrl: toAvatar.fallbackAvatarUrl,
         isCurrentUser: isToMe,
@@ -590,7 +578,7 @@ export function layoutGraphNodes(
     );
     return {
       id: String(node.member_id),
-      name: isMe ? `${node.name} (من)` : node.name,
+      name: formatMemberDisplayName(node.name, node.member_id),
       avatarUrl,
       fallbackAvatarUrl,
       x: Math.round(cx + rx * Math.cos(angle)),

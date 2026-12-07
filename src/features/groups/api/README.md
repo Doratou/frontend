@@ -9,6 +9,7 @@
 - `create-group.ts`: ساخت و کلون اکیپ (`POST /groups` و `POST /groups/:id/clone`)، آپلود کاور از طریق `uploadAttachment` مشترک و ارسال دعوت‌نامهٔ مستقیم.
 - `get-invitations.ts`: دریافت دعوت‌نامه‌های مستقیم در انتظار (`GET /invites/direct/me`).
 - `group-settings-api.ts`: درخواست‌های تنظیمات اکیپ (`GET/PATCH/DELETE /groups/:id`، آپلود و ثبت کاور با `uploadAttachment` مشترک، دریافت آخرین کاور، دانلود blob، دریافت لیست دوستان `/friendships`، حذف عضو، خروج از گروه، انتقال مالکیت، آرشیو، مدیریت لینک دعوت و دعوت مستقیم دوستان).
-- `get-group-members.ts`: دریافت فهرست اعضای فعال اکیپ (`GET /groups/:id/members`)، `queryOptions` و هوک `useGroupMembers`.
+
+دریافت و کش مشترک اعضای اکیپ در `@/lib/api/group-members` و `@/hooks/use-group-members-cache` قرار دارد.
 
 تمام عملیات از `apiClient` مشترک در `@/lib/api/client`، پوشش مشترک `unwrapEnvelope` در `@/lib/api/envelope` و توابع مشترک پیوست در `@/lib/api/attachments` استفاده می‌کنند و `signal?: AbortSignal` را به Axios منتقل می‌کنند. منطق Toast، فرم و navigation خارج از این پوشه و در `../hooks/use-group-settings.ts` و کامپوننت‌ها نگهداری می‌شود؛ مطابق [قرارداد مشترک API قابلیت‌ها](../../../lib/api/README.md).

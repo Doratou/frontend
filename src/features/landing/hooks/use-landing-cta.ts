@@ -1,4 +1,4 @@
-import { useAuthStore } from '@/features/auth/stores/auth-store';
+import { useAuthStore } from '@/stores/auth-store';
 
 // Signed-in visitors go straight to the app instead of the signup flow.
 export function useLandingCta() {

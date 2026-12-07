@@ -1,30 +1,28 @@
-import React, { useState } from 'react';
 import { Plus, Tag } from 'lucide-react';
+import { SegmentedSwitch } from '@/components/custom/segmented-switch';
 import { UserAvatar } from '@/components/custom/user-avatar';
 import { formatNumber, toPersianDigits } from '@/utils/format';
-import type { Expense } from '../types';
+import { EXPENSES_PAGE_SIZE } from '../constants';
+import type { Expense, ExpenseFilter } from '../types';
 import { DongPagination } from './DongPagination';
-import { DongSegmentedSwitch } from './DongSegmentedSwitch';
+
+export { EXPENSES_PAGE_SIZE, type ExpenseFilter };
 
 interface DongExpensesTabProps {
   expenses: Expense[];
   totalGroupExpenses: number;
   myShareTotal: number;
   myPaidTotal: number;
-  totalCount?: number;
-  page?: number;
-  filter?: ExpenseFilter;
+  totalCount: number;
+  page: number;
+  filter: ExpenseFilter;
   isFetching?: boolean;
   canCreateExpenses?: boolean;
-  onFilterChange?: (filter: ExpenseFilter) => void;
-  onPageChange?: (page: number) => void;
+  onFilterChange: (filter: ExpenseFilter) => void;
+  onPageChange: (page: number) => void;
   onRegisterNewExpense: () => void;
   onOpenExpenseDetails: (expense: Expense) => void;
 }
-
-export type ExpenseFilter = 'all' | 'my_presence' | 'created_by_me';
-
-export const EXPENSES_PAGE_SIZE = 8;
 
 const FILTER_OPTIONS: { id: ExpenseFilter; label: string }[] = [
   { id: 'all', label: 'همه‌ی هزینه‌ها' },
@@ -32,67 +30,24 @@ const FILTER_OPTIONS: { id: ExpenseFilter; label: string }[] = [
   { id: 'created_by_me', label: 'ثبت‌شده توسط من' },
 ];
 
-export const DongExpensesTab: React.FC<DongExpensesTabProps> = ({
+export function DongExpensesTab({
   expenses,
   totalGroupExpenses,
   myShareTotal,
   myPaidTotal,
   totalCount,
-  page: controlledPage,
-  filter: controlledFilter,
+  page,
+  filter,
   isFetching = false,
   canCreateExpenses = true,
   onFilterChange,
   onPageChange,
   onRegisterNewExpense,
   onOpenExpenseDetails,
-}) => {
-  const [localFilter, setLocalFilter] = useState<ExpenseFilter>('all');
-  const [localPage, setLocalPage] = useState(1);
-
-  const isServerDriven = Boolean(onFilterChange && onPageChange);
-  const filter = controlledFilter ?? localFilter;
-  const currentPage = controlledPage ?? localPage;
-
-  const handleFilterChange = (nextFilter: ExpenseFilter) => {
-    if (onFilterChange) {
-      onFilterChange(nextFilter);
-    } else {
-      setLocalFilter(nextFilter);
-      setLocalPage(1);
-    }
-  };
-
-  const handlePageChange = (nextPage: number) => {
-    if (onPageChange) {
-      onPageChange(nextPage);
-    } else {
-      setLocalPage(nextPage);
-    }
-  };
-
-  const filteredExpenses = isServerDriven
-    ? expenses
-    : expenses.filter((e) => {
-        if (filter === 'created_by_me') return e.payer.isCurrentUser;
-        if (filter === 'my_presence')
-          return e.viewerParticipated ?? e.myShare > 0;
-        return true;
-      });
-
-  const effectiveTotalItems = isServerDriven
-    ? (totalCount ?? filteredExpenses.length)
-    : filteredExpenses.length;
-
-  const totalPages = Math.max(
-    1,
-    Math.ceil(effectiveTotalItems / EXPENSES_PAGE_SIZE),
-  );
-  const safePage = Math.min(currentPage, totalPages);
+}: DongExpensesTabProps) {
+  const totalPages = Math.max(1, Math.ceil(totalCount / EXPENSES_PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
   const startIndex = (safePage - 1) * EXPENSES_PAGE_SIZE;
-  const paginatedExpenses = isServerDriven
-    ? filteredExpenses
-    : filteredExpenses.slice(startIndex, startIndex + EXPENSES_PAGE_SIZE);
 
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
@@ -185,15 +140,15 @@ export const DongExpensesTab: React.FC<DongExpensesTabProps> = ({
               لیست هزینه‌ها
             </h2>
             <span className="rounded-full bg-secondary-10 px-2.5 py-0.5 text-[11px] font-bold text-secondary-80 tabular-nums">
-              {toPersianDigits(effectiveTotalItems)} هزینه
+              {toPersianDigits(totalCount)} هزینه
             </span>
           </div>
 
           {/* Filter Pills (RTL End / Left) */}
-          <DongSegmentedSwitch
+          <SegmentedSwitch
             options={FILTER_OPTIONS}
             value={filter}
-            onChange={handleFilterChange}
+            onChange={onFilterChange}
             size="sm"
             mobileLayout="wrap"
             ariaLabel="فیلتر هزینه‌ها"
@@ -202,7 +157,7 @@ export const DongExpensesTab: React.FC<DongExpensesTabProps> = ({
 
         {/* Expenses Table */}
         <div className={isFetching ? 'opacity-65 transition-opacity' : ''}>
-          {paginatedExpenses.length === 0 ? (
+          {expenses.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-secondary-20 bg-secondary-10/20 py-12 text-center text-caption text-neutral-60">
               هزینه‌ای با این فیلتر یافت نشد.
             </div>
@@ -210,7 +165,7 @@ export const DongExpensesTab: React.FC<DongExpensesTabProps> = ({
             <>
               {/* Mobile 2-Line Touch Cards (< sm, Zero Horizontal Scroll) */}
               <div className="divide-y divide-neutral-20/70 sm:hidden">
-                {paginatedExpenses.map((expense, idx) => {
+                {expenses.map((expense, idx) => {
                   const rowNumber = startIndex + idx + 1;
                   return (
                     <button
@@ -276,13 +231,22 @@ export const DongExpensesTab: React.FC<DongExpensesTabProps> = ({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-neutral-20/60">
-                    {paginatedExpenses.map((expense, idx) => {
+                    {expenses.map((expense, idx) => {
                       const rowNumber = startIndex + idx + 1;
                       return (
                         <tr
                           key={expense.id}
+                          tabIndex={0}
+                          role="button"
                           onClick={() => onOpenExpenseDetails(expense)}
-                          className="cursor-pointer transition-colors hover:bg-secondary-10/25"
+                          onKeyDown={(e) => {
+                            if (e.target !== e.currentTarget) return;
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              onOpenExpenseDetails(expense);
+                            }
+                          }}
+                          className="cursor-pointer transition-colors hover:bg-secondary-10/25 focus-visible:bg-secondary-10/25 focus-visible:outline-2 focus-visible:outline-ring"
                         >
                           {/* Clean Row Number Badge (no icons) */}
                           <td className="px-2 py-3.5 text-center">
@@ -370,12 +334,12 @@ export const DongExpensesTab: React.FC<DongExpensesTabProps> = ({
         <DongPagination
           page={safePage}
           pageSize={EXPENSES_PAGE_SIZE}
-          totalItems={effectiveTotalItems}
-          totalLabelCount={effectiveTotalItems}
+          totalItems={totalCount}
+          totalLabelCount={totalCount}
           itemLabel="هزینه"
-          onPageChange={handlePageChange}
+          onPageChange={onPageChange}
         />
       </div>
     </div>
   );
-};
+}

@@ -77,7 +77,7 @@ export const DongOverviewTab: React.FC<DongOverviewTabProps> = ({
     .slice(0, 2)
     .map(
       (m) =>
-        `${m.name.replace(' (من)', '')} ${m.balance > 0 ? '+' : m.balance < 0 ? '-' : ''}${formatNumber(Math.abs(m.balance))}`,
+        `${m.name} ${m.balance > 0 ? '+' : m.balance < 0 ? '-' : ''}${formatNumber(Math.abs(m.balance))}`,
     )
     .join(' • ');
 
