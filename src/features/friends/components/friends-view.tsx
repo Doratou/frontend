@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
-import { ConfirmDialog } from '@/components/custom/confirm-dialog';
 import { Button } from '@/components/ui/button';
 import { useRemoveFriend } from '@/features/friends/hooks/use-friend-mutations';
 import type { Friend } from '@/features/friends/types';
@@ -9,6 +8,7 @@ import { FriendCodeCard } from './friend-code-card';
 import { FriendRequestsCard } from './friend-requests-card';
 import { FriendsMobileLayout } from './friends-mobile-layout';
 import { FriendsTable } from './friends-table';
+import { RemoveFriendDialog } from './remove-friend-dialog';
 import { SharedGroupsDialog } from './shared-groups-dialog';
 
 // Keeps the friend while a dialog plays its closing animation.
@@ -42,14 +42,17 @@ export function FriendsView({ currentUserId, friendCode }: FriendsViewProps) {
 
   return (
     // p-4 is the mobile page margin; from md up the layout provides its own spacing.
-    <div className="p-4 md:p-0">
-      <div className="hidden items-start gap-4 lg:flex">
+    <div className="p-4 motion-safe:animate-in motion-safe:duration-300 motion-safe:fade-in md:p-0">
+      {/* The row is at least as tall as a full side column (add button, code card
+          and two cards with three requests each), so the friends card can grow
+          to that height and scroll inside after it. */}
+      <div className="hidden gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:grid-rows-[minmax(41rem,auto)] xl:grid-cols-[minmax(0,1fr)_20rem]">
         <FriendsTable
           onAddFriend={openAddFriend}
           onShowSharedGroups={showSharedGroups}
           onRemoveFriend={askRemoveFriend}
         />
-        <aside className="flex w-72 shrink-0 flex-col gap-3 xl:w-80">
+        <aside className="flex flex-col gap-3">
           <Button
             type="button"
             size="lg"
@@ -92,17 +95,13 @@ export function FriendsView({ currentUserId, friendCode }: FriendsViewProps) {
       )}
 
       {removal && (
-        <ConfirmDialog
+        <RemoveFriendDialog
+          friend={removal.friend}
           open={removal.open}
+          isLoading={removeFriend.isPending}
           onOpenChange={(open) => {
             if (!open) setRemoval(closeTarget);
           }}
-          title="حذف دوست"
-          description={`آیا از حذف «${removal.friend.user.name}» از فهرست دوستانتان مطمئن هستید؟ پس از حذف، برای دوست شدن دوباره باید درخواست جدیدی ارسال شود.`}
-          confirmLabel="حذف دوست"
-          loadingText="در حال حذف…"
-          tone="danger"
-          isLoading={removeFriend.isPending}
           onConfirm={() =>
             removeFriend.mutate(removal.friend.friendshipId, {
               onSuccess: () => setRemoval(closeTarget),
