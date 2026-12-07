@@ -95,11 +95,15 @@ export const routes: RouteObject[] = [
       },
       {
         path: 'friends',
-        element: <ComingSoonPage title="دوستان" />,
+        lazy: () => import('@/app/pages/home/friends'),
       },
       {
         path: 'notification',
         lazy: () => import('@/app/pages/notifications'),
+      },
+      {
+        path: 'friends',
+        lazy: () => import('@/app/pages/home/friends'),
       },
       {
         path: 'wallet',
