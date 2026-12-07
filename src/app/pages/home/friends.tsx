@@ -1,4 +1,4 @@
-import { useAuthStore } from '@/features/auth/stores/auth-store';
+import { useAuthStore } from '@/stores/auth-store';
 import { FriendsView } from '@/features/friends/components/friends-view';
 
 // The page reads the session and passes it down, because features must not
