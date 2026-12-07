@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { ROOT_QUERY_KEYS } from '@/lib/query-keys';
 import { wsEnvelopeSchema } from '../api/contracts';
 import {
   buildNotificationsWsUrl,
@@ -14,6 +15,19 @@ import {
 const INITIAL_RECONNECT_MS = 1_000;
 const MAX_RECONNECT_MS = 30_000;
 const SYNC_DEBOUNCE_MS = 180;
+
+function extractEventGroupId(
+  data: Record<string, unknown> | undefined,
+): string | null {
+  const rawGroupId = data?.group_id;
+  if (typeof rawGroupId === 'number' && Number.isFinite(rawGroupId)) {
+    return String(rawGroupId);
+  }
+  if (typeof rawGroupId === 'string' && rawGroupId.trim()) {
+    return rawGroupId.trim();
+  }
+  return null;
+}
 
 export function useNotificationsRealtime({
   accessToken,
@@ -62,14 +76,14 @@ export function useNotificationsRealtime({
         }
         if (!disposed) {
           void queryClient.invalidateQueries({
-            queryKey: notificationKeys.unreadCount(),
+            queryKey: notificationKeys.unreadCounts(),
           });
         }
       } catch {
         // Fallback to standard React Query refetch when sync fails transiently.
         if (!disposed) {
           void queryClient.invalidateQueries({
-            queryKey: notificationKeys.unreadCount(),
+            queryKey: notificationKeys.unreadCounts(),
           });
         }
       } finally {
@@ -113,7 +127,7 @@ export function useNotificationsRealtime({
         const parsed = wsEnvelopeSchema.safeParse(parsedJson);
         if (!parsed.success) return;
 
-        const { event } = parsed.data;
+        const { event, data } = parsed.data;
         if (event === 'ws.connected') {
           reconnectAttemptRef.current = 0;
           if (hasConnectedBeforeRef.current) {
@@ -133,14 +147,32 @@ export function useNotificationsRealtime({
           event === 'group.member_left'
         ) {
           void queryClient.invalidateQueries({
-            queryKey: notificationKeys.groupsAll,
+            queryKey: ROOT_QUERY_KEYS.groups,
           });
+          if (
+            event === 'group.member_joined' ||
+            event === 'group.member_left'
+          ) {
+            const groupId = extractEventGroupId(data);
+            void queryClient.invalidateQueries({
+              queryKey: groupId
+                ? ROOT_QUERY_KEYS.dongGroup(groupId)
+                : ROOT_QUERY_KEYS.dong,
+            });
+          }
         } else if (
           event === 'friend_request.received' ||
           event === 'friend_request.responded'
         ) {
           void queryClient.invalidateQueries({
-            queryKey: notificationKeys.friendsAll,
+            queryKey: ROOT_QUERY_KEYS.friends,
+          });
+        } else if (event === 'settlement.paid') {
+          const groupId = extractEventGroupId(data);
+          void queryClient.invalidateQueries({
+            queryKey: groupId
+              ? ROOT_QUERY_KEYS.dongGroup(groupId)
+              : ROOT_QUERY_KEYS.dong,
           });
         }
 

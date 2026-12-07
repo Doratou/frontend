@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import { useNavigate } from 'react-router';
 import { ErrorState } from '@/components/custom/error-state';
@@ -12,7 +12,7 @@ import {
 import { authApi } from '@/features/auth/api/auth-api';
 import { AuthError, authErrorMessage } from '@/features/auth/api/auth-error';
 import { useLogout } from '@/features/auth/hooks/use-logout';
-import { useAuthStore } from '@/features/auth/stores/auth-store';
+import { useAuthStore } from '@/stores/auth-store';
 import {
   regenerateFriendCode,
   updateProfileAvatar,
@@ -21,8 +21,8 @@ import {
   updateProfilePhone,
   useDeleteAccountMutation,
   useMyProfileQuery,
-  useProfileUpdateMutation,
 } from '@/features/profile/api/profile-api';
+import { profileKeys } from '@/features/profile/api/query-keys';
 import { getProfileErrorMessage } from '@/features/profile/api/profile-error';
 import type { ContactOtpChallenge } from '@/features/profile/components/ProfileContactDialog';
 import type { PasswordChangeResult } from '@/features/profile/components/ProfilePasswordDialog';
@@ -79,27 +79,49 @@ export function Component() {
 
   const profileQuery = useMyProfileQuery({
     enabled: Boolean(authUser),
-    onData: syncSessionUser,
   });
-  const updateNameMutation = useProfileUpdateMutation(updateProfileName);
-  const updateEmailMutation = useProfileUpdateMutation(updateProfileEmail);
-  const updatePhoneMutation = useProfileUpdateMutation(updateProfilePhone);
-  const regenerateFriendCodeMutation = useProfileUpdateMutation(() =>
-    regenerateFriendCode(),
-  );
-  const updateAvatarMutation = useProfileUpdateMutation(async (file: File) => {
-    const uploaded = await uploadAttachment({
-      file,
-      type: 'PROFILE_IMAGE',
-      isPublic: true,
-    });
-    if (uploaded.accessUrl) {
-      queryClient.setQueryData(
-        attachmentUrlKey(String(uploaded.id)),
-        uploaded.accessUrl,
-      );
+
+  useEffect(() => {
+    if (profileQuery.data) {
+      syncSessionUser(profileQuery.data);
     }
-    return updateProfileAvatar({ avatarAttachmentId: uploaded.id });
+  }, [profileQuery.data, syncSessionUser]);
+
+  const setProfileCache = (next: UserProfile) => {
+    queryClient.setQueryData(profileKeys.me(), next);
+  };
+  const updateNameMutation = useMutation({
+    mutationFn: (input: { name: string }) => updateProfileName(input),
+    onSuccess: setProfileCache,
+  });
+  const updateEmailMutation = useMutation({
+    mutationFn: (input: { email: string }) => updateProfileEmail(input),
+    onSuccess: setProfileCache,
+  });
+  const updatePhoneMutation = useMutation({
+    mutationFn: (input: { phone: string }) => updateProfilePhone(input),
+    onSuccess: setProfileCache,
+  });
+  const regenerateFriendCodeMutation = useMutation({
+    mutationFn: () => regenerateFriendCode(),
+    onSuccess: setProfileCache,
+  });
+  const updateAvatarMutation = useMutation({
+    mutationFn: async (file: File) => {
+      const uploaded = await uploadAttachment({
+        file,
+        type: 'PROFILE_IMAGE',
+        isPublic: true,
+      });
+      if (uploaded.accessUrl) {
+        queryClient.setQueryData(
+          attachmentUrlKey(String(uploaded.id)),
+          uploaded.accessUrl,
+        );
+      }
+      return updateProfileAvatar({ avatarAttachmentId: uploaded.id });
+    },
+    onSuccess: setProfileCache,
   });
   const deleteAccountMutation = useDeleteAccountMutation();
 
@@ -143,7 +165,6 @@ export function Component() {
         : (authUser?.phone ?? null),
     isEmailVerified: remoteProfile?.isEmailVerified ?? false,
     isPhoneVerified: remoteProfile?.isPhoneVerified ?? false,
-    // ponytail: backend does not expose password_updated_at yet.
     passwordLastChangedLabel: 'برای امنیت بیشتر، رمز عبور قوی انتخاب کنید',
     isTelegramConnected: remoteProfile?.isTelegramConnected ?? false,
   };
@@ -186,7 +207,7 @@ export function Component() {
     try {
       const challenge = await authApi.requestCode({
         identifier: value,
-        purpose: 'login',
+        purpose: 'contact-verify',
       });
       toast.info('کد تأیید ارسال شد.');
       return {

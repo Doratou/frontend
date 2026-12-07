@@ -1,9 +1,13 @@
-const PERSIAN_DIGITS = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+const persianDigitsFormatter = new Intl.NumberFormat('fa-IR', {
+  useGrouping: false,
+});
 
 export function toPersianDigits(value: number | string): string {
-  return String(value).replace(
-    /\d/g,
-    (digit) => PERSIAN_DIGITS[Number(digit)] ?? digit,
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return persianDigitsFormatter.format(value);
+  }
+  return String(value).replace(/\d/g, (digit) =>
+    persianDigitsFormatter.format(Number(digit)),
   );
 }
 

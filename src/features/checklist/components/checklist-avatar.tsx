@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { UserAvatar } from '@/components/custom/user-avatar';
+import { useGroupId } from '@/hooks/use-group-id';
+import { useGroupMembersCache } from '@/hooks/use-group-members-cache';
 import { cn } from '@/lib/utils';
 import { getMemberTone } from '@/utils/member-tone';
 
@@ -9,46 +11,30 @@ interface ChecklistAvatarProps {
   className?: string;
 }
 
-// Signed URLs get a new query string on every refetch; the path identifies the image.
-const imageKey = (url: string) => url.split('?')[0] ?? url;
-
 export function ChecklistAvatar({
   userId,
   name,
   avatarUrl,
   className,
 }: ChecklistAvatarProps) {
-  const [loadedKey, setLoadedKey] = useState<string | null>(null);
-  const [failedKey, setFailedKey] = useState<string | null>(null);
+  const groupId = useGroupId();
+  const { byUserId } = useGroupMembersCache(groupId);
+  const cachedMember = byUserId.get(userId);
 
-  const key = avatarUrl === null ? null : imageKey(avatarUrl);
-  const hasImage = key !== null && key !== failedKey;
-  const isLoaded = hasImage && key === loadedKey;
+  const resolvedAvatarUrl =
+    (avatarUrl?.trim() ? avatarUrl : undefined) ?? cachedMember?.avatarUrl;
 
   return (
-    <span
-      aria-hidden="true"
+    <UserAvatar
+      name={name}
+      avatarUrl={resolvedAvatarUrl}
+      fallbackAvatarUrl={cachedMember?.fallbackAvatarUrl}
+      size="xs"
       className={cn(
-        'relative grid size-5 shrink-0 place-items-center overflow-hidden rounded-full text-[10px] leading-none font-bold text-white select-none',
+        'size-5 text-[10px] font-bold text-white',
         getMemberTone(userId),
         className,
       )}
-    >
-      {/* The initial is visible right away; the photo fades in over it once it has loaded. */}
-      {!isLoaded && (Array.from(name)[0] ?? '')}
-      {hasImage && avatarUrl !== null && (
-        <img
-          src={avatarUrl}
-          alt=""
-          draggable={false}
-          onLoad={() => setLoadedKey(key)}
-          onError={() => setFailedKey(key)}
-          className={cn(
-            'absolute inset-0 size-full object-cover transition-opacity motion-reduce:transition-none',
-            isLoaded ? 'opacity-100' : 'opacity-0',
-          )}
-        />
-      )}
-    </span>
+    />
   );
 }

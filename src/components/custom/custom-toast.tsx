@@ -108,7 +108,7 @@ export function ToastContent({
     const element = line.current;
     const container = element?.closest('[data-sonner-toaster]');
     const card = element?.closest('[data-sonner-toast]');
-    if (!element || !container) return;
+    if (!Number.isFinite(duration) || !element || !container) return;
 
     const animation = element.animate(
       [{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }],

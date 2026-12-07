@@ -1,4 +1,7 @@
-const all = ['groups'] as const;
+import { sharedGroupMembersKey } from '@/lib/api/group-members';
+import { ROOT_QUERY_KEYS } from '@/lib/query-keys';
+
+const all = ROOT_QUERY_KEYS.groups;
 
 export const groupKeys = {
   all,
@@ -6,7 +9,7 @@ export const groupKeys = {
   list: (params: Record<string, unknown>) => [...all, 'list', params] as const,
   detail: (groupId: string) => [...all, 'detail', groupId] as const,
   invitations: () => [...all, 'invitations'] as const,
-  members: (groupId: string) => [...all, 'detail', groupId, 'members'] as const,
+  members: (groupId: string) => sharedGroupMembersKey(groupId),
   settings: (groupId: string) =>
     [...all, 'detail', groupId, 'settings'] as const,
   inviteLinks: (groupId: string) =>
@@ -15,5 +18,5 @@ export const groupKeys = {
     [...all, 'detail', groupId, 'cover-attachment'] as const,
   coverBlob: (attachmentId: string) =>
     [...all, 'cover-blob', attachmentId] as const,
-  friends: () => ['friends', 'list'] as const,
+  friends: () => [...ROOT_QUERY_KEYS.friends, 'list'] as const,
 };

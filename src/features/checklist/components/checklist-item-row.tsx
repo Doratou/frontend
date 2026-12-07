@@ -31,17 +31,16 @@ export function ChecklistItemRow({
     <li
       className={cn(
         'flex items-center gap-2.5 rounded-xl border px-3 py-2',
-        isPersonal &&
-          'border-primary-20 bg-primary-10/60 dark:bg-primary-80/30',
+        isPersonal && 'border-primary-20 bg-primary-10/60',
         !isPersonal && !isClaimed && 'border-neutral-20 bg-background',
         !isPersonal &&
           isClaimed &&
           isMine &&
-          'border-secondary-60 bg-secondary-10 dark:bg-secondary-80/40',
+          'border-secondary-60 bg-secondary-10',
         !isPersonal &&
           isClaimed &&
           !isMine &&
-          'border-primary-20 bg-primary-10 dark:bg-primary-80/30',
+          'border-primary-20 bg-primary-10',
       )}
     >
       {isPersonal ? (

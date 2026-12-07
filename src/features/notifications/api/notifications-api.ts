@@ -38,7 +38,7 @@ export function getNotifications(
     if (params.cursorId !== undefined) queryParams.cursor_id = params.cursorId;
     if (params.limit !== undefined) queryParams.limit = params.limit;
     if (params.status !== undefined) queryParams.status = params.status;
-    if (params.groupId !== undefined) queryParams.group_id = params.groupId;
+    if (params.groupId) queryParams.group_id = params.groupId;
 
     const response = await apiClient.get<unknown>('/notifications', {
       params: queryParams,

@@ -1,45 +1,17 @@
 import { z } from 'zod';
 import { unwrapEnvelope } from '@/lib/api/envelope';
-import { paginationSchema } from '@/lib/api/pagination';
 import { toLottery, toSummary } from './mappers';
+import {
+  drawDetailDtoSchema,
+  drawPageSchema,
+  drawSummaryDtoSchema,
+} from './schemas';
 
-const timestamp = z.iso.datetime({ offset: true });
-
-const candidateSchema = z.object({
-  type: z.enum(['TEXT', 'USER']),
-  // TEXT values are strings, USER values are numeric user IDs.
-  value: z.union([z.string(), z.number()]),
-  weight: z.number(),
-});
-
-const summaryShape = {
-  id: z.number().int().positive(),
-  group_id: z.number().int().positive(),
-  created_by_member_id: z.number().int().positive(),
-  title: z.string(),
-  draw_type: z.enum(['EQUAL', 'WEIGHTED']),
-  candidate_count: z.number().int().min(0),
-  status: z.enum(['DRAFT', 'COMPLETED']),
-  is_frozen: z.boolean(),
-  can_edit: z.boolean(),
-  can_run: z.boolean(),
-  result: candidateSchema.extend({ index: z.number().int().min(0) }).nullable(),
-  completed_at: timestamp.nullable(),
-  created_at: timestamp,
-  updated_at: timestamp,
-};
-
-export const lotteryDetailSchema = z
-  .object({
-    ...summaryShape,
-    candidates: z.array(candidateSchema),
-    total_weight: z.number().positive(),
-  })
-  .transform(toLottery);
+export const lotteryDetailSchema = drawDetailDtoSchema.transform(toLottery);
 
 export const lotterySummaryPageSchema = z.object({
-  items: z.array(z.object(summaryShape).transform(toSummary)),
-  pagination: paginationSchema,
+  items: z.array(drawSummaryDtoSchema.transform(toSummary)),
+  pagination: drawPageSchema,
 });
 
 export function parseData<T extends z.ZodType>(

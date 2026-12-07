@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { env } from '@/lib/api/env';
-import { dateTimeFromApi, dateToApi } from '@/lib/persian-date';
+import { dateTimeFromApi, dateToApi, jalaliParts } from '@/lib/persian-date';
 import { formatDate } from '@/utils/date';
 import type {
   ArchivedFilterState,
@@ -124,10 +124,6 @@ export function mapGroupDtoToSettingsData(
     createdDateLabel,
     members,
     memberCount: dto.member_count ?? members.length,
-    storage: {
-      usedGb: 0,
-      totalGb: dto.is_premium ? 20 : 5,
-    },
   };
 }
 
@@ -319,12 +315,9 @@ export const directInvitesResponseSchema = z.object({
 
 function toJalaliYear(isoDate: string): number {
   const date = new Date(isoDate);
-  if (!Number.isFinite(date.getTime())) return 1405;
-  const formatted = new Intl.DateTimeFormat('en-US-u-ca-persian', {
-    year: 'numeric',
-  }).format(date);
-  const parsed = Number.parseInt(formatted, 10);
-  return Number.isFinite(parsed) ? parsed : 1405;
+  return Number.isFinite(date.getTime())
+    ? jalaliParts(date).year
+    : jalaliParts(new Date()).year;
 }
 
 function mapGroupStatus(status: RawGroupDto['status']): GroupListStatus {
@@ -386,7 +379,7 @@ export function mapGroupDtoToItem(dto: RawGroupDto): GroupItem {
 export function mapDirectInviteDto(
   dto: z.infer<typeof rawInviteSchema>,
 ): GroupInvitation {
-  const startLabel = formatDate(dto.created_at, {
+  const invitedAtLabel = formatDate(dto.created_at, {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -398,9 +391,7 @@ export function mapDirectInviteDto(
     groupName: dto.group.title,
     inviterName: dto.sender.name,
     inviterAvatarSrc: dto.sender.avatar_url ?? undefined,
-    memberCount: 1,
-    startDateLabel: `از ${startLabel}`,
-    invitedAtLabel: startLabel,
+    invitedAtLabel,
   };
 }
 

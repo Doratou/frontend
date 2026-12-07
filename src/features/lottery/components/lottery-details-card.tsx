@@ -14,7 +14,6 @@ import type { Lottery, LotteryOption } from '@/features/lottery/types';
 interface LotteryDetailsCardProps {
   lottery: Lottery;
   winner: LotteryOption | null;
-  className?: string;
 }
 
 const MODE_HINT = {
@@ -25,13 +24,11 @@ const MODE_HINT = {
 export function LotteryDetailsCard({
   lottery,
   winner,
-  className,
 }: LotteryDetailsCardProps) {
   return (
     <LotterySectionCard
       title={lottery.title}
       aside={<ModeBadge mode={lottery.mode} />}
-      className={className}
     >
       <div className="flex flex-col gap-1">
         <div className="flex items-center gap-2">

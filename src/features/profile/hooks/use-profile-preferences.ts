@@ -2,29 +2,53 @@ import { useState } from 'react';
 import { toast } from '@/components/custom/toast';
 import type { ProfilePreferences } from '../types';
 
-export function useProfilePreferences() {
-  // ponytail: client-only toggle until backend notification preferences endpoint exists.
-  const [appNotifications, setAppNotifications] = useState(true);
-  const [telegramNotifications, setTelegramNotifications] = useState(false);
+const PREFERENCES_STORAGE_KEY = 'dorato:profile-preferences';
+const DEFAULT_PREFERENCES: ProfilePreferences = {
+  appNotifications: true,
+  telegramNotifications: false,
+};
 
-  const preferences: ProfilePreferences = {
-    appNotifications,
-    telegramNotifications,
-  };
+function readStoredPreferences(): ProfilePreferences {
+  try {
+    const raw = localStorage.getItem(PREFERENCES_STORAGE_KEY);
+    if (!raw) return DEFAULT_PREFERENCES;
+    const parsed = JSON.parse(raw) as Partial<ProfilePreferences>;
+    return {
+      appNotifications:
+        typeof parsed.appNotifications === 'boolean'
+          ? parsed.appNotifications
+          : DEFAULT_PREFERENCES.appNotifications,
+      telegramNotifications:
+        typeof parsed.telegramNotifications === 'boolean'
+          ? parsed.telegramNotifications
+          : DEFAULT_PREFERENCES.telegramNotifications,
+    };
+  } catch {
+    return DEFAULT_PREFERENCES;
+  }
+}
+
+export function useProfilePreferences() {
+  const [preferences, setPreferences] = useState<ProfilePreferences>(
+    readStoredPreferences,
+  );
 
   const handleChangePreference = <K extends keyof ProfilePreferences>(
     key: K,
     value: ProfilePreferences[K],
   ) => {
-    if (key === 'appNotifications') {
-      setAppNotifications(value);
-    } else if (key === 'telegramNotifications') {
-      setTelegramNotifications(value);
-    }
+    setPreferences((prev) => {
+      const next = { ...prev, [key]: value };
+      try {
+        localStorage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage write errors in restricted browsing modes.
+      }
+      return next;
+    });
   };
 
   const handleToggleTelegram = () => {
-    // ponytail: backend has no telegram connect/disconnect endpoint in Bruno docs yet.
     toast.info('اتصال مستقیم ربات تلگرام به‌زودی فعال می‌شود.');
   };
 

@@ -9,23 +9,22 @@
 | مرجع                                                                                                                                         | الگو                                                            | تصمیم برای این پروژه                                                                       |
 | -------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | [Tailwind v4: Theme variables](https://tailwindcss.com/docs/theme)                                                                           | توکن CSS و تولید utility با `@theme`؛ ارجاع متغیرها با `inline` | تنظیمات در CSS؛ بدون `tailwind.config.js` یا توکن تکراری در TypeScript                     |
-| [shadcn/ui: کد و راهنمای theming](https://github.com/shadcn-ui/ui/blob/main/apps/v4/content/docs/%28root%29/theming.mdx)                     | جفت رنگ معنایی سطح و متن، override در `.dark`                   | حفظ قرارداد فعلی `background`، `primary` و سایر نام‌ها؛ سازگار با CLI و کامپوننت‌های موجود |
-| [GitHub Primer Primitives](https://github.com/primer/primitives) و [نام‌گذاری توکن‌ها](https://primer.style/product/primitives/token-names/) | جداسازی توکن پایه، functional و component؛ themeهای مستقل       | جداسازی پالت از نقش‌ها؛ بدون افزودن pipeline تولید JSON برای یک مصرف‌کنندهٔ وب             |
+| [shadcn/ui: کد و راهنمای theming](https://github.com/shadcn-ui/ui/blob/main/apps/v4/content/docs/%28root%29/theming.mdx)                     | جفت رنگ معنایی سطح و متن                                        | حفظ قرارداد فعلی `background`، `primary` و سایر نام‌ها؛ سازگار با CLI و کامپوننت‌های موجود |
+| [GitHub Primer Primitives](https://github.com/primer/primitives) و [نام‌گذاری توکن‌ها](https://primer.style/product/primitives/token-names/) | جداسازی توکن پایه، functional و component؛ توکن‌های مستقل       | جداسازی پالت از نقش‌ها؛ بدون افزودن pipeline تولید JSON برای یک مصرف‌کنندهٔ وب             |
 | [Radix Themes: typography.css](https://github.com/radix-ui/themes/blob/main/packages/radix-ui-themes/src/styles/tokens/typography.css)       | مقیاس‌های مستقل اندازه، وزن، line-height و tracking در CSS      | هر Text Style فیگما یک utility کامل؛ بدون افزودن کتابخانهٔ Typography                      |
-| [Tailwind: Dark mode](https://tailwindcss.com/docs/dark-mode)                                                                                | انتخاب‌گر `.dark` و ترجیح ذخیره‌شده یا سیستم                    | استفاده از ThemeProvider فعلی؛ بدون سازوکار موازی برای theme                               |
 
 پالت بنفش، سبزآبی و طلایی و فونت IRANYekan از هویت خود Dorato می‌آیند. مقادیر فایل نمونهٔ `BMS-Frontend/src/index.css` با Figma فعلی متفاوت بودند؛ ساختار و رنگ‌های آن کپی نشدند. فونت‌های همان پروژه با بررسی نام داخلی و وزن واقعی فایل‌ها بازاستفاده شدند.
 
 ## مسیر داده‌ها
 
 ```text
-colors.css       پالت ثابت و دقیق Figma، مستقل از theme
-themes.css       نگاشت نقش‌ها در :root و .dark
+colors.css       پالت ثابت و دقیق Figma
+themes.css       نگاشت نقش‌ها در :root (فقط Light)
 typography.css   فونت‌های محلی و ۲۵ Text Style فیگما
 globals.css      ورودی واحد، importها، اتصال نقش‌ها به Tailwind و base styles
 ```
 
-`main.tsx` همچنان فقط `globals.css` را به‌عنوان استایل برنامه import می‌کند. مسیر آن در `components.json` و تنظیم Prettier تغییر نکرده است.
+`main.tsx` علاوه بر فونت جایگزین `@fontsource-variable/vazirmatn`، فقط `globals.css` را به‌عنوان استایل برنامه import می‌کند. مسیر آن در `components.json` و تنظیم Prettier تغییر نکرده است.
 
 ## رنگ‌ها
 
@@ -51,15 +50,9 @@ globals.css      ورودی واحد، importها، اتصال نقش‌ها ب�
 
 نقش‌های جدید `success`، `warning`، `info` و `destructive-foreground` به قرارداد موجود اضافه شده‌اند. جفت‌های سطح/متن برای خوانایی انتخاب شده‌اند؛ هر رنگ خام Figma الزاماً برای متن روی سفید مناسب نیست. متن خطا از Danger/50 استفاده می‌کند؛ رنگ‌های روشن‌تر پالت جایگزین خودکار آن نیستند.
 
-کامپوننت‌های فعلی focus ring را با opacity پنجاه درصد نمایش می‌دهند؛ به همین دلیل `ring` در Light از Primary/80 و در Dark از Primary/10 گرفته شده است تا کنتراست خود نشانگر روی background و card حداقل ۳ باشد.
+کامپوننت‌های فعلی focus ring را با opacity پنجاه درصد نمایش می‌دهند؛ به همین دلیل `ring` از Primary/80 گرفته شده است تا کنتراست خود نشانگر روی background و card حداقل ۳ باشد.
 
-نگاشت معنایی Light انتخاب پیاده‌سازی بر پایهٔ پالت Figma است؛ Figma فعلاً توکن معنایی کامل برنامه یا Dark Theme مصوب ندارد. نگاشت `.dark` پیشنهادی است و برای سالم ماندن theme switch موجود تعریف شده؛ تأیید طراحی Dark در مرحلهٔ بعد لازم است. در آینده فقط نقش‌ها را در `themes.css` تغییر دهید؛ پالت و کلاس‌های کامپوننت‌ها ثابت می‌مانند.
-
-aliasهای مشترک `card-foreground`، `popover` و `popover-foreground` یک بار در انتخاب‌گر مشترک `:root, .dark` تعریف شده‌اند تا در هر scope به مقادیر همان تم متصل شوند. `@theme inline` نیز utilityهای معنایی را مستقیماً به این نقش‌ها ارجاع می‌دهد. توکن‌های بلااستفادهٔ `chart-*` و `sidebar-*` حذف شده‌اند؛ هنگام اضافه‌شدن آن کامپوننت‌ها، فقط توکن‌های موردنیازشان تعریف می‌شوند.
-
-Tailwind اجرای variantهای `dark:` را بر عهده دارد و به‌صورت پیش‌فرض به `prefers-color-scheme` پاسخ می‌دهد. رنگ Dark، دکمهٔ تغییر تم و ذخیرهٔ ترجیح کاربر را تولید یا مدیریت نمی‌کند. چون برنامه انتخاب دستی Light/Dark هم دارد، `@custom-variant dark` بر اساس کلاس `.dark` و ThemeProvider فعلی برای هماهنگی انتخاب ذخیره‌شده، سیستم‌عامل و Sonner لازم‌اند؛ مطابق [راهنمای رسمی Dark mode](https://tailwindcss.com/docs/dark-mode).
-
-پیش‌فرض ThemeProvider روشن است؛ ترجیح روشن/تاریک ذخیره‌شده حفظ می‌شود و حالت سیستم فقط با انتخاب صریح فعال می‌شود.
+نگاشت معنایی Light بر پایهٔ پالت مصوب Figma در `:root` تعریف شده است (برنامه فقط از Light Mode استفاده می‌کند). `@theme inline` نیز utilityهای معنایی را مستقیماً به این نقش‌ها ارجاع می‌دهد. توکن‌های بلااستفادهٔ `chart-*` و `sidebar-*` حذف شده‌اند؛ هنگام اضافه‌شدن آن کامپوننت‌ها، فقط توکن‌های موردنیازشان تعریف می‌شوند.
 
 ## تایپوگرافی
 
@@ -128,7 +121,7 @@ Tailwind اجرای variantهای `dark:` را بر عهده دارد و به‌
 - [Preflight](https://tailwindcss.com/docs/preflight) با import فعلی Tailwind فعال است؛ فایل نصب‌شدهٔ `node_modules/tailwindcss/preflight.css` صفرکردن margin/padding، `box-sizing` و ارث‌بری فونت کنترل‌ها را پوشش می‌دهد. فقط `m-0` تکراری body حذف شد. هیچ قانون global جدید اضافه نشد؛ رنگ، فونت و ارتفاع خط body هویت طراحی‌اند و حفظ شدند.
 - `[dir]` روی همهٔ عناصر، `body { direction: rtl }`، `* { text-align: right }` و `unicode-bidi` سراسری اضافه نمی‌کنیم؛ جهت از ریشه ارث می‌رسد و محتواهای LTR باید امکان انتخاب جهت خودشان را داشته باشند. این تصمیم با [مدل Logical Properties در MDN](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Logical_properties_and_values) سازگار است.
 - React نصب‌شده 19.3.1 و Tailwind نصب‌شده 4.3.3 است. Vite از `@tailwindcss/vite` استفاده می‌کند؛ `@import 'tailwindcss'` و `@theme` معماری فعلی می‌مانند. افزودن `@tailwind base/components/utilities` یا تنظیم JS نسخهٔ ۳ لازم نیست.
-- توکن‌های رنگ و تایپوگرافی جهت‌ناوابسته‌اند. پالت، Light/Dark، وزن‌های واقعی IRANYekan، fallback محلی Vazirmatn، `font-display: swap` و Paragraph/Medium با ارتفاع خط 30px حفظ شدند؛ توکن یا Design System جدیدی برای RTL ساخته نشد.
+- توکن‌های رنگ و تایپوگرافی جهت‌ناوابسته‌اند. پالت روشن، وزن‌های واقعی IRANYekan، fallback محلی Vazirmatn، `font-display: swap` و Paragraph/Medium با ارتفاع خط 30px حفظ شدند؛ توکن یا Design System جدیدی برای RTL ساخته نشد.
 
 ## قواعد عملی برای توسعهٔ بعدی
 

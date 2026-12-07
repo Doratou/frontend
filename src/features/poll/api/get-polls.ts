@@ -1,7 +1,7 @@
-import { queryOptions, useQuery } from '@tanstack/react-query';
+import { queryOptions } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api/client';
-import { pollPageSchema } from './contracts';
 import { fetchAllPages } from '@/lib/api/pagination';
+import { pollPageSchema } from './contracts';
 import { groupPollsPath, pollRequest, unwrap } from './poll-http';
 import { pollKeys } from './query-keys';
 import type { Poll } from '@/features/poll/types';
@@ -27,7 +27,3 @@ export const pollsQueryOptions = (groupId: string) =>
     queryKey: pollKeys.list(groupId),
     queryFn: ({ signal }) => getPolls(groupId, signal),
   });
-
-export function usePolls(groupId: string) {
-  return useQuery(pollsQueryOptions(groupId));
-}

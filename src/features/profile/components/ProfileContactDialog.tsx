@@ -210,12 +210,12 @@ function ProfileContactDialogBody({
 
   return (
     <>
-      <div className="flex items-start justify-between gap-3 border-b border-primary-20/70 px-5 py-4 dark:border-border">
+      <div className="flex items-start justify-between gap-3 border-b border-primary-20/70 px-5 py-4">
         <div className="flex flex-col gap-1">
-          <DialogTitle className="text-heading-5 text-primary-80 dark:text-foreground">
+          <DialogTitle className="text-heading-5 text-primary-80">
             {hasExisting ? meta.titleEdit : meta.titleCreate}
           </DialogTitle>
-          <DialogDescription className="text-caption text-neutral-70 dark:text-muted-foreground">
+          <DialogDescription className="text-caption text-neutral-70">
             {step === 'input' ? meta.description : meta.verifyDescription}
           </DialogDescription>
         </div>
@@ -226,7 +226,7 @@ function ProfileContactDialogBody({
           disabled={isBusy}
           onClick={onClose}
           aria-label="بستن پنجره"
-          className="size-8 shrink-0 rounded-lg text-neutral-60 hover:text-neutral-80 dark:text-muted-foreground"
+          className="size-8 shrink-0 rounded-lg text-neutral-60 hover:text-neutral-80"
         >
           <X aria-hidden="true" className="size-4" />
         </Button>
@@ -250,6 +250,7 @@ function ProfileContactDialogBody({
             autoComplete={meta.autoComplete}
             placeholder={meta.placeholder}
             disabled={isBusy}
+            iconCircle={false}
             error={errors.value?.message ?? serverError ?? undefined}
             startAdornment={
               field === 'email' ? (
@@ -288,8 +289,8 @@ function ProfileContactDialogBody({
           onSubmit={handleVerifySubmit}
           className="flex flex-col gap-4 overflow-y-auto overscroll-contain p-5"
         >
-          <div className="flex items-center justify-between gap-2 rounded-xl border border-primary-20 bg-primary-10/60 px-3 py-2 dark:border-border dark:bg-muted/40">
-            <span className="truncate text-paragraph-sm font-medium text-primary-80 dark:text-foreground">
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-primary-20 bg-primary-10/60 px-3 py-2">
+            <span className="truncate text-paragraph-sm font-medium text-primary-80">
               <bdi dir="ltr">
                 {field === 'phone' ? formatIranPhone(targetValue) : targetValue}
               </bdi>
@@ -305,7 +306,7 @@ function ProfileContactDialogBody({
                 setOtpCode('');
               }}
               startIcon={<ArrowRight className="size-3.5" />}
-              className="h-7 shrink-0 rounded-lg px-2 text-caption text-primary-70 dark:text-primary-30"
+              className="h-7 shrink-0 rounded-lg px-2 text-caption text-primary-70"
             >
               ویرایش
             </Button>

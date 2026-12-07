@@ -7,8 +7,13 @@ import type { z } from 'zod';
 import { apiClient } from '@/lib/api/client';
 import { unwrapEnvelope } from '@/lib/api/envelope';
 import { env } from '@/lib/api/env';
-import { useAuthStore } from '@/features/auth/stores/auth-store';
-import type { AuthTokens, SessionUser } from '@/features/auth/types';
+import { useAuthStore } from '@/stores/auth-store';
+import type {
+  AuthApi,
+  AuthTokens,
+  CaptchaSolution,
+  SessionUser,
+} from '@/features/auth/types';
 import { AuthError, toAuthError } from './auth-error';
 import { devAuthApi } from './dev-auth-api';
 import { isAuthPreview } from './preview-session';
@@ -18,8 +23,6 @@ import {
   otpVerifiedSchema,
   signedInSchema,
   tokenPairSchema,
-  type AuthApi,
-  type CaptchaSolution,
 } from './contracts';
 
 async function post<T>(
@@ -158,6 +161,8 @@ export function installAuthHeaders() {
     },
   );
 
+  const retriedRequests = new WeakSet<InternalAxiosRequestConfig>();
+
   const responseInterceptor = apiClient.interceptors.response.use(
     (response) => response,
     async (error: unknown) => {
@@ -167,17 +172,16 @@ export function installAuthHeaders() {
         return Promise.reject(toRejectError(error));
       }
 
-      const originalRequest = axiosError.config as
-        (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined;
+      const originalRequest = axiosError.config;
       if (
         !originalRequest ||
-        originalRequest._retry ||
+        retriedRequests.has(originalRequest) ||
         !isProtectedApiRequest(originalRequest)
       ) {
         return Promise.reject(toRejectError(error));
       }
 
-      originalRequest._retry = true;
+      retriedRequests.add(originalRequest);
 
       const sentAuth = originalRequest.headers.get('Authorization');
       const current = useAuthStore.getState().tokens;
@@ -239,7 +243,6 @@ const backendAuthApi: AuthApi = {
   },
   signInWithOtp: (input, signal) =>
     createSession('/auth/login/otp', input, signal),
-  refreshSession,
   async changePassword({ oldPassword, newPassword }, signal) {
     await post(
       '/auth/password/change',

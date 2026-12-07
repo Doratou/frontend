@@ -1,21 +1,30 @@
 import { useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, Plus, Users } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { EmptyState } from '@/components/custom/empty-state';
 import { ErrorState } from '@/components/custom/error-state';
 import { PageLoading } from '@/components/custom/page-loading';
+import {
+  SegmentedSwitch,
+  type SegmentedOption,
+} from '@/components/custom/segmented-switch';
 import { Button } from '@/components/ui/button';
 import {
   mapArchivedFiltersToQuery,
   mapSortOptionToBackend,
 } from '@/features/groups/api/contracts';
 import { useGroups } from '@/features/groups/api/get-groups';
+import { getGroupSettings } from '@/features/groups/api/group-settings-api';
 import { useDirectInvites } from '@/features/groups/api/get-invitations';
+import { groupKeys } from '@/features/groups/api/query-keys';
+import { sharedGroupMembersQueryOptions } from '@/lib/api/group-members';
 import {
   useCloneGroup,
   useCreateGroup,
   useRespondInvite,
 } from '@/features/groups/hooks/use-group-mutations';
+import { GROUP_TITLE_MAX_LENGTH } from '@/features/groups/constants';
 import {
   DEFAULT_ARCHIVED_FILTERS,
   type ArchivedFilterState,
@@ -24,6 +33,13 @@ import {
   type GroupInvitation,
   type GroupItem,
 } from '@/features/groups/types';
+import {
+  type GroupEntryMode,
+  type GroupEntryPreview,
+  type PortalOrigin,
+  useGroupEntryStore,
+} from '@/stores/group-entry-store';
+import { jalaliParts } from '@/lib/persian-date';
 import { cn } from '@/lib/utils';
 import { toPersianDigits } from '@/utils/format';
 import { ArchivedToolbar } from './ArchivedToolbar';
@@ -77,6 +93,8 @@ function SectionHeader({
 
 export function GroupsView() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const beginEntry = useGroupEntryStore((state) => state.beginEntry);
 
   const [activeTab, setActiveTab] = useState<GroupFilterTab>('ALL');
   const [archivedFilters, setArchivedFilters] = useState<ArchivedFilterState>(
@@ -128,19 +146,29 @@ export function GroupsView() {
     archivedFilters.year !== 'ALL';
 
   const availableYears = useMemo(() => {
-    const baseYears = [1405, 1404, 1403];
+    const currentYear = jalaliParts(new Date()).year;
+    const baseYears = [currentYear, currentYear - 1, currentYear - 2];
     const fromData = archivedGroups.map((g) => g.tripYear);
     return Array.from(new Set([...baseYears, ...fromData])).sort(
       (a, b) => b - a,
     );
   }, [archivedGroups]);
 
-  const tabs: { id: GroupFilterTab; label: string; count: number }[] = [
-    { id: 'ALL', label: 'همه', count: allTotal },
-    { id: 'ACTIVE', label: 'فعال', count: activeTotal },
-    { id: 'SETTLING', label: 'در حال تسویه', count: settlingTotal },
-    { id: 'ARCHIVED', label: 'آرشیو شده', count: archivedTotal },
-  ];
+  const tabOptions = useMemo<SegmentedOption<GroupFilterTab>[]>(
+    () => [
+      { id: 'ALL', label: `همه (${toPersianDigits(allTotal)})` },
+      { id: 'ACTIVE', label: `فعال (${toPersianDigits(activeTotal)})` },
+      {
+        id: 'SETTLING',
+        label: `در حال تسویه (${toPersianDigits(settlingTotal)})`,
+      },
+      {
+        id: 'ARCHIVED',
+        label: `آرشیو شده (${toPersianDigits(archivedTotal)})`,
+      },
+    ],
+    [allTotal, activeTotal, settlingTotal, archivedTotal],
+  );
 
   const isInitialLoading = activeQuery.isLoading || settlingQuery.isLoading;
   const isArchivedUpdating = archivedQuery.isFetching;
@@ -181,9 +209,14 @@ export function GroupsView() {
   };
 
   const handleCreateSimilar = (group: GroupItem) => {
+    const suffix = ' (جدید)';
+    const maxBaseLength = GROUP_TITLE_MAX_LENGTH - suffix.length;
+    const baseTitle = group.title.trim().slice(0, maxBaseLength).trimEnd();
     setCloneSourceGroupId(group.id);
     setCreateInitialValues({
-      title: `${group.title} (جدید)`,
+      title: baseTitle
+        ? `${baseTitle}${suffix}`
+        : group.title.trim().slice(0, GROUP_TITLE_MAX_LENGTH),
       description:
         group.description === 'بدون توضیحات' ? '' : group.description,
     });
@@ -208,16 +241,57 @@ export function GroupsView() {
     });
   };
 
-  const handleEnterGroup = (group: GroupItem) => {
-    void navigate(`/group/${group.id}`);
+  const handlePrepareEnterGroup = (group: GroupItem) => {
+    void queryClient.prefetchQuery({
+      queryKey: groupKeys.settings(group.id),
+      queryFn: ({ signal }) => getGroupSettings(group.id, signal),
+      staleTime: 30_000,
+    });
+    void queryClient.prefetchQuery(sharedGroupMembersQueryOptions(group.id));
   };
 
-  const handlePayDebts = (group: GroupItem) => {
-    void navigate(`/group/${group.id}`);
+  const startWorldEntry = (
+    group: GroupItem,
+    mode: GroupEntryMode,
+    origin?: PortalOrigin,
+  ) => {
+    handlePrepareEnterGroup(group);
+    const preview: GroupEntryPreview = {
+      id: group.id,
+      title: group.title,
+      description: group.description,
+      plan: group.plan,
+      status: group.status,
+      memberCount: group.memberCount,
+      photoSrc: group.photoSrc,
+      coverAttachmentId: group.coverAttachmentId,
+      bannerSrc: group.bannerSrc,
+      creatorName: group.creator.name,
+      creatorAvatarSrc: group.creator.avatarSrc,
+      dateRangeLabel: group.dateRangeLabel,
+    };
+    beginEntry({
+      group: preview,
+      mode,
+      origin,
+      commitNavigation: () => {
+        void navigate(`/group/${group.id}`, {
+          state: { entryPreview: preview },
+        });
+      },
+    });
   };
 
-  const handleReviewMemories = (group: GroupItem) => {
-    void navigate(`/group/${group.id}`);
+  const handleEnterGroup = (group: GroupItem, origin?: PortalOrigin) => {
+    startWorldEntry(group, 'enter', origin);
+  };
+
+  const handlePayDebts = (group: GroupItem, origin?: PortalOrigin) => {
+    startWorldEntry(group, 'settle', origin);
+  };
+
+  const handleReviewMemories = (group: GroupItem, origin?: PortalOrigin) => {
+    startWorldEntry(group, 'memories', origin);
   };
 
   const handleFiltersChange = (next: ArchivedFilterState) => {
@@ -248,7 +322,7 @@ export function GroupsView() {
   return (
     <div className="@container flex w-full flex-col gap-5 rounded-2xl border border-primary-70 bg-white p-3.5 sm:gap-6 sm:rounded-3xl sm:p-6">
       {/* Top Action & Filter Tabs Bar */}
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+      <div className="flex flex-col gap-3 @2xl:flex-row @2xl:items-center @2xl:justify-between">
         <Button
           type="button"
           tone="primary"
@@ -256,37 +330,20 @@ export function GroupsView() {
           radius="lg"
           onClick={handleOpenCreate}
           startIcon={<Plus className="size-4" aria-hidden="true" />}
-          className="h-9.5 w-full justify-center text-button-sm md:order-2 md:h-10 md:w-auto md:px-4"
+          className="h-9.5 w-full justify-center text-button-sm @2xl:order-2 @2xl:h-10 @2xl:w-auto @2xl:px-4"
         >
           ایجاد اکیپ جدید
         </Button>
 
-        <div
-          role="tablist"
-          aria-label="فیلتر وضعیت اکیپ‌ها"
-          className="flex w-full items-center gap-1 overflow-x-auto rounded-2xl border border-neutral-20 bg-primary-10/70 p-1 md:order-1 md:inline-flex md:w-auto"
-        >
-          {tabs.map((tab) => {
-            const selected = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                role="tab"
-                type="button"
-                aria-selected={selected}
-                onClick={() => setActiveTab(tab.id)}
-                className={cn(
-                  'h-9 shrink-0 cursor-pointer rounded-xl px-3 text-button-sm whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-60 sm:px-3.5',
-                  selected
-                    ? 'bg-primary-70 text-white shadow-2xs'
-                    : 'text-neutral-70 hover:bg-white/70 hover:text-primary-80',
-                )}
-              >
-                {tab.label} ({toPersianDigits(tab.count)})
-              </button>
-            );
-          })}
-        </div>
+        <SegmentedSwitch
+          options={tabOptions}
+          value={activeTab}
+          onChange={setActiveTab}
+          tone="primary"
+          mobileLayout="wrap"
+          ariaLabel="فیلتر وضعیت اکیپ‌ها"
+          className="@2xl:order-1 @2xl:w-auto"
+        />
       </div>
 
       {/* 1. Invitations Section */}
@@ -328,6 +385,7 @@ export function GroupsView() {
                   onPayDebts={handlePayDebts}
                   onReviewMemories={handleReviewMemories}
                   onCreateSimilar={handleCreateSimilar}
+                  onPrepareEnterGroup={handlePrepareEnterGroup}
                 />
               ))}
             </div>
@@ -360,6 +418,7 @@ export function GroupsView() {
                   onPayDebts={handlePayDebts}
                   onReviewMemories={handleReviewMemories}
                   onCreateSimilar={handleCreateSimilar}
+                  onPrepareEnterGroup={handlePrepareEnterGroup}
                 />
               ))}
             </div>
@@ -411,6 +470,7 @@ export function GroupsView() {
                     onPayDebts={handlePayDebts}
                     onReviewMemories={handleReviewMemories}
                     onCreateSimilar={handleCreateSimilar}
+                    onPrepareEnterGroup={handlePrepareEnterGroup}
                   />
                 ))}
               </div>

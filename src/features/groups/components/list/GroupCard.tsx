@@ -1,5 +1,4 @@
 import {
-  Archive,
   ArrowLeft,
   BookHeart,
   Calendar,
@@ -12,20 +11,26 @@ import {
   Wallet,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useGroupMembers } from '@/features/groups/api/get-group-members';
+import { StatusChip } from '@/features/groups/components/group-settings/GroupSettingsShared';
 import { GROUP_HEADER_ASSETS } from '@/features/groups/components/groupHeaderAssets';
 import { GroupMemberStack } from '@/features/groups/components/MemberAvatar';
 import { useGroupCoverPhoto } from '@/features/groups/hooks/use-group-cover-photo';
 import type { GroupItem } from '@/features/groups/types';
+import { useGroupMembersCache } from '@/hooks/use-group-members-cache';
+import {
+  getPortalOriginFromEvent,
+  type PortalOrigin,
+} from '@/stores/group-entry-store';
 import { cn } from '@/lib/utils';
 import { formatNumber, toPersianDigits } from '@/utils/format';
 
 interface GroupCardProps {
   group: GroupItem;
-  onEnterGroup: (group: GroupItem) => void;
-  onPayDebts: (group: GroupItem) => void;
-  onReviewMemories: (group: GroupItem) => void;
+  onEnterGroup: (group: GroupItem, origin?: PortalOrigin) => void;
+  onPayDebts: (group: GroupItem, origin?: PortalOrigin) => void;
+  onReviewMemories: (group: GroupItem, origin?: PortalOrigin) => void;
   onCreateSimilar: (group: GroupItem) => void;
+  onPrepareEnterGroup?: (group: GroupItem) => void;
 }
 
 export function GroupCard({
@@ -34,6 +39,7 @@ export function GroupCard({
   onPayDebts,
   onReviewMemories,
   onCreateSimilar,
+  onPrepareEnterGroup,
 }: GroupCardProps) {
   const isArchived = group.status === 'ARCHIVED';
   const isSettling = group.status === 'SETTLING';
@@ -43,23 +49,31 @@ export function GroupCard({
     group.photoSrc,
     group.coverAttachmentId,
   );
+  // Never pass an ephemeral blob: URL across route unmounts because GroupCard
+  // revokes its own blob URL on unmount; coverAttachmentId resolves from cache.
+  const shareablePhotoSrc =
+    photoSrc && !photoSrc.startsWith('blob:') ? photoSrc : group.photoSrc;
+  const groupWithResolvedPhoto =
+    shareablePhotoSrc && shareablePhotoSrc !== group.photoSrc
+      ? { ...group, photoSrc: shareablePhotoSrc }
+      : group;
 
-  const { data: fetchedMembers } = useGroupMembers(group.id);
+  const { members: fetchedMembers } = useGroupMembersCache(group.id);
   const resolvedMembers =
     group.members.length > 0
       ? group.members
-      : (fetchedMembers ?? []).map((member) => ({
+      : fetchedMembers.map((member) => ({
           id: member.userId,
           name: member.name,
           avatarAttachmentId: member.avatarAttachmentId ?? null,
-          avatarSrc: member.avatarSrc,
+          avatarSrc: member.avatarUrl,
         }));
 
   const creatorMember =
     (group.createdByUserId
-      ? fetchedMembers?.find((m) => m.userId === group.createdByUserId)
+      ? fetchedMembers.find((m) => m.userId === group.createdByUserId)
       : undefined) ??
-    fetchedMembers?.find((m) => m.role.toUpperCase() === 'OWNER');
+    fetchedMembers.find((m) => m.role.toUpperCase() === 'OWNER');
   const creatorName = creatorMember?.name?.trim() || group.creator.name;
 
   return (
@@ -104,29 +118,7 @@ export function GroupCard({
             </span>
           )}
 
-          {group.status === 'ACTIVE' && (
-            <span className="inline-flex h-6.5 items-center gap-1.5 rounded-full border border-secondary-60 bg-white/95 px-2.5 text-caption font-medium text-secondary-80">
-              <span className="size-2 rounded-full bg-success-40" />
-              فعال
-            </span>
-          )}
-
-          {group.status === 'SETTLING' && (
-            <span className="inline-flex h-6.5 items-center gap-1.5 rounded-full border border-info-40 bg-info-10/95 px-2.5 text-caption font-medium text-info-50">
-              <Wallet className="size-3.5 text-info-50" aria-hidden="true" />
-              در حال تسویه
-            </span>
-          )}
-
-          {group.status === 'ARCHIVED' && (
-            <span className="inline-flex h-6.5 items-center gap-1 rounded-full border border-primary-30 bg-white/95 px-2.5 text-caption font-medium text-primary-70">
-              <Archive
-                className="size-3.5 text-primary-60"
-                aria-hidden="true"
-              />
-              آرشیو شده
-            </span>
-          )}
+          <StatusChip status={group.status} />
         </div>
       </div>
 
@@ -175,7 +167,12 @@ export function GroupCard({
             <GroupMemberStack
               members={resolvedMembers}
               maxVisibleMembers={3}
-              onMembersClick={() => onEnterGroup(group)}
+              onMembersClick={(event) =>
+                onEnterGroup(
+                  groupWithResolvedPhoto,
+                  getPortalOriginFromEvent(event),
+                )
+              }
             />
           </div>
 
@@ -215,7 +212,14 @@ export function GroupCard({
               tone="secondary"
               size="md"
               radius="lg"
-              onClick={() => onEnterGroup(group)}
+              onPointerEnter={() => onPrepareEnterGroup?.(group)}
+              onFocus={() => onPrepareEnterGroup?.(group)}
+              onClick={(event) =>
+                onEnterGroup(
+                  groupWithResolvedPhoto,
+                  getPortalOriginFromEvent(event),
+                )
+              }
               endIcon={<ArrowLeft className="size-4" aria-hidden="true" />}
               className="h-9.5 w-full justify-center bg-secondary-70 text-button-sm hover:bg-secondary-80 sm:h-10"
             >
@@ -228,7 +232,14 @@ export function GroupCard({
               type="button"
               size="md"
               radius="lg"
-              onClick={() => onPayDebts(group)}
+              onPointerEnter={() => onPrepareEnterGroup?.(group)}
+              onFocus={() => onPrepareEnterGroup?.(group)}
+              onClick={(event) =>
+                onPayDebts(
+                  groupWithResolvedPhoto,
+                  getPortalOriginFromEvent(event),
+                )
+              }
               startIcon={<ReceiptText className="size-4" aria-hidden="true" />}
               className="h-9.5 w-full justify-center bg-info-50 text-button-sm text-white hover:bg-info-60 active:bg-info-60 sm:h-10"
             >
@@ -243,7 +254,14 @@ export function GroupCard({
                 tone="primary"
                 size="md"
                 radius="lg"
-                onClick={() => onReviewMemories(group)}
+                onPointerEnter={() => onPrepareEnterGroup?.(group)}
+                onFocus={() => onPrepareEnterGroup?.(group)}
+                onClick={(event) =>
+                  onReviewMemories(
+                    groupWithResolvedPhoto,
+                    getPortalOriginFromEvent(event),
+                  )
+                }
                 startIcon={<BookHeart className="size-4" aria-hidden="true" />}
                 className="h-9.5 w-full justify-center gap-1.5 px-2 text-button-sm sm:h-10 sm:gap-2 sm:px-3"
               >

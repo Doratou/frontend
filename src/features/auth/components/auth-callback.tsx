@@ -11,7 +11,7 @@ import {
   showSignInSuccessToast,
 } from '@/features/auth/hooks/use-complete-sign-in';
 import { GoogleAuthError } from '@/features/auth/lib/google-auth';
-import { useAuthStore } from '@/features/auth/stores/auth-store';
+import { useAuthStore } from '@/stores/auth-store';
 import {
   parseOAuthCallback,
   type ParsedOAuthCallback,
@@ -25,6 +25,7 @@ const inFlightCallbacks = new Map<string, Promise<ParsedOAuthCallback>>();
 function resolveGoogleCallback(
   search: string,
   hash: string,
+  signal: AbortSignal,
 ): Promise<ParsedOAuthCallback> {
   const key = `${search}|${hash}`;
   const existing = inFlightCallbacks.get(key);
@@ -36,7 +37,7 @@ function resolveGoogleCallback(
 
     const searchParams = new URLSearchParams(search);
     if (searchParams.has('code')) {
-      return completeGoogleCallback(search);
+      return completeGoogleCallback(search, signal);
     }
 
     throw new GoogleAuthError(
@@ -65,6 +66,7 @@ export function Component() {
   const [errorMessage, setErrorMessage] = useState<string>('');
 
   useEffect(() => {
+    const abortController = new AbortController();
     let active = true;
     let redirectTimer: number | undefined;
     let closeTimer: number | undefined;
@@ -98,9 +100,6 @@ export function Component() {
         );
         setErrorMessage(message);
         setStatus('error_popup');
-        closeTimer = window.setTimeout(() => {
-          window.close();
-        }, 100);
         return;
       }
 
@@ -140,12 +139,17 @@ export function Component() {
       }, SIGN_IN_REDIRECT_DELAY_MS);
     };
 
-    void resolveGoogleCallback(location.search, location.hash)
+    void resolveGoogleCallback(
+      location.search,
+      location.hash,
+      abortController.signal,
+    )
       .then(handleSuccess)
       .catch(handleFailure);
 
     return () => {
       active = false;
+      abortController.abort();
       if (redirectTimer !== undefined) {
         window.clearTimeout(redirectTimer);
       }
