@@ -261,6 +261,27 @@ function mapEventContent(
       };
     }
 
+    case 'hamyar.trip_suggestion_ready': {
+      const cityName = readString(data, 'city_name');
+      const status = readString(data, 'status');
+      const errorMessage = readString(data, 'error_message');
+      const isFailed = status === 'FAILED';
+      return {
+        category: 'checklist',
+        title: isFailed
+          ? 'خطا در آماده‌سازی پیشنهاد سفر'
+          : cityName
+            ? `پیشنهاد سفر «${cityName}» آماده شد`
+            : 'پیشنهاد سفر همیار آماده شد',
+        description: isFailed
+          ? (errorMessage ?? 'تولید پیشنهاد سفر توسط همیار با خطا مواجه شد.')
+          : cityName
+            ? `لیست وسایل و پیشنهادهای سفر برای «${cityName}» آماده مشاهده است.`
+            : 'لیست وسایل و پیشنهادهای سفر شما آماده مشاهده است.',
+        groupName,
+      };
+    }
+
     case 'admin_report.answered': {
       const subject = readString(data, 'subject');
       const answer = readString(data, 'answer');

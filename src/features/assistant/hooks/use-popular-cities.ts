@@ -5,12 +5,13 @@ import type { WeatherLocation } from '../types';
 
 const NO_CITIES: WeatherLocation[] = [];
 
-export function usePopularCities(groupId: string) {
+export function usePopularCities(groupId: string, enabled = true) {
   const query = useQuery({
     queryKey: assistantKeys.cities(groupId),
-    queryFn: groupId
-      ? ({ signal }) => getPopularCities(groupId, signal)
-      : skipToken,
+    queryFn:
+      groupId && enabled
+        ? ({ signal }) => getPopularCities(groupId, signal)
+        : skipToken,
     staleTime: Infinity,
   });
 

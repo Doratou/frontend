@@ -10,6 +10,7 @@ interface WeatherMapPickerProps {
   cities: WeatherLocation[];
   location: WeatherLocation | null;
   onSelectLocation: (location: WeatherLocation) => void;
+  title?: string;
 }
 
 const IRAN_CENTER: [number, number] = [32.65, 53.68];
@@ -57,6 +58,7 @@ export function WeatherMapPicker({
   cities,
   location,
   onSelectLocation,
+  title = 'انتخاب موقعیت روی نقشه',
 }: WeatherMapPickerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -182,9 +184,7 @@ export function WeatherMapPicker({
           >
             <Cloud className="size-4.5" />
           </span>
-          <h2 className="text-heading-6 text-foreground">
-            انتخاب موقعیت روی نقشه
-          </h2>
+          <h2 className="text-heading-6 text-foreground">{title}</h2>
         </div>
 
         {/* City / Address Search */}

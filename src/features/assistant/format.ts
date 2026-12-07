@@ -76,3 +76,35 @@ export function formatForecastRangeLabel(
     ? `${startLabel} ${yearLabel}`
     : `${startLabel} تا ${endLabel} ${yearLabel}`;
 }
+
+const SUGGESTION_ERROR_MESSAGES: Readonly<Record<string, string>> = {
+  'ai service is currently unavailable':
+    'سرویس هوش مصنوعی موقتاً در دسترس نیست. لطفاً دوباره تلاش کنید.',
+  'ai service returned an invalid response':
+    'پاسخ دریافتی از هوش مصنوعی معتبر نبود. لطفاً دوباره تلاش کنید.',
+  'failed to save trip suggestion':
+    'ذخیره‌سازی پیشنهاد سفر با خطا مواجه شد. لطفاً دوباره تلاش کنید.',
+  'failed to build ai prompt':
+    'اطلاعات درخواست برای پردازش معتبر نبود. لطفاً درخواست جدید ثبت کنید.',
+  'invalid stored trip input':
+    'اطلاعات ثبت‌شده‌ی سفر معتبر نبود. لطفاً درخواست جدید ثبت کنید.',
+  'invalid stored start_date':
+    'تاریخ شروع سفر معتبر نبود. لطفاً درخواست جدید ثبت کنید.',
+  'invalid stored end_date':
+    'تاریخ پایان سفر معتبر نبود. لطفاً درخواست جدید ثبت کنید.',
+  'message broker is not configured':
+    'صف پردازش درخواست‌ها موقتاً در دسترس نیست. لطفاً بعداً تلاش کنید.',
+  'failed to enqueue trip suggestion job':
+    'ارسال درخواست به صف پردازش ناموفق بود. لطفاً دوباره تلاش کنید.',
+};
+
+export function formatSuggestionErrorMessage(raw?: string | null): string {
+  const trimmed = raw?.trim();
+  if (!trimmed) {
+    return 'آماده‌سازی پیشنهاد سفر با خطا مواجه شد. می‌توانید دوباره درخواست ثبت کنید.';
+  }
+  const mapped = SUGGESTION_ERROR_MESSAGES[trimmed.toLowerCase()];
+  if (mapped) return mapped;
+  if (/[\u0600-\u06FF]/.test(trimmed)) return trimmed;
+  return 'آماده‌سازی پیشنهاد سفر با خطا مواجه شد. می‌توانید دوباره درخواست ثبت کنید.';
+}
