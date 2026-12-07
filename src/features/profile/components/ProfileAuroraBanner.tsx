@@ -3,7 +3,8 @@ import { motion, useReducedMotion } from 'motion/react';
 /**
  * Code-drawn, animated aurora banner matching `hero-banner.webp`:
  * deep indigo sky, organic multi-keyframe flowing lavender silk ribbons,
- * drifting corner glows, twinkling sparkles, and a soft curved white base.
+ * drifting corner glows, twinkling sparkles, and a curved bottom edge with
+ * a luminous rim and soft lavender aura fading into the white card below.
  */
 
 type Ribbon = {
@@ -66,7 +67,7 @@ const RIBBONS: Ribbon[] = [
     duration: 17.5,
     delay: 1.2,
   },
-  // Bright violet band right above the white base — gentle traveling swell
+  // Bright violet band right above the bottom curve — gentle traveling swell
   {
     frames: [
       'M0 182 C 196 238, 378 296, 512 296 C 682 296, 862 246, 1024 186 L1024 370 L0 370 Z',
@@ -80,10 +81,26 @@ const RIBBONS: Ribbon[] = [
   },
 ];
 
-const WHITE_BASE_FRAMES: [string, string, string] = [
-  'M-12 202 C 200 264, 380 314, 512 314 C 690 314, 862 266, 1036 206 L1036 390 L-12 390 Z',
-  'M-12 205 C 206 266, 386 316, 516 316 C 686 316, 856 268, 1036 209 L1036 390 L-12 390 Z',
-  'M-12 202 C 200 264, 380 314, 512 314 C 690 314, 862 266, 1036 206 L1036 390 L-12 390 Z',
+// Bottom edge of the purple aurora banner (clips the purple sky + ribbons)
+const BANNER_CLIP_FRAMES: [string, string, string] = [
+  'M-10 -10 H1034 V206 C 862 266, 690 314, 512 314 C 380 314, 200 264, -10 202 Z',
+  'M-10 -10 H1034 V209 C 856 268, 686 316, 516 316 C 386 316, 206 266, -10 205 Z',
+  'M-10 -10 H1034 V206 C 862 266, 690 314, 512 314 C 380 314, 200 264, -10 202 Z',
+];
+
+// Glowing rim stroke tracing the bottom curve
+const RIM_CURVE_FRAMES: [string, string, string] = [
+  'M-10 202 C 200 264, 380 314, 512 314 C 690 314, 862 266, 1034 206',
+  'M-10 205 C 206 266, 386 316, 516 316 C 686 316, 856 268, 1034 209',
+  'M-10 202 C 200 264, 380 314, 512 314 C 690 314, 862 266, 1034 206',
+];
+
+// Same curve, extended well past the viewBox so the feathered mask never
+// fades the left/right/top edges - only the curved bottom edge dissolves.
+const BANNER_MASK_FRAMES: [string, string, string] = [
+  'M-80 -80 H1104 V206 C 862 266, 690 314, 512 314 C 380 314, 200 264, -80 202 Z',
+  'M-80 -80 H1104 V209 C 856 268, 686 316, 516 316 C 386 316, 206 266, -80 205 Z',
+  'M-80 -80 H1104 V206 C 862 266, 690 314, 512 314 C 380 314, 200 264, -80 202 Z',
 ];
 
 const SPARKLES = [
@@ -104,7 +121,7 @@ export function ProfileAuroraBanner() {
     <div
       dir="ltr"
       aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0 top-0 hidden h-[204px] overflow-hidden rounded-t-[24px] sm:block"
+      className="pointer-events-none absolute inset-x-0 top-0 hidden h-[212px] overflow-hidden rounded-t-[24px] sm:block"
     >
       <svg
         viewBox="0 0 1024 370"
@@ -146,13 +163,32 @@ export function ProfileAuroraBanner() {
             <stop offset="100%" stopColor="#b18cff" />
           </linearGradient>
           <filter
-            id="hero-soft-blur"
+            id="hero-aura-glow"
             x="-10%"
-            y="-30%"
+            y="-20%"
             width="120%"
-            height="160%"
+            height="170%"
           >
-            <feGaussianBlur stdDeviation="16" />
+            <feGaussianBlur stdDeviation="20" />
+          </filter>
+          <filter
+            id="hero-rim-blur"
+            x="-10%"
+            y="-60%"
+            width="120%"
+            height="220%"
+          >
+            <feGaussianBlur stdDeviation="9" />
+          </filter>
+          <filter
+            id="hero-mask-feather"
+            filterUnits="userSpaceOnUse"
+            x="-120"
+            y="-120"
+            width="1264"
+            height="620"
+          >
+            <feGaussianBlur stdDeviation="11" />
           </filter>
           <filter
             id="hero-ribbon-blur"
@@ -161,114 +197,133 @@ export function ProfileAuroraBanner() {
             width="110%"
             height="110%"
           >
-            <feGaussianBlur stdDeviation="1.4" />
+            <feGaussianBlur stdDeviation="1.8" />
           </filter>
+
+          {/* Feathered mask: the purple sky dissolves softly into the white card */}
+          <mask
+            id="hero-curve-mask"
+            maskUnits="userSpaceOnUse"
+            x="-20"
+            y="-20"
+            width="1064"
+            height="420"
+          >
+            <motion.path
+              d={BANNER_MASK_FRAMES[0]}
+              fill="#ffffff"
+              filter="url(#hero-mask-feather)"
+              animate={reduceMotion ? undefined : { d: BANNER_MASK_FRAMES }}
+              transition={{ duration: 12, repeat: Infinity, ease: 'easeInOut' }}
+            />
+          </mask>
         </defs>
 
-        {/* Deep indigo sky */}
-        <rect width="1024" height="370" fill="url(#hero-sky)" />
-
-        {/* Gently drifting upper aurora shimmer */}
-        <motion.ellipse
-          cx="512"
-          cy="70"
-          rx="260"
-          ry="95"
-          fill="url(#hero-aurora-shimmer)"
-          animate={
-            reduceMotion
-              ? undefined
-              : {
-                  cx: [360, 660, 360],
-                  cy: [60, 95, 60],
-                  opacity: [0.45, 0.9, 0.45],
-                }
-          }
-          transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
+        {/* Wide, soft lavender aura spilling downward onto the white card */}
+        <motion.path
+          d={BANNER_CLIP_FRAMES[0]}
+          fill="#8b5cf6"
+          opacity={0.4}
+          transform="translate(0, 10)"
+          filter="url(#hero-aura-glow)"
+          animate={reduceMotion ? undefined : { d: BANNER_CLIP_FRAMES }}
+          transition={{ duration: 12, repeat: Infinity, ease: 'easeInOut' }}
         />
 
-        {/* Drifting corner glows */}
-        <motion.ellipse
-          cx="34"
-          cy="86"
-          rx="200"
-          ry="155"
-          fill="url(#hero-glow-left)"
-          animate={
-            reduceMotion
-              ? undefined
-              : {
-                  cx: [18, 68, 18],
-                  cy: [74, 112, 74],
-                  rx: [185, 225, 185],
-                  opacity: [0.65, 1, 0.65],
-                }
-          }
-          transition={{ duration: 11, repeat: Infinity, ease: 'easeInOut' }}
-        />
-        <motion.ellipse
-          cx="996"
-          cy="114"
-          rx="180"
-          ry="145"
-          fill="url(#hero-glow-right)"
-          animate={
-            reduceMotion
-              ? undefined
-              : {
-                  cx: [1010, 958, 1010],
-                  cy: [102, 142, 102],
-                  rx: [165, 210, 165],
-                  opacity: [0.6, 1, 0.6],
-                }
-          }
-          transition={{
-            duration: 13,
-            delay: 1.4,
-            repeat: Infinity,
-            ease: 'easeInOut',
-          }}
-        />
+        {/* Purple sky & aurora ribbons, feathered along the sweeping bottom curve */}
+        <g mask="url(#hero-curve-mask)">
+          <rect width="1024" height="370" fill="url(#hero-sky)" />
 
-        {/* Organic flowing translucent ribbons */}
-        {RIBBONS.map((ribbon, index) => (
-          <motion.path
-            key={index}
-            d={ribbon.frames[0]}
-            fill={ribbon.fill}
-            opacity={ribbon.opacity}
-            filter="url(#hero-ribbon-blur)"
-            animate={reduceMotion ? undefined : { d: ribbon.frames }}
+          <motion.ellipse
+            cx="512"
+            cy="70"
+            rx="260"
+            ry="95"
+            fill="url(#hero-aurora-shimmer)"
+            animate={
+              reduceMotion
+                ? undefined
+                : {
+                    cx: [360, 660, 360],
+                    cy: [60, 95, 60],
+                    opacity: [0.45, 0.9, 0.45],
+                  }
+            }
+            transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
+          />
+
+          <motion.ellipse
+            cx="34"
+            cy="86"
+            rx="200"
+            ry="155"
+            fill="url(#hero-glow-left)"
+            animate={
+              reduceMotion
+                ? undefined
+                : {
+                    cx: [18, 68, 18],
+                    cy: [74, 112, 74],
+                    rx: [185, 225, 185],
+                    opacity: [0.65, 1, 0.65],
+                  }
+            }
+            transition={{ duration: 11, repeat: Infinity, ease: 'easeInOut' }}
+          />
+          <motion.ellipse
+            cx="996"
+            cy="114"
+            rx="180"
+            ry="145"
+            fill="url(#hero-glow-right)"
+            animate={
+              reduceMotion
+                ? undefined
+                : {
+                    cx: [1010, 958, 1010],
+                    cy: [102, 142, 102],
+                    rx: [165, 210, 165],
+                    opacity: [0.6, 1, 0.6],
+                  }
+            }
             transition={{
-              duration: ribbon.duration,
-              delay: ribbon.delay ?? 0,
+              duration: 13,
+              delay: 1.4,
               repeat: Infinity,
               ease: 'easeInOut',
             }}
           />
-        ))}
 
-        {/* Soft lavender halo under the curve */}
-        <motion.path
-          d={WHITE_BASE_FRAMES[0]}
-          fill="#c7b2ff"
-          opacity={0.85}
-          filter="url(#hero-soft-blur)"
-          animate={reduceMotion ? undefined : { d: WHITE_BASE_FRAMES }}
-          transition={{ duration: 12, repeat: Infinity, ease: 'easeInOut' }}
-        />
+          {RIBBONS.map((ribbon, index) => (
+            <motion.path
+              key={index}
+              d={ribbon.frames[0]}
+              fill={ribbon.fill}
+              opacity={ribbon.opacity}
+              filter="url(#hero-ribbon-blur)"
+              animate={reduceMotion ? undefined : { d: ribbon.frames }}
+              transition={{
+                duration: ribbon.duration,
+                delay: ribbon.delay ?? 0,
+                repeat: Infinity,
+                ease: 'easeInOut',
+              }}
+            />
+          ))}
+        </g>
 
-        {/* Smooth white base blending directly into the card body below */}
+        {/* Faint luminous haze hugging the curve instead of a hard rim line */}
         <motion.path
-          d={WHITE_BASE_FRAMES[0]}
-          fill="#ffffff"
-          animate={reduceMotion ? undefined : { d: WHITE_BASE_FRAMES }}
+          d={RIM_CURVE_FRAMES[0]}
+          fill="none"
+          stroke="#e9ddff"
+          strokeWidth={16}
+          opacity={0.5}
+          filter="url(#hero-rim-blur)"
+          animate={reduceMotion ? undefined : { d: RIM_CURVE_FRAMES }}
           transition={{ duration: 12, repeat: Infinity, ease: 'easeInOut' }}
         />
       </svg>
-
-      {/* Seamless white fade at the bottom boundary of the SVG */}
-      <span className="absolute inset-x-0 bottom-0 h-5 bg-gradient-to-b from-transparent to-white" />
 
       {/* Round twinkling sparkles */}
       {SPARKLES.map((star, index) => (
