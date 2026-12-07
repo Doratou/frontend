@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { paginationSchema } from '@/lib/api/pagination';
 import type {
   ChecklistItem,
   ChecklistMember,
@@ -10,12 +11,6 @@ import type {
 
 const id = z.number().int().positive();
 const count = z.number().int().nonnegative();
-
-const paginationSchema = z.object({
-  page: z.number().int().positive(),
-  limit: z.number().int().positive(),
-  total: count,
-});
 
 const memberDtoSchema = z.object({
   member_id: id,

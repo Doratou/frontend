@@ -1,13 +1,5 @@
-import { useState } from 'react';
-import {
-  ArrowLeft,
-  Check,
-  Search,
-  Send,
-  UserPlus,
-  Users,
-  X,
-} from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { ArrowLeft, Check, Search, UserPlus, Users } from 'lucide-react';
 import { LoadingButton } from '@/components/custom/loading-button';
 import { TextField } from '@/components/custom/text-field';
 import { Button } from '@/components/ui/button';
@@ -18,6 +10,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
+import { useBatchAttachmentUrls } from '@/hooks/use-batch-attachment-urls';
 import { getApiErrorMessage } from '@/lib/api/error';
 import { formatNumber } from '@/utils/format';
 import {
@@ -26,6 +19,7 @@ import {
 } from '../hooks/use-group-settings';
 import type { GroupMemberItem } from '../types';
 import { MemberAvatar } from './MemberAvatar';
+import { SelectedFriendsStrip } from './SelectedFriendsStrip';
 
 interface InviteMemberDialogProps {
   groupId: string;
@@ -51,13 +45,38 @@ export function InviteMemberDialog({
   } = useFriendsList(open);
   const inviteMutation = useInviteGroupMembers(groupId);
 
+  const missingFriendAvatarIds = useMemo(() => {
+    if (!open) return [];
+    const ids: number[] = [];
+    for (const friend of friends) {
+      if (!friend.avatarSrc && friend.avatarAttachmentId) {
+        const parsed = Number(friend.avatarAttachmentId);
+        if (Number.isInteger(parsed) && parsed > 0) ids.push(parsed);
+      }
+    }
+    return ids;
+  }, [open, friends]);
+
+  const batchFriendAvatars = useBatchAttachmentUrls(missingFriendAvatarIds);
+
+  const enrichedFriends = useMemo(() => {
+    if (batchFriendAvatars.size === 0) return friends;
+    return friends.map((friend) => {
+      if (friend.avatarSrc || !friend.avatarAttachmentId) return friend;
+      const batchUrl = batchFriendAvatars.get(
+        Number(friend.avatarAttachmentId),
+      );
+      return batchUrl ? { ...friend, avatarSrc: batchUrl } : friend;
+    });
+  }, [friends, batchFriendAvatars]);
+
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   const existingUserIds = new Set(
     existingMembers.map((member) => member.userId),
   );
-  const availableFriends = friends.filter(
+  const availableFriends = enrichedFriends.filter(
     (friend) => !existingUserIds.has(friend.id),
   );
   const normalizedQuery = searchQuery.trim().toLowerCase();
@@ -104,7 +123,7 @@ export function InviteMemberDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[86dvh] w-[calc(100%-1.5rem)] max-w-[492px] flex-col overflow-hidden rounded-2xl p-0 font-sans sm:w-[calc(100%-2.5rem)]">
+      <DialogContent className="flex max-h-[86dvh] w-[calc(100%-1.5rem)] max-w-123 flex-col overflow-hidden rounded-2xl p-0 font-sans sm:w-[calc(100%-2.5rem)]">
         <header className="relative flex items-center justify-between gap-2 border-b border-neutral-20 bg-white px-4 py-4 sm:p-5">
           <div className="flex min-w-0 items-center gap-3">
             <span
@@ -172,32 +191,11 @@ export function InviteMemberDialog({
                 <Users className="size-4 text-secondary-70" />
                 افراد انتخاب‌شده
               </h3>
-              <ul className="flex max-h-24 [scrollbar-width:thin] flex-wrap gap-1.5 overflow-y-auto">
-                {selectedFriends.map((friend) => (
-                  <li key={friend.id}>
-                    <button
-                      type="button"
-                      onClick={() => toggleSelection(friend.id)}
-                      aria-label={`لغو انتخاب ${friend.name}`}
-                      className="group flex h-7.5 cursor-pointer items-center gap-1.5 rounded-full border border-secondary-30 bg-white pr-1 pl-2.5 text-caption font-bold text-secondary-80 shadow-2xs transition-all hover:border-secondary-50 hover:bg-secondary-10 active:scale-95"
-                    >
-                      <MemberAvatar
-                        member={{
-                          id: friend.id,
-                          name: friend.name,
-                          avatarAttachmentId: friend.avatarAttachmentId,
-                          avatarSrc: friend.avatarSrc,
-                        }}
-                        className="size-5.5 text-[11px]"
-                      />
-                      <span className="max-w-[120px] truncate">
-                        {friend.name}
-                      </span>
-                      <X className="size-3.5 text-secondary-60 transition-colors group-hover:text-danger-50" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              <SelectedFriendsStrip
+                friends={selectedFriends}
+                onRemove={toggleSelection}
+                tone="secondary"
+              />
             </section>
           )}
 
@@ -288,13 +286,11 @@ export function InviteMemberDialog({
             type="button"
             tone="secondary"
             size="md"
-            radius="md"
+            radius="lg"
             disabled={selectedCount === 0}
             isLoading={inviteMutation.isPending}
             loadingText="در حال ارسال…"
-            startIcon={<Send className="size-3.5 shrink-0" />}
             onClick={handleAdd}
-            className="h-9 gap-1.5 rounded-xl px-4 text-xs font-bold shadow-2xs disabled:bg-neutral-20/80 disabled:text-neutral-50 disabled:shadow-none"
           >
             ارسال دعوتنامه
           </LoadingButton>

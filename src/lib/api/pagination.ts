@@ -19,12 +19,18 @@ export async function fetchAllPages<T>(
     page: number,
     limit: number,
   ) => Promise<{ items: T[]; total: number }>,
+  maxPages = MAX_PAGES,
 ): Promise<T[]> {
   const all: T[] = [];
-  for (let page = 1; page <= MAX_PAGES; page += 1) {
+  for (let page = 1; page <= maxPages; page += 1) {
     const result = await fetchPage(page, PAGE_SIZE);
     all.push(...result.items);
     if (result.items.length === 0 || all.length >= result.total) break;
+    if (page === maxPages && import.meta.env.DEV) {
+      console.warn(
+        `fetchAllPages stopped at maxPages=${maxPages} (${all.length}/${result.total} items).`,
+      );
+    }
   }
   return all;
 }

@@ -1,9 +1,12 @@
-import { cn } from '@/lib/utils';
+import {
+  SegmentedSwitch,
+  type SegmentedOption,
+} from '@/components/custom/segmented-switch';
 import type { LotteryMode } from '@/features/lottery/types';
 
-const MODES: { value: LotteryMode; label: string }[] = [
-  { value: 'equal', label: 'شانس برابر' },
-  { value: 'weighted', label: 'وزن‌دار (درصدی)' },
+const MODES: readonly SegmentedOption<LotteryMode>[] = [
+  { id: 'equal', label: 'شانس برابر' },
+  { id: 'weighted', label: 'وزن‌دار (درصدی)' },
 ];
 
 interface CreateModeSwitchProps {
@@ -21,29 +24,14 @@ export function CreateModeSwitch({ value, onChange }: CreateModeSwitchProps) {
           وزن‌دار باشد
         </p>
       </div>
-      <div
+      <SegmentedSwitch
+        options={MODES}
+        value={value}
+        onChange={onChange}
+        equalGrid
         role="radiogroup"
-        aria-label="نوع قرعه‌کشی"
-        className="grid grid-cols-2 gap-1 rounded-xl border bg-muted p-1"
-      >
-        {MODES.map((mode) => (
-          <button
-            key={mode.value}
-            type="button"
-            role="radio"
-            aria-checked={value === mode.value}
-            onClick={() => onChange(mode.value)}
-            className={cn(
-              'rounded-lg px-3 py-2 text-button-sm transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none',
-              value === mode.value
-                ? 'bg-secondary-70 text-white'
-                : 'text-muted-foreground hover:bg-card',
-            )}
-          >
-            {mode.label}
-          </button>
-        ))}
-      </div>
+        ariaLabel="نوع قرعه‌کشی"
+      />
     </div>
   );
 }

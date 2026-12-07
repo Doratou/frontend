@@ -105,7 +105,9 @@ function ProfilePasswordDialogBody({
   if (isSucceeded) {
     return (
       <div className="p-4">
-        <DialogTitle className="sr-only">رمز عبور با موفقیت تغییر کرد</DialogTitle>
+        <DialogTitle className="sr-only">
+          رمز عبور با موفقیت تغییر کرد
+        </DialogTitle>
         <DialogDescription className="sr-only">
           رمز عبور حساب کاربری شما به‌روزرسانی شد.
         </DialogDescription>
@@ -116,7 +118,7 @@ function ProfilePasswordDialogBody({
               type="button"
               variant="link"
               onClick={onClose}
-              className="min-h-11 text-button-md font-bold text-primary-60 hover:text-primary-70 dark:text-primary-30"
+              className="min-h-11 text-button-md font-bold text-primary-60 hover:text-primary-70"
             >
               بازگشت به پروفایل
             </Button>

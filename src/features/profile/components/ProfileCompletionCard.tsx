@@ -100,22 +100,22 @@ export function ProfileCompletionCard({
   return (
     <section aria-label="تکمیل پروفایل" className="flex h-full flex-col gap-3">
       {/* Airy bright white-lavender completion banner with 3D gift box */}
-      <div className="overflow-hidden rounded-[20px] border border-white bg-gradient-to-l from-white via-[#faf9ff] to-[#f4f1ff] shadow-[0_6px_18px_rgba(58,53,135,0.06)] dark:border-border dark:from-muted/60 dark:via-muted/45 dark:to-card dark:shadow-none">
+      <div className="overflow-hidden rounded-[20px] border border-white bg-gradient-to-l from-white via-[#faf9ff] to-[#f4f1ff] shadow-[0_6px_18px_rgba(58,53,135,0.06)]">
         <div className="relative flex items-center justify-between gap-4 px-4 py-4 sm:px-5 sm:py-4.5">
           {/* Start side: Title, subtitle, large percentage & violet progress bar */}
           <div className="relative flex min-w-0 flex-1 flex-col gap-2">
             <div className="flex items-end justify-between gap-3">
               <div className="min-w-0">
-                <h2 className="text-heading-5 text-primary-80 sm:text-heading-4 dark:text-foreground">
+                <h2 className="text-heading-5 text-primary-80 sm:text-heading-4">
                   تکمیل پروفایل
                 </h2>
-                <p className="text-caption text-primary-70/80 sm:text-paragraph-sm dark:text-muted-foreground">
+                <p className="text-caption text-primary-70/80 sm:text-paragraph-sm">
                   {allCompleted
                     ? 'تبریک! همه‌ی مراحل تکمیل شد و ۳ توکن هدیه دریافت کردید'
                     : 'با تکمیل همه‌ی مراحل ۳ توکن هدیه می‌گیرید'}
                 </p>
               </div>
-              <span className="shrink-0 text-heading-3 leading-none font-bold text-primary-70 tabular-nums sm:text-heading-2 dark:text-primary-20">
+              <span className="shrink-0 text-heading-3 leading-none font-bold text-primary-70 tabular-nums sm:text-heading-2">
                 {formatNumber(percentage)}٪
               </span>
             </div>
@@ -127,7 +127,7 @@ export function ProfileCompletionCard({
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={percentage}
-                className="h-2.5 w-full overflow-hidden rounded-full bg-[#dbd5ff] dark:bg-primary-80/50"
+                className="h-2.5 w-full overflow-hidden rounded-full bg-[#dbd5ff]"
               >
                 <div
                   className="h-full rounded-full bg-gradient-to-l from-[#8b5cf6] to-[#6347f5] transition-[width] duration-300 motion-reduce:transition-none"
@@ -135,7 +135,7 @@ export function ProfileCompletionCard({
                 />
               </div>
 
-              <p className="text-caption text-neutral-60 tabular-nums dark:text-muted-foreground">
+              <p className="text-caption text-neutral-60 tabular-nums">
                 {formatNumber(completedCount)} از {formatNumber(totalCount)}{' '}
                 مرحله انجام شده
               </p>
@@ -183,10 +183,10 @@ export function ProfileCompletionCard({
             <div
               key={step.id}
               className={cn(
-                'flex items-center justify-between gap-2.5 rounded-2xl border px-3.5 py-2.5 shadow-[0_4px_12px_rgba(58,53,135,0.05)] transition-colors dark:shadow-none',
+                'flex items-center justify-between gap-2.5 rounded-2xl border px-3.5 py-2.5 shadow-[0_4px_12px_rgba(58,53,135,0.05)] transition-colors',
                 step.completed
-                  ? 'border-success-20 bg-white/95 dark:border-success-50/35 dark:bg-success-60/15'
-                  : 'border-white bg-white/90 dark:border-border dark:bg-muted/45',
+                  ? 'border-success-20 bg-white/95'
+                  : 'border-white bg-white/90',
               )}
             >
               <div className="flex min-w-0 items-center gap-2.5">
@@ -195,8 +195,8 @@ export function ProfileCompletionCard({
                   className={cn(
                     'flex size-8 shrink-0 items-center justify-center rounded-xl',
                     step.completed
-                      ? 'bg-success-10 text-success-50 dark:bg-success-60/25 dark:text-success-20'
-                      : 'bg-primary-10 text-primary-60 dark:bg-primary-80/50 dark:text-primary-20',
+                      ? 'bg-success-10 text-success-50'
+                      : 'bg-primary-10 text-primary-60',
                   )}
                 >
                   {step.completed ? (
@@ -205,7 +205,7 @@ export function ProfileCompletionCard({
                     <StepIcon className="size-4" />
                   )}
                 </span>
-                <span className="truncate text-button-sm text-neutral-80 dark:text-foreground">
+                <span className="truncate text-button-sm text-neutral-80">
                   {step.label}
                 </span>
               </div>
@@ -214,7 +214,7 @@ export function ProfileCompletionCard({
                 <button
                   type="button"
                   onClick={step.onAction}
-                  className="shrink-0 touch-manipulation rounded-full bg-primary-10 px-2.5 py-1 text-caption font-medium text-primary-70 transition-colors hover:bg-primary-20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring dark:bg-primary-80/50 dark:text-primary-20 dark:hover:bg-primary-70/60"
+                  className="shrink-0 touch-manipulation rounded-full bg-primary-10 px-2.5 py-1 text-caption font-medium text-primary-70 transition-colors hover:bg-primary-20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   {step.actionLabel}
                 </button>
@@ -226,10 +226,10 @@ export function ProfileCompletionCard({
         {/* Reward pill */}
         <div
           className={cn(
-            'flex items-center gap-2.5 rounded-2xl border px-3.5 py-2.5 shadow-[0_4px_12px_rgba(58,53,135,0.05)] dark:shadow-none',
+            'flex items-center gap-2.5 rounded-2xl border px-3.5 py-2.5 shadow-[0_4px_12px_rgba(58,53,135,0.05)]',
             allCompleted
-              ? 'border-success-30 bg-success-10 text-success-60 dark:border-success-50/40 dark:bg-success-60/20 dark:text-success-20'
-              : 'border-accent-20 bg-[#fff9ef] text-accent-80 dark:border-accent-50/40 dark:bg-accent-80/25 dark:text-accent-20',
+              ? 'border-success-30 bg-success-10 text-success-60'
+              : 'border-accent-20 bg-[#fff9ef] text-accent-80',
           )}
         >
           <span

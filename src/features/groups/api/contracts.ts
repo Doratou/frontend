@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { env } from '@/lib/api/env';
-import { dateTimeFromApi, dateToApi } from '@/lib/persian-date';
+import { dateTimeFromApi, dateToApi, jalaliParts } from '@/lib/persian-date';
 import { formatDate } from '@/utils/date';
 import type {
   ArchivedFilterState,
@@ -16,15 +16,6 @@ import type {
   GroupSettingsData,
 } from '../types';
 import { getDirectInviteRecipientErrorMessage } from './group-error';
-
-export const groupEnvelopeSchema = z.object({
-  success: z.literal(true),
-  data: z.unknown(),
-});
-
-export function unwrapGroupEnvelope(body: unknown): unknown {
-  return groupEnvelopeSchema.parse(body).data;
-}
 
 export const groupMessageSchema = z.object({
   message: z.string().optional(),
@@ -133,10 +124,6 @@ export function mapGroupDtoToSettingsData(
     createdDateLabel,
     members,
     memberCount: dto.member_count ?? members.length,
-    storage: {
-      usedGb: 0,
-      totalGb: dto.is_premium ? 20 : 5,
-    },
   };
 }
 
@@ -261,15 +248,6 @@ export function mapDirectInviteResponse(
   };
 }
 
-export const uploadedAttachmentDtoSchema = z.object({
-  id: z.number().int().positive(),
-  access_url: z.string().nullable().optional(),
-});
-
-export const attachmentAccessUrlDtoSchema = z.object({
-  access_url: z.string().min(1),
-});
-
 export const groupCoverAttachmentListDtoSchema = z.object({
   items: z.array(
     z.object({
@@ -335,41 +313,11 @@ export const directInvitesResponseSchema = z.object({
   total: z.number().int().nonnegative(),
 });
 
-const rawFriendSchema = z.object({
-  friendship_id: z.number().int().positive(),
-  user: z.object({
-    id: z.number().int().positive(),
-    name: z.string(),
-    avatar_attachment_id: z.number().int().positive().nullish(),
-    avatar_url: z.string().nullish(),
-  }),
-  friends_since: z.string().nullish(),
-  mutual_group_count: z.number().int().nonnegative().optional(),
-});
-
-export const friendsResponseSchema = z.object({
-  items: z.array(rawFriendSchema),
-  pagination: z.object({
-    page: z.number().int().nonnegative(),
-    limit: z.number().int().positive(),
-    total: z.number().int().nonnegative(),
-  }),
-});
-
-export interface FriendSummary {
-  id: string;
-  name: string;
-  avatarSrc?: string;
-}
-
 function toJalaliYear(isoDate: string): number {
   const date = new Date(isoDate);
-  if (!Number.isFinite(date.getTime())) return 1405;
-  const formatted = new Intl.DateTimeFormat('en-US-u-ca-persian', {
-    year: 'numeric',
-  }).format(date);
-  const parsed = Number.parseInt(formatted, 10);
-  return Number.isFinite(parsed) ? parsed : 1405;
+  return Number.isFinite(date.getTime())
+    ? jalaliParts(date).year
+    : jalaliParts(new Date()).year;
 }
 
 function mapGroupStatus(status: RawGroupDto['status']): GroupListStatus {
@@ -414,6 +362,9 @@ export function mapGroupDtoToItem(dto: RawGroupDto): GroupItem {
       : undefined,
     members: [],
     memberCount: dto.member_count,
+    createdByUserId: dto.created_by_user_id
+      ? String(dto.created_by_user_id)
+      : undefined,
     creator: {
       name: dto.creator_name?.trim() || 'سازنده اکیپ',
     },
@@ -428,7 +379,7 @@ export function mapGroupDtoToItem(dto: RawGroupDto): GroupItem {
 export function mapDirectInviteDto(
   dto: z.infer<typeof rawInviteSchema>,
 ): GroupInvitation {
-  const startLabel = formatDate(dto.created_at, {
+  const invitedAtLabel = formatDate(dto.created_at, {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -440,19 +391,7 @@ export function mapDirectInviteDto(
     groupName: dto.group.title,
     inviterName: dto.sender.name,
     inviterAvatarSrc: dto.sender.avatar_url ?? undefined,
-    memberCount: 1,
-    startDateLabel: `از ${startLabel}`,
-    invitedAtLabel: startLabel,
-  };
-}
-
-export function mapFriendSummaryDto(
-  dto: z.infer<typeof rawFriendSchema>,
-): FriendSummary {
-  return {
-    id: String(dto.user.id),
-    name: dto.user.name || `کاربر #${dto.user.id}`,
-    avatarSrc: dto.user.avatar_url ?? undefined,
+    invitedAtLabel,
   };
 }
 

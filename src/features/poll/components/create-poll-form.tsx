@@ -26,7 +26,7 @@ import {
   MIN_POLL_OPTIONS,
 } from '@/features/poll/config';
 import { useCreatePoll } from '@/features/poll/hooks/use-create-poll';
-import { useGroupId } from '@/features/groups/hooks/use-group-id';
+import { useGroupId } from '@/hooks/use-group-id';
 import {
   createPollSchema,
   type CreatePollFormValues,
@@ -194,7 +194,10 @@ export function CreatePollForm({ onDone }: { onDone: () => void }) {
                       error={errors.options?.[index]?.text?.message}
                       description={
                         length >= OPTION_COUNTER_THRESHOLD ? (
-                          <CharCounter length={length} max={MAX_OPTION_LENGTH} />
+                          <CharCounter
+                            length={length}
+                            max={MAX_OPTION_LENGTH}
+                          />
                         ) : undefined
                       }
                       {...register(`options.${index}.text`)}

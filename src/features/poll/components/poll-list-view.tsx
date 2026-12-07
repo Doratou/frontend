@@ -5,9 +5,8 @@ import { ErrorState } from '@/components/custom/error-state';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { GroupPageHeader } from '@/components/custom/group-page-header';
-import { useGroupId } from '@/features/groups/hooks/use-group-id';
-import { usePolls } from '@/features/poll/api/get-polls';
-import { useMyMemberId } from '@/features/poll/hooks/use-my-member-id';
+import { useGroupId } from '@/hooks/use-group-id';
+import { usePolls } from '@/features/poll/hooks/use-polls';
 import { cn } from '@/lib/utils';
 import { CreatePollDialog } from './create-poll-dialog';
 import { PollCard } from './poll-card';
@@ -60,8 +59,6 @@ function PollListSkeleton() {
 
 export function PollListView() {
   const groupId = useGroupId();
-  // Loads the group members early so owner actions are ready when a details dialog opens.
-  useMyMemberId();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const { data, isPending, isError, error, refetch, isRefetching } =
     usePolls(groupId);

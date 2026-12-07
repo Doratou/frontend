@@ -274,9 +274,9 @@ export function formatPersianDayMonthTime(
   value: string | number | Date,
 ): string {
   const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return '—';
   return `${dayMonthFormatter.format(date)} ${clockFormatter.format(date)}`;
 }
-
 
 const longDateFormatter = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
   timeZone: iranTimeZone,

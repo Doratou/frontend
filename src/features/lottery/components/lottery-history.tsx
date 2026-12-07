@@ -129,10 +129,7 @@ export function LotteryHistory({
     // it really gets (it changes with the sidebar), not the viewport.
     <LotteryFrame className="@container gap-4">
       <h2 className="flex items-center gap-2 text-heading-6 text-primary-80">
-        <span
-          aria-hidden="true"
-          className="size-2 rounded-full bg-accent-50"
-        />
+        <span aria-hidden="true" className="size-2 rounded-full bg-accent-50" />
         تاریخچه‌ی قرعه‌کشی
       </h2>
       {entries.length === 0 ? (
@@ -225,7 +222,7 @@ export function LotteryHistory({
                 </div>
                 <div className="flex items-center justify-between gap-2 rounded-lg bg-muted px-3 py-2">
                   <Winner winner={entry.winner} />
-                  <span className="flex shrink-0 items-center gap-1 text-caption text-accent-70 dark:text-accent-30">
+                  <span className="flex shrink-0 items-center gap-1 text-caption text-accent-70">
                     <Crown className="size-4" aria-hidden="true" />
                     گزینه‌ی انتخاب‌شده
                   </span>

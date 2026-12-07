@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { Check, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { useGroupId } from '@/features/groups/hooks/use-group-id';
+import { useGroupId } from '@/hooks/use-group-id';
 import { useToggleClaim } from '@/features/checklist/hooks/use-toggle-claim';
 import { ChecklistAssigneeChip } from './checklist-assignee-chip';
 import type { ChecklistItem } from '@/features/checklist/types';
@@ -31,17 +31,16 @@ export function ChecklistItemRow({
     <li
       className={cn(
         'flex items-center gap-2.5 rounded-xl border px-3 py-2',
-        isPersonal &&
-          'border-primary-20 bg-primary-10/60 dark:bg-primary-80/30',
+        isPersonal && 'border-primary-20 bg-primary-10/60',
         !isPersonal && !isClaimed && 'border-neutral-20 bg-background',
         !isPersonal &&
           isClaimed &&
           isMine &&
-          'border-secondary-60 bg-secondary-10 dark:bg-secondary-80/40',
+          'border-secondary-60 bg-secondary-10',
         !isPersonal &&
           isClaimed &&
           !isMine &&
-          'border-primary-20 bg-primary-10 dark:bg-primary-80/30',
+          'border-primary-20 bg-primary-10',
       )}
     >
       {isPersonal ? (

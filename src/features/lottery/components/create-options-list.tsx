@@ -3,9 +3,9 @@ import type { FieldErrors, UseFormRegister } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { formatNumber } from '@/utils/format';
 import { LOTTERY_WEIGHT_TOTAL } from '@/features/lottery/config';
-import { toPersianNumber } from '@/features/lottery/format';
-import { getLastWeight } from '@/features/lottery/utils';
+import { summarizeWeights } from '@/features/lottery/utils';
 import { OptionAvatar } from '@/features/lottery/components/option-avatar';
 import { ValueChip } from '@/features/lottery/components/lottery-badges';
 import type { CreateLotteryFormValues } from '@/features/lottery/schemas';
@@ -40,16 +40,17 @@ export function CreateOptionsList({
 }: CreateOptionsListProps) {
   const isWeighted = mode === 'weighted';
   const lastIndex = rows.length - 1;
-  const lastWeight = getLastWeight(weights);
-  // The total is the typed percentages plus the calculated one of the last row.
-  const total =
-    weights
-      .slice(0, lastIndex)
-      .reduce(
-        (sum, weight) => sum + (Number.isFinite(weight) ? weight : 0),
-        0,
-      ) + (isWeighted && rows.length > 0 ? lastWeight : 0);
-  const totalIsValid = Math.round(total * 100) === LOTTERY_WEIGHT_TOTAL * 100;
+  const { lastWeight, total, totalIsValid } = summarizeWeights(
+    weights,
+    rows.length,
+    isWeighted,
+  );
+  const allWeightsPositive =
+    rows.length > 0 &&
+    weights.every((w, index) =>
+      index === lastIndex ? lastWeight > 0 : Number.isFinite(w) && w > 0,
+    );
+  const isTotalBadgeValid = totalIsValid && allWeightsPositive;
   const listError = errors.options?.message ?? errors.options?.root?.message;
 
   return (
@@ -57,17 +58,17 @@ export function CreateOptionsList({
       <div className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="text-heading-mobile-6">گزینه‌ها</h3>
-          <ValueChip>{toPersianNumber(rows.length)} گزینه</ValueChip>
+          <ValueChip>{formatNumber(rows.length)} گزینه</ValueChip>
           {isWeighted && (
             <span
               className={cn(
                 'inline-flex items-center rounded-md border px-2 py-0.5 text-caption',
-                totalIsValid
+                isTotalBadgeValid
                   ? 'border-success/40 bg-success/10 text-success'
                   : 'border-destructive/40 bg-destructive/10 text-destructive',
               )}
             >
-              مجموع شانس: {toPersianNumber(total)}٪
+              مجموع شانس: {formatNumber(total)}٪
             </span>
           )}
         </div>

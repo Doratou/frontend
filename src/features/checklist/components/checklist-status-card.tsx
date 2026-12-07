@@ -50,7 +50,7 @@ export function ChecklistStatusCard({
             ? `${formatNumber(summary.claimedItemCount)} از ${formatNumber(summary.groupItemCount)} آیتم گروهی برداشته شده`
             : 'هنوز آیتم گروهی‌ای اضافه نشده'}
         </p>
-        <span className="rounded-full bg-secondary-10 px-2 py-0.5 text-caption font-bold text-secondary-80 dark:bg-secondary-80/40 dark:text-secondary-20">
+        <span className="rounded-full bg-secondary-10 px-2 py-0.5 text-caption font-bold text-secondary-80">
           {formatPercent(summary.progressPercent)}
         </span>
       </div>
@@ -74,7 +74,7 @@ export function ChecklistStatusCard({
         <StatBox label="منتظر برداشت" value={summary.unclaimedItemCount} />
       </div>
 
-      <p className="flex items-center gap-2 rounded-xl border border-secondary-60/40 bg-secondary-10 px-3 py-2 text-caption text-secondary-80 dark:bg-secondary-80/40 dark:text-secondary-20">
+      <p className="flex items-center gap-2 rounded-xl border border-secondary-60/40 bg-secondary-10 px-3 py-2 text-caption text-secondary-80">
         <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
         {summary.myClaimedItemCount > 0
           ? `${formatItemCount(summary.myClaimedItemCount)} را شما برداشته‌اید`

@@ -16,7 +16,7 @@ export function ModeBadge({
         'inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 text-caption whitespace-nowrap',
         mode === 'equal'
           ? 'border-secondary-60 bg-secondary text-secondary-foreground'
-          : 'border-primary-30 bg-muted text-primary dark:border-primary-40',
+          : 'border-primary-30 bg-muted text-primary',
         className,
       )}
     >

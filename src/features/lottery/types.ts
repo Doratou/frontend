@@ -10,6 +10,7 @@ export interface LotteryMember {
   id: string;
   name: string;
   avatarUrl?: string;
+  fallbackAvatarUrl?: string;
 }
 
 export interface LotteryOption {

@@ -1,9 +1,9 @@
 import type React from 'react';
-import { useState } from 'react';
-import { User } from 'lucide-react';
+import { UserAvatar } from '@/components/custom/user-avatar';
+import { useAttachmentUrl } from '@/hooks/use-attachment-url';
+import { getAttachmentDownloadUrl } from '@/lib/api/attachments';
+import { cn } from '@/lib/utils';
 import { formatNumber } from '@/utils/format';
-import { getGroupAttachmentDownloadUrl } from '../api/group-settings-api';
-import { useGroupAttachmentUrl } from '../hooks/use-group-settings';
 import type { GroupHeaderMember } from './GroupHeader';
 
 export interface MemberAvatarProps {
@@ -17,59 +17,26 @@ export function MemberAvatar({
   style,
   className = '',
 }: MemberAvatarProps) {
-  const [failedUrls, setFailedUrls] = useState<string[]>([]);
   const attachmentId = member.avatarAttachmentId ?? null;
-  const { data: resolvedAccessUrl } = useGroupAttachmentUrl(attachmentId);
-
-  const trimmedName = member.name?.trim() ?? '';
-  const candidates = [
-    resolvedAccessUrl,
-    member.avatarSrc,
-    attachmentId ? getGroupAttachmentDownloadUrl(attachmentId) : undefined,
-  ].filter((url): url is string => Boolean(url));
-
-  const activeUrl = candidates.find((url) => !failedUrls.includes(url));
-
-  if (activeUrl) {
-    return (
-      <img
-        src={activeUrl}
-        alt={trimmedName}
-        draggable={false}
-        style={style}
-        onError={() =>
-          setFailedUrls((prev) =>
-            prev.includes(activeUrl) ? prev : [...prev, activeUrl],
-          )
-        }
-        className={`relative h-8 w-8 shrink-0 rounded-full object-cover select-none ${className}`}
-      />
-    );
-  }
-
-  if (trimmedName.length > 0) {
-    const initial = trimmedName.charAt(0).toUpperCase();
-    return (
-      <div
-        style={style}
-        aria-hidden="true"
-        className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-secondary-70 select-none ${className}`}
-      >
-        <span className="font-['Inter',system-ui,sans-serif] text-[14px] leading-5 font-semibold text-white">
-          {initial}
-        </span>
-      </div>
-    );
-  }
+  // Avoid firing per-member /attachments/:id when the group cache already provided avatarSrc.
+  const { data: resolvedAccessUrl } = useAttachmentUrl(
+    member.avatarSrc ? null : attachmentId,
+  );
 
   return (
-    <div
+    <UserAvatar
+      name={member.name ?? ''}
+      avatarUrl={member.avatarSrc ?? resolvedAccessUrl}
+      fallbackAvatarUrl={
+        attachmentId ? getAttachmentDownloadUrl(attachmentId) : undefined
+      }
+      size="md"
       style={style}
-      aria-hidden="true"
-      className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-secondary-70 text-white select-none ${className}`}
-    >
-      <User className="pointer-events-none h-4 w-4 stroke-2" />
-    </div>
+      className={cn(
+        'bg-secondary-70 text-[14px] font-semibold text-white',
+        className,
+      )}
+    />
   );
 }
 
@@ -77,11 +44,11 @@ export function GroupMemberStack({
   members,
   maxVisibleMembers = 3,
   onMembersClick,
-  overflowSizeClass = 'h-7 w-7',
+  overflowSizeClass = 'h-9 w-9 text-[13px]',
 }: {
   members: GroupHeaderMember[];
   maxVisibleMembers?: number;
-  onMembersClick?: () => void;
+  onMembersClick?: (event: React.MouseEvent<HTMLButtonElement>) => void;
   overflowSizeClass?: string;
 }) {
   const visibleMembers = members.slice(0, maxVisibleMembers);

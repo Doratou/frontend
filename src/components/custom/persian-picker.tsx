@@ -1,5 +1,6 @@
 import {
   useCallback,
+  useEffect,
   useId,
   useMemo,
   useRef,
@@ -114,6 +115,12 @@ function PersianPicker({
     () => pickerDate(kind, value) ?? inIran(),
   );
   const formattedValue = formatPickerValue(kind, value, showSeconds);
+  useEffect(() => {
+    const el = input.current;
+    if (el && document.activeElement !== el) {
+      el.value = formattedValue;
+    }
+  }, [formattedValue]);
   const limits = { min, max, required, disabledDates };
   const extraDisabled = calendarProps?.disabled;
   const disabledMatchers = useMemo(() => {
@@ -183,7 +190,6 @@ function PersianPicker({
             </FormField>
           ) : (
             <TextField
-              key={value ?? ''}
               ref={inputRef}
               id={fieldId}
               label={label}
