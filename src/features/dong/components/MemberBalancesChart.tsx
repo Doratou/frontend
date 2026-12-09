@@ -130,8 +130,8 @@ export const MemberBalancesChart: React.FC<MemberBalancesChartProps> = ({
   }, [isDesktop, option, chartMembers]);
 
   return (
-    <div className="flex flex-col justify-between rounded-2xl border border-secondary-20/70 bg-card p-3.5 shadow-xs sm:p-5 @4xl/overview:col-span-6">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+    <div className="flex flex-col rounded-2xl border border-secondary-20/70 bg-card p-3.5 shadow-xs sm:max-h-[26rem] sm:p-5 @4xl/overview:col-span-6">
+      <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <div className="flex size-7 items-center justify-center rounded-lg bg-secondary-10 text-secondary-70">
             <Users className="size-4" />
@@ -187,46 +187,48 @@ export const MemberBalancesChart: React.FC<MemberBalancesChartProps> = ({
           )}
 
           {isDesktop && (
-            <div className="relative w-full min-w-0">
-              <div
-                ref={containerRef}
-                style={{ height: `${chartHeight}px` }}
-                className="w-full min-w-0"
-                aria-label="نمودار تراز اعضای اکیپ"
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0"
-              >
-                {chartMembers.map((member) => {
-                  const y = rowYById[member.id];
-                  if (y == null) return null;
-                  return (
-                    <div
-                      key={member.id}
-                      style={{
-                        top: `${y}px`,
-                        right: '6px',
-                        width: `${avatarSize}px`,
-                        height: `${avatarSize}px`,
-                        transform: 'translateY(-50%)',
-                      }}
-                      className="absolute flex items-center justify-center"
-                    >
-                      <UserAvatar
-                        name={member.name}
-                        avatarUrl={member.avatarUrl}
-                        fallbackAvatarUrl={member.fallbackAvatarUrl}
-                        size="xs"
-                        className={`size-full text-[10px] ${
-                          member.isCurrentUser
-                            ? 'ring-2 ring-secondary-60/50'
-                            : 'ring-1 ring-primary-20/80'
-                        }`}
-                      />
-                    </div>
-                  );
-                })}
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pe-1">
+              <div className="relative w-full min-w-0">
+                <div
+                  ref={containerRef}
+                  style={{ height: `${chartHeight}px` }}
+                  className="w-full min-w-0"
+                  aria-label="نمودار تراز اعضای اکیپ"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0"
+                >
+                  {chartMembers.map((member) => {
+                    const y = rowYById[member.id];
+                    if (y == null) return null;
+                    return (
+                      <div
+                        key={member.id}
+                        style={{
+                          top: `${y}px`,
+                          right: '6px',
+                          width: `${avatarSize}px`,
+                          height: `${avatarSize}px`,
+                          transform: 'translateY(-50%)',
+                        }}
+                        className="absolute flex items-center justify-center"
+                      >
+                        <UserAvatar
+                          name={member.name}
+                          avatarUrl={member.avatarUrl}
+                          fallbackAvatarUrl={member.fallbackAvatarUrl}
+                          size="xs"
+                          className={`size-full text-[10px] ${
+                            member.isCurrentUser
+                              ? 'ring-2 ring-secondary-60/50'
+                              : 'ring-1 ring-primary-20/80'
+                          }`}
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           )}

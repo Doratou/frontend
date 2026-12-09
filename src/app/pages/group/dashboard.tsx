@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/stores/auth-store';
 import { GroupHeader } from '@/features/groups/components/GroupHeader';
+import { useGroupBanner } from '@/features/groups/banner-presets';
 import { GROUP_HEADER_ASSETS } from '@/features/groups/components/groupHeaderAssets';
 import { GroupHeaderMobile } from '@/features/groups/components/GroupHeaderMobile';
 import type { SettingsSection } from '@/features/groups/components/GroupSettingsDialog';
@@ -78,6 +79,7 @@ export function Component() {
     refetch,
   } = useGroupSettings(groupId);
   const { byMemberId: cachedMembersById } = useGroupMembersCache(groupId);
+  const { bannerSrc } = useGroupBanner(groupId);
   const group =
     fetchedGroup ??
     (entryPreview
@@ -163,7 +165,7 @@ export function Component() {
     status: group.status,
     statusLabel: GROUP_STATUS_LABELS[group.status],
     typeLabel: group.plan === 'PREMIUM' ? 'گروه پریمیوم' : 'گروه عادی',
-    bannerSrc: entryPreview?.bannerSrc,
+    bannerSrc,
     groupPhotoSrc:
       coverImage.src ??
       entryPreview?.photoSrc ??

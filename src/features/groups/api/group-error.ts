@@ -18,6 +18,7 @@ const messages: Readonly<Record<string, string>> = {
   GROUP_INACTIVE: 'این عملیات فقط در اکیپ فعال مجاز است.',
   GROUP_HAS_SETTLEMENTS: 'اکیپی که سابقه تسویه یا پرداخت دارد قابل حذف نیست.',
   GROUP_STATUS_TRANSITION: 'تغییر وضعیت درخواستی برای این اکیپ مجاز نیست.',
+  GROUP_INVALID_STATUS: 'وضعیت انتخاب‌شده برای اکیپ معتبر نیست.',
   GROUP_PENDING_SETTLEMENTS:
     'ابتدا پرداخت‌های در انتظار تأیید را تعیین تکلیف کنید.',
   GROUP_ACTIVE_INVITE_EXISTS: 'این اکیپ هم‌اکنون یک لینک دعوت فعال دارد.',

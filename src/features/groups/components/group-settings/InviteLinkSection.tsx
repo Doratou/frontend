@@ -30,7 +30,7 @@ function validateInvitePassword(value: string): string | null {
     return 'رمز عبور باید حداقل ۸ کاراکتر باشد.';
   }
   if (getUtf8ByteLength(value) > INVITE_PASSWORD_MAX_BYTES) {
-    return 'رمز عبور بیش از حد مجاز طولانی است (حداکثر ۷۲ بایت).';
+    return 'رمز عبور بیش از حد مجاز طولانی است.';
   }
   return null;
 }
@@ -256,10 +256,10 @@ function LinkForm({
           <PasswordField
             label={activeLink ? 'رمز عبور جدید (اختیاری)' : 'رمز عبور لینک'}
             placeholder="••••••••"
-            description="حداقل ۸ کاراکتر (حداکثر ۷۲ بایت)"
+            description="حداقل ۸ کاراکتر"
             error={
               getUtf8ByteLength(password) > INVITE_PASSWORD_MAX_BYTES
-                ? 'رمز عبور بیش از حد مجاز طولانی است (حداکثر ۷۲ بایت).'
+                ? 'رمز عبور بیش از حد مجاز طولانی است.'
                 : undefined
             }
             fieldSize="lg"

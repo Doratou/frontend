@@ -232,4 +232,26 @@
       font-size: var(--text-heading-3);
     }
   }
+
+  .auth-layout[data-redirecting] {
+    --auth-brand-size: clamp(5rem, 20vw, 6.25rem);
+    --auth-wordmark-size: clamp(2rem, 8.5vw, 2.5rem);
+    justify-content: center;
+  }
+
+  .auth-layout[data-redirecting] .auth-brand {
+    flex-direction: column;
+    margin-block: auto;
+  }
+
+  @media (min-width: 64rem) {
+    .auth-layout[data-redirecting] {
+      --auth-brand-size: 7rem;
+      --auth-wordmark-size: 2.75rem;
+    }
+
+    .auth-layout[data-redirecting] .auth-brand {
+      margin-block: 0;
+    }
+  }
 }

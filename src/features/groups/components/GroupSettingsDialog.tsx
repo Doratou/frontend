@@ -216,7 +216,7 @@ function GroupSettingsContent({
   const cover = externalCover ?? internalCover;
 
   const memberCount = group.memberCount;
-  const dangerLabel = isOwner ? 'آرشیو و حذف' : 'خروج از اکیپ';
+  const dangerLabel = isOwner ? 'وضعیت و حذف' : 'خروج از اکیپ';
 
   const sections = useMemo(
     () => [

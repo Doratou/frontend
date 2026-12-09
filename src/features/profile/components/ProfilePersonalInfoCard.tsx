@@ -69,7 +69,8 @@ function ContactTextField({
           dir={hasValue ? 'ltr' : 'rtl'}
           readOnly
           iconCircle={false}
-          value={displayValue ?? emptyStatusLabel}
+          value={displayValue ?? ''}
+          placeholder={!hasValue ? emptyStatusLabel : undefined}
           description={hasValue && !verified ? unverifiedLabel : undefined}
           status={verified ? 'success' : 'default'}
           statusIconPosition="inside"
@@ -77,7 +78,7 @@ function ContactTextField({
           onClick={!hasValue ? onOpen : undefined}
           className={
             !hasValue
-              ? 'cursor-pointer text-neutral-50'
+              ? 'cursor-pointer caret-transparent select-none placeholder:text-neutral-50'
               : tabularNums
                 ? 'tabular-nums'
                 : undefined
@@ -327,7 +328,7 @@ export function ProfilePersonalInfoCard({
             emptyStatusLabel="ایمیلی ثبت نشده است"
             unverifiedLabel="ایمیل ثبت شده است."
             displayValue={email?.trim() || null}
-            isVerified={isEmailVerified}
+            isVerified={Boolean(email?.trim()) || isEmailVerified}
             icon={<Mail className="size-4" />}
             onOpen={() => onOpenContactDialog('email')}
           />

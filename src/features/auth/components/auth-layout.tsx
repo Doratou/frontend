@@ -7,6 +7,7 @@ import type {
   RegistrationInput,
   ResetGrant,
 } from '@/features/auth/types';
+import { useAuthStore } from '@/stores/auth-store';
 import { AuthTransition } from './auth-transition';
 import './auth.css';
 
@@ -22,6 +23,9 @@ function resolveAuthView(handle: unknown): AuthView {
 export function Component() {
   const location = useLocation();
   const view = resolveAuthView(useMatches().at(-1)?.handle);
+  const authStatus = useAuthStore((state) => state.status);
+  const isRedirectingAuthenticated =
+    view !== 'change-password' && authStatus === 'authenticated';
   const isLogin = location.pathname.startsWith('/login');
   const [identifier, setIdentifier] = useState('');
   const [challenge, setChallenge] = useState<OtpChallenge | null>(null);
@@ -42,7 +46,10 @@ export function Component() {
   });
 
   return (
-    <div className="auth-layout relative isolate flex flex-col items-center bg-background">
+    <div
+      className="auth-layout relative isolate flex flex-col items-center bg-background"
+      data-redirecting={isRedirectingAuthenticated ? '' : undefined}
+    >
       <a
         href="#auth-content"
         className="sr-only z-10 bg-card p-3 focus:not-sr-only focus:absolute"
@@ -66,14 +73,18 @@ export function Component() {
           دوراتو
         </span>
       </Link>
-      <main id="auth-content" className="auth-card">
-        <AuthTransition
-          transitionKey={isLogin ? '/login' : location.pathname}
-          animateHeight={!isLogin}
-        >
-          {outlet}
-        </AuthTransition>
-      </main>
+      {isRedirectingAuthenticated ? (
+        outlet
+      ) : (
+        <main id="auth-content" className="auth-card">
+          <AuthTransition
+            transitionKey={isLogin ? '/login' : location.pathname}
+            animateHeight={!isLogin}
+          >
+            {outlet}
+          </AuthTransition>
+        </main>
+      )}
       <div className="auth-mobile-art" aria-hidden="true" />
     </div>
   );
