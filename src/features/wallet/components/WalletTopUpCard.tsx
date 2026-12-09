@@ -1,7 +1,6 @@
 import { useState, type ChangeEvent } from 'react';
 import {
   Check,
-  Coins,
   Lock,
   Minus,
   Plus,
@@ -134,23 +133,16 @@ export function WalletTopUpCard({
   return (
     <section
       aria-label="افزایش توکن"
-      className="flex flex-col gap-4 rounded-[20px] border border-white bg-white p-4.5 shadow-[0_4px_14px_rgba(58,53,135,0.05)] sm:gap-5 sm:p-6"
+      className="flex flex-col gap-4 rounded-[20px] border border-white bg-white p-4.5 sm:gap-5 sm:p-6"
     >
       {/* Header */}
-      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h2 className="text-heading-5 font-bold text-primary-80 sm:text-heading-4">
-            افزایش توکن
-          </h2>
-          <p className="mt-0.5 text-caption text-neutral-50">
-            یک بسته انتخاب کنید یا تعداد دلخواه وارد کنید
-          </p>
-        </div>
-
-        <div className="inline-flex w-fit items-center gap-1.5 rounded-full border border-accent-20 bg-accent-10 px-3 py-1 text-caption font-medium text-accent-70">
-          <Coins className="size-3.5 text-accent-50" aria-hidden="true" />
-          <span>هر توکن {formatNumber(tokenRateToman)} تومان</span>
-        </div>
+      <div>
+        <h2 className="text-heading-5 font-bold text-primary-80 sm:text-heading-4">
+          افزایش توکن
+        </h2>
+        <p className="mt-0.5 text-caption text-neutral-50">
+          یک بسته انتخاب کنید یا تعداد دلخواه وارد کنید
+        </p>
       </div>
 
       {/* Packages + Custom option */}
@@ -170,22 +162,24 @@ export function WalletTopUpCard({
                 aria-checked={isSelected}
                 onClick={() => setSelection(pkg.id)}
                 className={cn(
-                  'group flex cursor-pointer flex-col gap-3 rounded-2xl border p-3.5 text-start transition-all sm:p-4',
+                  'group flex cursor-pointer flex-col justify-between gap-3 rounded-2xl border p-3.5 text-start transition-all sm:gap-3.5 sm:p-4',
                   isSelected
-                    ? 'border-[1.5px] border-primary-60 bg-primary-10/35 shadow-[0_4px_14px_rgba(86,80,176,0.1)]'
+                    ? 'border-[1.5px] border-primary-60 bg-primary-10/40 shadow-[0_6px_16px_rgba(86,80,176,0.12)]'
                     : 'border-primary-10 bg-white hover:border-primary-20 hover:bg-primary-10/15',
                 )}
               >
-                <div className="flex min-h-5 items-center justify-between gap-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
+                    <span className="text-heading-mobile-4 font-extrabold text-primary-80 tabular-nums sm:text-heading-5">
+                      {formatNumber(pkg.tokens)} توکن
+                    </span>
+                    <PackageBadge pkg={pkg} />
+                  </div>
                   <RadioIndicator selected={isSelected} />
-                  <PackageBadge pkg={pkg} />
                 </div>
 
-                <div className="flex flex-col gap-0.5">
-                  <span className="text-heading-mobile-4 font-bold text-primary-80 tabular-nums sm:text-heading-5">
-                    {formatNumber(pkg.tokens)} توکن
-                  </span>
-                  <span className="text-paragraph-sm font-medium text-primary-80 tabular-nums">
+                <div className="flex flex-col gap-0.5 border-t border-primary-10/80 pt-2.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-2">
+                  <span className="text-paragraph-sm font-bold text-primary-80 tabular-nums sm:text-paragraph-md">
                     {formatNumber(pkg.priceToman)} تومان
                   </span>
                   <span className="text-caption text-neutral-50 tabular-nums">

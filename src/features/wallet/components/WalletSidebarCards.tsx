@@ -1,33 +1,50 @@
 import { Link } from 'react-router';
-import { Coins, Gift, Headphones, Info } from 'lucide-react';
+import { ChevronLeft, Clock, Headphones, Info } from 'lucide-react';
+import coinIcon from '@/assets/header/coin.svg';
+import completionGiftIcon from '@/assets/profile/completion-gift.webp';
 import { Button } from '@/components/ui/button';
 import { formatNumber } from '@/utils/format';
 
 export interface WalletTokenValueCardProps {
-  balance: number;
   tokenRateToman: number;
   rateUpdatedAt: string;
 }
 
 export function WalletTokenValueCard({
-  balance,
   tokenRateToman,
   rateUpdatedAt,
 }: WalletTokenValueCardProps) {
-  const balanceValueToman = balance * tokenRateToman;
-
   return (
     <section
       aria-label="ارزش توکن"
-      className="flex flex-col gap-3.5 rounded-[20px] border border-white bg-white p-4.5 shadow-[0_4px_14px_rgba(58,53,135,0.05)] sm:p-5"
+      className="relative isolate flex flex-col gap-5 overflow-hidden rounded-[24px] border border-primary-10 bg-gradient-to-br from-white via-white to-accent-10/70 p-5 sm:p-6"
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-2.5">
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -end-12 -top-12 -z-10 size-44 rounded-full bg-accent-10 blur-3xl"
+      />
+      <img
+        src={coinIcon}
+        alt=""
+        aria-hidden="true"
+        width={120}
+        height={120}
+        className="pointer-events-none absolute -start-5 -bottom-5 -z-10 size-28 rotate-[-12deg] object-contain opacity-[0.12]"
+      />
+
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
           <span
             aria-hidden="true"
-            className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent-10 text-accent-50"
+            className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-white shadow-[0_2px_10px_rgba(58,53,135,0.12)] ring-4 ring-accent-10"
           >
-            <Coins className="size-5" />
+            <img
+              src={coinIcon}
+              alt=""
+              width={24}
+              height={24}
+              className="size-6 object-contain"
+            />
           </span>
           <div>
             <h2 className="text-heading-6 font-bold text-primary-80">
@@ -37,41 +54,29 @@ export function WalletTokenValueCard({
           </div>
         </div>
 
-        <div className="text-end">
-          <div className="flex items-baseline justify-end gap-1">
-            <span className="text-heading-3 font-extrabold text-primary-80 tabular-nums sm:text-heading-2">
-              {formatNumber(tokenRateToman)}
-            </span>
-            <span className="text-caption font-medium text-neutral-60">
-              تومان
-            </span>
-          </div>
-        </div>
+        <span className="flex items-center gap-1.5 rounded-full bg-primary-10/70 px-2.5 py-1 text-caption text-neutral-60">
+          <Clock className="size-3.5 text-primary-60" aria-hidden="true" />
+          <span className="font-semibold text-primary-80">{rateUpdatedAt}</span>
+        </span>
       </div>
 
-      <div className="flex flex-col gap-2 border-t border-primary-10 pt-3 text-caption">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-neutral-50">ارزش موجودی شما</span>
-          <span className="font-bold text-primary-80 tabular-nums">
-            {formatNumber(balanceValueToman)} تومان
-          </span>
-        </div>
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-neutral-50">آخرین به‌روزرسانی نرخ</span>
-          <span className="font-bold text-primary-80">{rateUpdatedAt}</span>
-        </div>
+      <div className="flex items-baseline gap-2">
+        <span className="text-[38px] leading-none font-extrabold tracking-tight text-primary-80 tabular-nums">
+          {formatNumber(tokenRateToman)}
+        </span>
+        <span className="text-body-2 font-semibold text-neutral-60">تومان</span>
       </div>
 
-      <div className="flex items-start gap-2 rounded-xl bg-primary-10/75 p-3 text-caption leading-5 text-neutral-60">
+      <p className="flex items-start gap-2 border-t border-primary-10 pt-3.5 text-caption leading-5 text-neutral-50">
         <Info
           className="mt-0.5 size-4 shrink-0 text-primary-60"
           aria-hidden="true"
         />
-        <p>
+        <span>
           نرخ توکن ممکن است تغییر کند؛ مبلغ نهایی هر خرید هنگام پرداخت نمایش
           داده می‌شود.
-        </p>
-      </div>
+        </span>
+      </p>
     </section>
   );
 }
@@ -95,25 +100,27 @@ export function WalletFreeTokensCard({
   return (
     <section
       aria-label="توکن رایگان بگیرید"
-      className="flex flex-col gap-3.5 rounded-[20px] border border-accent-20 bg-accent-10/70 p-4.5 shadow-[0_4px_14px_rgba(249,178,51,0.08)] sm:p-5"
+      className="flex flex-col gap-3.5 rounded-[20px] border border-accent-20 bg-accent-10/70 p-4.5 sm:p-5"
     >
-      <div className="flex items-start gap-2.5">
-        <span
-          aria-hidden="true"
-          className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent-20/80 text-accent-70"
-        >
-          <Gift className="size-5" />
-        </span>
+      <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-heading-6 font-bold text-accent-80">
             توکن رایگان بگیرید
           </h2>
-          <p className="mt-0.5 text-caption text-accent-70/90">
+          <p className="mt-0.5 text-caption leading-5 text-accent-70/90">
             {isCompleted
               ? `همه‌ی مراحل پروفایل تکمیل شد و ${formatNumber(giftTokens)} توکن هدیه دریافت کردید`
               : `با تکمیل پروفایل ${formatNumber(giftTokens)} توکن هدیه می‌گیرید`}
           </p>
         </div>
+        <img
+          src={completionGiftIcon}
+          alt=""
+          aria-hidden="true"
+          width={56}
+          height={56}
+          className="size-13 shrink-0 object-contain drop-shadow-[0_6px_12px_rgba(167,112,13,0.22)] select-none"
+        />
       </div>
 
       <div className="flex flex-col gap-1.5">
@@ -160,12 +167,23 @@ export function WalletSupportCard({ onOpenSupport }: WalletSupportCardProps) {
   return (
     <section
       aria-label="پشتیبانی پرداخت"
-      className="flex flex-col gap-3.5 rounded-[20px] border border-white bg-white p-4.5 shadow-[0_4px_14px_rgba(58,53,135,0.05)] sm:p-5"
+      className="relative isolate flex flex-col gap-4 overflow-hidden rounded-[24px] border border-primary-10 bg-gradient-to-br from-white via-white to-primary-10/70 p-5 sm:p-6"
     >
-      <div className="flex items-start gap-2.5">
+      {/* تزئین پس‌زمینه: درخشش نرم + آیکون بزرگ و کم‌رنگ */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -end-12 -top-12 -z-10 size-44 rounded-full bg-primary-10 blur-3xl"
+      />
+      <Headphones
+        aria-hidden="true"
+        strokeWidth={1.5}
+        className="pointer-events-none absolute -start-6 -bottom-6 -z-10 size-32 rotate-[-12deg] text-primary-60 opacity-[0.08]"
+      />
+
+      <div className="flex items-start gap-3">
         <span
           aria-hidden="true"
-          className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-10 text-primary-70"
+          className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-white text-primary-70 shadow-[0_2px_10px_rgba(58,53,135,0.12)] ring-4 ring-primary-10"
         >
           <Headphones className="size-5" />
         </span>
@@ -173,7 +191,7 @@ export function WalletSupportCard({ onOpenSupport }: WalletSupportCardProps) {
           <h2 className="text-heading-6 font-bold text-primary-80">
             مشکلی در پرداخت دارید؟
           </h2>
-          <p className="mt-0.5 text-caption leading-5 text-neutral-50">
+          <p className="mt-1 text-caption leading-5 text-neutral-50">
             اگر مبلغ کسر شد ولی توکن اضافه نشد، با ما تماس بگیرید.
           </p>
         </div>
@@ -186,9 +204,13 @@ export function WalletSupportCard({ onOpenSupport }: WalletSupportCardProps) {
         size="lg"
         radius="lg"
         onClick={onOpenSupport}
-        className="w-full border-primary-20 bg-white text-button-sm font-semibold text-primary-80 hover:bg-primary-10/60"
+        className="group w-full justify-between border-primary-20 bg-white/80 text-button-sm font-semibold text-primary-80 shadow-[0_2px_8px_rgba(58,53,135,0.06)] hover:bg-white"
       >
-        ارتباط با پشتیبانی
+        <span>ارتباط با پشتیبانی</span>
+        <ChevronLeft
+          aria-hidden="true"
+          className="size-4 text-primary-60 transition-transform group-hover:-translate-x-0.5"
+        />
       </Button>
     </section>
   );

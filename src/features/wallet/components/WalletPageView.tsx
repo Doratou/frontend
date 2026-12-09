@@ -66,7 +66,6 @@ export function WalletPageView({
 
         <div className="flex min-w-0 flex-col gap-4">
           <WalletTokenValueCard
-            balance={summary.balance}
             tokenRateToman={summary.tokenRateToman}
             rateUpdatedAt={summary.rateUpdatedAt}
           />
