@@ -6,7 +6,7 @@ export interface WalletHeroCardProps {
   balance: number;
   totalPurchased: number;
   totalSpent: number;
-  tokenRateToman: number;
+  estimatedValueToman: number | null;
   onOpenTransactions: () => void;
 }
 
@@ -26,11 +26,9 @@ export function WalletHeroCard({
   balance,
   totalPurchased,
   totalSpent,
-  tokenRateToman,
+  estimatedValueToman,
   onOpenTransactions,
 }: WalletHeroCardProps) {
-  const estimatedValueToman = balance * tokenRateToman;
-
   return (
     <section
       aria-label="موجودی کیف پول"
@@ -114,13 +112,15 @@ export function WalletHeroCard({
               </span>
             </div>
 
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3.5 py-1 text-caption text-white/90 backdrop-blur-xs">
-              ارزش موجودی ≈
-              <b className="font-bold tabular-nums">
-                {formatNumber(estimatedValueToman)}
-              </b>
-              تومان
-            </span>
+            {estimatedValueToman != null && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3.5 py-1 text-caption text-white/90 backdrop-blur-xs">
+                ارزش موجودی ≈
+                <b className="font-bold tabular-nums">
+                  {formatNumber(estimatedValueToman)}
+                </b>
+                تومان
+              </span>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-3 sm:flex">

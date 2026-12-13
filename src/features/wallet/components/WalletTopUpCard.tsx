@@ -7,34 +7,31 @@ import {
   Shield,
   SlidersHorizontal,
 } from 'lucide-react';
+import { ErrorState } from '@/components/custom/error-state';
 import { LoadingButton } from '@/components/custom/loading-button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { formatNumber, toEnglishDigits, toPersianDigits } from '@/utils/format';
-import {
-  CUSTOM_TOKEN_DEFAULT,
-  CUSTOM_TOKEN_MAX,
-  CUSTOM_TOKEN_MIN,
-  CUSTOM_TOKEN_PRESETS,
-  TOKEN_PACKAGES,
-} from '../constants';
-import type { TokenPackage, TopUpSelection } from '../types';
+import { CUSTOM_TOKEN_DEFAULT, CUSTOM_TOKEN_PRESETS } from '../constants';
+import type { TokenPackage, TopUpSelection, WalletOffers } from '../types';
 
 export interface WalletTopUpCardProps {
-  tokenRateToman: number;
+  offers: WalletOffers | null;
+  isLoadingOffers?: boolean;
+  offersError?: string | null;
+  onRetryOffers?: () => void;
   isPaying?: boolean;
   onPay: (payload: {
+    packageId?: string;
+    tokenAmount?: number;
+    expectedAmountToman: number;
     tokens: number;
-    amountToman: number;
-    pricePerTokenToman: number;
   }) => void;
 }
 
-function clampCustomTokens(value: number): number {
-  if (!Number.isFinite(value)) return CUSTOM_TOKEN_MIN;
-  return Math.min(
-    CUSTOM_TOKEN_MAX,
-    Math.max(CUSTOM_TOKEN_MIN, Math.round(value)),
-  );
+function clampCustomTokens(value: number, min: number, max: number): number {
+  if (!Number.isFinite(value)) return min;
+  return Math.min(max, Math.max(min, Math.round(value)));
 }
 
 function RadioIndicator({ selected }: { selected: boolean }) {
@@ -70,32 +67,104 @@ function PackageBadge({ pkg }: { pkg: TokenPackage }) {
 }
 
 export function WalletTopUpCard({
-  tokenRateToman,
+  offers,
+  isLoadingOffers = false,
+  offersError = null,
+  onRetryOffers,
   isPaying = false,
   onPay,
 }: WalletTopUpCardProps) {
-  const [selection, setSelection] = useState<TopUpSelection>('pkg-50');
+  const [userSelection, setUserSelection] = useState<TopUpSelection | null>(
+    null,
+  );
   const [customTokens, setCustomTokens] =
     useState<number>(CUSTOM_TOKEN_DEFAULT);
   const [customInputText, setCustomInputText] = useState<string>(
     toPersianDigits(CUSTOM_TOKEN_DEFAULT),
   );
 
-  const isCustom = selection === 'custom';
-  const defaultPackage = TOKEN_PACKAGES[2] ?? TOKEN_PACKAGES[0]!;
-  const selectedPackage =
-    TOKEN_PACKAGES.find((pkg) => pkg.id === selection) ?? defaultPackage;
+  if (isLoadingOffers) {
+    return (
+      <section
+        aria-label="افزایش توکن"
+        className="flex flex-col gap-4 rounded-[20px] border border-white bg-white p-4.5 sm:gap-5 sm:p-6"
+      >
+        <div className="space-y-2">
+          <Skeleton className="h-6 w-32" />
+          <Skeleton className="h-4 w-60" />
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          {Array.from({ length: 4 }).map((_, idx) => (
+            <Skeleton key={idx} className="h-24 rounded-2xl" />
+          ))}
+        </div>
+        <Skeleton className="h-16 rounded-2xl" />
+        <Skeleton className="h-12 rounded-xl" />
+      </section>
+    );
+  }
 
-  const activeTokens = isCustom ? customTokens : selectedPackage.tokens;
+  if (offersError || !offers) {
+    return (
+      <section
+        aria-label="افزایش توکن"
+        className="flex flex-col gap-4 rounded-[20px] border border-white bg-white p-4.5 sm:gap-5 sm:p-6"
+      >
+        <div>
+          <h2 className="text-heading-5 font-bold text-primary-80 sm:text-heading-4">
+            افزایش توکن
+          </h2>
+          <p className="mt-0.5 text-caption text-neutral-50">
+            یک بسته انتخاب کنید یا تعداد دلخواه وارد کنید
+          </p>
+        </div>
+        <div className="py-8">
+          <ErrorState
+            error={offersError}
+            title="امکان دریافت بسته‌های توکن وجود ندارد"
+            description={offersError ?? 'لطفاً دوباره تلاش کنید.'}
+            onRetry={onRetryOffers}
+          />
+        </div>
+      </section>
+    );
+  }
+
+  const defaultSelection: TopUpSelection =
+    offers.packages.find((pkg) => pkg.isPopular)?.id ??
+    offers.packages[0]?.id ??
+    'custom';
+
+  const selection =
+    userSelection === 'custom' ||
+    (userSelection != null &&
+      offers.packages.some((pkg) => pkg.id === userSelection))
+      ? userSelection
+      : defaultSelection;
+
+  const isCustom = selection === 'custom';
+  const selectedPackage = offers.packages.find((pkg) => pkg.id === selection);
+
+  const minTokens = offers.customMinTokens;
+  const maxTokens = offers.customMaxTokens;
+  const clampedCustom = clampCustomTokens(customTokens, minTokens, maxTokens);
+
+  const activeTokens = isCustom
+    ? clampedCustom
+    : (selectedPackage?.tokens ?? clampedCustom);
   const activePricePerToken = isCustom
-    ? tokenRateToman
-    : selectedPackage.pricePerTokenToman;
+    ? offers.tokenRateToman
+    : (selectedPackage?.pricePerTokenToman ?? offers.tokenRateToman);
   const activeTotalPrice = isCustom
-    ? customTokens * tokenRateToman
-    : selectedPackage.priceToman;
+    ? clampedCustom * offers.tokenRateToman
+    : (selectedPackage?.priceToman ?? clampedCustom * offers.tokenRateToman);
+
+  const presets = CUSTOM_TOKEN_PRESETS.filter(
+    (preset) => preset >= minTokens && preset <= maxTokens,
+  );
 
   const updateCustomTokens = (next: number) => {
-    const clamped = clampCustomTokens(next);
+    const clamped = clampCustomTokens(next, minTokens, maxTokens);
     setCustomTokens(clamped);
     setCustomInputText(toPersianDigits(clamped));
   };
@@ -108,9 +177,9 @@ export function WalletTopUpCard({
     }
     const parsed = Number.parseInt(raw, 10);
     if (!Number.isNaN(parsed)) {
-      const bounded = Math.min(CUSTOM_TOKEN_MAX, parsed);
+      const bounded = Math.min(maxTokens, parsed);
       setCustomInputText(toPersianDigits(bounded));
-      if (bounded >= CUSTOM_TOKEN_MIN) {
+      if (bounded >= minTokens) {
         setCustomTokens(bounded);
       }
     }
@@ -118,15 +187,24 @@ export function WalletTopUpCard({
 
   const handleCustomInputBlur = () => {
     const raw = toEnglishDigits(customInputText).replace(/[^\d]/g, '');
-    const parsed = raw ? Number.parseInt(raw, 10) : CUSTOM_TOKEN_MIN;
+    const parsed = raw ? Number.parseInt(raw, 10) : minTokens;
     updateCustomTokens(parsed);
   };
 
   const handlePayClick = () => {
+    if (isCustom || !selectedPackage) {
+      onPay({
+        tokenAmount: activeTokens,
+        expectedAmountToman: activeTotalPrice,
+        tokens: activeTokens,
+      });
+      return;
+    }
+
     onPay({
-      tokens: activeTokens,
-      amountToman: activeTotalPrice,
-      pricePerTokenToman: activePricePerToken,
+      packageId: selectedPackage.id,
+      expectedAmountToman: selectedPackage.priceToman,
+      tokens: selectedPackage.tokens,
     });
   };
 
@@ -151,52 +229,54 @@ export function WalletTopUpCard({
         aria-label="انتخاب بسته توکن"
         className="flex flex-col gap-3"
       >
-        <div className="grid grid-cols-2 gap-3">
-          {TOKEN_PACKAGES.map((pkg) => {
-            const isSelected = selection === pkg.id;
-            return (
-              <button
-                key={pkg.id}
-                type="button"
-                role="radio"
-                aria-checked={isSelected}
-                onClick={() => setSelection(pkg.id)}
-                className={cn(
-                  'group flex cursor-pointer flex-col justify-between gap-3 rounded-2xl border p-3.5 text-start transition-all sm:gap-3.5 sm:p-4',
-                  isSelected
-                    ? 'border-[1.5px] border-primary-60 bg-primary-10/40 shadow-[0_6px_16px_rgba(86,80,176,0.12)]'
-                    : 'border-primary-10 bg-white hover:border-primary-20 hover:bg-primary-10/15',
-                )}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
-                    <span className="text-heading-mobile-4 font-extrabold text-primary-80 tabular-nums sm:text-heading-5">
-                      {formatNumber(pkg.tokens)} توکن
-                    </span>
-                    <PackageBadge pkg={pkg} />
+        {offers.packages.length > 0 && (
+          <div className="grid grid-cols-2 gap-3">
+            {offers.packages.map((pkg) => {
+              const isSelected = selection === pkg.id;
+              return (
+                <button
+                  key={pkg.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={isSelected}
+                  onClick={() => setUserSelection(pkg.id)}
+                  className={cn(
+                    'group flex cursor-pointer flex-col justify-between gap-3 rounded-2xl border p-3.5 text-start transition-all sm:gap-3.5 sm:p-4',
+                    isSelected
+                      ? 'border-[1.5px] border-primary-60 bg-primary-10/40 shadow-[0_6px_16px_rgba(86,80,176,0.12)]'
+                      : 'border-primary-10 bg-white hover:border-primary-20 hover:bg-primary-10/15',
+                  )}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
+                      <span className="text-heading-mobile-4 font-extrabold text-primary-80 tabular-nums sm:text-heading-5">
+                        {formatNumber(pkg.tokens)} توکن
+                      </span>
+                      <PackageBadge pkg={pkg} />
+                    </div>
+                    <RadioIndicator selected={isSelected} />
                   </div>
-                  <RadioIndicator selected={isSelected} />
-                </div>
 
-                <div className="flex flex-col gap-0.5 border-t border-primary-10/80 pt-2.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-2">
-                  <span className="text-paragraph-sm font-bold text-primary-80 tabular-nums sm:text-paragraph-md">
-                    {formatNumber(pkg.priceToman)} تومان
-                  </span>
-                  <span className="text-caption text-neutral-50 tabular-nums">
-                    هر توکن {formatNumber(pkg.pricePerTokenToman)} تومان
-                  </span>
-                </div>
-              </button>
-            );
-          })}
-        </div>
+                  <div className="flex flex-col gap-0.5 border-t border-primary-10/80 pt-2.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-2">
+                    <span className="text-paragraph-sm font-bold text-primary-80 tabular-nums sm:text-paragraph-md">
+                      {formatNumber(pkg.priceToman)} تومان
+                    </span>
+                    <span className="text-caption text-neutral-50 tabular-nums">
+                      هر توکن {formatNumber(pkg.pricePerTokenToman)} تومان
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {/* Custom amount toggle row */}
         <button
           type="button"
           role="radio"
           aria-checked={isCustom}
-          onClick={() => setSelection('custom')}
+          onClick={() => setUserSelection('custom')}
           className={cn(
             'flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border p-3.5 text-start transition-all sm:px-4 sm:py-3.5',
             isCustom
@@ -232,8 +312,8 @@ export function WalletTopUpCard({
                 تعداد توکن
               </span>
               <span className="text-caption text-neutral-50">
-                حداقل {formatNumber(CUSTOM_TOKEN_MIN)} و حداکثر{' '}
-                {formatNumber(CUSTOM_TOKEN_MAX)} توکن
+                حداقل {formatNumber(minTokens)} و حداکثر{' '}
+                {formatNumber(maxTokens)} توکن
               </span>
             </div>
 
@@ -241,8 +321,8 @@ export function WalletTopUpCard({
               <button
                 type="button"
                 aria-label="افزایش تعداد توکن"
-                disabled={customTokens >= CUSTOM_TOKEN_MAX}
-                onClick={() => updateCustomTokens(customTokens + 1)}
+                disabled={clampedCustom >= maxTokens}
+                onClick={() => updateCustomTokens(clampedCustom + 1)}
                 className="flex size-9 cursor-pointer items-center justify-center rounded-lg text-primary-70 transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <Plus className="size-4.5" />
@@ -261,42 +341,44 @@ export function WalletTopUpCard({
               <button
                 type="button"
                 aria-label="کاهش تعداد توکن"
-                disabled={customTokens <= CUSTOM_TOKEN_MIN}
-                onClick={() => updateCustomTokens(customTokens - 1)}
+                disabled={clampedCustom <= minTokens}
+                onClick={() => updateCustomTokens(clampedCustom - 1)}
                 className="flex size-9 cursor-pointer items-center justify-center rounded-lg text-primary-70 transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <Minus className="size-4.5" />
               </button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              {CUSTOM_TOKEN_PRESETS.map((preset) => {
-                const isPresetActive = customTokens === preset;
-                return (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => updateCustomTokens(preset)}
-                    className={cn(
-                      'h-8.5 min-w-13 cursor-pointer rounded-full border px-3.5 text-caption font-semibold tabular-nums transition-colors',
-                      isPresetActive
-                        ? 'border-primary-60 bg-primary-60 text-white shadow-[0_2px_8px_rgba(86,80,176,0.22)]'
-                        : 'border-primary-20 bg-white text-primary-80 hover:bg-primary-10/60',
-                    )}
-                  >
-                    {formatNumber(preset)}
-                  </button>
-                );
-              })}
-            </div>
+            {presets.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2">
+                {presets.map((preset) => {
+                  const isPresetActive = clampedCustom === preset;
+                  return (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => updateCustomTokens(preset)}
+                      className={cn(
+                        'h-8.5 min-w-13 cursor-pointer rounded-full border px-3.5 text-caption font-semibold tabular-nums transition-colors',
+                        isPresetActive
+                          ? 'border-primary-60 bg-primary-60 text-white shadow-[0_2px_8px_rgba(86,80,176,0.22)]'
+                          : 'border-primary-20 bg-white text-primary-80 hover:bg-primary-10/60',
+                      )}
+                    >
+                      {formatNumber(preset)}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
             <div className="flex items-center justify-between border-t border-primary-10 pt-3 text-caption">
               <span className="text-neutral-60 tabular-nums">
-                {formatNumber(customTokens)} توکن ×{' '}
-                {formatNumber(tokenRateToman)} تومان
+                {formatNumber(clampedCustom)} توکن ×{' '}
+                {formatNumber(offers.tokenRateToman)} تومان
               </span>
               <span className="text-heading-6 font-bold text-primary-80 tabular-nums">
-                {formatNumber(customTokens * tokenRateToman)} تومان
+                {formatNumber(clampedCustom * offers.tokenRateToman)} تومان
               </span>
             </div>
           </div>
@@ -325,7 +407,7 @@ export function WalletTopUpCard({
           size="xl"
           radius="lg"
           isLoading={isPaying}
-          loadingText="در حال انتقال به درگاه…"
+          loadingText="در حال ثبت پرداخت…"
           onClick={handlePayClick}
           startIcon={<Shield className="size-4.5" />}
           className="h-12 w-full bg-primary-70 text-button-md font-bold text-white shadow-[0_6px_18px_rgba(58,53,135,0.22)] hover:bg-primary-80 active:bg-primary-80"

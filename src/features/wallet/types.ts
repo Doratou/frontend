@@ -1,6 +1,6 @@
-export type TokenPackageId = 'pkg-10' | 'pkg-25' | 'pkg-50' | 'pkg-100';
+export type TokenPackageId = string;
 
-export type TopUpSelection = TokenPackageId | 'custom';
+export type TopUpSelection = 'custom' | (string & {});
 
 export type TokenPackageBadgeTone = 'success' | 'accent';
 
@@ -9,8 +9,18 @@ export interface TokenPackage {
   tokens: number;
   priceToman: number;
   pricePerTokenToman: number;
+  discountPercent: number;
+  isPopular: boolean;
   badge?: string;
   badgeTone?: TokenPackageBadgeTone;
+}
+
+export interface WalletOffers {
+  tokenRateToman: number;
+  rateUpdatedAt: string;
+  customMinTokens: number;
+  customMaxTokens: number;
+  packages: TokenPackage[];
 }
 
 export type WalletTransactionType = 'purchase' | 'usage' | 'gift';
@@ -25,20 +35,32 @@ export interface WalletTransaction {
   title: string;
   /** Tracking code for purchases, or description for gifts. */
   subtitle?: string;
+  /** Tracking code (LTR) for purchase transactions. */
+  trackingCode?: string;
   /** Group name badge for usage transactions (e.g. upgrading a group to premium). */
   groupName?: string;
   dateLabel: string;
   timeLabel: string;
-  /** Positive for purchase/gift, negative for usage. */
+  /** Positive for purchase/gift, negative for usage, 0 for failed purchase. */
   tokenDelta: number;
   status?: WalletTransactionStatus;
   paidAmountToman?: number;
+}
+
+export interface WalletProfileCompletion {
+  completedSteps: number;
+  totalSteps: number;
+  rewardTokens: number;
+  rewardGranted: boolean;
 }
 
 export interface WalletSummary {
   balance: number;
   totalPurchased: number;
   totalSpent: number;
-  tokenRateToman: number;
-  rateUpdatedAt: string;
+  rewardedTokens: number;
+  tokenRateToman: number | null;
+  rateUpdatedAt: string | null;
+  estimatedValueToman: number | null;
+  profileCompletion: WalletProfileCompletion;
 }

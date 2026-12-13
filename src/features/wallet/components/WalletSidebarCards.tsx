@@ -6,8 +6,8 @@ import { Button } from '@/components/ui/button';
 import { formatNumber } from '@/utils/format';
 
 export interface WalletTokenValueCardProps {
-  tokenRateToman: number;
-  rateUpdatedAt: string;
+  tokenRateToman: number | null;
+  rateUpdatedAt: string | null;
 }
 
 export function WalletTokenValueCard({
@@ -54,17 +54,31 @@ export function WalletTokenValueCard({
           </div>
         </div>
 
-        <span className="flex items-center gap-1.5 rounded-full bg-primary-10/70 px-2.5 py-1 text-caption text-neutral-60">
-          <Clock className="size-3.5 text-primary-60" aria-hidden="true" />
-          <span className="font-semibold text-primary-80">{rateUpdatedAt}</span>
-        </span>
+        {rateUpdatedAt && (
+          <span className="flex items-center gap-1.5 rounded-full bg-primary-10/70 px-2.5 py-1 text-caption text-neutral-60">
+            <Clock className="size-3.5 text-primary-60" aria-hidden="true" />
+            <span className="font-semibold text-primary-80">
+              {rateUpdatedAt}
+            </span>
+          </span>
+        )}
       </div>
 
       <div className="flex items-baseline gap-2">
-        <span className="text-[38px] leading-none font-extrabold tracking-tight text-primary-80 tabular-nums">
-          {formatNumber(tokenRateToman)}
-        </span>
-        <span className="text-body-2 font-semibold text-neutral-60">تومان</span>
+        {tokenRateToman != null ? (
+          <>
+            <span className="text-[38px] leading-none font-extrabold tracking-tight text-primary-80 tabular-nums">
+              {formatNumber(tokenRateToman)}
+            </span>
+            <span className="text-body-2 font-semibold text-neutral-60">
+              تومان
+            </span>
+          </>
+        ) : (
+          <span className="text-heading-5 font-bold text-neutral-50">
+            نرخ موقتاً نامشخص
+          </span>
+        )}
       </div>
 
       <p className="flex items-start gap-2 border-t border-primary-10 pt-3.5 text-caption leading-5 text-neutral-50">
@@ -85,17 +99,19 @@ export interface WalletFreeTokensCardProps {
   completedSteps: number;
   totalSteps: number;
   giftTokens: number;
+  rewardGranted?: boolean;
 }
 
 export function WalletFreeTokensCard({
   completedSteps,
   totalSteps,
   giftTokens,
+  rewardGranted = false,
 }: WalletFreeTokensCardProps) {
   const safeTotal = Math.max(1, totalSteps);
   const clampedCompleted = Math.min(safeTotal, Math.max(0, completedSteps));
   const percentage = Math.round((clampedCompleted / safeTotal) * 100);
-  const isCompleted = clampedCompleted >= safeTotal;
+  const isCompleted = rewardGranted || clampedCompleted >= safeTotal;
 
   return (
     <section

@@ -9,6 +9,8 @@ import {
   X,
 } from 'lucide-react';
 import { EmptyState } from '@/components/custom/empty-state';
+import { ErrorState } from '@/components/custom/error-state';
+import { LoadingButton } from '@/components/custom/loading-button';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -16,12 +18,17 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { formatNumber } from '@/utils/format';
+import { useWalletTransactionsInfiniteQuery } from '../api/wallet-api';
+import { getWalletErrorMessage } from '../api/wallet-error';
 import {
+  mapFilterToApiType,
   TRANSACTION_FILTER_OPTIONS,
   TRANSACTIONS_PAGE_SIZE,
 } from '../constants';
+import { mapWalletTransactionDto } from '../mappers';
 import type {
   WalletTransaction,
   WalletTransactionFilter,
@@ -31,7 +38,6 @@ import type {
 export interface WalletTransactionsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  transactions: readonly WalletTransaction[];
 }
 
 function TransactionIcon({ tx }: { tx: WalletTransaction }) {
@@ -96,7 +102,7 @@ function StatusBadge({ status }: { status?: WalletTransactionStatus }) {
 function TokenDeltaText({ tx }: { tx: WalletTransaction }) {
   const isPositive = tx.tokenDelta > 0;
   const isFailed = tx.status === 'failed';
-  const sign = isPositive ? '+' : '−';
+  const sign = tx.tokenDelta === 0 ? '' : isPositive ? '+' : '−';
   const absFormatted = formatNumber(Math.abs(tx.tokenDelta));
 
   const colorClass = isFailed
@@ -125,6 +131,10 @@ function TransactionDescription({ tx }: { tx: WalletTransaction }) {
             <Users className="size-3" aria-hidden="true" />
             <span className="truncate">{tx.groupName}</span>
           </span>
+        ) : tx.trackingCode ? (
+          <p className="truncate text-caption text-neutral-50">
+            کد پیگیری <bdi dir="ltr">{tx.trackingCode}</bdi>
+          </p>
         ) : tx.subtitle ? (
           <p className="truncate text-caption text-neutral-50">{tx.subtitle}</p>
         ) : null}
@@ -136,23 +146,23 @@ function TransactionDescription({ tx }: { tx: WalletTransaction }) {
 export function WalletTransactionsDialog({
   open,
   onOpenChange,
-  transactions,
 }: WalletTransactionsDialogProps) {
   const [filter, setFilter] = useState<WalletTransactionFilter>('all');
-  const [visibleCount, setVisibleCount] = useState(TRANSACTIONS_PAGE_SIZE);
+  const apiType = mapFilterToApiType(filter);
 
-  const filteredTransactions = useMemo(() => {
-    if (filter === 'all') return transactions;
-    return transactions.filter((tx) => tx.type === filter);
-  }, [transactions, filter]);
+  const transactionsQuery = useWalletTransactionsInfiniteQuery({
+    type: apiType,
+    limit: TRANSACTIONS_PAGE_SIZE,
+    enabled: open,
+  });
 
-  const visibleTransactions = filteredTransactions.slice(0, visibleCount);
-  const hasMore = visibleCount < filteredTransactions.length;
-
-  const handleFilterChange = (nextFilter: WalletTransactionFilter) => {
-    setFilter(nextFilter);
-    setVisibleCount(TRANSACTIONS_PAGE_SIZE);
-  };
+  const transactions = useMemo(
+    () =>
+      transactionsQuery.data?.pages.flatMap((page) =>
+        page.items.map(mapWalletTransactionDto),
+      ) ?? [],
+    [transactionsQuery.data],
+  );
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -206,7 +216,7 @@ export function WalletTransactionsDialog({
                   type="button"
                   role="tab"
                   aria-selected={isSelected}
-                  onClick={() => handleFilterChange(option.id)}
+                  onClick={() => setFilter(option.id)}
                   className={cn(
                     'cursor-pointer rounded-lg px-4 py-1.5 text-center text-caption font-medium transition-all sm:min-w-18',
                     isSelected
@@ -220,7 +230,22 @@ export function WalletTransactionsDialog({
             })}
           </div>
 
-          {visibleTransactions.length === 0 ? (
+          {transactionsQuery.isLoading ? (
+            <div className="flex flex-col gap-2.5">
+              {Array.from({ length: 4 }).map((_, idx) => (
+                <Skeleton key={idx} className="h-16 w-full rounded-2xl" />
+              ))}
+            </div>
+          ) : transactionsQuery.isError ? (
+            <div className="py-10">
+              <ErrorState
+                error={transactionsQuery.error}
+                title="خطا در دریافت تاریخچه تراکنش‌ها"
+                description={getWalletErrorMessage(transactionsQuery.error)}
+                onRetry={() => void transactionsQuery.refetch()}
+              />
+            </div>
+          ) : transactions.length === 0 ? (
             <EmptyState
               title="تراکنشی یافت نشد"
               description="در این دسته‌بندی هنوز تراکنشی ثبت نشده است."
@@ -238,7 +263,7 @@ export function WalletTransactionsDialog({
                   <span className="text-end">مبلغ پرداختی</span>
                 </div>
 
-                {visibleTransactions.map((tx) => (
+                {transactions.map((tx) => (
                   <div
                     key={tx.id}
                     className="grid grid-cols-[minmax(0,2.2fr)_1.1fr_0.9fr_0.9fr_1.1fr] items-center gap-3 rounded-2xl border border-primary-10 bg-white px-4 py-3 transition-colors hover:border-primary-20"
@@ -275,10 +300,11 @@ export function WalletTransactionsDialog({
 
               {/* Mobile Cards */}
               <div className="flex flex-col gap-2.5 md:hidden">
-                {visibleTransactions.map((tx) => {
+                {transactions.map((tx) => {
                   const isPositive = tx.tokenDelta > 0;
                   const isFailed = tx.status === 'failed';
-                  const sign = isPositive ? '+' : '−';
+                  const sign =
+                    tx.tokenDelta === 0 ? '' : isPositive ? '+' : '−';
                   const deltaColor = isFailed
                     ? 'text-neutral-60'
                     : isPositive
@@ -330,22 +356,22 @@ export function WalletTransactionsDialog({
           )}
 
           {/* Load More */}
-          {hasMore && (
+          {transactionsQuery.hasNextPage && (
             <div className="flex justify-center pt-1">
-              <Button
+              <LoadingButton
                 type="button"
                 variant="outline"
                 tone="primary"
                 size="lg"
                 radius="lg"
+                isLoading={transactionsQuery.isFetchingNextPage}
+                loadingText="در حال دریافت…"
                 endIcon={<ChevronDown className="size-4" />}
-                onClick={() =>
-                  setVisibleCount((prev) => prev + TRANSACTIONS_PAGE_SIZE)
-                }
+                onClick={() => void transactionsQuery.fetchNextPage()}
                 className="border-primary-20 bg-white px-5 text-button-sm font-semibold text-primary-80 hover:bg-primary-10/60"
               >
                 نمایش تراکنش‌های بیشتر
-              </Button>
+              </LoadingButton>
             </div>
           )}
         </div>

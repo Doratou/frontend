@@ -1,135 +1,178 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { ErrorState } from '@/components/custom/error-state';
+import { PageLoading } from '@/components/custom/page-loading';
 import { toast } from '@/components/custom/toast';
-import { useMyProfileQuery } from '@/features/profile/api/profile-api';
-import { WalletPageView } from '@/features/wallet/components/WalletPageView';
-import { DEFAULT_PROFILE_COMPLETION } from '@/features/wallet/constants';
+import { profileKeys } from '@/features/profile/api/query-keys';
+import { walletKeys } from '@/features/wallet/api/query-keys';
 import {
-  INITIAL_WALLET_SUMMARY,
-  MOCK_WALLET_TRANSACTIONS,
-} from '@/features/wallet/mock-data';
-import type { WalletTransaction } from '@/features/wallet/types';
+  usePurchaseTokensMutation,
+  useWalletOffersQuery,
+  useWalletSummaryQuery,
+} from '@/features/wallet/api/wallet-api';
+import {
+  getWalletErrorCode,
+  getWalletErrorMessage,
+} from '@/features/wallet/api/wallet-error';
+import { WalletPageView } from '@/features/wallet/components/WalletPageView';
+import {
+  mapWalletOffersDto,
+  mapWalletSummaryDto,
+} from '@/features/wallet/mappers';
 import { useAuthStore } from '@/stores/auth-store';
-import { formatNumber, toPersianDigits } from '@/utils/format';
+import { formatNumber } from '@/utils/format';
+
+function createIdempotencyKey(): string {
+  if (
+    typeof crypto !== 'undefined' &&
+    typeof crypto.randomUUID === 'function'
+  ) {
+    return crypto.randomUUID();
+  }
+  return `wallet-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
 
 export function Component() {
+  const queryClient = useQueryClient();
   const authUser = useAuthStore((state) => state.user);
   const setUser = useAuthStore((state) => state.setUser);
 
-  const profileQuery = useMyProfileQuery({
+  const summaryQuery = useWalletSummaryQuery({
     enabled: Boolean(authUser),
   });
-
-  const [purchasedOffset, setPurchasedOffset] = useState(0);
-  const [extraTransactions, setExtraTransactions] = useState<
-    WalletTransaction[]
-  >([]);
-  const [isPaying, setIsPaying] = useState(false);
-
-  const remoteProfile = profileQuery.data;
-
-  const profileCompletion = useMemo(() => {
-    if (!remoteProfile && !authUser) {
-      return {
-        completedSteps: DEFAULT_PROFILE_COMPLETION.completedSteps,
-        totalSteps: DEFAULT_PROFILE_COMPLETION.totalSteps,
-      };
-    }
-
-    const displayName =
-      remoteProfile?.displayName ?? authUser?.displayName ?? '';
-    const hasAvatar = Boolean(
-      remoteProfile?.avatarAttachmentId ?? authUser?.avatarAttachmentId,
-    );
-    const hasVerifiedPhone = remoteProfile
-      ? Boolean(remoteProfile.phone?.trim()) && remoteProfile.isPhoneVerified
-      : Boolean(authUser?.phone?.trim());
-    const hasEmail = remoteProfile
-      ? Boolean(remoteProfile.email?.trim()) && remoteProfile.isEmailVerified
-      : Boolean(authUser?.email?.trim());
-
-    const steps = [
-      displayName.trim().length >= 2,
-      hasAvatar,
-      hasVerifiedPhone,
-      hasEmail,
-      Boolean(remoteProfile?.isTelegramConnected),
-    ];
-
-    return {
-      completedSteps: steps.filter(Boolean).length,
-      totalSteps: steps.length,
-    };
-  }, [authUser, remoteProfile]);
-
-  const baseBalance =
-    remoteProfile?.walletBalance ??
-    authUser?.wallet ??
-    INITIAL_WALLET_SUMMARY.balance;
+  const offersQuery = useWalletOffersQuery({
+    enabled: Boolean(authUser),
+  });
+  const purchaseMutation = usePurchaseTokensMutation();
 
   const summary = useMemo(
-    () => ({
-      ...INITIAL_WALLET_SUMMARY,
-      balance: baseBalance + (authUser ? 0 : purchasedOffset),
-      totalPurchased: INITIAL_WALLET_SUMMARY.totalPurchased + purchasedOffset,
-    }),
-    [authUser, baseBalance, purchasedOffset],
+    () => (summaryQuery.data ? mapWalletSummaryDto(summaryQuery.data) : null),
+    [summaryQuery.data],
   );
 
-  const transactions = useMemo(
-    () => [...extraTransactions, ...MOCK_WALLET_TRANSACTIONS],
-    [extraTransactions],
+  const offers = useMemo(
+    () => (offersQuery.data ? mapWalletOffersDto(offersQuery.data) : null),
+    [offersQuery.data],
   );
+
+  useEffect(() => {
+    if (!summaryQuery.data) return;
+    const current = useAuthStore.getState().user;
+    if (!current || (current.wallet ?? 0) === summaryQuery.data.wallet) return;
+    setUser({
+      ...current,
+      wallet: summaryQuery.data.wallet,
+    });
+  }, [summaryQuery.data, setUser]);
 
   const handlePay = ({
+    packageId,
+    tokenAmount,
+    expectedAmountToman,
     tokens,
-    amountToman,
   }: {
+    packageId?: string;
+    tokenAmount?: number;
+    expectedAmountToman: number;
     tokens: number;
-    amountToman: number;
   }) => {
-    if (isPaying) return;
-    setIsPaying(true);
+    if (purchaseMutation.isPending) return;
 
-    window.setTimeout(() => {
-      setIsPaying(false);
-      setPurchasedOffset((prev) => prev + tokens);
+    purchaseMutation.mutate(
+      {
+        packageId,
+        tokenAmount,
+        expectedAmountToman,
+        idempotencyKey: createIdempotencyKey(),
+      },
+      {
+        onSuccess: (result) => {
+          const current = useAuthStore.getState().user;
+          if (current) {
+            setUser({
+              ...current,
+              wallet: result.balance_after,
+            });
+          }
+          void queryClient.invalidateQueries({ queryKey: profileKeys.me() });
 
-      if (authUser) {
-        setUser({
-          ...authUser,
-          wallet: (authUser.wallet ?? 0) + tokens,
-        });
-      }
+          if (result.status === 'SUCCEEDED') {
+            toast.success(
+              `${formatNumber(result.token_delta)} توکن به کیف پول شما اضافه شد`,
+              {
+                description: result.tracking_code
+                  ? `کد پیگیری: ${result.tracking_code}`
+                  : `مبلغ ${formatNumber(result.amount_toman ?? expectedAmountToman)} تومان ثبت شد.`,
+              },
+            );
+          } else {
+            toast.error('پرداخت ناموفق بود', {
+              description: result.tracking_code
+                ? `سفارش ${formatNumber(tokens)} توکن انجام نشد (کد پیگیری: ${result.tracking_code}).`
+                : 'موجودی توکن شما تغییر نکرد. می‌توانید دوباره تلاش کنید.',
+            });
+          }
+        },
+        onError: (error) => {
+          const code = getWalletErrorCode(error);
+          if (code === 'WALLET_PRICE_CHANGED') {
+            toast.warning('نرخ توکن تغییر کرده است', {
+              description:
+                'قیمت‌های جدید دریافت شدند؛ لطفاً مبلغ تازه را بررسی و دوباره پرداخت کنید.',
+            });
+            void queryClient.invalidateQueries({
+              queryKey: walletKeys.offers(),
+            });
+            void queryClient.invalidateQueries({
+              queryKey: walletKeys.summary(),
+            });
+            return;
+          }
 
-      const trackingCode = toPersianDigits(
-        Math.floor(100000 + Math.random() * 900000),
-      );
-      const newTx: WalletTransaction = {
-        id: `tx-local-${Date.now()}`,
-        type: 'purchase',
-        title: `خرید ${formatNumber(tokens)} توکن`,
-        subtitle: `کد پیگیری ${trackingCode}`,
-        dateLabel: 'هم‌اکنون',
-        timeLabel: 'امروز',
-        tokenDelta: tokens,
-        status: 'success',
-        paidAmountToman: amountToman,
-      };
-      setExtraTransactions((prev) => [newTx, ...prev]);
-
-      toast.success(`${formatNumber(tokens)} توکن به کیف پول شما اضافه شد`, {
-        description: `مبلغ ${formatNumber(amountToman)} تومان با موفقیت ثبت شد.`,
-      });
-    }, 650);
+          toast.error('خطا در ثبت پرداخت', {
+            description: getWalletErrorMessage(
+              error,
+              'پرداخت انجام نشد. لطفاً دوباره تلاش کنید.',
+            ),
+          });
+        },
+      },
+    );
   };
+
+  if (summaryQuery.isLoading) {
+    return <PageLoading />;
+  }
+
+  if (summaryQuery.isError || !summary) {
+    return (
+      <ErrorState
+        error={summaryQuery.error}
+        title="خطا در دریافت اطلاعات کیف پول"
+        description={getWalletErrorMessage(summaryQuery.error)}
+        onRetry={() => {
+          void summaryQuery.refetch();
+          void offersQuery.refetch();
+        }}
+      />
+    );
+  }
+
+  const offersError = offersQuery.isError
+    ? getWalletErrorMessage(
+        offersQuery.error,
+        'دریافت بسته‌های توکن با خطا مواجه شد.',
+      )
+    : null;
 
   return (
     <WalletPageView
       summary={summary}
-      transactions={transactions}
-      profileCompletedSteps={profileCompletion.completedSteps}
-      profileTotalSteps={profileCompletion.totalSteps}
-      isPaying={isPaying}
+      offers={offers}
+      isLoadingOffers={offersQuery.isLoading}
+      offersError={offersError}
+      onRetryOffers={() => void offersQuery.refetch()}
+      isPaying={purchaseMutation.isPending}
       onPay={handlePay}
     />
   );

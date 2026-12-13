@@ -1,6 +1,5 @@
 import { lazy, Suspense, useState } from 'react';
-import { DEFAULT_PROFILE_COMPLETION } from '../constants';
-import type { WalletSummary, WalletTransaction } from '../types';
+import type { WalletOffers, WalletSummary } from '../types';
 import { WalletHeroCard } from './WalletHeroCard';
 import {
   WalletFreeTokensCard,
@@ -23,27 +22,33 @@ const WalletSupportDialog = lazy(() =>
 
 export interface WalletPageViewProps {
   summary: WalletSummary;
-  transactions: readonly WalletTransaction[];
-  profileCompletedSteps?: number;
-  profileTotalSteps?: number;
+  offers: WalletOffers | null;
+  isLoadingOffers?: boolean;
+  offersError?: string | null;
+  onRetryOffers?: () => void;
   isPaying?: boolean;
   onPay: (payload: {
+    packageId?: string;
+    tokenAmount?: number;
+    expectedAmountToman: number;
     tokens: number;
-    amountToman: number;
-    pricePerTokenToman: number;
   }) => void;
 }
 
 export function WalletPageView({
   summary,
-  transactions,
-  profileCompletedSteps = DEFAULT_PROFILE_COMPLETION.completedSteps,
-  profileTotalSteps = DEFAULT_PROFILE_COMPLETION.totalSteps,
+  offers,
+  isLoadingOffers = false,
+  offersError = null,
+  onRetryOffers,
   isPaying = false,
   onPay,
 }: WalletPageViewProps) {
   const [isTransactionsOpen, setIsTransactionsOpen] = useState(false);
   const [isSupportOpen, setIsSupportOpen] = useState(false);
+
+  const tokenRateToman = offers?.tokenRateToman ?? summary.tokenRateToman;
+  const rateUpdatedAt = offers?.rateUpdatedAt ?? summary.rateUpdatedAt;
 
   return (
     <div className="flex w-full flex-col gap-4 pb-4">
@@ -51,14 +56,17 @@ export function WalletPageView({
         balance={summary.balance}
         totalPurchased={summary.totalPurchased}
         totalSpent={summary.totalSpent}
-        tokenRateToman={summary.tokenRateToman}
+        estimatedValueToman={summary.estimatedValueToman}
         onOpenTransactions={() => setIsTransactionsOpen(true)}
       />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_20.5rem] xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0">
           <WalletTopUpCard
-            tokenRateToman={summary.tokenRateToman}
+            offers={offers}
+            isLoadingOffers={isLoadingOffers}
+            offersError={offersError}
+            onRetryOffers={onRetryOffers}
             isPaying={isPaying}
             onPay={onPay}
           />
@@ -66,13 +74,14 @@ export function WalletPageView({
 
         <div className="flex min-w-0 flex-col gap-4">
           <WalletTokenValueCard
-            tokenRateToman={summary.tokenRateToman}
-            rateUpdatedAt={summary.rateUpdatedAt}
+            tokenRateToman={tokenRateToman}
+            rateUpdatedAt={rateUpdatedAt}
           />
           <WalletFreeTokensCard
-            completedSteps={profileCompletedSteps}
-            totalSteps={profileTotalSteps}
-            giftTokens={DEFAULT_PROFILE_COMPLETION.giftTokens}
+            completedSteps={summary.profileCompletion.completedSteps}
+            totalSteps={summary.profileCompletion.totalSteps}
+            giftTokens={summary.profileCompletion.rewardTokens}
+            rewardGranted={summary.profileCompletion.rewardGranted}
           />
           <WalletSupportCard onOpenSupport={() => setIsSupportOpen(true)} />
         </div>
@@ -83,7 +92,6 @@ export function WalletPageView({
           <WalletTransactionsDialog
             open={isTransactionsOpen}
             onOpenChange={setIsTransactionsOpen}
-            transactions={transactions}
           />
         </Suspense>
       )}
