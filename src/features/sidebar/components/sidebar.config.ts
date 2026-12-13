@@ -12,6 +12,7 @@ import {
   BarChart2,
   LoaderPinwheel,
   Sparkles,
+  Crown,
 } from 'lucide-react';
 import type { SidebarPage } from './sidebarAssets';
 
@@ -20,6 +21,7 @@ export interface SidebarNavItem {
   label: string;
   href: string;
   icon: LucideIcon;
+  accent?: boolean;
 }
 
 export const FIRST_HOMEPAGE_ITEM_LABEL = 'داشبورد';
@@ -57,6 +59,13 @@ export const SIDEBAR_NAV_ITEMS: Record<SidebarPage, SidebarNavItem[]> = {
     { id: 'lottery', label: 'قرعه‌کشی', href: 'lottery', icon: LoaderPinwheel },
     { id: 'gallery', label: 'گالری', href: 'gallery', icon: ImageIcon },
     { id: 'assistant', label: 'همیار', href: 'assistant', icon: Sparkles },
+    {
+      id: 'premium',
+      label: 'پریمیوم',
+      href: 'premium',
+      icon: Crown,
+      accent: true,
+    },
   ],
 };
 

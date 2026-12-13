@@ -26,12 +26,18 @@ export interface GroupHeaderProps {
   status?: GroupStatus;
   statusLabel: string;
   typeLabel: string;
+  isPremium?: boolean;
   bannerSrc?: string;
   groupPhotoSrc?: string;
   onGroupPhotoError?: () => void;
   members: GroupHeaderMember[];
   maxVisibleMembers?: number;
-  storage?: { usedGb: number; totalGb: number };
+  storage?: {
+    usedGb?: number;
+    totalGb?: number;
+    usedMib?: number;
+    totalMib?: number;
+  };
   creator: {
     name: string;
     avatarAttachmentId?: string | null;
@@ -51,6 +57,7 @@ export function GroupHeader({
   status = 'ACTIVE',
   statusLabel,
   typeLabel,
+  isPremium = false,
   bannerSrc = GROUP_HEADER_ASSETS.banner,
   groupPhotoSrc = GROUP_HEADER_ASSETS.groupPhotoSample,
   onGroupPhotoError,
@@ -111,7 +118,9 @@ export function GroupHeader({
                 dir="auto"
                 className="text-xs leading-5 font-medium whitespace-nowrap text-[#7f5201]"
               >
-                {GROUP_HEADER_LABELS.premium}
+                {isPremium
+                  ? GROUP_HEADER_LABELS.premiumStatus
+                  : GROUP_HEADER_LABELS.premium}
               </span>
               <Crown className="pointer-events-none size-3.75 stroke-[1.8] text-[#d0901d]" />
             </button>
@@ -153,7 +162,11 @@ export function GroupHeader({
             <StatusChip status={status} label={statusLabel} />
 
             <span className="flex h-6.5 items-center justify-center gap-1.5 overflow-hidden rounded-full border border-[#14b8a6] bg-white px-2.5 py-1 text-[#005249]">
-              <Leaf className="pointer-events-none size-3.5 stroke-[1.8] text-[#14b8a6]" />
+              {isPremium ? (
+                <Crown className="pointer-events-none size-3.5 stroke-[1.8] text-[#d0901d]" />
+              ) : (
+                <Leaf className="pointer-events-none size-3.5 stroke-[1.8] text-[#14b8a6]" />
+              )}
               <span
                 dir="auto"
                 className="text-center text-xs leading-4.5 font-medium text-[#005249]"

@@ -224,6 +224,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
             aria-label={collapsed ? item.label : undefined}
             className={({ isActive: navLinkIsActive }) => {
               const isActive = checkIsItemActive(item.href, navLinkIsActive);
+              if (item.accent) {
+                return `${theme.focusOutlineClass} group relative flex h-11 w-full items-center overflow-hidden rounded-xl border-[1.5px] no-underline transition-[background-color,border-color,box-shadow] duration-200 motion-reduce:transition-none ${
+                  isActive
+                    ? collapsed
+                      ? 'border-accent-40 bg-accent-20 shadow-[0_2px_4px_0_rgba(0,0,0,0.10)]'
+                      : 'border-accent-40 bg-accent-20'
+                    : 'border-transparent bg-transparent hover:bg-accent-10/90 data-[popup-open]:bg-accent-10/90'
+                }`;
+              }
               return `${theme.focusOutlineClass} group relative flex h-11 w-full items-center overflow-hidden rounded-xl border-[1.5px] no-underline transition-[background-color,border-color,box-shadow] duration-200 motion-reduce:transition-none ${
                 isActive
                   ? collapsed

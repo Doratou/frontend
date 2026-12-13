@@ -1,0 +1,203 @@
+import { useMemo, useState, type ReactNode } from 'react';
+import { Calendar, HardDrive, Sparkles, Users, Wallet } from 'lucide-react';
+import { DialogTitleBar } from '@/components/custom/dialog-title-bar';
+import { LoadingButton } from '@/components/custom/loading-button';
+import { toast } from '@/components/custom/toast';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { getPremiumErrorMessage } from '../api/premium-error';
+import { DEFAULT_TOPUP_AMOUNT } from '../config';
+import { formatTokens } from '../format';
+import { usePremiumQuote } from '../hooks/use-premium-quote';
+import { usePurchasePremium } from '../hooks/use-purchase-premium';
+import {
+  buildTopUpQuoteRequest,
+  formatTopUpNewMetric,
+  getTopUpModalMeta,
+} from '../top-up-meta';
+import type { GroupPlan, PremiumTopUpKind } from '../types';
+import { PremiumStepper } from './PremiumStepper';
+import { PremiumTopUpPreview } from './PremiumTopUpPreview';
+
+export interface PremiumTopUpModalProps {
+  groupId: string;
+  plan: GroupPlan;
+  kind: PremiumTopUpKind | null;
+  onClose: () => void;
+  onTopUpWallet: () => void;
+}
+
+const TOP_UP_ICONS: Record<PremiumTopUpKind, ReactNode> = {
+  duration: <Calendar className="size-6" />,
+  members: <Users className="size-6" />,
+  storage: <HardDrive className="size-6" />,
+  hamyar: <Sparkles className="size-6" />,
+};
+
+function TopUpModalBody({
+  groupId,
+  plan,
+  kind,
+  onClose,
+  onTopUpWallet,
+}: {
+  groupId: string;
+  plan: GroupPlan;
+  kind: PremiumTopUpKind;
+  onClose: () => void;
+  onTopUpWallet: () => void;
+}) {
+  const [amount, setAmount] = useState<number>(DEFAULT_TOPUP_AMOUNT[kind]);
+  const meta = getTopUpModalMeta(kind, plan);
+  const icon = TOP_UP_ICONS[kind];
+
+  const quoteRequest = useMemo(
+    () => buildTopUpQuoteRequest(kind, plan, amount),
+    [kind, plan, amount],
+  );
+  const quoteQuery = usePremiumQuote(groupId, quoteRequest, true);
+  const purchaseMutation = usePurchasePremium(groupId);
+
+  const quote = quoteQuery.data;
+  const hasEnoughBalance = quote ? quote.missingTokens <= 0 : true;
+  const quoteError = quoteQuery.isError
+    ? getPremiumErrorMessage(
+        quoteQuery.error,
+        'محاسبه‌ی قیمت انجام نشد. دوباره تلاش کنید.',
+      )
+    : null;
+
+  const newMetricValue = useMemo(
+    () => formatTopUpNewMetric(kind, plan, amount, quote),
+    [kind, plan, amount, quote],
+  );
+
+  const handleConfirm = async () => {
+    if (!quote) return;
+    try {
+      await purchaseMutation.mutateAsync(quote.quoteId);
+      toast.success(meta.successTitle);
+      onClose();
+    } catch (error) {
+      toast.error(
+        getPremiumErrorMessage(error, 'پرداخت انجام نشد. دوباره تلاش کنید.'),
+      );
+    }
+  };
+
+  return (
+    <>
+      <DialogTitleBar
+        tone="accent"
+        icon={icon}
+        title={meta.title}
+        description={meta.subtitle}
+        onClose={onClose}
+      />
+
+      <div className="flex flex-col gap-5 overflow-y-auto p-5 sm:p-6">
+        <PremiumStepper
+          title={meta.stepperTitle}
+          subtitle={meta.stepperSubtitle}
+          helperText={meta.helperText}
+          unit={meta.unit}
+          value={amount}
+          min={meta.min}
+          step={meta.step}
+          icon={icon}
+          onChange={setAmount}
+          disabled={purchaseMutation.isPending}
+        />
+
+        <PremiumTopUpPreview
+          newMetricLabel={meta.newMetricLabel}
+          newMetricValue={newMetricValue}
+          costLabel={meta.costLabel}
+          afterBalanceLabel={meta.afterBalanceLabel}
+          fallbackMemberCount={plan.activeMembers}
+          quote={quote}
+          isLoading={quoteQuery.isLoading}
+          isFetching={quoteQuery.isFetching}
+          errorMessage={quoteError}
+          onRetry={() => void quoteQuery.refetch()}
+        />
+      </div>
+
+      <div className="h-px w-full bg-neutral-20" />
+
+      <div className="flex items-center gap-3 p-5">
+        {hasEnoughBalance ? (
+          <LoadingButton
+            type="button"
+            tone="accent"
+            size="lg"
+            radius="lg"
+            isLoading={purchaseMutation.isPending}
+            loadingText="در حال پرداخت…"
+            disabled={!quote || quoteQuery.isFetching || Boolean(quoteError)}
+            onClick={() => void handleConfirm()}
+            startIcon={icon}
+            className="flex-1 text-primary-80 hover:text-primary-80"
+          >
+            {quote
+              ? `${meta.buttonVerb} · ${formatTokens(quote.priceTokens)}`
+              : meta.buttonVerb}
+          </LoadingButton>
+        ) : (
+          <Button
+            type="button"
+            tone="primary"
+            size="lg"
+            radius="lg"
+            onClick={() => {
+              onClose();
+              onTopUpWallet();
+            }}
+            startIcon={<Wallet className="size-5" />}
+            className="flex-1"
+          >
+            افزایش موجودی توکن
+          </Button>
+        )}
+
+        <Button
+          type="button"
+          variant="outline"
+          tone="primary"
+          size="lg"
+          radius="lg"
+          disabled={purchaseMutation.isPending}
+          onClick={onClose}
+          className="px-5"
+        >
+          انصراف
+        </Button>
+      </div>
+    </>
+  );
+}
+
+export function PremiumTopUpModal({
+  groupId,
+  plan,
+  kind,
+  onClose,
+  onTopUpWallet,
+}: PremiumTopUpModalProps) {
+  return (
+    <Dialog open={kind !== null} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-140 border border-neutral-30 bg-white">
+        {kind !== null && (
+          <TopUpModalBody
+            key={kind}
+            groupId={groupId}
+            plan={plan}
+            kind={kind}
+            onClose={onClose}
+            onTopUpWallet={onTopUpWallet}
+          />
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}

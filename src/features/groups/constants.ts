@@ -12,6 +12,7 @@ export const GROUP_STATUS_LABELS: Readonly<
 export const GROUP_HEADER_LABELS = {
   settings: 'تنظیمات',
   premium: 'پریمیوم کردن',
+  premiumStatus: 'وضعیت پریمیوم',
   moreAria: 'گزینه‌های بیشتر',
   createdBy: 'ایجاد شده توسط',
   backAria: 'بازگشت',
@@ -34,15 +35,28 @@ const storageNumberFormatter = new Intl.NumberFormat('fa-IR', {
 });
 
 export function formatGroupStorage(storage: {
-  usedGb: number;
-  totalGb: number;
+  usedGb?: number;
+  totalGb?: number;
+  usedMib?: number;
+  totalMib?: number;
 }): { label: string; percent: number } {
-  const usedFormatted = storageNumberFormatter.format(storage.usedGb);
-  const totalFormatted = storageNumberFormatter.format(storage.totalGb);
-  const ratio = Math.min(
-    Math.max(storage.usedGb / (storage.totalGb || 1), 0),
-    1,
-  );
+  if (storage.usedMib !== undefined && storage.totalMib !== undefined) {
+    const usedFormatted = storageNumberFormatter.format(storage.usedMib);
+    const totalFormatted = storageNumberFormatter.format(storage.totalMib);
+    const ratio = Math.min(
+      Math.max(storage.usedMib / (storage.totalMib || 1), 0),
+      1,
+    );
+    return {
+      label: `${usedFormatted} از ${totalFormatted} مگابایت`,
+      percent: Math.round(ratio * 100),
+    };
+  }
+  const usedGb = storage.usedGb ?? 0;
+  const totalGb = storage.totalGb ?? 0;
+  const usedFormatted = storageNumberFormatter.format(usedGb);
+  const totalFormatted = storageNumberFormatter.format(totalGb);
+  const ratio = Math.min(Math.max(usedGb / (totalGb || 1), 0), 1);
   return {
     label: `${usedFormatted} از ${totalFormatted} گیگابایت`,
     percent: Math.round(ratio * 100),

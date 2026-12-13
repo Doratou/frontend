@@ -20,4 +20,6 @@ export const ROOT_QUERY_KEYS = {
   assistantSuggestion: (groupId: string) =>
     ['assistant', groupId, 'suggestion'] as const,
   checklistGroup: (groupId: string) => ['checklist', groupId] as const,
+  premium: ['premium'] as const,
+  premiumGroup: (groupId: string) => ['premium', groupId] as const,
 } as const;
