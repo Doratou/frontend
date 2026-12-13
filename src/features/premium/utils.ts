@@ -11,16 +11,6 @@ export function clampPercent(used: number, total: number): number {
   return Math.max(0, Math.min(100, Math.round((used / total) * 100)));
 }
 
-export function generateIdempotencyKey(): string {
-  if (
-    typeof crypto !== 'undefined' &&
-    typeof crypto.randomUUID === 'function'
-  ) {
-    return crypto.randomUUID();
-  }
-  return `prem-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
-}
-
 export function resolveDongShareState(
   summary: PremiumPaymentsSummary,
 ): DongShareState {

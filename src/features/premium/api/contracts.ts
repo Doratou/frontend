@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { unwrapEnvelope } from '@/lib/api/envelope';
+import { paginationSchema } from '@/lib/api/pagination';
 
 const groupPlanTypeSchema = z
   .string()
@@ -116,12 +117,7 @@ export type PremiumPaymentDto = z.infer<typeof premiumPaymentDtoSchema>;
 
 export const premiumPaymentsResponseDtoSchema = z.object({
   items: z.array(premiumPaymentDtoSchema).optional().default([]),
-  pagination: z
-    .object({
-      page: z.number().int().positive().optional().default(1),
-      limit: z.number().int().positive().optional().default(20),
-      total: z.number().int().nonnegative().optional().default(0),
-    })
+  pagination: paginationSchema
     .optional()
     .default({ page: 1, limit: 20, total: 0 }),
   summary: z.object({

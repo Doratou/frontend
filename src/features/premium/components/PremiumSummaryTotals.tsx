@@ -15,7 +15,7 @@ export interface PremiumSummaryTotalsProps {
   quote: PremiumQuote | undefined;
   isQuoteFetching: boolean;
   onPurchase: () => void;
-  onTopUpWallet: () => void;
+  onTopUpWallet: (neededTokens?: number) => void;
   isPurchasing: boolean;
 }
 
@@ -139,7 +139,7 @@ export function PremiumSummaryTotals({
           tone="primary"
           size="lg"
           radius="lg"
-          onClick={onTopUpWallet}
+          onClick={() => onTopUpWallet(quote?.missingTokens)}
           startIcon={<Wallet className="size-5" />}
           className="w-full"
         >

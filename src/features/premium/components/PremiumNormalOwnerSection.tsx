@@ -18,7 +18,7 @@ import { usePurchasePremium } from '../hooks/use-purchase-premium';
 import type { GroupPlan, PremiumQuoteRequest } from '../types';
 import { HowPaymentWorksCard } from './HowPaymentWorksCard';
 import { PremiumNormalBanner } from './PremiumBanner';
-import { PremiumFeaturesCard } from './PremiumFeaturesCard';
+import { PremiumNormalFeaturesCard } from './PremiumFeaturesCard';
 import { PremiumStepper } from './PremiumStepper';
 import { PremiumSummaryCard } from './PremiumSummaryCard';
 
@@ -26,7 +26,7 @@ export interface PremiumNormalOwnerSectionProps {
   groupId: string;
   groupTitle: string;
   plan: GroupPlan;
-  onTopUpWallet: () => void;
+  onTopUpWallet: (neededTokens?: number) => void;
 }
 
 export function PremiumNormalOwnerSection({
@@ -55,6 +55,10 @@ export function PremiumNormalOwnerSection({
     [effectiveMemberLimit, extraDays, extraStorageMib],
   );
   const debouncedRequest = useDebouncedValue(rawRequest, QUOTE_DEBOUNCE_MS);
+  const isQuotePendingDebounce =
+    rawRequest.member_limit !== debouncedRequest.member_limit ||
+    rawRequest.extra_days !== debouncedRequest.extra_days ||
+    rawRequest.extra_storage_mib !== debouncedRequest.extra_storage_mib;
 
   const quoteQuery = usePremiumQuote(groupId, debouncedRequest, true);
   const purchaseMutation = usePurchasePremium(groupId);
@@ -67,7 +71,9 @@ export function PremiumNormalOwnerSection({
     : null;
 
   const handlePurchase = async () => {
-    if (!quoteQuery.data) return;
+    if (!quoteQuery.data || isQuotePendingDebounce || quoteQuery.isFetching) {
+      return;
+    }
     try {
       await purchaseMutation.mutateAsync(quoteQuery.data.quoteId);
       toast.success('اکیپ با موفقیت پریمیوم شد!');
@@ -136,7 +142,7 @@ export function PremiumNormalOwnerSection({
           />
         </section>
 
-        <PremiumFeaturesCard mode="normal" />
+        <PremiumNormalFeaturesCard />
       </div>
 
       <aside className="flex w-full shrink-0 flex-col gap-4 lg:w-96 xl:w-110.5">
@@ -146,7 +152,7 @@ export function PremiumNormalOwnerSection({
           extraStorageMib={extraStorageMib}
           quote={quoteQuery.data}
           isQuoteLoading={quoteQuery.isLoading}
-          isQuoteFetching={quoteQuery.isFetching}
+          isQuoteFetching={quoteQuery.isFetching || isQuotePendingDebounce}
           quoteError={quoteError}
           onRetryQuote={() => void quoteQuery.refetch()}
           onPurchase={() => void handlePurchase()}

@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 export interface PremiumStatusCardProps {
@@ -11,10 +10,7 @@ export interface PremiumStatusCardProps {
   progressPercent: number;
   footnote: string;
   variant?: 'default' | 'exhausted';
-  actionLabel?: string;
-  actionIcon?: ReactNode;
-  onAction?: () => void;
-  showAction?: boolean;
+  action?: ReactNode;
 }
 
 export function PremiumStatusCard({
@@ -26,10 +22,7 @@ export function PremiumStatusCard({
   progressPercent,
   footnote,
   variant = 'default',
-  actionLabel,
-  actionIcon,
-  onAction,
-  showAction = false,
+  action,
 }: PremiumStatusCardProps) {
   const isExhausted = variant === 'exhausted';
   const clampedPercent = Math.max(0, Math.min(100, progressPercent));
@@ -82,25 +75,7 @@ export function PremiumStatusCard({
         {footnote}
       </p>
 
-      {showAction && actionLabel && onAction && (
-        <Button
-          type="button"
-          variant={isExhausted ? 'default' : 'outline'}
-          tone="accent"
-          size="md"
-          radius="md"
-          onClick={onAction}
-          startIcon={actionIcon}
-          className={cn(
-            'mt-auto w-full',
-            isExhausted
-              ? 'text-primary-80 hover:text-primary-80'
-              : 'text-accent-70 hover:bg-accent-20/55 hover:text-accent-80',
-          )}
-        >
-          {actionLabel}
-        </Button>
-      )}
+      {action && <div className="mt-auto">{action}</div>}
     </div>
   );
 }

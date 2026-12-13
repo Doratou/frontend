@@ -2,7 +2,7 @@ import { Users } from 'lucide-react';
 import type { GroupPlan } from '../types';
 import { HowPaymentWorksCard } from './HowPaymentWorksCard';
 import { PremiumNormalBanner } from './PremiumBanner';
-import { PremiumFeaturesCard } from './PremiumFeaturesCard';
+import { PremiumNormalFeaturesCard } from './PremiumFeaturesCard';
 
 export interface PremiumNormalMemberSectionProps {
   groupTitle: string;
@@ -43,7 +43,7 @@ export function PremiumNormalMemberSection({
           </div>
         </section>
 
-        <PremiumFeaturesCard mode="normal" />
+        <PremiumNormalFeaturesCard />
       </div>
 
       <aside className="flex w-full shrink-0 flex-col gap-4 lg:w-96 xl:w-110.5">

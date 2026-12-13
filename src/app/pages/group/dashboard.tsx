@@ -186,11 +186,13 @@ export function Component() {
     groupPlan.premiumRemainingDays <= EXPIRY_WARNING_DAYS &&
     dismissedExpiryGroupId !== groupId;
 
+  const effectiveStatus = groupPlan?.status ?? group.status;
+
   const headerProps = {
     title: group.title,
     description: group.description,
-    status: group.status,
-    statusLabel: GROUP_STATUS_LABELS[group.status],
+    status: effectiveStatus,
+    statusLabel: GROUP_STATUS_LABELS[effectiveStatus],
     typeLabel: isPremium ? 'پریمیوم' : 'گروه عادی',
     isPremium,
     bannerSrc,

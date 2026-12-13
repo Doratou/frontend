@@ -8,16 +8,18 @@ import {
   Users,
 } from 'lucide-react';
 import { toast } from '@/components/custom/toast';
+import { Button } from '@/components/ui/button';
 import { formatNumber } from '@/utils/format';
 import { getPremiumErrorMessage } from '../api/premium-error';
 import { BASE_STORAGE_MIB } from '../config';
 import { formatMib, formatPersianLongDate } from '../format';
 import { usePremiumPayments } from '../hooks/use-premium-payments';
+import { usePurchasePremium } from '../hooks/use-purchase-premium';
 import { useSharePremiumPayments } from '../hooks/use-share-premium-payments';
 import type { GroupPlan, PremiumTopUpKind } from '../types';
 import { bytesToMib, clampPercent } from '../utils';
 import { PremiumActiveBanner } from './PremiumBanner';
-import { PremiumFeaturesCard } from './PremiumFeaturesCard';
+import { PremiumActiveFeaturesCard } from './PremiumFeaturesCard';
 import { PremiumPaymentsCard } from './PremiumPaymentsCard';
 import { PremiumStatusCard } from './PremiumStatusCard';
 import { PremiumTopUpModal } from './PremiumTopUpModal';
@@ -27,7 +29,7 @@ export interface PremiumActiveSectionProps {
   groupTitle: string;
   ownerName: string;
   plan: GroupPlan;
-  onTopUpWallet: () => void;
+  onTopUpWallet: (neededTokens?: number) => void;
   initialModal: PremiumTopUpKind | null;
 }
 
@@ -44,6 +46,7 @@ export function PremiumActiveSection({
   );
 
   const paymentsQuery = usePremiumPayments(groupId, true);
+  const purchaseMutation = usePurchasePremium(groupId);
   const shareMutation = useSharePremiumPayments(groupId);
 
   const canManage = plan.canManage && plan.status === 'ACTIVE';
@@ -77,6 +80,9 @@ export function PremiumActiveSection({
     }
   };
 
+  const outlineActionClass =
+    'w-full text-accent-70 hover:bg-accent-20/55 hover:text-accent-80';
+
   return (
     <>
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
@@ -96,10 +102,22 @@ export function PremiumActiveSection({
               secondaryValue={`روز مانده از ${formatNumber(totalDays)}`}
               progressPercent={clampPercent(remainingDays, totalDays)}
               footnote={`${formatNumber(elapsedDays)} روز از پریمیوم گذشته است`}
-              showAction={canManage}
-              actionLabel="تمدید مدت"
-              actionIcon={<Calendar className="size-4.5" />}
-              onAction={() => setActiveModal('duration')}
+              action={
+                canManage ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    tone="accent"
+                    size="md"
+                    radius="md"
+                    onClick={() => setActiveModal('duration')}
+                    startIcon={<Calendar className="size-4.5" />}
+                    className={outlineActionClass}
+                  >
+                    تمدید مدت
+                  </Button>
+                ) : undefined
+              }
             />
 
             <PremiumStatusCard
@@ -114,10 +132,22 @@ export function PremiumActiveSection({
                   ? `ظرفیت ${formatNumber(freeMemberSlots)} نفر دیگر خالی است`
                   : 'ظرفیت اعضای اکیپ تکمیل شده است'
               }
-              showAction={canManage}
-              actionLabel="افزایش ظرفیت"
-              actionIcon={<Users className="size-4.5" />}
-              onAction={() => setActiveModal('members')}
+              action={
+                canManage ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    tone="accent"
+                    size="md"
+                    radius="md"
+                    onClick={() => setActiveModal('members')}
+                    startIcon={<Users className="size-4.5" />}
+                    className={outlineActionClass}
+                  >
+                    افزایش ظرفیت
+                  </Button>
+                ) : undefined
+              }
             />
 
             <PremiumStatusCard
@@ -137,12 +167,26 @@ export function PremiumActiveSection({
                   ? 'درخواست‌های رایگان تمام شده؛ برای ادامه‌ی استفاده از همیار، تمدید کن'
                   : `${formatNumber(hamyarUsed)} درخواست استفاده شده؛ هر زمان می‌توانی تمدید کنی`
               }
-              showAction={canManage}
-              actionLabel={
-                isHamyarExhausted ? 'تمدید درخواست‌ها' : 'افزودن درخواست'
+              action={
+                canManage ? (
+                  <Button
+                    type="button"
+                    variant={isHamyarExhausted ? 'default' : 'outline'}
+                    tone="accent"
+                    size="md"
+                    radius="md"
+                    onClick={() => setActiveModal('hamyar')}
+                    startIcon={<Sparkles className="size-4.5" />}
+                    className={
+                      isHamyarExhausted
+                        ? 'w-full text-primary-80 hover:text-primary-80'
+                        : outlineActionClass
+                    }
+                  >
+                    {isHamyarExhausted ? 'تمدید درخواست‌ها' : 'افزودن درخواست'}
+                  </Button>
+                ) : undefined
               }
-              actionIcon={<Sparkles className="size-4.5" />}
-              onAction={() => setActiveModal('hamyar')}
             />
 
             <PremiumStatusCard
@@ -153,15 +197,26 @@ export function PremiumActiveSection({
               secondaryValue={`از ${formatMib(storageLimitMib)}`}
               progressPercent={clampPercent(storageUsedMib, storageLimitMib)}
               footnote={`${formatNumber(BASE_STORAGE_MIB)} رایگان + ${formatNumber(storagePurchasedMib)} خریداری‌شده · ${formatNumber(storageFreeMib)} آزاد`}
-              showAction={canManage}
-              actionLabel="افزایش فضا"
-              actionIcon={<ImageIcon className="size-4.5" />}
-              onAction={() => setActiveModal('storage')}
+              action={
+                canManage ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    tone="accent"
+                    size="md"
+                    radius="md"
+                    onClick={() => setActiveModal('storage')}
+                    startIcon={<ImageIcon className="size-4.5" />}
+                    className={outlineActionClass}
+                  >
+                    افزایش فضا
+                  </Button>
+                ) : undefined
+              }
             />
           </div>
 
-          <PremiumFeaturesCard
-            mode="active"
+          <PremiumActiveFeaturesCard
             purchasedStorageMib={storagePurchasedMib}
             hamyarUsesRemaining={hamyarRemaining}
             hamyarUsesTotal={hamyarTotal}
@@ -196,6 +251,8 @@ export function PremiumActiveSection({
           groupId={groupId}
           plan={plan}
           kind={activeModal}
+          isPurchasing={purchaseMutation.isPending}
+          onPurchaseQuote={(quoteId) => purchaseMutation.mutateAsync(quoteId)}
           onClose={() => setActiveModal(null)}
           onTopUpWallet={onTopUpWallet}
         />

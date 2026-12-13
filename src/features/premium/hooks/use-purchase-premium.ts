@@ -1,10 +1,11 @@
 import { useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { createIdempotencyKey } from '@/lib/api/idempotency';
 import { ROOT_QUERY_KEYS } from '@/lib/query-keys';
+import { useAuthStore } from '@/stores/auth-store';
 import { isStaleQuoteError } from '../api/premium-error';
 import { purchaseGroupPremium } from '../api/purchase-premium';
 import { premiumKeys } from '../api/query-keys';
-import { generateIdempotencyKey } from '../utils';
 
 export function usePurchasePremium(groupId: string) {
   const queryClient = useQueryClient();
@@ -14,19 +15,35 @@ export function usePurchasePremium(groupId: string) {
     mutationFn: async (quoteId: string) => {
       let idempotencyKey = keyByQuoteIdRef.current.get(quoteId);
       if (!idempotencyKey) {
-        idempotencyKey = generateIdempotencyKey();
+        idempotencyKey = createIdempotencyKey('prem');
         keyByQuoteIdRef.current.set(quoteId, idempotencyKey);
       }
       return purchaseGroupPremium(groupId, quoteId, idempotencyKey);
     },
     onSuccess: (result, quoteId) => {
       keyByQuoteIdRef.current.delete(quoteId);
+      const currentUser = useAuthStore.getState().user;
+      if (currentUser) {
+        useAuthStore.getState().setUser({
+          ...currentUser,
+          wallet: result.walletTransaction.balanceAfter,
+        });
+      }
       queryClient.setQueryData(premiumKeys.plan(groupId), result.plan);
       void queryClient.invalidateQueries({
         queryKey: premiumKeys.plan(groupId),
       });
       void queryClient.invalidateQueries({
         queryKey: premiumKeys.payments(groupId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: premiumKeys.quotesPrefix(groupId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ROOT_QUERY_KEYS.wallet,
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ROOT_QUERY_KEYS.profile,
       });
       void queryClient.invalidateQueries({
         queryKey: ROOT_QUERY_KEYS.groupSettings(groupId),

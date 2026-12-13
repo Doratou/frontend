@@ -22,4 +22,6 @@ export const ROOT_QUERY_KEYS = {
   checklistGroup: (groupId: string) => ['checklist', groupId] as const,
   premium: ['premium'] as const,
   premiumGroup: (groupId: string) => ['premium', groupId] as const,
+  wallet: ['wallet'] as const,
+  profile: ['profile'] as const,
 } as const;

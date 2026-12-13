@@ -1,5 +1,3 @@
-import { RefreshCw } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   formatPerPersonTokens,
@@ -8,6 +6,7 @@ import {
   formatTokensAndToman,
 } from '../format';
 import type { PremiumQuote } from '../types';
+import { PremiumQuoteErrorAlert } from './PremiumQuoteErrorAlert';
 
 export interface PremiumTopUpPreviewProps {
   newMetricLabel: string;
@@ -35,25 +34,7 @@ export function PremiumTopUpPreview({
   onRetry,
 }: PremiumTopUpPreviewProps) {
   if (errorMessage) {
-    return (
-      <div
-        role="alert"
-        className="flex flex-col gap-3 rounded-2xl border border-danger-20 bg-danger-10 p-4 text-right"
-      >
-        <p className="text-caption text-danger-50">{errorMessage}</p>
-        <Button
-          type="button"
-          variant="outline"
-          tone="primary"
-          size="md"
-          onClick={onRetry}
-          startIcon={<RefreshCw className="size-4" />}
-          className="self-start"
-        >
-          تلاش مجدد
-        </Button>
-      </div>
-    );
+    return <PremiumQuoteErrorAlert message={errorMessage} onRetry={onRetry} />;
   }
 
   if (isLoading && !quote) {

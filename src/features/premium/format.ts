@@ -1,7 +1,34 @@
+import { iranTimeZone } from '@/lib/persian-date';
 import { formatDate } from '@/utils/date';
 import { formatNumber, toPersianDigits } from '@/utils/format';
 import type { PremiumPayment, PremiumSharePreview } from './types';
 import { bytesToMib } from './utils';
+
+const persianPartsFormatter = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+  timeZone: iranTimeZone,
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+});
+
+function parseValidDate(iso: string | null | undefined): Date | null {
+  if (!iso) return null;
+  const date = new Date(iso);
+  return Number.isFinite(date.getTime()) ? date : null;
+}
+
+function extractPersianDateParts(date: Date): {
+  day: string;
+  month: string;
+  year: string;
+} {
+  const parts = persianPartsFormatter.formatToParts(date);
+  return {
+    day: parts.find((p) => p.type === 'day')?.value ?? '',
+    month: parts.find((p) => p.type === 'month')?.value ?? '',
+    year: parts.find((p) => p.type === 'year')?.value ?? '',
+  };
+}
 
 export function formatTokens(tokens: number): string {
   return `${formatNumber(tokens)} توکن`;
@@ -46,33 +73,27 @@ export function formatPremiumDateRange(
   startIso: string | null | undefined,
   endIso: string | null | undefined,
 ): string {
-  if (!startIso && !endIso) return '—';
-  if (!startIso) return `تا ${formatPersianLongDate(endIso)}`;
-  if (!endIso) return `از ${formatPersianLongDate(startIso)}`;
+  const startDate = parseValidDate(startIso);
+  const endDate = parseValidDate(endIso);
 
-  const startParts = formatPersianLongDate(startIso);
-  const endParts = formatPersianLongDate(endIso);
-  const startTokens = startParts.split(' ');
-  const endTokens = endParts.split(' ');
+  if (!startDate && !endDate) return '—';
+  if (!startDate) return `تا ${formatPersianLongDate(endIso)}`;
+  if (!endDate) return `از ${formatPersianLongDate(startIso)}`;
 
-  if (
-    startTokens.length === 3 &&
-    endTokens.length === 3 &&
-    startTokens[1] === endTokens[1] &&
-    startTokens[2] === endTokens[2]
-  ) {
-    return `از ${startTokens[0]} تا ${endParts}`;
+  const start = extractPersianDateParts(startDate);
+  const end = extractPersianDateParts(endDate);
+  const endFull = `${end.day} ${end.month} ${end.year}`.trim();
+
+  if (start.year === end.year && start.month === end.month) {
+    return `از ${start.day} تا ${endFull}`;
   }
 
-  if (
-    startTokens.length === 3 &&
-    endTokens.length === 3 &&
-    startTokens[2] === endTokens[2]
-  ) {
-    return `از ${startTokens[0]} ${startTokens[1]} تا ${endParts}`;
+  if (start.year === end.year) {
+    return `از ${start.day} ${start.month} تا ${endFull}`;
   }
 
-  return `از ${startParts} تا ${endParts}`;
+  const startFull = `${start.day} ${start.month} ${start.year}`.trim();
+  return `از ${startFull} تا ${endFull}`;
 }
 
 export function formatShareTomanRange(preview: PremiumSharePreview): string {

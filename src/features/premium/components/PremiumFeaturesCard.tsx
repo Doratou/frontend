@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Check } from 'lucide-react';
 import { formatNumber } from '@/utils/format';
 import { BASE_STORAGE_MIB, INITIAL_FREE_HAMYAR_USES } from '../config';
@@ -8,94 +9,59 @@ interface FeatureItem {
   description: string;
 }
 
-export interface PremiumFeaturesCardProps {
-  mode: 'normal' | 'active';
-  purchasedStorageMib?: number;
-  hamyarUsesRemaining?: number;
-  hamyarUsesTotal?: number;
-}
+const NO_ADS_FEATURE: FeatureItem = {
+  id: 'no-ads',
+  title: 'بدون تبلیغ',
+  description: 'تبلیغی در هیچ بخشی از اکیپ نمایش داده نمی‌شود',
+};
 
-export function PremiumFeaturesCard({
-  mode,
-  purchasedStorageMib = 0,
-  hamyarUsesRemaining = 0,
-  hamyarUsesTotal = INITIAL_FREE_HAMYAR_USES,
-}: PremiumFeaturesCardProps) {
-  const isActive = mode === 'active';
+const TELEGRAM_FEATURE: FeatureItem = {
+  id: 'telegram',
+  title: 'اعلان‌های وب در تلگرام',
+  description: 'علاوه بر اعلان‌های دنگ',
+};
 
-  const items: FeatureItem[] = isActive
-    ? [
-        {
-          id: 'no-ads',
-          title: 'بدون تبلیغ',
-          description: 'تبلیغی در هیچ بخشی از اکیپ نمایش داده نمی‌شود',
-        },
-        {
-          id: 'hamyar',
-          title: 'همیار هوشمند',
-          description:
-            hamyarUsesRemaining > 0
-              ? `${formatNumber(hamyarUsesRemaining)} درخواست از ${formatNumber(hamyarUsesTotal)} درخواست باقی مانده`
-              : 'درخواست‌های همیار تمام شده است؛ قابل تمدید',
-        },
-        {
-          id: 'storage',
-          title: 'فضای تصاویر بیشتر',
-          description:
-            purchasedStorageMib > 0
-              ? `${formatNumber(purchasedStorageMib)} مگابایت اضافه بر ${formatNumber(BASE_STORAGE_MIB)} مگابایت رایگان`
-              : `${formatNumber(BASE_STORAGE_MIB)} مگابایت فضای پایه فعال است`,
-        },
-        {
-          id: 'telegram',
-          title: 'اعلان‌های وب در تلگرام',
-          description: 'علاوه بر اعلان‌های دنگ',
-        },
-      ]
-    : [
-        {
-          id: 'no-ads',
-          title: 'بدون تبلیغ',
-          description: 'تبلیغی در هیچ بخشی از اکیپ نمایش داده نمی‌شود',
-        },
-        {
-          id: 'hamyar',
-          title: 'همیار هوشمند',
-          description: `${formatNumber(INITIAL_FREE_HAMYAR_USES)} درخواست رایگان همراه خرید؛ بعداً قابل تمدید`,
-        },
-        {
-          id: 'storage',
-          title: 'فضای تصاویر بیشتر',
-          description: `علاوه بر ${formatNumber(BASE_STORAGE_MIB)} مگابایت رایگان اکیپ، تا مقداری که انتخاب می‌کنی`,
-        },
-        {
-          id: 'telegram',
-          title: 'اعلان‌های وب در تلگرام',
-          description: 'علاوه بر اعلان‌های دنگ',
-        },
-        {
-          id: 'all-members',
-          title: 'فعال برای همه‌ی اعضا',
-          description: 'همه‌ی اعضا بدون پرداخت جداگانه استفاده می‌کنند',
-        },
-        {
-          id: 'core-free',
-          title: 'ابزارهای اصلی همیشه رایگان',
-          description: 'دنگ، چک‌لیست، نظرسنجی و گالری قفل نمی‌شوند',
-        },
-      ];
+const NORMAL_FEATURES: readonly FeatureItem[] = [
+  NO_ADS_FEATURE,
+  {
+    id: 'hamyar',
+    title: 'همیار هوشمند',
+    description: `${formatNumber(INITIAL_FREE_HAMYAR_USES)} درخواست رایگان همراه خرید؛ بعداً قابل تمدید`,
+  },
+  {
+    id: 'storage',
+    title: 'فضای تصاویر بیشتر',
+    description: `علاوه بر ${formatNumber(BASE_STORAGE_MIB)} مگابایت رایگان اکیپ، تا مقداری که انتخاب می‌کنی`,
+  },
+  TELEGRAM_FEATURE,
+  {
+    id: 'all-members',
+    title: 'فعال برای همه‌ی اعضا',
+    description: 'همه‌ی اعضا بدون پرداخت جداگانه استفاده می‌کنند',
+  },
+  {
+    id: 'core-free',
+    title: 'ابزارهای اصلی همیشه رایگان',
+    description: 'دنگ، چک‌لیست، نظرسنجی و گالری قفل نمی‌شوند',
+  },
+];
 
+function FeatureListCard({
+  title,
+  subtitle,
+  items,
+  itemBadge,
+}: {
+  title: string;
+  subtitle: string;
+  items: readonly FeatureItem[];
+  itemBadge?: ReactNode;
+}) {
   return (
     <section className="flex w-full flex-col gap-4 rounded-2xl border border-primary-20 bg-white p-5 sm:p-6">
       <div className="flex flex-col gap-1 text-right">
-        <h2 className="text-heading-5 text-primary-80">
-          {isActive ? 'امکانات فعال' : 'امکانات پریمیوم'}
-        </h2>
-        <p className="text-caption text-neutral-70">
-          {isActive
-            ? 'برای همه‌ی اعضای اکیپ تا پایان پریمیوم فعال است'
-            : 'برای همه‌ی اعضای اکیپ، تا پایان مدتی که انتخاب می‌کنی'}
-        </p>
+        <h2 className="text-heading-5 text-primary-80">{title}</h2>
+        <p className="text-caption text-neutral-70">{subtitle}</p>
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-x-6 md:gap-y-4">
@@ -113,14 +79,66 @@ export function PremiumFeaturesCard({
               <p className="text-caption text-neutral-70">{item.description}</p>
             </div>
 
-            {isActive && (
-              <span className="shrink-0 rounded-lg border border-success-30 bg-success-10 px-2.5 py-0.5 text-caption text-success-60">
-                فعال
-              </span>
-            )}
+            {itemBadge}
           </div>
         ))}
       </div>
     </section>
+  );
+}
+
+export function PremiumNormalFeaturesCard() {
+  return (
+    <FeatureListCard
+      title="امکانات پریمیوم"
+      subtitle="برای همه‌ی اعضای اکیپ، تا پایان مدتی که انتخاب می‌کنی"
+      items={NORMAL_FEATURES}
+    />
+  );
+}
+
+export interface PremiumActiveFeaturesCardProps {
+  purchasedStorageMib: number;
+  hamyarUsesRemaining: number;
+  hamyarUsesTotal: number;
+}
+
+export function PremiumActiveFeaturesCard({
+  purchasedStorageMib,
+  hamyarUsesRemaining,
+  hamyarUsesTotal,
+}: PremiumActiveFeaturesCardProps) {
+  const items: FeatureItem[] = [
+    NO_ADS_FEATURE,
+    {
+      id: 'hamyar',
+      title: 'همیار هوشمند',
+      description:
+        hamyarUsesRemaining > 0
+          ? `${formatNumber(hamyarUsesRemaining)} درخواست از ${formatNumber(hamyarUsesTotal)} درخواست باقی مانده`
+          : 'درخواست‌های همیار تمام شده است؛ قابل تمدید',
+    },
+    {
+      id: 'storage',
+      title: 'فضای تصاویر بیشتر',
+      description:
+        purchasedStorageMib > 0
+          ? `${formatNumber(purchasedStorageMib)} مگابایت اضافه بر ${formatNumber(BASE_STORAGE_MIB)} مگابایت رایگان`
+          : `${formatNumber(BASE_STORAGE_MIB)} مگابایت فضای پایه فعال است`,
+    },
+    TELEGRAM_FEATURE,
+  ];
+
+  return (
+    <FeatureListCard
+      title="امکانات فعال"
+      subtitle="برای همه‌ی اعضای اکیپ تا پایان پریمیوم فعال است"
+      items={items}
+      itemBadge={
+        <span className="shrink-0 rounded-lg border border-success-30 bg-success-10 px-2.5 py-0.5 text-caption text-success-60">
+          فعال
+        </span>
+      }
+    />
   );
 }

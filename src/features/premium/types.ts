@@ -1,3 +1,5 @@
+import type { Pagination } from '@/lib/api/pagination';
+
 export type GroupPlanType = 'FREE' | 'PREMIUM';
 
 export type GroupLifecycleStatus = 'ACTIVE' | 'SETTLING' | 'CLOSED';
@@ -97,15 +99,9 @@ export interface PremiumPaymentsSummary {
   sharePreview: PremiumSharePreview;
 }
 
-export interface PremiumPaymentsPagination {
-  page: number;
-  limit: number;
-  total: number;
-}
-
 export interface PremiumPaymentsResponse {
   items: PremiumPayment[];
-  pagination: PremiumPaymentsPagination;
+  pagination: Pagination;
   summary: PremiumPaymentsSummary;
 }
 

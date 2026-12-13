@@ -5,6 +5,7 @@ import { ErrorState } from '@/components/custom/error-state';
 import { GroupPageHeader } from '@/components/custom/group-page-header';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useGroupId } from '@/hooks/use-group-id';
+import type { WalletReturnState } from '@/lib/wallet-navigation';
 import { getPremiumErrorMessage } from '../api/premium-error';
 import { useGroupPlan } from '../hooks/use-group-plan';
 import { PremiumActiveSection } from './PremiumActiveSection';
@@ -36,10 +37,13 @@ export function PremiumPageView({
     }
   }, [shouldOpenRenew, planQuery.data, searchParams, setSearchParams]);
 
-  const handleTopUpWallet = () => {
-    void navigate('/home/wallet', {
-      state: { returnTo: location.pathname },
-    });
+  const handleTopUpWallet = (neededTokens?: number) => {
+    const returnState: WalletReturnState = {
+      returnTo: location.pathname,
+      neededTokens: neededTokens && neededTokens > 0 ? neededTokens : undefined,
+      groupTitle,
+    };
+    void navigate('/home/wallet', { state: returnState });
   };
 
   return (

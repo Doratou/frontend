@@ -1,10 +1,10 @@
-import { ReceiptText, RefreshCw } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { ReceiptText } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatNumber } from '@/utils/format';
 import { BASE_STORAGE_MIB, INITIAL_FREE_HAMYAR_USES } from '../config';
 import { formatMib, formatTokens } from '../format';
 import type { PremiumQuote } from '../types';
+import { PremiumQuoteErrorAlert } from './PremiumQuoteErrorAlert';
 import { PremiumSummaryTotals } from './PremiumSummaryTotals';
 
 export interface PremiumSummaryCardProps {
@@ -17,7 +17,7 @@ export interface PremiumSummaryCardProps {
   quoteError: string | null;
   onRetryQuote: () => void;
   onPurchase: () => void;
-  onTopUpWallet: () => void;
+  onTopUpWallet: (neededTokens?: number) => void;
   isPurchasing: boolean;
 }
 
@@ -108,23 +108,12 @@ export function PremiumSummaryCard({
       <div className="h-px w-full bg-neutral-20" />
 
       {quoteError ? (
-        <div
-          role="alert"
-          className="flex flex-col gap-3 rounded-xl border border-danger-20 bg-danger-10 p-3.5 text-right"
-        >
-          <p className="text-caption text-danger-50">{quoteError}</p>
-          <Button
-            type="button"
-            variant="outline"
-            tone="primary"
-            size="md"
-            onClick={onRetryQuote}
-            startIcon={<RefreshCw className="size-4" />}
-            className="self-start"
-          >
-            محاسبه مجدد قیمت
-          </Button>
-        </div>
+        <PremiumQuoteErrorAlert
+          message={quoteError}
+          onRetry={onRetryQuote}
+          retryLabel="محاسبه مجدد قیمت"
+          className="rounded-xl p-3.5"
+        />
       ) : isQuoteLoading && !quote ? (
         <div className="flex flex-col gap-3">
           <Skeleton className="h-14 w-full rounded-xl" />
