@@ -147,7 +147,7 @@ export function ProfilePageView({
             hasVerifiedPhone={
               Boolean(profile.phone?.trim()) && profile.isPhoneVerified
             }
-            hasEmail={Boolean(profile.email?.trim()) && profile.isEmailVerified}
+            hasEmail={Boolean(profile.email?.trim())}
             isTelegramConnected={profile.isTelegramConnected}
             onEditName={focusNameInput}
             onUploadAvatar={() => avatarInputRef.current?.click()}

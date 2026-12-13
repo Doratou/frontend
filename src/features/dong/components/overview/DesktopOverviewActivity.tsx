@@ -53,36 +53,36 @@ export const DesktopOverviewActivity: React.FC<
   return (
     <>
       {/* Middle Section: Suggested Settlement & Member Balance Chart */}
-      <div className="hidden grid-cols-1 gap-4 sm:grid @4xl/overview:grid-cols-12">
-        <div className="flex flex-col justify-between rounded-2xl border border-secondary-20/70 bg-white p-5 shadow-xs @4xl/overview:col-span-6">
-          <div>
-            <div className="mb-4 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <div className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-secondary-10 text-secondary-70">
-                  <Wallet className="size-4" />
-                </div>
-                <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                  <h2 className="text-heading-6 font-bold text-primary-80">
-                    تسویه‌ی پیشنهادی
-                  </h2>
-                  <span className="text-[11px] font-medium text-neutral-60">
-                    کمترین تعداد پرداخت
-                  </span>
-                </div>
+      <div className="hidden grid-cols-1 items-start gap-4 sm:grid @4xl/overview:grid-cols-12">
+        <div className="flex flex-col rounded-2xl border border-secondary-20/70 bg-white p-5 shadow-xs sm:max-h-[26rem] @4xl/overview:col-span-6">
+          <div className="mb-4 flex shrink-0 items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-secondary-10 text-secondary-70">
+                <Wallet className="size-4" />
               </div>
-
-              {settlements.length > 0 && (
-                <span className="shrink-0 rounded-full bg-secondary-10 px-2.5 py-0.5 text-[11px] font-bold text-secondary-80">
-                  {toPersianDigits(settlements.length)} پرداخت
+              <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                <h2 className="text-heading-6 font-bold text-primary-80">
+                  تسویه‌ی پیشنهادی
+                </h2>
+                <span className="text-[11px] font-medium text-neutral-60">
+                  کمترین تعداد پرداخت
                 </span>
-              )}
+              </div>
             </div>
 
-            {settlements.length === 0 ? (
-              <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-secondary-20 bg-secondary-10/30 py-10 text-center text-caption font-medium text-secondary-80">
-                تمام حساب‌های این اکیپ تسویه شده است.
-              </div>
-            ) : (
+            {settlements.length > 0 && (
+              <span className="shrink-0 rounded-full bg-secondary-10 px-2.5 py-0.5 text-[11px] font-bold text-secondary-80">
+                {toPersianDigits(settlements.length)} پرداخت
+              </span>
+            )}
+          </div>
+
+          {settlements.length === 0 ? (
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-secondary-20 bg-secondary-10/30 py-10 text-center text-caption font-medium text-secondary-80">
+              تمام حساب‌های این اکیپ تسویه شده است.
+            </div>
+          ) : (
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pe-1">
               <div className="flex flex-col gap-2.5">
                 {settlements.map((item) => {
                   const isMyDebt = item.fromMember.isCurrentUser;
@@ -167,8 +167,8 @@ export const DesktopOverviewActivity: React.FC<
                   );
                 })}
               </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
 
         {isTabletOrDesktop && (
@@ -186,7 +186,7 @@ export const DesktopOverviewActivity: React.FC<
       </div>
 
       {/* Bottom Section: Pending Receipts + Recent Expenses */}
-      <div className="hidden grid-cols-1 gap-4 sm:grid @4xl/overview:grid-cols-12">
+      <div className="hidden grid-cols-1 items-start gap-4 sm:grid @4xl/overview:grid-cols-12">
         <div className="rounded-2xl border border-secondary-20/70 bg-white p-5 shadow-xs @4xl/overview:col-span-5">
           <div className="mb-4 flex items-center justify-between">
             <div className="flex items-center gap-2">

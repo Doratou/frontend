@@ -46,7 +46,6 @@ export const DesktopOverviewHero: React.FC<DesktopOverviewHeroProps> = ({
   resolvedPendingCount,
   canCreateExpenses,
   canRegisterPayments,
-  settlementInstruction,
   myFirstOutgoing,
   onRegisterNewExpense,
   onOpenRegisterReceipt,
@@ -141,16 +140,6 @@ export const DesktopOverviewHero: React.FC<DesktopOverviewHeroProps> = ({
                 >
                   {isDebtor ? 'بدهکار' : isCreditor ? 'طلبکار' : 'تسویه'}
                 </span>
-                <p className="max-w-md text-xs leading-relaxed font-normal text-white/90 sm:text-caption @2xl/hero:text-sm">
-                  {settlementInstruction ??
-                    (myFirstOutgoing
-                      ? `برای تسویه، ${formatNumber(myFirstOutgoing.amount)} تومان به ${myFirstOutgoing.toMember.name} بپردازید.`
-                      : isDebtor
-                        ? `مجموعاً ${formatNumber(absNet)} تومان به اعضای اکیپ بدهکار هستید.`
-                        : isCreditor
-                          ? `مجموعاً ${formatNumber(absNet)} تومان از اعضای اکیپ طلبکار هستید.`
-                          : 'حساب شما در این اکیپ تسویه است.')}
-                </p>
               </div>
             </div>
 

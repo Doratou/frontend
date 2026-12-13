@@ -1,11 +1,13 @@
 import { useRef, useState } from 'react';
-import { Camera, Save } from 'lucide-react';
+import { Camera, Check, Image as ImageIcon, Save } from 'lucide-react';
 import { LoadingButton } from '@/components/custom/loading-button';
 import { TextField } from '@/components/custom/text-field';
 import { toast } from '@/components/custom/toast';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { cn } from '@/lib/utils';
 import { formatNumber } from '@/utils/format';
+import { GROUP_BANNER_PRESETS, useGroupBanner } from '../../banner-presets';
 import {
   GROUP_COVER_MAX_BYTES,
   GROUP_DESCRIPTION_MAX_LENGTH,
@@ -127,6 +129,76 @@ function OverviewInfoForm({
   );
 }
 
+function OverviewBannerSection({ groupId }: { groupId: string }) {
+  const { bannerId, setBannerId } = useGroupBanner(groupId);
+
+  return (
+    <section
+      aria-label="تصویر پس‌زمینه هدر"
+      className="flex flex-col gap-3 rounded-2xl border border-neutral-20 bg-neutral-10/50 p-4"
+    >
+      <div className="flex items-center gap-2">
+        <div className="flex size-7 items-center justify-center rounded-lg bg-secondary-10 text-secondary-70">
+          <ImageIcon className="size-4" />
+        </div>
+        <div>
+          <h4 className="text-button-sm font-bold text-primary-80">
+            تصویر پس‌زمینه هدر
+          </h4>
+          <p className="text-caption text-neutral-60">
+            طرح دلخواه برای پس‌زمینه‌ی بالای صفحه اکیپ را انتخاب کنید
+          </p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+        {GROUP_BANNER_PRESETS.map((preset) => {
+          const isSelected = preset.id === bannerId;
+          return (
+            <button
+              key={preset.id}
+              type="button"
+              aria-pressed={isSelected}
+              onClick={() => setBannerId(preset.id)}
+              className={cn(
+                'group relative flex cursor-pointer flex-col overflow-hidden rounded-xl border bg-white text-start transition-all outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-60',
+                isSelected
+                  ? 'border-secondary-60 shadow-xs ring-2 ring-secondary-20'
+                  : 'border-neutral-20 hover:border-secondary-40',
+              )}
+            >
+              <div className="relative h-16 w-full overflow-hidden bg-neutral-10">
+                <img
+                  src={preset.src}
+                  alt={preset.label}
+                  draggable={false}
+                  className="size-full object-cover object-[0%_68%] transition-transform duration-300 group-hover:scale-105"
+                />
+                {isSelected && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-1.5 left-1.5 flex size-5 items-center justify-center rounded-full bg-secondary-70 text-white shadow-xs"
+                  >
+                    <Check className="size-3" strokeWidth={2.5} />
+                  </span>
+                )}
+              </div>
+              <span
+                className={cn(
+                  'px-2.5 py-2 text-caption font-bold',
+                  isSelected ? 'text-secondary-80' : 'text-neutral-70',
+                )}
+              >
+                {preset.label}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 export function OverviewSection() {
   const { group, isOwner, cover } = useGroupSettingsContext();
   const updateCoverMutation = useUpdateGroupCover(group.id);
@@ -205,6 +277,8 @@ export function OverviewSection() {
           canEdit={canEdit}
         />
       )}
+
+      <OverviewBannerSection groupId={group.id} />
 
       <dl className="flex flex-col divide-y divide-neutral-20 rounded-2xl border border-neutral-20 bg-white">
         <OverviewMetaRow

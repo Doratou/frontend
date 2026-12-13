@@ -40,9 +40,6 @@ export const MobileFinancialHero: React.FC<MobileFinancialHeroProps> = ({
   pendingReceiptsCount,
   canCreateExpenses = true,
   canRegisterPayments = true,
-  settlementInstruction,
-  suggestedPayAmount,
-  suggestedReceiverName,
   onRegisterReceipt,
   onRegisterExpense,
 }) => {
@@ -51,17 +48,6 @@ export const MobileFinancialHero: React.FC<MobileFinancialHeroProps> = ({
   const absNet = Math.abs(myNetBalance);
   const isDebtor = myNetBalance < 0;
   const isCreditor = myNetBalance > 0;
-
-  const contextMessage = amountsHidden
-    ? 'مبالغ برای حفظ حریم خصوصی مخفی شده‌اند.'
-    : (settlementInstruction ??
-      (isDebtor && suggestedReceiverName && suggestedPayAmount
-        ? `برای تسویه، ${formatNumber(suggestedPayAmount)} تومان به ${suggestedReceiverName} بپردازید.`
-        : isDebtor
-          ? `مجموعاً ${formatNumber(absNet)} تومان به اعضای اکیپ بدهکار هستید.`
-          : isCreditor
-            ? `مجموعاً ${formatNumber(absNet)} تومان از اعضای اکیپ طلبکار هستید.`
-            : 'حساب شما در این اکیپ تسویه است.'));
 
   const displayAmount = (value: number) =>
     amountsHidden ? MASKED_AMOUNT : formatNumber(value);
@@ -116,9 +102,6 @@ export const MobileFinancialHero: React.FC<MobileFinancialHeroProps> = ({
               <span className="text-xs font-semibold text-white/95">تومان</span>
             )}
           </div>
-          <p className="mt-1.5 text-xs leading-relaxed font-medium text-white">
-            {contextMessage}
-          </p>
           {(groupStatus === 'SETTLING' || groupStatus === 'CLOSED') && (
             <span className="mt-2 inline-flex rounded-full bg-white/14 px-2.5 py-0.5 text-[11px] font-bold text-white/95">
               {groupStatus === 'CLOSED'

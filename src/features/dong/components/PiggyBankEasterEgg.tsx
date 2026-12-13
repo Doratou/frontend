@@ -45,7 +45,7 @@ interface PiggyBankEasterEggTriggerProps {
  */
 export const PiggyBankEasterEggTrigger: React.FC<
   PiggyBankEasterEggTriggerProps
-> = ({ className, width = 720, height = 540 }) => {
+> = ({ className, width = 520, height = 390 }) => {
   const [isCharging, setIsCharging] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [activeFrame, setActiveFrame] = useState<PiggyFrame>('idle');

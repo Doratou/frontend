@@ -11,8 +11,8 @@ import {
   Wallet,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useGroupBanner } from '@/features/groups/banner-presets';
 import { StatusChip } from '@/features/groups/components/group-settings/GroupSettingsShared';
-import { GROUP_HEADER_ASSETS } from '@/features/groups/components/groupHeaderAssets';
 import { GroupMemberStack } from '@/features/groups/components/MemberAvatar';
 import { useGroupCoverPhoto } from '@/features/groups/hooks/use-group-cover-photo';
 import type { GroupItem } from '@/features/groups/types';
@@ -49,14 +49,19 @@ export function GroupCard({
     group.photoSrc,
     group.coverAttachmentId,
   );
+  const { bannerSrc } = useGroupBanner(group.id);
+  const resolvedBannerSrc = group.bannerSrc ?? bannerSrc;
   // Never pass an ephemeral blob: URL across route unmounts because GroupCard
   // revokes its own blob URL on unmount; coverAttachmentId resolves from cache.
   const shareablePhotoSrc =
     photoSrc && !photoSrc.startsWith('blob:') ? photoSrc : group.photoSrc;
-  const groupWithResolvedPhoto =
-    shareablePhotoSrc && shareablePhotoSrc !== group.photoSrc
-      ? { ...group, photoSrc: shareablePhotoSrc }
-      : group;
+  const groupWithResolvedPhoto = {
+    ...group,
+    bannerSrc: resolvedBannerSrc,
+    ...(shareablePhotoSrc && shareablePhotoSrc !== group.photoSrc
+      ? { photoSrc: shareablePhotoSrc }
+      : {}),
+  };
 
   const { members: fetchedMembers } = useGroupMembersCache(group.id);
   const resolvedMembers =
@@ -90,12 +95,12 @@ export function GroupCard({
       {/* Top Banner */}
       <div className="relative h-24 w-full overflow-hidden bg-primary-10 sm:h-36">
         <img
-          src={group.bannerSrc ?? GROUP_HEADER_ASSETS.banner}
+          src={resolvedBannerSrc}
           alt=""
           draggable={false}
           aria-hidden="true"
           className={cn(
-            'size-full object-cover object-left select-none',
+            'size-full object-cover object-[0%_68%] select-none',
             isArchived && 'opacity-75 grayscale-45',
           )}
         />

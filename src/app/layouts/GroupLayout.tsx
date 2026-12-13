@@ -1,7 +1,7 @@
 // src/layouts/GroupLayout/GroupLayout.tsx
 import React, { useEffect, useLayoutEffect } from 'react';
 import { Outlet, useParams } from 'react-router';
-import { GROUP_HEADER_ASSETS } from '@/features/groups/components/groupHeaderAssets';
+import { useGroupBanner } from '@/features/groups/banner-presets';
 import {
   useGroupCoverImage,
   useGroupSettings,
@@ -25,13 +25,14 @@ const AMBIENT_WASH_MASK =
 function GroupWorldBackdrop({ groupId }: { groupId?: string }) {
   const { data: group } = useGroupSettings(groupId ?? '', Boolean(groupId));
   const coverImage = useGroupCoverImage(group);
+  const { bannerSrc } = useGroupBanner(groupId ?? '');
   const previewSrc = useGroupEntryStore((state) => {
     const targetGroup = state.targetGroup;
     return groupId && targetGroup?.id === groupId
       ? (targetGroup.photoSrc ?? targetGroup.bannerSrc)
       : undefined;
   });
-  const ambientSrc = coverImage.src ?? previewSrc ?? GROUP_HEADER_ASSETS.banner;
+  const ambientSrc = coverImage.src ?? previewSrc ?? bannerSrc;
 
   return (
     <div
@@ -107,7 +108,7 @@ export const GroupLayout: React.FC<GroupLayoutProps> = ({
       <GroupArrivalSignal groupId={groupId || undefined} />
       <div
         dir="rtl"
-        className="fixed inset-0 box-border flex h-dvh w-full overflow-hidden overscroll-none bg-white"
+        className="dorato-group-world fixed inset-0 box-border flex h-dvh w-full overflow-hidden overscroll-none bg-white"
       >
         <GroupWorldBackdrop groupId={groupId || undefined} />
 

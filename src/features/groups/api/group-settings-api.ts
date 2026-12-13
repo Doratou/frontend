@@ -216,6 +216,23 @@ export function transferGroupOwnership(
   });
 }
 
+export function changeGroupStatus(
+  groupId: string,
+  status: 'SETTLING' | 'CLOSED',
+  signal?: AbortSignal,
+): Promise<GroupSettingsData> {
+  return withGroupError(async () => {
+    const response = await apiClient.patch<unknown>(
+      groupPath(groupId, '/status'),
+      { status },
+      { signal },
+    );
+    return mapGroupDtoToSettingsData(
+      parseEnvelope(response.data, groupDetailDtoSchema),
+    );
+  });
+}
+
 export function archiveGroup(
   groupId: string,
   signal?: AbortSignal,

@@ -23,8 +23,8 @@ import { formatNumber } from '@/utils/format';
 import { sanitizeExternalUrl } from '@/utils/url';
 import { GroupError } from '../api/group-error';
 import {
-  archiveGroup,
   changeGroupInviteLinkPassword,
+  changeGroupStatus,
   createGroupInviteLink,
   deactivateGroupInviteLink,
   deleteGroup,
@@ -428,16 +428,22 @@ export function useDeactivateGroupInviteLink(groupId: string) {
   });
 }
 
-export function useArchiveGroup(groupId: string) {
+export function useChangeGroupStatus(groupId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => archiveGroup(groupId),
-    onSuccess: () => {
-      toast.success('اکیپ با موفقیت آرشیو شد');
+    mutationFn: (status: 'SETTLING' | 'CLOSED') =>
+      changeGroupStatus(groupId, status),
+    onSuccess: (updated, nextStatus) => {
+      queryClient.setQueryData(groupKeys.settings(groupId), updated);
+      toast.success(
+        nextStatus === 'SETTLING'
+          ? 'وضعیت اکیپ به «در حال تسویه» تغییر یافت'
+          : 'اکیپ با موفقیت بسته و آرشیو شد',
+      );
       invalidateGroupOverview(queryClient, groupId);
     },
     onError: (error) => {
-      showGroupError(error, 'خطا در آرشیو کردن اکیپ');
+      showGroupError(error, 'خطا در تغییر وضعیت اکیپ');
     },
   });
 }

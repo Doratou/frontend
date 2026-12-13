@@ -1,9 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { Archive, LogOut, Trash2 } from 'lucide-react';
-import { LoadingButton } from '@/components/custom/loading-button';
 import { Button } from '@/components/ui/button';
 import {
-  useArchiveGroup,
+  useChangeGroupStatus,
   useDeleteGroup,
   useLeaveGroup,
 } from '../../hooks/use-group-settings';
@@ -122,40 +121,75 @@ function MemberDangerZone() {
 
 function OwnerDangerZone() {
   const { group } = useGroupSettingsContext();
-  const archiveMutation = useArchiveGroup(group.id);
+  const changeStatusMutation = useChangeGroupStatus(group.id);
   const deleteMutation = useDeleteGroup(group.id);
   const exitOnSuccess = useExitOnSuccess();
+  const [confirmingTransition, setConfirmingTransition] = useState(false);
   const isActive = group.status === 'ACTIVE';
+  const isSettling = group.status === 'SETTLING';
   const isClosed = group.status === 'CLOSED';
+  const nextStatus: 'SETTLING' | 'CLOSED' | null = isActive
+    ? 'SETTLING'
+    : isSettling
+      ? 'CLOSED'
+      : null;
+
+  const statusCardTitle = isActive
+    ? 'تغییر وضعیت به «در حال تسویه»'
+    : isSettling
+      ? 'بستن و آرشیو کردن اکیپ'
+      : 'وضعیت اکیپ: بسته‌شده';
+
+  const statusCardDescription = isActive
+    ? 'با ورود اکیپ به حالت «در حال تسویه»، ثبت هزینه، نظرسنجی و قرعه‌کشی جدید غیرفعال می‌شود؛ تسویه‌حساب‌ها و مرور تاریخچه همچنان در دسترس می‌مانند. این تغییر یک‌طرفه است.'
+    : isSettling
+      ? 'این اکیپ در حال تسویه است. با بستن اکیپ، تمام بخش‌ها و تسویه‌حساب‌ها قفل و فقط‌خواندنی می‌شوند. در صورت وجود پرداخت در انتظار تأیید، ابتدا آن را تعیین تکلیف کنید. این تغییر یک‌طرفه است.'
+      : 'این اکیپ بسته و آرشیو شده است و تمام بخش‌های آن در حالت فقط‌خواندنی قرار دارند.';
+
+  const transitionTriggerLabel = isActive
+    ? 'ورود به حالت تسویه'
+    : 'بستن و آرشیو کردن اکیپ';
+
+  const transitionPrompt = isActive
+    ? 'آیا از ورود به حالت تسویه مطمئنید؟'
+    : 'آیا از بستن و آرشیو کردن اکیپ مطمئنید؟';
 
   return (
     <div className="flex flex-col gap-4">
-      <article className="flex flex-col gap-2 rounded-2xl border border-accent-30 bg-accent-10 p-4 text-accent-80">
+      <article className="flex flex-col gap-2.5 rounded-2xl border border-accent-30 bg-accent-10 p-4 text-accent-80">
         <h4 className="flex items-center gap-1.5 text-paragraph-sm font-bold">
           <Archive className="size-4.5 text-accent-70" />
-          {isActive ? 'آرشیو کردن اکیپ' : 'وضعیت آرشیو اکیپ'}
+          {statusCardTitle}
         </h4>
-        <p className="text-caption leading-relaxed">
-          {isActive
-            ? 'با وارد کردن اکیپ به حالت تسویه، ثبت هزینه، نظرسنجی و قرعه‌کشی جدید غیرفعال می‌شود؛ تسویه‌ها و مرور تاریخچه همچنان در دسترس می‌مانند. این تغییر یک‌طرفه است.'
-            : isClosed
-              ? 'این اکیپ آرشیو شده و تمام بخش‌های آن فقط‌خواندنی هستند.'
-              : 'این اکیپ در وضعیت «در حال تسویه» قرار دارد. امکان بازگرداندن به حالت فعال وجود ندارد.'}
-        </p>
-        {isActive && (
-          <div className="mt-2 flex justify-start">
-            <LoadingButton
-              type="button"
-              variant="outline"
-              tone="accent"
-              size="md"
-              radius="lg"
-              isLoading={archiveMutation.isPending}
-              loadingText="در حال اعمال…"
-              onClick={() => archiveMutation.mutate()}
-            >
-              آرشیو کردن این اکیپ
-            </LoadingButton>
+        <p className="text-caption leading-relaxed">{statusCardDescription}</p>
+        {nextStatus && (
+          <div className="mt-1 flex items-center">
+            {!confirmingTransition ? (
+              <Button
+                type="button"
+                variant="outline"
+                tone="accent"
+                size="md"
+                radius="lg"
+                onClick={() => setConfirmingTransition(true)}
+              >
+                {transitionTriggerLabel}
+              </Button>
+            ) : (
+              <InlineConfirm
+                prompt={transitionPrompt}
+                confirmLabel="تأیید و تغییر وضعیت"
+                loadingLabel="در حال اعمال…"
+                cancelAriaLabel="لغو تغییر وضعیت اکیپ"
+                isLoading={changeStatusMutation.isPending}
+                onConfirm={() =>
+                  changeStatusMutation.mutate(nextStatus, {
+                    onSuccess: () => setConfirmingTransition(false),
+                  })
+                }
+                onCancel={() => setConfirmingTransition(false)}
+              />
+            )}
           </div>
         )}
       </article>
