@@ -92,6 +92,9 @@ function PremiumPerksCarousel() {
   const count = PREMIUM_PERK_CARDS.length;
 
   useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
     const timer = window.setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % count);
     }, PERK_CAROUSEL_INTERVAL_MS);
@@ -187,6 +190,137 @@ function PremiumPerksCarousel() {
   );
 }
 
+interface MobilePlanSliderCardProps {
+  title: string;
+  subtitle: string;
+  min: number;
+  max: number;
+  step?: number;
+  value: number;
+  disabled?: boolean;
+  onChange: (next: number) => void;
+  presets: readonly StepperPreset[];
+  stepper?: {
+    unit: string;
+    incrementLabel: string;
+    decrementLabel: string;
+  };
+}
+
+function MobilePlanSliderCard({
+  title,
+  subtitle,
+  min,
+  max,
+  step = 1,
+  value,
+  disabled,
+  onChange,
+  presets,
+  stepper,
+}: MobilePlanSliderCardProps) {
+  const clamped = Math.min(max, Math.max(min, value));
+  const fillPct = ((clamped - min) / Math.max(1, max - min)) * 100;
+
+  return (
+    <section className="flex flex-col gap-3 rounded-xl border border-[#ebe8e0] bg-white px-3.5 py-3 shadow-[0_1px_4px_rgba(0,0,0,0.03)]">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-bold text-neutral-90">{title}</span>
+        <span className="text-[11px] text-neutral-50 tabular-nums">
+          {subtitle}
+        </span>
+      </div>
+
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={clamped}
+        disabled={disabled}
+        onChange={(e) => onChange(Number(e.target.value))}
+        aria-label={title}
+        style={{
+          background: `linear-gradient(to left, #e6a42b 0%, #e6a42b ${fillPct}%, #e7e5e4 ${fillPct}%, #e7e5e4 100%)`,
+        }}
+        className="dorato-golden-slider w-full cursor-pointer"
+      />
+
+      {stepper ? (
+        <div className="flex items-center justify-between gap-1.5">
+          <div className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => onChange(value + step)}
+              aria-label={stepper.incrementLabel}
+              className="flex size-6.5 cursor-pointer items-center justify-center rounded-lg border border-[#e5e2da] bg-[#faf9f6] text-neutral-80 transition-colors hover:bg-[#f3f1eb] active:scale-95"
+            >
+              <Plus className="size-3.5" />
+            </button>
+            <span className="min-w-10 text-center text-xs font-bold whitespace-nowrap text-neutral-90 tabular-nums">
+              {formatNumber(value)} {stepper.unit}
+            </span>
+            <button
+              type="button"
+              disabled={disabled || value <= min}
+              onClick={() => onChange(Math.max(min, value - step))}
+              aria-label={stepper.decrementLabel}
+              className="flex size-6.5 cursor-pointer items-center justify-center rounded-lg border border-[#e5e2da] bg-[#faf9f6] text-neutral-80 transition-colors hover:bg-[#f3f1eb] disabled:opacity-35 active:scale-95"
+            >
+              <Minus className="size-3.5" />
+            </button>
+          </div>
+
+          <div className="flex min-w-0 items-center gap-1 overflow-x-auto">
+            {presets.map((preset) => {
+              const active = value === preset.value;
+              return (
+                <button
+                  key={preset.value}
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => onChange(preset.value)}
+                  className={cn(
+                    'shrink-0 cursor-pointer rounded-lg border px-2 py-1 text-[10.5px] leading-4 font-medium whitespace-nowrap transition-colors',
+                    active
+                      ? 'border-[#e6a42b]/80 bg-[#fff3d6] font-bold text-[#7f5201]'
+                      : 'border-[#e8e5dd] bg-white text-neutral-70 hover:bg-[#faf9f6]',
+                  )}
+                >
+                  {preset.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-4 gap-1.5">
+          {presets.map((preset) => {
+            const active = value === preset.value;
+            return (
+              <button
+                key={preset.value}
+                type="button"
+                disabled={disabled}
+                onClick={() => onChange(preset.value)}
+                className={cn(
+                  'cursor-pointer rounded-lg border px-1 py-1.5 text-center text-[10.5px] leading-4 font-medium whitespace-nowrap transition-colors',
+                  active
+                    ? 'border-[#e6a42b]/80 bg-[#fff3d6] font-bold text-[#7f5201]'
+                    : 'border-[#e8e5dd] bg-white text-neutral-70 hover:bg-[#faf9f6]',
+                )}
+              >
+                {preset.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
+
 export function PremiumNormalMobileView({
   groupTitle,
   minMembers,
@@ -222,7 +356,7 @@ export function PremiumNormalMobileView({
 
   if (step === 'checkout') {
     return (
-      <div dir="rtl" className="flex flex-col gap-3.5 lg:hidden">
+      <div dir="rtl" className="flex flex-col gap-3.5">
         {/* Step 2 Top Bar */}
         <div className="flex items-center justify-between gap-2 px-0.5">
           <button
@@ -433,7 +567,7 @@ export function PremiumNormalMobileView({
                 tone="accent"
                 size="lg"
                 radius="md"
-                loading={isPurchasing}
+                isLoading={isPurchasing}
                 disabled={isQuoteFetching}
                 onClick={onPurchase}
                 startIcon={<Crown className="size-4.5" />}
@@ -471,7 +605,7 @@ export function PremiumNormalMobileView({
 
   /* Step 1: Plan Configuration */
   return (
-    <div dir="rtl" className="flex flex-col gap-3.5 lg:hidden">
+    <div dir="rtl" className="flex flex-col gap-3.5">
       {/* Top Golden Banner */}
       <section className="flex items-center gap-3 rounded-2xl border border-[#f2d7ad] bg-linear-to-l from-[#fffbf2] to-[#fff4e0] p-3.5 shadow-2xs">
         <span
@@ -512,218 +646,49 @@ export function PremiumNormalMobileView({
         </button>
       </div>
 
-      {/* Slider Card 1: Members */}
-      <section className="flex flex-col gap-3 rounded-xl border border-[#ebe8e0] bg-white px-3.5 py-3 shadow-[0_1px_4px_rgba(0,0,0,0.03)]">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-bold text-neutral-90">تعداد نفرات</span>
-          <span className="text-[11px] text-neutral-50 tabular-nums">
-            از {formatNumber(minMembers)} نفر فعلی
-          </span>
-        </div>
+      <MobilePlanSliderCard
+        title="تعداد نفرات"
+        subtitle={`از ${formatNumber(minMembers)} نفر فعلی`}
+        min={minMembers}
+        max={maxMemberSlider}
+        value={memberLimit}
+        disabled={isPurchasing}
+        onChange={onMemberLimitChange}
+        presets={memberPresets.filter((p) => p.value >= minMembers)}
+        stepper={{
+          unit: 'نفر',
+          incrementLabel: 'افزایش نفرات',
+          decrementLabel: 'کاهش نفرات',
+        }}
+      />
 
-        <input
-          type="range"
-          min={minMembers}
-          max={maxMemberSlider}
-          step={1}
-          value={Math.min(maxMemberSlider, memberLimit)}
-          disabled={isPurchasing}
-          onChange={(e) => onMemberLimitChange(Number(e.target.value))}
-          aria-label="تعداد نفرات"
-          style={{
-            background: `linear-gradient(to left, #e6a42b 0%, #e6a42b ${
-              ((Math.min(maxMemberSlider, memberLimit) - minMembers) /
-                Math.max(1, maxMemberSlider - minMembers)) *
-              100
-            }%, #e7e5e4 ${
-              ((Math.min(maxMemberSlider, memberLimit) - minMembers) /
-                Math.max(1, maxMemberSlider - minMembers)) *
-              100
-            }%, #e7e5e4 100%)`,
-          }}
-          className="dorato-golden-slider w-full cursor-pointer"
-        />
+      <MobilePlanSliderCard
+        title="مدت پریمیوم"
+        subtitle="حداقل ۱ روز"
+        min={1}
+        max={60}
+        value={extraDays}
+        disabled={isPurchasing}
+        onChange={onExtraDaysChange}
+        presets={dayPresets}
+        stepper={{
+          unit: 'روز',
+          incrementLabel: 'افزایش مدت',
+          decrementLabel: 'کاهش مدت',
+        }}
+      />
 
-        <div className="flex items-center justify-between gap-1.5">
-          <div className="flex shrink-0 items-center gap-1">
-            <button
-              type="button"
-              disabled={isPurchasing}
-              onClick={() => onMemberLimitChange(memberLimit + 1)}
-              aria-label="افزایش نفرات"
-              className="flex size-6.5 cursor-pointer items-center justify-center rounded-lg border border-[#e5e2da] bg-[#faf9f6] text-neutral-80 transition-colors hover:bg-[#f3f1eb] active:scale-95"
-            >
-              <Plus className="size-3.5" />
-            </button>
-            <span className="min-w-10 text-center text-xs font-bold whitespace-nowrap text-neutral-90 tabular-nums">
-              {formatNumber(memberLimit)} نفر
-            </span>
-            <button
-              type="button"
-              disabled={isPurchasing || memberLimit <= minMembers}
-              onClick={() =>
-                onMemberLimitChange(Math.max(minMembers, memberLimit - 1))
-              }
-              aria-label="کاهش نفرات"
-              className="flex size-6.5 cursor-pointer items-center justify-center rounded-lg border border-[#e5e2da] bg-[#faf9f6] text-neutral-80 transition-colors hover:bg-[#f3f1eb] disabled:opacity-35 active:scale-95"
-            >
-              <Minus className="size-3.5" />
-            </button>
-          </div>
-
-          <div className="flex min-w-0 items-center gap-1 overflow-x-auto">
-            {memberPresets
-              .filter((p) => p.value >= minMembers)
-              .map((preset) => {
-                const active = memberLimit === preset.value;
-                return (
-                  <button
-                    key={preset.value}
-                    type="button"
-                    disabled={isPurchasing}
-                    onClick={() => onMemberLimitChange(preset.value)}
-                    className={cn(
-                      'shrink-0 cursor-pointer rounded-lg border px-2 py-1 text-[10.5px] leading-4 font-medium whitespace-nowrap transition-colors',
-                      active
-                        ? 'border-[#e6a42b]/80 bg-[#fff3d6] font-bold text-[#7f5201]'
-                        : 'border-[#e8e5dd] bg-white text-neutral-70 hover:bg-[#faf9f6]',
-                    )}
-                  >
-                    {preset.label}
-                  </button>
-                );
-              })}
-          </div>
-        </div>
-      </section>
-
-      {/* Slider Card 2: Duration */}
-      <section className="flex flex-col gap-3 rounded-xl border border-[#ebe8e0] bg-white px-3.5 py-3 shadow-[0_1px_4px_rgba(0,0,0,0.03)]">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-bold text-neutral-90">مدت پریمیوم</span>
-          <span className="text-[11px] text-neutral-50">حداقل ۱ روز</span>
-        </div>
-
-        <input
-          type="range"
-          min={1}
-          max={60}
-          step={1}
-          value={Math.min(60, extraDays)}
-          disabled={isPurchasing}
-          onChange={(e) => onExtraDaysChange(Number(e.target.value))}
-          aria-label="مدت پریمیوم"
-          style={{
-            background: `linear-gradient(to left, #e6a42b 0%, #e6a42b ${
-              ((Math.min(60, extraDays) - 1) / 59) * 100
-            }%, #e7e5e4 ${
-              ((Math.min(60, extraDays) - 1) / 59) * 100
-            }%, #e7e5e4 100%)`,
-          }}
-          className="dorato-golden-slider w-full cursor-pointer"
-        />
-
-        <div className="flex items-center justify-between gap-1.5">
-          <div className="flex shrink-0 items-center gap-1">
-            <button
-              type="button"
-              disabled={isPurchasing}
-              onClick={() => onExtraDaysChange(extraDays + 1)}
-              aria-label="افزایش مدت"
-              className="flex size-6.5 cursor-pointer items-center justify-center rounded-lg border border-[#e5e2da] bg-[#faf9f6] text-neutral-80 transition-colors hover:bg-[#f3f1eb] active:scale-95"
-            >
-              <Plus className="size-3.5" />
-            </button>
-            <span className="min-w-10 text-center text-xs font-bold whitespace-nowrap text-neutral-90 tabular-nums">
-              {formatNumber(extraDays)} روز
-            </span>
-            <button
-              type="button"
-              disabled={isPurchasing || extraDays <= 1}
-              onClick={() => onExtraDaysChange(Math.max(1, extraDays - 1))}
-              aria-label="کاهش مدت"
-              className="flex size-6.5 cursor-pointer items-center justify-center rounded-lg border border-[#e5e2da] bg-[#faf9f6] text-neutral-80 transition-colors hover:bg-[#f3f1eb] disabled:opacity-35 active:scale-95"
-            >
-              <Minus className="size-3.5" />
-            </button>
-          </div>
-
-          <div className="flex min-w-0 items-center gap-1 overflow-x-auto">
-            {dayPresets.map((preset) => {
-              const active = extraDays === preset.value;
-              return (
-                <button
-                  key={preset.value}
-                  type="button"
-                  disabled={isPurchasing}
-                  onClick={() => onExtraDaysChange(preset.value)}
-                  className={cn(
-                    'shrink-0 cursor-pointer rounded-lg border px-2 py-1 text-[10.5px] leading-4 font-medium whitespace-nowrap transition-colors',
-                    active
-                      ? 'border-[#e6a42b]/80 bg-[#fff3d6] font-bold text-[#7f5201]'
-                      : 'border-[#e8e5dd] bg-white text-neutral-70 hover:bg-[#faf9f6]',
-                  )}
-                >
-                  {preset.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* Slider Card 3: Extra Storage */}
-      <section className="flex flex-col gap-3 rounded-xl border border-[#ebe8e0] bg-white px-3.5 py-3 shadow-[0_1px_4px_rgba(0,0,0,0.03)]">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-bold text-neutral-90">
-            فضای اضافه‌ی تصاویر
-          </span>
-          <span className="text-[11px] text-neutral-50 tabular-nums">
-            مجموع {formatNumber(totalStorageMib)}MB
-          </span>
-        </div>
-
-        <input
-          type="range"
-          min={0}
-          max={1500}
-          step={STORAGE_STEP_MIB}
-          value={Math.min(1500, extraStorageMib)}
-          disabled={isPurchasing}
-          onChange={(e) => onExtraStorageMibChange(Number(e.target.value))}
-          aria-label="فضای اضافه‌ی تصاویر"
-          style={{
-            background: `linear-gradient(to left, #e6a42b 0%, #e6a42b ${
-              (Math.min(1500, extraStorageMib) / 1500) * 100
-            }%, #e7e5e4 ${
-              (Math.min(1500, extraStorageMib) / 1500) * 100
-            }%, #e7e5e4 100%)`,
-          }}
-          className="dorato-golden-slider w-full cursor-pointer"
-        />
-
-        <div className="grid grid-cols-4 gap-1.5">
-          {storagePresets.map((preset) => {
-            const active = extraStorageMib === preset.value;
-            return (
-              <button
-                key={preset.value}
-                type="button"
-                disabled={isPurchasing}
-                onClick={() => onExtraStorageMibChange(preset.value)}
-                className={cn(
-                  'cursor-pointer rounded-lg border px-1 py-1.5 text-center text-[10.5px] leading-4 font-medium whitespace-nowrap transition-colors',
-                  active
-                    ? 'border-[#e6a42b]/80 bg-[#fff3d6] font-bold text-[#7f5201]'
-                    : 'border-[#e8e5dd] bg-white text-neutral-70 hover:bg-[#faf9f6]',
-                )}
-              >
-                {preset.label}
-              </button>
-            );
-          })}
-        </div>
-      </section>
+      <MobilePlanSliderCard
+        title="فضای اضافه‌ی تصاویر"
+        subtitle={`مجموع ${formatNumber(totalStorageMib)}MB`}
+        min={0}
+        max={1500}
+        step={STORAGE_STEP_MIB}
+        value={extraStorageMib}
+        disabled={isPurchasing}
+        onChange={onExtraStorageMibChange}
+        presets={storagePresets}
+      />
 
       {/* Bottom Sticky-like Action Bar to Step 2 */}
       <div className="mt-1 flex items-center justify-between gap-3 rounded-2xl border border-[#f2d7ad] bg-white p-3 shadow-[0_6px_20px_-6px_rgba(0,0,0,0.10)]">

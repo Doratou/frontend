@@ -1,6 +1,8 @@
+import type { ReactNode } from 'react';
 import { useState } from 'react';
 import {
   BarChart3,
+  CheckCircle2,
   ChevronLeft,
   Cloud,
   Coins,
@@ -21,7 +23,7 @@ import {
   formatPersianLongDate,
   formatShareTomanRange,
   formatTokens,
-  formatTokensAndToman,
+  formatToman,
   getPaymentKindTitle,
 } from '../format';
 import type {
@@ -54,6 +56,41 @@ export interface PremiumActiveMobileViewProps {
   onOpenInfo: () => void;
   onShareToDong: () => void;
   isSharing: boolean;
+}
+
+function MobileResourceRow({
+  icon,
+  title,
+  subtitle,
+  progressPercent,
+  action,
+}: {
+  icon: ReactNode;
+  title: string;
+  subtitle: ReactNode;
+  progressPercent?: number;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-2xl border border-neutral-20 bg-white px-3.5 py-3 shadow-2xs">
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-right">
+        <div className="flex items-center gap-1.5">
+          {icon}
+          <span className="text-xs font-bold text-neutral-90">{title}</span>
+        </div>
+        <p className="text-[11px] text-neutral-60 tabular-nums">{subtitle}</p>
+        {progressPercent !== undefined && (
+          <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-neutral-20/80">
+            <div
+              style={{ width: `${progressPercent}%` }}
+              className="h-full rounded-full bg-[#018576]"
+            />
+          </div>
+        )}
+      </div>
+      {action}
+    </div>
+  );
 }
 
 export function PremiumActiveMobileView({
@@ -92,8 +129,11 @@ export function PremiumActiveMobileView({
         ? 'بسته / آرشیوشده'
         : 'حساب پریمیوم فعال';
 
+  const rowActionClass =
+    'm-0 flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-xl border border-[#018576]/45 bg-white px-3 text-[11px] font-bold text-[#018576] transition-colors hover:bg-[#ebfffd] active:scale-95';
+
   return (
-    <div dir="rtl" className="flex flex-col gap-4 md:hidden">
+    <div dir="rtl" className="flex flex-col gap-4">
       {/* Top Golden Summary Card */}
       <section className="flex flex-col gap-2.5 rounded-2xl border border-[#f2d7ad] bg-linear-to-b from-[#fffbf2] to-[#fff4e2] p-4 shadow-[0_4px_16px_-6px_rgba(208,144,29,0.22)]">
         <div className="flex items-center gap-2">
@@ -152,16 +192,11 @@ export function PremiumActiveMobileView({
           </h3>
         </div>
 
-        {/* Members */}
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-neutral-20 bg-white px-3.5 py-3 shadow-2xs">
-          <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-right">
-            <div className="flex items-center gap-1.5">
-              <Users className="size-4 shrink-0 text-[#018576]" />
-              <span className="text-xs font-bold text-neutral-90">
-                اعضای اکیپ
-              </span>
-            </div>
-            <p className="text-[11px] text-neutral-60 tabular-nums">
+        <MobileResourceRow
+          icon={<Users className="size-4 shrink-0 text-[#018576]" />}
+          title="اعضای اکیپ"
+          subtitle={
+            <>
               {formatNumber(plan.activeMembers)} از {formatNumber(memberLimit)}{' '}
               نفر{' '}
               <span className="text-neutral-50">
@@ -171,89 +206,69 @@ export function PremiumActiveMobileView({
                   : 'ظرفیت تکمیل'}
                 )
               </span>
-            </p>
-          </div>
+            </>
+          }
+          action={
+            canManage ? (
+              <button
+                type="button"
+                onClick={() => onOpenModal('members')}
+                className={rowActionClass}
+              >
+                افزایش ظرفیت
+              </button>
+            ) : undefined
+          }
+        />
 
-          {canManage && (
-            <button
-              type="button"
-              onClick={() => onOpenModal('members')}
-              className="m-0 flex h-8 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[#018576]/45 bg-white px-3 text-[11px] font-bold text-[#018576] transition-colors hover:bg-[#ebfffd] active:scale-95"
-            >
-              افزایش ظرفیت
-            </button>
-          )}
-        </div>
+        <MobileResourceRow
+          icon={<Sparkles className="size-4 shrink-0 text-[#018576]" />}
+          title="همیار هوشمند"
+          subtitle={`${formatNumber(hamyarRemaining)} از ${formatNumber(hamyarTotal)} درخواست باقی‌مانده`}
+          action={
+            canManage ? (
+              <button
+                type="button"
+                onClick={() => onOpenModal('hamyar')}
+                className={cn(
+                  rowActionClass,
+                  isHamyarExhausted &&
+                    'border-[#d0901d] bg-[#fff7ea] text-[#92400e] hover:bg-[#fff0d4]',
+                )}
+              >
+                <Plus className="size-3.5" />
+                <span>{isHamyarExhausted ? 'تمدید' : 'افزودن'}</span>
+              </button>
+            ) : undefined
+          }
+        />
 
-        {/* Hamyar */}
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-neutral-20 bg-white px-3.5 py-3 shadow-2xs">
-          <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-right">
-            <div className="flex items-center gap-1.5">
-              <Sparkles className="size-4 shrink-0 text-[#018576]" />
-              <span className="text-xs font-bold text-neutral-90">
-                همیار هوشمند
-              </span>
-            </div>
-            <p className="text-[11px] text-neutral-60 tabular-nums">
-              {formatNumber(hamyarRemaining)} از {formatNumber(hamyarTotal)}{' '}
-              درخواست باقی‌مانده
-            </p>
-          </div>
-
-          {canManage && (
-            <button
-              type="button"
-              onClick={() => onOpenModal('hamyar')}
-              className={cn(
-                'm-0 flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-xl border px-3 text-[11px] font-bold transition-colors active:scale-95',
-                isHamyarExhausted
-                  ? 'border-[#d0901d] bg-[#fff7ea] text-[#92400e]'
-                  : 'border-[#018576]/45 bg-white text-[#018576] hover:bg-[#ebfffd]',
-              )}
-            >
-              <Plus className="size-3.5" />
-              <span>{isHamyarExhausted ? 'تمدید' : 'افزودن'}</span>
-            </button>
-          )}
-        </div>
-
-        {/* Gallery Storage */}
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-neutral-20 bg-white px-3.5 py-3 shadow-2xs">
-          <div className="flex min-w-0 flex-1 flex-col gap-1 text-right">
-            <div className="flex items-center gap-1.5">
-              <Cloud className="size-4 shrink-0 text-[#018576]" />
-              <span className="text-xs font-bold text-neutral-90">
-                فضای گالری
-              </span>
-            </div>
-            <p className="text-[11px] text-neutral-60 tabular-nums">
+        <MobileResourceRow
+          icon={<Cloud className="size-4 shrink-0 text-[#018576]" />}
+          title="فضای گالری"
+          subtitle={
+            <>
               {formatNumber(storageUsedMib)} از {formatNumber(storageLimitMib)}{' '}
               مگابایت{' '}
               <span className="text-neutral-50">
                 ({formatNumber(storageFreeMib)}MB آزاد)
               </span>
-            </p>
-            <div className="mt-0.5 h-1.5 w-full overflow-hidden rounded-full bg-neutral-20/80">
-              <div
-                style={{
-                  width: `${clampPercent(storageUsedMib, storageLimitMib)}%`,
-                }}
-                className="h-full rounded-full bg-[#018576]"
-              />
-            </div>
-          </div>
-
-          {canManage && (
-            <button
-              type="button"
-              onClick={() => onOpenModal('storage')}
-              className="m-0 flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-xl border border-[#018576]/45 bg-white px-3 text-[11px] font-bold text-[#018576] transition-colors hover:bg-[#ebfffd] active:scale-95"
-            >
-              <Plus className="size-3.5" />
-              <span>افزایش فضا</span>
-            </button>
-          )}
-        </div>
+            </>
+          }
+          progressPercent={clampPercent(storageUsedMib, storageLimitMib)}
+          action={
+            canManage ? (
+              <button
+                type="button"
+                onClick={() => onOpenModal('storage')}
+                className={rowActionClass}
+              >
+                <Plus className="size-3.5" />
+                <span>افزایش فضا</span>
+              </button>
+            ) : undefined
+          }
+        />
       </section>
 
       {/* Section 2: Dong & Premium Expenses */}
@@ -269,32 +284,43 @@ export function PremiumActiveMobileView({
           <Skeleton className="h-28 w-full rounded-2xl" />
         ) : summary ? (
           <div className="flex flex-col gap-3 rounded-2xl border border-neutral-20 bg-white p-3.5 shadow-2xs">
-            <div className="grid grid-cols-2 divide-x divide-x-reverse divide-neutral-20">
-              <div className="flex flex-col gap-0.5 pl-3 text-right">
-                <span className="text-[11px] text-neutral-60">مبلغ کل:</span>
-                <span className="text-xs font-bold text-neutral-90 tabular-nums">
-                  {formatTokensAndToman(summary.totalTokens)}
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="flex flex-col gap-1 rounded-xl bg-[#faf8f4] p-3 text-right">
+                <span className="text-[11px] text-neutral-60">
+                  مبلغ کل پریمیوم
                 </span>
+                <span className="text-sm font-bold text-neutral-90 tabular-nums">
+                  {formatTokens(summary.totalTokens)}
+                </span>
+                {summary.totalPricedToman > 0 && (
+                  <span className="text-[11px] text-neutral-60 tabular-nums">
+                    {formatToman(summary.totalPricedToman)}
+                  </span>
+                )}
               </div>
 
-              <div className="flex flex-col gap-0.5 pr-3 text-right">
+              <div className="flex flex-col gap-1 rounded-xl bg-[#faf8f4] p-3 text-right">
                 <span className="text-[11px] text-neutral-60">
-                  سهم هر نفر:
+                  سهم هر عضو (دنگ)
                 </span>
-                <span className="text-xs font-bold text-neutral-90 tabular-nums">
-                  {summary.sharePreview.maxShareToman > 0
-                    ? `${formatShareTomanRange(summary.sharePreview)} (${formatPerPersonTokens(summary.totalTokens, summary.sharePreview.memberCount)})`
-                    : formatPerPersonTokens(
-                        summary.totalTokens,
-                        summary.sharePreview.memberCount,
-                      )}
+                <span className="text-sm font-bold text-neutral-90 tabular-nums">
+                  {formatPerPersonTokens(
+                    summary.totalTokens,
+                    summary.sharePreview.memberCount,
+                  )}
                 </span>
+                {summary.sharePreview.maxShareToman > 0 && (
+                  <span className="text-[11px] text-neutral-60 tabular-nums">
+                    {formatShareTomanRange(summary.sharePreview)}
+                  </span>
+                )}
               </div>
             </div>
 
             {dongState === 'synced' ? (
-              <div className="flex items-center justify-center rounded-xl bg-[#ecfdf5] px-3 py-1.5 text-[11px] font-semibold text-[#018576]">
-                ✓ ثبت و تقسیم شده در دنگ اکیپ
+              <div className="flex items-center justify-center gap-1.5 rounded-xl border border-[#14b8a6]/25 bg-[#ecfdf5]/80 px-3 py-2 text-[11px] font-semibold text-[#018576]">
+                <CheckCircle2 className="size-3.5 shrink-0" />
+                <span>ثبت و تقسیم شده در دنگ اکیپ</span>
               </div>
             ) : (
               canManage &&
@@ -302,12 +328,12 @@ export function PremiumActiveMobileView({
                 <LoadingButton
                   type="button"
                   tone="secondary"
-                  size="sm"
+                  size="md"
                   radius="md"
-                  loading={isSharing}
+                  isLoading={isSharing}
                   onClick={onShareToDong}
                   startIcon={<RefreshCw className="size-3.5" />}
-                  className="w-full"
+                  className="h-9 w-full text-xs"
                 >
                   {dongState === 'outdated'
                     ? 'به‌روزرسانی هزینه در دنگ'
@@ -370,7 +396,7 @@ export function PremiumActiveMobileView({
                         </p>
                       </div>
                       <span className="shrink-0 text-xs font-bold text-[#018576] tabular-nums">
-                        {formatTokens(payment.tokensSpent)}
+                        {formatTokens(payment.paidTokens)}
                       </span>
                     </div>
                   ))}

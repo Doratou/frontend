@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Clock, HardDrive, Users } from 'lucide-react';
 import { ConfirmDialog } from '@/components/custom/confirm-dialog';
 import { toast } from '@/components/custom/toast';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { formatNumber } from '@/utils/format';
 import { getPremiumErrorMessage } from '../api/premium-error';
 import {
@@ -64,6 +65,7 @@ export function PremiumNormalOwnerSection({
   onTopUpWallet,
   onOpenInfo,
 }: PremiumNormalOwnerSectionProps) {
+  const isDesktop = useMediaQuery('(min-width: 1024px)', true);
   const minMembers = Math.max(1, plan.activeMembers);
   const initialDraft = useMemo(() => loadPremiumPlanDraft(groupId), [groupId]);
 
@@ -141,112 +143,118 @@ export function PremiumNormalOwnerSection({
 
   return (
     <>
-      <PremiumNormalMobileView
-        groupTitle={groupTitle}
-        minMembers={minMembers}
-        memberLimit={effectiveMemberLimit}
-        extraDays={extraDays}
-        extraStorageMib={extraStorageMib}
-        onMemberLimitChange={setMemberLimit}
-        onExtraDaysChange={setExtraDays}
-        onExtraStorageMibChange={setExtraStorageMib}
-        memberPresets={MEMBER_PRESETS}
-        dayPresets={DAY_PRESETS}
-        storagePresets={STORAGE_PRESETS}
-        quote={quote}
-        isQuoteLoading={quoteQuery.isLoading}
-        isQuoteFetching={quoteQuery.isFetching || isQuotePendingDebounce}
-        quoteError={quoteError}
-        onRetryQuote={() => void quoteQuery.refetch()}
-        onPurchase={handleOpenConfirm}
-        onTopUpWallet={handleTopUpWithDraft}
-        onOpenInfo={onOpenInfo}
-        isPurchasing={purchaseMutation.isPending}
-      />
+      {!isDesktop ? (
+        <PremiumNormalMobileView
+          groupTitle={groupTitle}
+          minMembers={minMembers}
+          memberLimit={effectiveMemberLimit}
+          extraDays={extraDays}
+          extraStorageMib={extraStorageMib}
+          onMemberLimitChange={setMemberLimit}
+          onExtraDaysChange={setExtraDays}
+          onExtraStorageMibChange={setExtraStorageMib}
+          memberPresets={MEMBER_PRESETS}
+          dayPresets={DAY_PRESETS}
+          storagePresets={STORAGE_PRESETS}
+          quote={quote}
+          isQuoteLoading={quoteQuery.isLoading}
+          isQuoteFetching={quoteQuery.isFetching || isQuotePendingDebounce}
+          quoteError={quoteError}
+          onRetryQuote={() => void quoteQuery.refetch()}
+          onPurchase={handleOpenConfirm}
+          onTopUpWallet={handleTopUpWithDraft}
+          onOpenInfo={onOpenInfo}
+          isPurchasing={purchaseMutation.isPending}
+        />
+      ) : (
+        <div className="flex flex-col gap-4">
+          <PremiumNormalBanner
+            groupTitle={groupTitle}
+            onOpenInfo={onOpenInfo}
+          />
 
-      <div className="hidden flex-col gap-4 lg:flex">
-        <PremiumNormalBanner groupTitle={groupTitle} onOpenInfo={onOpenInfo} />
+          {/* Desktop: 2-column equal-height grid (Plan Builder right, Summary left). */}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-stretch xl:grid-cols-[minmax(0,1fr)_24.5rem]">
+            <section className="flex h-full flex-col gap-3.5 rounded-2xl border border-neutral-20 bg-white p-4 sm:p-5">
+              <div className="flex flex-col gap-0.5 text-right">
+                <h2 className="text-heading-5 text-primary-80">
+                  پلن اکیپ را بساز
+                </h2>
+                <p className="text-caption text-neutral-70">
+                  نفرات، مدت و فضای تصاویر را انتخاب کن؛ هزینه همان لحظه محاسبه
+                  می‌شود.
+                </p>
+              </div>
 
-        {/* Desktop: 2-column equal-height grid (Plan Builder right, Summary left).
-            Mobile: Plan Builder -> Summary. */}
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-stretch xl:grid-cols-[minmax(0,1fr)_24.5rem]">
-          <section className="flex h-full flex-col gap-3.5 rounded-2xl border border-neutral-20 bg-white p-4 sm:p-5">
-            <div className="flex flex-col gap-0.5 text-right">
-              <h2 className="text-heading-5 text-primary-80">
-                پلن اکیپ را بساز
-              </h2>
-              <p className="text-caption text-neutral-70">
-                نفرات، مدت و فضای تصاویر را انتخاب کن؛ هزینه همان لحظه محاسبه
-                می‌شود.
-              </p>
-            </div>
+              <div className="flex flex-col gap-3">
+                <PremiumStepper
+                  title="تعداد نفرات"
+                  subtitle={`از ${formatNumber(minMembers)} نفرِ فعلی به بالا`}
+                  helperText={`حداقل ${formatNumber(minMembers)} نفر`}
+                  unit="نفر"
+                  value={effectiveMemberLimit}
+                  min={minMembers}
+                  step={1}
+                  presets={MEMBER_PRESETS}
+                  icon={<Users className="size-5" />}
+                  onChange={setMemberLimit}
+                  disabled={purchaseMutation.isPending}
+                />
 
-            <div className="flex flex-col gap-3">
-              <PremiumStepper
-                title="تعداد نفرات"
-                subtitle={`از ${formatNumber(minMembers)} نفرِ فعلی به بالا`}
-                helperText={`حداقل ${formatNumber(minMembers)} نفر`}
-                unit="نفر"
-                value={effectiveMemberLimit}
-                min={minMembers}
-                step={1}
-                presets={MEMBER_PRESETS}
-                icon={<Users className="size-5" />}
-                onChange={setMemberLimit}
-                disabled={purchaseMutation.isPending}
+                <div className="h-px w-full bg-neutral-20" />
+
+                <PremiumStepper
+                  title="مدت پریمیوم"
+                  subtitle="از لحظه‌ی پرداخت تا پایان بازه‌ی انتخابی"
+                  helperText="حداقل ۱ روز"
+                  unit="روز"
+                  value={extraDays}
+                  min={1}
+                  step={1}
+                  presets={DAY_PRESETS}
+                  icon={<Clock className="size-5" />}
+                  onChange={setExtraDays}
+                  disabled={purchaseMutation.isPending}
+                />
+
+                <div className="h-px w-full bg-neutral-20" />
+
+                <PremiumStepper
+                  title="فضای اضافه‌ی تصاویر"
+                  subtitle={`علاوه بر ${formatNumber(BASE_STORAGE_MIB)} مگابایت رایگان · مجموع: ${formatMib(BASE_STORAGE_MIB + extraStorageMib)}`}
+                  helperText="گام ۱۰۰ مگابایتی"
+                  unit="مگابایت"
+                  value={extraStorageMib}
+                  min={0}
+                  step={STORAGE_STEP_MIB}
+                  presets={STORAGE_PRESETS}
+                  icon={<HardDrive className="size-5" />}
+                  onChange={setExtraStorageMib}
+                  disabled={purchaseMutation.isPending}
+                />
+              </div>
+            </section>
+
+            <aside className="flex h-full flex-col">
+              <PremiumSummaryCard
+                memberLimit={effectiveMemberLimit}
+                extraDays={extraDays}
+                extraStorageMib={extraStorageMib}
+                quote={quote}
+                isQuoteLoading={quoteQuery.isLoading}
+                isQuoteFetching={
+                  quoteQuery.isFetching || isQuotePendingDebounce
+                }
+                quoteError={quoteError}
+                onRetryQuote={() => void quoteQuery.refetch()}
+                onPurchase={handleOpenConfirm}
+                onTopUpWallet={handleTopUpWithDraft}
+                isPurchasing={purchaseMutation.isPending}
               />
-
-              <div className="h-px w-full bg-neutral-20" />
-
-              <PremiumStepper
-                title="مدت پریمیوم"
-                subtitle="از لحظه‌ی پرداخت تا پایان بازه‌ی انتخابی"
-                helperText="حداقل ۱ روز"
-                unit="روز"
-                value={extraDays}
-                min={1}
-                step={1}
-                presets={DAY_PRESETS}
-                icon={<Clock className="size-5" />}
-                onChange={setExtraDays}
-                disabled={purchaseMutation.isPending}
-              />
-
-              <div className="h-px w-full bg-neutral-20" />
-
-              <PremiumStepper
-                title="فضای اضافه‌ی تصاویر"
-                subtitle={`علاوه بر ${formatNumber(BASE_STORAGE_MIB)} مگابایت رایگان · مجموع: ${formatMib(BASE_STORAGE_MIB + extraStorageMib)}`}
-                helperText="گام ۱۰۰ مگابایتی"
-                unit="مگابایت"
-                value={extraStorageMib}
-                min={0}
-                step={STORAGE_STEP_MIB}
-                presets={STORAGE_PRESETS}
-                icon={<HardDrive className="size-5" />}
-                onChange={setExtraStorageMib}
-                disabled={purchaseMutation.isPending}
-              />
-            </div>
-          </section>
-
-          <aside className="flex h-full flex-col">
-            <PremiumSummaryCard
-              memberLimit={effectiveMemberLimit}
-              extraDays={extraDays}
-              extraStorageMib={extraStorageMib}
-              quote={quote}
-              isQuoteLoading={quoteQuery.isLoading}
-              isQuoteFetching={quoteQuery.isFetching || isQuotePendingDebounce}
-              quoteError={quoteError}
-              onRetryQuote={() => void quoteQuery.refetch()}
-              onPurchase={handleOpenConfirm}
-              onTopUpWallet={handleTopUpWithDraft}
-              isPurchasing={purchaseMutation.isPending}
-            />
-          </aside>
+            </aside>
+          </div>
         </div>
-      </div>
+      )}
 
       <ConfirmDialog
         open={isConfirmOpen}

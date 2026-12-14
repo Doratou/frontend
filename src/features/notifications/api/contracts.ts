@@ -60,36 +60,16 @@ export const wsEnvelopeSchema = z.object({
 
 export type WsEnvelope = z.infer<typeof wsEnvelopeSchema>;
 
-const HIDDEN_NOTIFICATION_EVENTS = new Set([
-  'checklist.updated',
-  'hamyar.trip_suggestion_ready',
-  'settlement.paid',
-  'poll.created',
-  'poll.closed',
-  'draw.created',
-  'draw.result',
-  'group.member_joined',
-  'group.member_left',
-  'group.announcement',
-]);
-
 export function isHiddenNotificationEvent(
   event: string,
-  groupId: string | number | null | undefined,
+  _groupId?: string | number | null,
 ): boolean {
-  if (HIDDEN_NOTIFICATION_EVENTS.has(event)) return true;
-  if (event.startsWith('checklist.')) return true;
-  const hasGroup =
-    typeof groupId === 'number'
-      ? Number.isInteger(groupId) && groupId > 0
-      : typeof groupId === 'string' && groupId.trim().length > 0;
-  return hasGroup && event !== 'group.invite_received';
+  return event === 'checklist.updated' || event.startsWith('checklist.');
 }
 
 export function isVisibleNotification(
   item: Pick<NotificationItem, 'event' | 'category' | 'groupId'>,
 ): boolean {
-  if (item.category === 'checklist') return false;
   return !isHiddenNotificationEvent(item.event, item.groupId);
 }
 

@@ -49,7 +49,7 @@ export function usePurchasePremium(groupId: string) {
         queryKey: ROOT_QUERY_KEYS.groupSettings(groupId),
       });
       void queryClient.invalidateQueries({
-        queryKey: ROOT_QUERY_KEYS.groups,
+        queryKey: ROOT_QUERY_KEYS.groupLists,
       });
       void queryClient.invalidateQueries({
         queryKey: ROOT_QUERY_KEYS.assistantGroup(groupId),

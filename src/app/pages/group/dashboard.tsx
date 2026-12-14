@@ -86,9 +86,6 @@ export function Component() {
     refetch,
   } = useGroupSettings(groupId);
   const { data: groupPlan } = useGroupPlan(groupId, Boolean(groupId));
-  const [dismissedExpiryGroupId, setDismissedExpiryGroupId] = useState<
-    string | null
-  >(null);
   const { byMemberId: cachedMembersById } = useGroupMembersCache(groupId);
   const { bannerSrc, mobileBannerSrc } = useGroupBanner(groupId);
   const { mode: mobileHeaderMode } = useGroupMobileHeaderMode(groupId);
@@ -187,8 +184,7 @@ export function Component() {
     Boolean(groupPlan) &&
     groupPlan?.plan === 'PREMIUM' &&
     groupPlan?.status === 'ACTIVE' &&
-    groupPlan.premiumRemainingDays <= EXPIRY_WARNING_DAYS &&
-    dismissedExpiryGroupId !== groupId;
+    groupPlan.premiumRemainingDays <= EXPIRY_WARNING_DAYS;
 
   const effectiveStatus = groupPlan?.status ?? group.status;
 
@@ -268,7 +264,6 @@ export function Component() {
             remainingDays={groupPlan.premiumRemainingDays}
             canManage={groupPlan.canManage}
             onRenewClick={() => void navigate('premium?renew=1')}
-            onDismiss={() => setDismissedExpiryGroupId(groupId)}
           />
         )}
       </div>

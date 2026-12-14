@@ -47,9 +47,12 @@ function seededShuffle<T>(items: T[], seed: number): T[] {
   for (let i = result.length - 1; i > 0; i -= 1) {
     state = (state * 16807) % 2147483647;
     const j = state % (i + 1);
-    const tmp = result[i];
-    result[i] = result[j];
-    result[j] = tmp;
+    const a = result[i];
+    const b = result[j];
+    if (a !== undefined && b !== undefined) {
+      result[i] = b;
+      result[j] = a;
+    }
   }
   return result;
 }

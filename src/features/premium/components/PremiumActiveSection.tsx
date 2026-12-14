@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { toast } from '@/components/custom/toast';
 import { Button } from '@/components/ui/button';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { formatNumber } from '@/utils/format';
 import { getPremiumErrorMessage } from '../api/premium-error';
 import { BASE_STORAGE_MIB } from '../config';
@@ -49,6 +50,7 @@ export function PremiumActiveSection({
   onOpenInfo,
   initialModal,
 }: PremiumActiveSectionProps) {
+  const isDesktop = useMediaQuery('(min-width: 768px)', true);
   const savedDraft = useMemo(() => loadPremiumTopUpDraft(groupId), [groupId]);
   const [activeModal, setActiveModal] = useState<PremiumTopUpKind | null>(
     () => initialModal ?? savedDraft?.kind ?? null,
@@ -132,31 +134,32 @@ export function PremiumActiveSection({
 
   return (
     <>
-      <PremiumActiveMobileView
-        groupTitle={groupTitle}
-        plan={plan}
-        canManage={canManage}
-        remainingDays={remainingDays}
-        memberLimit={memberLimit}
-        freeMemberSlots={freeMemberSlots}
-        storageUsedMib={storageUsedMib}
-        storageLimitMib={storageLimitMib}
-        storageFreeMib={storageFreeMib}
-        hamyarTotal={hamyarTotal}
-        hamyarRemaining={hamyarRemaining}
-        isHamyarExhausted={isHamyarExhausted}
-        paymentsData={paymentsQuery.data}
-        isPaymentsLoading={paymentsQuery.isLoading}
-        isPaymentsError={paymentsQuery.isError}
-        paymentsErrorMessage={paymentsErrorMessage}
-        onRetryPayments={() => void paymentsQuery.refetch()}
-        onOpenModal={handleOpenModal}
-        onOpenInfo={onOpenInfo}
-        onShareToDong={() => void handleShareToDong()}
-        isSharing={shareMutation.isPending}
-      />
-
-      <div className="hidden flex-col gap-4 md:flex">
+      {!isDesktop ? (
+        <PremiumActiveMobileView
+          groupTitle={groupTitle}
+          plan={plan}
+          canManage={canManage}
+          remainingDays={remainingDays}
+          memberLimit={memberLimit}
+          freeMemberSlots={freeMemberSlots}
+          storageUsedMib={storageUsedMib}
+          storageLimitMib={storageLimitMib}
+          storageFreeMib={storageFreeMib}
+          hamyarTotal={hamyarTotal}
+          hamyarRemaining={hamyarRemaining}
+          isHamyarExhausted={isHamyarExhausted}
+          paymentsData={paymentsQuery.data}
+          isPaymentsLoading={paymentsQuery.isLoading}
+          isPaymentsError={paymentsQuery.isError}
+          paymentsErrorMessage={paymentsErrorMessage}
+          onRetryPayments={() => void paymentsQuery.refetch()}
+          onOpenModal={handleOpenModal}
+          onOpenInfo={onOpenInfo}
+          onShareToDong={() => void handleShareToDong()}
+          isSharing={shareMutation.isPending}
+        />
+      ) : (
+        <div className="flex flex-col gap-4">
         <PremiumActiveBanner
           groupTitle={groupTitle}
           plan={plan}
@@ -319,6 +322,7 @@ export function PremiumActiveSection({
           </aside>
         </div>
       </div>
+      )}
 
       {canManage && (
         <PremiumTopUpModal

@@ -16,12 +16,6 @@ export function useSharePremiumPayments(groupId: string) {
       void queryClient.invalidateQueries({
         queryKey: ROOT_QUERY_KEYS.dongGroup(groupId),
       });
-      void queryClient.invalidateQueries({
-        queryKey: ROOT_QUERY_KEYS.dongOverview(groupId),
-      });
-      void queryClient.invalidateQueries({
-        queryKey: ROOT_QUERY_KEYS.dongSettlements(groupId),
-      });
     },
   });
 }

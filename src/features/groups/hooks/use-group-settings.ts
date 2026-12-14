@@ -61,10 +61,16 @@ function invalidateGroupMembers(queryClient: QueryClient, groupId: string) {
   void queryClient.invalidateQueries({
     queryKey: ROOT_QUERY_KEYS.dongGroup(groupId),
   });
+  void queryClient.invalidateQueries({
+    queryKey: ROOT_QUERY_KEYS.premiumGroup(groupId),
+  });
 }
 
 function removeGroupFromCache(queryClient: QueryClient, groupId: string) {
   queryClient.removeQueries({ queryKey: groupKeys.detail(groupId) });
+  queryClient.removeQueries({
+    queryKey: ROOT_QUERY_KEYS.premiumGroup(groupId),
+  });
   void queryClient.invalidateQueries({ queryKey: groupKeys.lists() });
 }
 
@@ -441,6 +447,9 @@ export function useChangeGroupStatus(groupId: string) {
           : 'اکیپ با موفقیت بسته و آرشیو شد',
       );
       invalidateGroupOverview(queryClient, groupId);
+      void queryClient.invalidateQueries({
+        queryKey: ROOT_QUERY_KEYS.premiumGroup(groupId),
+      });
     },
     onError: (error) => {
       showGroupError(error, 'خطا در تغییر وضعیت اکیپ');

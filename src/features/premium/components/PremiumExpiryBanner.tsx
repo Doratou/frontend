@@ -5,7 +5,6 @@ export interface PremiumExpiryBannerProps {
   remainingDays: number;
   canManage: boolean;
   onRenewClick: () => void;
-  onDismiss?: () => void;
 }
 
 const TICKER_INTERVAL_MS = 3400;
