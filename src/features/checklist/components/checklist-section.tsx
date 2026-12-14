@@ -12,8 +12,10 @@ interface ChecklistSectionProps {
   emptyText: string;
   items: ChecklistItem[];
   viewerMemberId: string;
+  showCreator: boolean;
   form?: ReactNode;
-  onDeleteItem: (item: ChecklistItem) => void;
+  canDeleteItem: (item: ChecklistItem) => boolean;
+  onDeleteItem: (itemId: string) => void;
 }
 
 const ROW_EASE = [0.22, 1, 0.36, 1] as const;
@@ -39,7 +41,9 @@ export function ChecklistSection({
   emptyText,
   items,
   viewerMemberId,
+  showCreator,
   form,
+  canDeleteItem,
   onDeleteItem,
 }: ChecklistSectionProps) {
   const titleId = useId();
@@ -110,6 +114,8 @@ export function ChecklistSection({
                   <ChecklistItemRow
                     item={item}
                     viewerMemberId={viewerMemberId}
+                    showCreator={showCreator}
+                    canDelete={canDeleteItem(item)}
                     onDelete={onDeleteItem}
                   />
                 </motion.li>

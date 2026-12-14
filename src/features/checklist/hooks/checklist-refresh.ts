@@ -38,7 +38,7 @@ export function flushChecklistRefreshIfSettled(
   });
   if (inFlight <= 1 && dirtyChecklistGroups.delete(groupId)) {
     return queryClient.invalidateQueries({
-      queryKey: checklistKeys.detail(groupId),
+      queryKey: checklistKeys.group(groupId),
     });
   }
   return Promise.resolve();

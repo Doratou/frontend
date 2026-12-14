@@ -40,12 +40,13 @@ export async function getChecklist(
   return { ...summaryRef.current, items };
 }
 
-export const checklistQueryOptions = (groupId: string) =>
+export const checklistQueryOptions = (groupId: string, viewerUserId: string) =>
   queryOptions({
-    queryKey: checklistKeys.detail(groupId),
+    queryKey: checklistKeys.detail(groupId, viewerUserId),
     queryFn: ({ signal }) => getChecklist(groupId, signal),
+    enabled: Boolean(groupId && viewerUserId),
   });
 
-export function useChecklist(groupId: string) {
-  return useQuery(checklistQueryOptions(groupId));
+export function useChecklist(groupId: string, viewerUserId: string) {
+  return useQuery(checklistQueryOptions(groupId, viewerUserId));
 }

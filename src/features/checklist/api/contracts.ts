@@ -42,10 +42,13 @@ const itemDtoSchema = z.object({
   id,
   title: z.string(),
   type: z.enum(['GROUP', 'PERSONAL']),
+  created_by: memberDtoSchema.nullish(),
   assigned_to: memberDtoSchema.nullable(),
   can_claim: z.boolean(),
   can_release: z.boolean(),
   can_delete: z.boolean(),
+  my_completed: z.boolean().optional(),
+  can_set_completion: z.boolean().optional(),
 });
 
 function toItem(dto: z.infer<typeof itemDtoSchema>): ChecklistItem {
@@ -53,10 +56,13 @@ function toItem(dto: z.infer<typeof itemDtoSchema>): ChecklistItem {
     id: String(dto.id),
     title: dto.title,
     type: dto.type,
+    creator: dto.created_by ? toMember(dto.created_by) : null,
     assignee: dto.assigned_to === null ? null : toMember(dto.assigned_to),
     canClaim: dto.can_claim,
     canRelease: dto.can_release,
     canDelete: dto.can_delete,
+    myCompleted: dto.my_completed ?? false,
+    canSetCompletion: dto.can_set_completion ?? false,
   };
 }
 
