@@ -391,6 +391,73 @@
     }
   }
 
+  @keyframes dorato-ticker-in {
+    from {
+      transform: translateY(100%);
+      opacity: 0;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+
+  @keyframes dorato-ticker-out {
+    from {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    to {
+      transform: translateY(-100%);
+      opacity: 0;
+    }
+  }
+
+  .dorato-ticker-in {
+    animation: dorato-ticker-in 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  .dorato-ticker-out {
+    animation: dorato-ticker-out 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dorato-ticker-in,
+    .dorato-ticker-out {
+      animation: none;
+    }
+  }
+
+  @keyframes dorato-owner-ripple {
+    0% {
+      transform: scale(1);
+      opacity: 0.55;
+    }
+    70% {
+      opacity: 0.14;
+    }
+    100% {
+      transform: scale(1.65);
+      opacity: 0;
+    }
+  }
+
+  .dorato-owner-ripple {
+    animation: dorato-owner-ripple 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
+
+  .dorato-owner-ripple-delayed {
+    animation: dorato-owner-ripple 2.6s cubic-bezier(0.22, 1, 0.36, 1) 1.3s infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dorato-owner-ripple,
+    .dorato-owner-ripple-delayed {
+      animation: none;
+      opacity: 0;
+    }
+  }
+
   /* Group world pages use the secondary green/teal scrollbar without affecting /home. */
   :where(.dorato-group-world) *::-webkit-scrollbar {
     width: 6px;

@@ -4,7 +4,10 @@ import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/stores/auth-store';
 import { GroupHeader } from '@/features/groups/components/GroupHeader';
-import { useGroupBanner } from '@/features/groups/banner-presets';
+import {
+  useGroupBanner,
+  useGroupMobileHeaderMode,
+} from '@/features/groups/banner-presets';
 import { GROUP_HEADER_ASSETS } from '@/features/groups/components/groupHeaderAssets';
 import { GroupHeaderMobile } from '@/features/groups/components/GroupHeaderMobile';
 import type { SettingsSection } from '@/features/groups/components/GroupSettingsDialog';
@@ -87,7 +90,8 @@ export function Component() {
     string | null
   >(null);
   const { byMemberId: cachedMembersById } = useGroupMembersCache(groupId);
-  const { bannerSrc } = useGroupBanner(groupId);
+  const { bannerSrc, mobileBannerSrc } = useGroupBanner(groupId);
+  const { mode: mobileHeaderMode } = useGroupMobileHeaderMode(groupId);
   const group =
     fetchedGroup ??
     (entryPreview
@@ -195,7 +199,7 @@ export function Component() {
     statusLabel: GROUP_STATUS_LABELS[effectiveStatus],
     typeLabel: isPremium ? 'پریمیوم' : 'گروه عادی',
     isPremium,
-    bannerSrc,
+    bannerSrc: isDesktop ? bannerSrc : mobileBannerSrc,
     groupPhotoSrc:
       coverImage.src ??
       entryPreview?.photoSrc ??
@@ -203,9 +207,15 @@ export function Component() {
     onGroupPhotoError: coverImage.onError,
     members: group.members.map((m) => {
       const cached = cachedMembersById.get(m.memberId);
+      const hasOwnerRole = group.members.some(
+        (member) => member.role?.toUpperCase() === 'OWNER',
+      );
       return {
         id: m.memberId,
         name: m.name,
+        isOwner: hasOwnerRole
+          ? m.role?.toUpperCase() === 'OWNER'
+          : Boolean(group.creator?.name && m.name === group.creator.name),
         avatarAttachmentId:
           m.avatarAttachmentId ??
           cached?.avatarAttachmentId ??
@@ -241,7 +251,7 @@ export function Component() {
 
   return (
     <>
-      <div className="flex w-full shrink-0 flex-col gap-3">
+      <div className="flex w-full shrink-0 flex-col gap-1.5 md:gap-3">
         <div
           className="w-full shrink-0"
           onPointerEnter={() => void loadGroupSettingsDialog()}
@@ -249,7 +259,7 @@ export function Component() {
           {isDesktop ? (
             <GroupHeader {...headerProps} />
           ) : (
-            <GroupHeaderMobile {...headerProps} />
+            <GroupHeaderMobile {...headerProps} mode={mobileHeaderMode} />
           )}
         </div>
 

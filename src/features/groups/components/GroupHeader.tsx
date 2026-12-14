@@ -16,6 +16,7 @@ import { GroupMemberStack } from './MemberAvatar';
 export interface GroupHeaderMember {
   id: string;
   name?: string;
+  isOwner?: boolean;
   avatarAttachmentId?: string | null;
   avatarSrc?: string;
 }
@@ -88,9 +89,8 @@ export function GroupHeader({
             src={bannerSrc}
             alt=""
             draggable={false}
-            className="absolute inset-0 size-full object-cover object-[0%_68%] select-none"
+            className="absolute inset-0 size-full object-cover object-center select-none"
           />
-          <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(255,255,255,0)_0%,rgba(255,255,255,0)_28%,rgba(255,255,255,0.65)_46%,rgba(255,255,255,0.95)_60%,#ffffff_68%)]" />
         </div>
 
         <div className="absolute bottom-3 left-3 z-10 flex items-center gap-2">
