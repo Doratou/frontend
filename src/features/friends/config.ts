@@ -5,9 +5,6 @@ export const FRIEND_CODE_EXAMPLE = 'DR-7K9M2';
 // Wait for the user to stop typing before looking a friend code up.
 export const FRIEND_CODE_LOOKUP_DELAY_MS = 400;
 
-// Page size of the paginated lists in the mobile layout.
-export const FRIENDS_PAGE_SIZE = 7;
-
 // Pending requests shown in a desktop side card before "view all" is pressed.
 export const REQUESTS_PREVIEW_LIMIT = 3;
 
