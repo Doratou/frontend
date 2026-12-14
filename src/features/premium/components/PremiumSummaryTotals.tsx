@@ -59,7 +59,7 @@ export function PremiumSummaryTotals({
       </div>
 
       {/* Borderless tinted inset (no nested card) */}
-      <div className="flex items-center justify-between gap-2.5 rounded-xl bg-accent-10/80 px-3 py-2.5">
+      <div className="flex items-center justify-between gap-3 rounded-xl bg-accent-10/80 px-3 py-2.5">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <span
             aria-hidden="true"
@@ -71,21 +71,21 @@ export function PremiumSummaryTotals({
             <p className="text-caption font-semibold text-accent-80">
               سهم هر نفر در دنگ
             </p>
-            <p className="text-caption whitespace-nowrap text-accent-70">
+            <p className="text-caption text-accent-70">
               تقسیم در دنگ اختیاری است
             </p>
           </div>
         </div>
 
         <div className="flex shrink-0 flex-col items-end text-end">
-          <span className="text-button-md font-bold text-accent-80 tabular-nums">
+          <span className="text-button-md font-bold whitespace-nowrap text-accent-80 tabular-nums">
             {quote
               ? formatPerPersonTokens(quote.priceTokens, shareMemberCount)
               : '—'}
           </span>
           <span className="min-h-4 text-caption whitespace-nowrap text-accent-70 tabular-nums">
             {quote && quote.sharePreview.maxShareToman > 0
-              ? `حدود ${formatShareTomanRange(quote.sharePreview)}`
+              ? formatShareTomanRange(quote.sharePreview)
               : ''}
           </span>
         </div>

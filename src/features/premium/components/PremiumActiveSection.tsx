@@ -24,6 +24,7 @@ import {
 import type { GroupPlan, PremiumTopUpKind } from '../types';
 import { bytesToMib, clampPercent } from '../utils';
 import { PremiumActiveBanner } from './PremiumBanner';
+import { PremiumActiveMobileView } from './PremiumActiveMobileView';
 import { PremiumDongExpenseCard } from './PremiumDongExpenseCard';
 import { PremiumPaymentsCard } from './PremiumPaymentsCard';
 import { PremiumStatusCard } from './PremiumStatusCard';
@@ -131,7 +132,31 @@ export function PremiumActiveSection({
 
   return (
     <>
-      <div className="flex flex-col gap-4">
+      <PremiumActiveMobileView
+        groupTitle={groupTitle}
+        plan={plan}
+        canManage={canManage}
+        remainingDays={remainingDays}
+        memberLimit={memberLimit}
+        freeMemberSlots={freeMemberSlots}
+        storageUsedMib={storageUsedMib}
+        storageLimitMib={storageLimitMib}
+        storageFreeMib={storageFreeMib}
+        hamyarTotal={hamyarTotal}
+        hamyarRemaining={hamyarRemaining}
+        isHamyarExhausted={isHamyarExhausted}
+        paymentsData={paymentsQuery.data}
+        isPaymentsLoading={paymentsQuery.isLoading}
+        isPaymentsError={paymentsQuery.isError}
+        paymentsErrorMessage={paymentsErrorMessage}
+        onRetryPayments={() => void paymentsQuery.refetch()}
+        onOpenModal={handleOpenModal}
+        onOpenInfo={onOpenInfo}
+        onShareToDong={() => void handleShareToDong()}
+        isSharing={shareMutation.isPending}
+      />
+
+      <div className="hidden flex-col gap-4 md:flex">
         <PremiumActiveBanner
           groupTitle={groupTitle}
           plan={plan}

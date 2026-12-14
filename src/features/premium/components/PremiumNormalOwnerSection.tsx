@@ -24,6 +24,7 @@ import {
 import type { StepperPreset } from '../top-up-meta';
 import type { GroupPlan, PremiumQuoteRequest } from '../types';
 import { PremiumNormalBanner } from './PremiumBanner';
+import { PremiumNormalMobileView } from './PremiumNormalMobileView';
 import { PremiumStepper } from './PremiumStepper';
 import { PremiumSummaryCard } from './PremiumSummaryCard';
 
@@ -140,7 +141,30 @@ export function PremiumNormalOwnerSection({
 
   return (
     <>
-      <div className="flex flex-col gap-4">
+      <PremiumNormalMobileView
+        groupTitle={groupTitle}
+        minMembers={minMembers}
+        memberLimit={effectiveMemberLimit}
+        extraDays={extraDays}
+        extraStorageMib={extraStorageMib}
+        onMemberLimitChange={setMemberLimit}
+        onExtraDaysChange={setExtraDays}
+        onExtraStorageMibChange={setExtraStorageMib}
+        memberPresets={MEMBER_PRESETS}
+        dayPresets={DAY_PRESETS}
+        storagePresets={STORAGE_PRESETS}
+        quote={quote}
+        isQuoteLoading={quoteQuery.isLoading}
+        isQuoteFetching={quoteQuery.isFetching || isQuotePendingDebounce}
+        quoteError={quoteError}
+        onRetryQuote={() => void quoteQuery.refetch()}
+        onPurchase={handleOpenConfirm}
+        onTopUpWallet={handleTopUpWithDraft}
+        onOpenInfo={onOpenInfo}
+        isPurchasing={purchaseMutation.isPending}
+      />
+
+      <div className="hidden flex-col gap-4 lg:flex">
         <PremiumNormalBanner groupTitle={groupTitle} onOpenInfo={onOpenInfo} />
 
         {/* Desktop: 2-column equal-height grid (Plan Builder right, Summary left).

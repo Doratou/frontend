@@ -98,10 +98,7 @@ export function formatPremiumDateRange(
 
 export function formatShareTomanRange(preview: PremiumSharePreview): string {
   if (preview.memberCount <= 0) return '—';
-  if (preview.minShareToman === preview.maxShareToman) {
-    return formatToman(preview.maxShareToman);
-  }
-  return `${formatNumber(preview.minShareToman)} تا ${formatToman(preview.maxShareToman)}`;
+  return formatToman(preview.maxShareToman);
 }
 
 export function formatPerPersonTokens(
