@@ -4,6 +4,7 @@ import { ConfirmDialog } from '@/components/custom/confirm-dialog';
 import { ErrorState } from '@/components/custom/error-state';
 import { GroupPageHeader } from '@/components/custom/group-page-header';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Switch } from '@/components/ui/switch';
 import { useChecklist } from '@/features/checklist/api/get-checklist';
 import { CHECKLIST_SECTIONS } from '@/features/checklist/config';
 import { useDeleteChecklistItem } from '@/features/checklist/hooks/use-delete-checklist-item';
@@ -13,6 +14,8 @@ import {
   groupChecklistItems,
 } from '@/features/checklist/utils';
 import { useGroupId } from '@/hooks/use-group-id';
+import { useGroupMembersCache } from '@/hooks/use-group-members-cache';
+import { useAuthStore } from '@/stores/auth-store';
 import { ChecklistAddForm } from './checklist-add-form';
 import { ChecklistMemberShares } from './checklist-member-shares';
 import { ChecklistSection } from './checklist-section';
@@ -49,16 +52,29 @@ function ChecklistSkeleton() {
 export function ChecklistView() {
   const groupId = useGroupId();
   const panelId = useId();
+  const creatorSwitchId = useId();
+  const creatorSwitchLabelId = `${creatorSwitchId}-label`;
+  const viewerUserId = useAuthStore((state) => state.user?.id ?? '');
+  const { byUserId } = useGroupMembersCache(groupId);
+  const isGroupOwner = byUserId.get(viewerUserId)?.role === 'OWNER';
   const { data, isPending, isError, error, refetch, isRefetching } =
     useChecklist(groupId);
   const remove = useDeleteChecklistItem(groupId);
   const [tab, setTab] = useState<ChecklistTab>('all');
-  const [itemToDelete, setItemToDelete] = useState<ChecklistItem | null>(null);
+  const [showCreator, setShowCreator] = useState(false);
+  const [itemToDeleteId, setItemToDeleteId] = useState<string | null>(null);
+
+  const canDeleteItem = (item: ChecklistItem) =>
+    item.canDelete && (isGroupOwner || item.creator?.userId === viewerUserId);
+
+  const itemToDelete = data?.items.find(
+    (item) => item.id === itemToDeleteId && canDeleteItem(item),
+  );
 
   const handleConfirmDelete = () => {
-    if (!itemToDelete) return;
+    if (!itemToDelete || isError || remove.isPending) return;
     remove.mutate(itemToDelete.id, {
-      onSettled: () => setItemToDelete(null),
+      onSettled: () => setItemToDeleteId(null),
     });
   };
 
@@ -98,12 +114,29 @@ export function ChecklistView() {
           />
         </div>
 
-        <ChecklistTabs
-          value={tab}
-          counts={getTabCounts(data.summary)}
-          onChange={setTab}
-          panelId={panelId}
-        />
+        <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
+          <div className="min-w-0 flex-1">
+            <ChecklistTabs
+              value={tab}
+              counts={getTabCounts(data.summary)}
+              onChange={setTab}
+              panelId={panelId}
+            />
+          </div>
+          <label
+            htmlFor={creatorSwitchId}
+            className="flex shrink-0 cursor-pointer items-center justify-between gap-4 rounded-xl border border-primary-20 px-3 py-2 text-caption text-primary-80"
+          >
+            <span id={creatorSwitchLabelId}>نمایش سازنده هر آیتم</span>
+            <Switch
+              id={creatorSwitchId}
+              aria-labelledby={creatorSwitchLabelId}
+              checked={showCreator}
+              onCheckedChange={setShowCreator}
+              className="rotate-180"
+            />
+          </label>
+        </div>
 
         <div
           id={panelId}
@@ -122,7 +155,9 @@ export function ChecklistView() {
                 emptyText={meta.emptyText}
                 items={groups[key]}
                 viewerMemberId={data.viewerMemberId}
-                onDeleteItem={setItemToDelete}
+                showCreator={showCreator}
+                canDeleteItem={canDeleteItem}
+                onDeleteItem={setItemToDeleteId}
                 form={
                   !data.isFrozen && meta.addType && meta.addLabel ? (
                     <ChecklistAddForm
@@ -152,9 +187,9 @@ export function ChecklistView() {
       </div>
 
       <ConfirmDialog
-        open={itemToDelete !== null}
+        open={Boolean(itemToDelete) && !isError}
         onOpenChange={(open) => {
-          if (!open && !remove.isPending) setItemToDelete(null);
+          if (!open && !remove.isPending) setItemToDeleteId(null);
         }}
         title="حذف آیتم"
         description={

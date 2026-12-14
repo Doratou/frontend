@@ -7,16 +7,21 @@ import type { ChecklistItem } from '@/features/checklist/types';
 import { useGroupId } from '@/hooks/use-group-id';
 import { cn } from '@/lib/utils';
 import { ChecklistAssigneeChip } from './checklist-assignee-chip';
+import { ChecklistAvatar } from './checklist-avatar';
 
 interface ChecklistItemRowProps {
   item: ChecklistItem;
   viewerMemberId: string;
-  onDelete: (item: ChecklistItem) => void;
+  showCreator: boolean;
+  canDelete: boolean;
+  onDelete: (itemId: string) => void;
 }
 
 export function ChecklistItemRow({
   item,
   viewerMemberId,
+  showCreator,
+  canDelete,
   onDelete,
 }: ChecklistItemRowProps) {
   const groupId = useGroupId();
@@ -71,25 +76,40 @@ export function ChecklistItemRow({
         </button>
       )}
 
-      <span
-        id={titleId}
-        className="min-w-0 flex-1 text-caption font-bold break-words text-primary-80"
-      >
-        {item.title}
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <span
+          id={titleId}
+          className="text-caption font-bold break-words text-primary-80"
+        >
+          {item.title}
+        </span>
+        {showCreator && item.creator && (
+          <span className="flex items-center gap-1.5 text-caption text-neutral-60">
+            <ChecklistAvatar
+              userId={item.creator.userId}
+              name={item.creator.name}
+              avatarUrl={item.creator.avatarUrl}
+              className="size-4.5"
+            />
+            <span className="min-w-0 break-words">
+              توسط {item.creator.name}
+            </span>
+          </span>
+        )}
       </span>
 
       {item.assignee && (
         <ChecklistAssigneeChip assignee={item.assignee} isMine={isMine} />
       )}
 
-      {item.canDelete && (
+      {canDelete && (
         <Button
           type="button"
           variant="outline"
           size="icon-md"
           radius="md"
           aria-label={`حذف «${item.title}»`}
-          onClick={() => onDelete(item)}
+          onClick={() => onDelete(item.id)}
           className="size-8 shrink-0 border-danger-20 bg-danger-10 text-danger-40 hover:bg-danger-20/40"
         >
           <Trash2 className="size-4" aria-hidden="true" />
