@@ -58,8 +58,8 @@ export function ChecklistView() {
   const { byUserId } = useGroupMembersCache(groupId);
   const isGroupOwner = byUserId.get(viewerUserId)?.role === 'OWNER';
   const { data, isPending, isError, error, refetch, isRefetching } =
-    useChecklist(groupId);
-  const remove = useDeleteChecklistItem(groupId);
+    useChecklist(groupId, viewerUserId);
+  const remove = useDeleteChecklistItem(groupId, viewerUserId);
   const [tab, setTab] = useState<ChecklistTab>('all');
   const [showCreator, setShowCreator] = useState(false);
   const [itemToDeleteId, setItemToDeleteId] = useState<string | null>(null);

@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { Check, Trash2 } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { Button } from '@/components/ui/button';
+import { useSetPersonalCompletion } from '@/features/checklist/hooks/use-set-personal-completion';
 import { useToggleClaim } from '@/features/checklist/hooks/use-toggle-claim';
 import type { ChecklistItem } from '@/features/checklist/types';
 import { useGroupId } from '@/hooks/use-group-id';
@@ -15,6 +16,44 @@ interface ChecklistItemRowProps {
   showCreator: boolean;
   canDelete: boolean;
   onDelete: (itemId: string) => void;
+}
+
+const checkboxClassName =
+  'grid size-5.5 shrink-0 place-items-center rounded-md border-[1.5px] outline-hidden transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-60 disabled:cursor-default motion-reduce:transition-none';
+
+function PersonalCompletionCheckbox({
+  item,
+  titleId,
+}: {
+  item: ChecklistItem;
+  titleId: string;
+}) {
+  const groupId = useGroupId();
+  const { isPending, mutate } = useSetPersonalCompletion(groupId, item.id);
+
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={item.myCompleted}
+      aria-labelledby={titleId}
+      aria-busy={isPending}
+      disabled={!item.canSetCompletion || isPending}
+      onClick={() => mutate(!item.myCompleted)}
+      className={cn(
+        checkboxClassName,
+        'enabled:cursor-pointer',
+        item.myCompleted
+          ? 'border-secondary-60 bg-secondary-10 text-secondary-70'
+          : 'border-primary-30 bg-background enabled:hover:border-secondary-60',
+        isPending && 'opacity-60',
+      )}
+    >
+      {item.myCompleted && (
+        <Check className="size-3.5" strokeWidth={3} aria-hidden="true" />
+      )}
+    </button>
+  );
 }
 
 export function ChecklistItemRow({
@@ -37,12 +76,7 @@ export function ChecklistItemRow({
   return (
     <>
       {isPersonal ? (
-        <span
-          aria-hidden="true"
-          className="grid size-5.5 shrink-0 place-items-center rounded-md border-[1.5px] border-primary-30"
-        >
-          <span className="size-1.5 rounded-full bg-primary-60" />
-        </span>
+        <PersonalCompletionCheckbox item={item} titleId={titleId} />
       ) : (
         <button
           type="button"
@@ -55,7 +89,7 @@ export function ChecklistItemRow({
             toggleClaim.mutate({ itemId: item.id, release: item.canRelease })
           }
           className={cn(
-            'grid size-5.5 shrink-0 place-items-center rounded-md border-[1.5px] outline-hidden transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-60 disabled:cursor-default motion-reduce:transition-none',
+            checkboxClassName,
             !isClaimed &&
               'border-neutral-40 bg-background enabled:cursor-pointer enabled:hover:border-secondary-60',
             isClaimed && isMine && 'border-secondary-60 text-secondary-70',

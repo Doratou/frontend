@@ -27,6 +27,8 @@ export interface ChecklistItem {
   canClaim: boolean;
   canRelease: boolean;
   canDelete: boolean;
+  myCompleted: boolean;
+  canSetCompletion: boolean;
 }
 
 export interface ChecklistSummary {

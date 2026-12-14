@@ -1,7 +1,14 @@
 export const checklistKeys = {
   all: ['checklist'] as const,
-  // Everything cached for one group; invalidate this after any checklist write.
+  // Covers the checklist for all viewers, plus mutations for the group.
   group: (groupId: string) => [...checklistKeys.all, groupId] as const,
-  detail: (groupId: string) =>
-    [...checklistKeys.group(groupId), 'detail'] as const,
+  detail: (groupId: string, viewerUserId: string) =>
+    [...checklistKeys.group(groupId), 'detail', viewerUserId] as const,
+  completion: (groupId: string, viewerUserId: string, itemId: string) =>
+    [
+      ...checklistKeys.group(groupId),
+      'completion',
+      viewerUserId,
+      itemId,
+    ] as const,
 };

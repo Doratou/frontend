@@ -65,14 +65,14 @@ function removeChecklistItemFromCache(
  * Deletes an item and updates the cached checklist counts directly so no
  * extra GET /checklist refetch is needed on success.
  */
-export function useDeleteChecklistItem(groupId: string) {
+export function useDeleteChecklistItem(groupId: string, viewerUserId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: checklistKeys.group(groupId),
     mutationFn: (itemId: string) => deleteChecklistItem({ groupId, itemId }),
     onSuccess: (_data, itemId) => {
       toast.success('آیتم حذف شد');
-      const detailKey = checklistKeys.detail(groupId);
+      const detailKey = checklistKeys.detail(groupId, viewerUserId);
       const current = queryClient.getQueryData<Checklist>(detailKey);
       if (current) {
         queryClient.setQueryData<Checklist>(

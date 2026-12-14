@@ -47,6 +47,8 @@ const itemDtoSchema = z.object({
   can_claim: z.boolean(),
   can_release: z.boolean(),
   can_delete: z.boolean(),
+  my_completed: z.boolean().optional(),
+  can_set_completion: z.boolean().optional(),
 });
 
 function toItem(dto: z.infer<typeof itemDtoSchema>): ChecklistItem {
@@ -59,6 +61,8 @@ function toItem(dto: z.infer<typeof itemDtoSchema>): ChecklistItem {
     canClaim: dto.can_claim,
     canRelease: dto.can_release,
     canDelete: dto.can_delete,
+    myCompleted: dto.my_completed ?? false,
+    canSetCompletion: dto.can_set_completion ?? false,
   };
 }
 
