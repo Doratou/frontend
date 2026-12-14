@@ -83,13 +83,13 @@ export function PremiumInfoDialog({
               type="button"
               onClick={handleClose}
               aria-label="بستن"
-              className="absolute top-3.5 left-3.5 flex size-8 cursor-pointer items-center justify-center rounded-full text-neutral-60 transition-colors hover:bg-black/5 hover:text-neutral-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-60"
+              className="hover:text-neutral-90 absolute top-3.5 left-3.5 flex size-8 cursor-pointer items-center justify-center rounded-full text-neutral-60 transition-colors hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-60"
             >
               <X className="size-4.5" />
             </button>
 
             <div className="flex items-center justify-center gap-2">
-              <DialogTitle className="text-base font-bold text-neutral-90">
+              <DialogTitle className="text-neutral-90 text-base font-bold">
                 راهنمای پریمیوم اکیپ
               </DialogTitle>
               {isPremiumActive && (
@@ -109,7 +109,7 @@ export function PremiumInfoDialog({
             {/* Highlight Banner: Active for all members */}
             <div className="flex items-center justify-between gap-3 rounded-xl border border-[#ebd7b2] bg-linear-to-l from-[#fff7e6] via-[#fbf7ff] to-[#f4f2ff] px-3.5 py-2.5">
               <div className="min-w-0 flex-1 text-right">
-                <p className="text-xs font-bold text-neutral-90">
+                <p className="text-neutral-90 text-xs font-bold">
                   فعال برای همه‌ی اعضا
                 </p>
                 <p className="mt-0.5 text-[11px] leading-4.5 text-neutral-70">
@@ -136,7 +136,7 @@ export function PremiumInfoDialog({
                     aria-hidden="true"
                     className="size-5.5 stroke-[1.7] text-[#a67c37]"
                   />
-                  <p className="mt-1.5 text-xs font-bold text-neutral-90">
+                  <p className="text-neutral-90 mt-1.5 text-xs font-bold">
                     {title}
                   </p>
                   <p className="mt-0.5 text-[10.5px] leading-4 text-neutral-60">
@@ -148,7 +148,7 @@ export function PremiumInfoDialog({
 
             {/* Clean Payment & Rules Section */}
             <div className="flex flex-col gap-2 rounded-xl border border-neutral-20 bg-neutral-10/45 p-3 text-right">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-neutral-90">
+              <div className="text-neutral-90 flex items-center gap-1.5 text-xs font-bold">
                 <CreditCard className="size-3.75 text-[#018576]" />
                 <span>نحوه پرداخت و قوانین</span>
               </div>

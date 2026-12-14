@@ -60,17 +60,14 @@ export const wsEnvelopeSchema = z.object({
 
 export type WsEnvelope = z.infer<typeof wsEnvelopeSchema>;
 
-export function isHiddenNotificationEvent(
-  event: string,
-  _groupId?: string | number | null,
-): boolean {
+export function isHiddenNotificationEvent(event: string): boolean {
   return event === 'checklist.updated' || event.startsWith('checklist.');
 }
 
 export function isVisibleNotification(
   item: Pick<NotificationItem, 'event' | 'category' | 'groupId'>,
 ): boolean {
-  return !isHiddenNotificationEvent(item.event, item.groupId);
+  return !isHiddenNotificationEvent(item.event);
 }
 
 function readString(

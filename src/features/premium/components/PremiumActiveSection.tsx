@@ -160,168 +160,174 @@ export function PremiumActiveSection({
         />
       ) : (
         <div className="flex flex-col gap-4">
-        <PremiumActiveBanner
-          groupTitle={groupTitle}
-          plan={plan}
-          onOpenInfo={onOpenInfo}
-        />
+          <PremiumActiveBanner
+            groupTitle={groupTitle}
+            plan={plan}
+            onOpenInfo={onOpenInfo}
+          />
 
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_25rem]">
-          <div className="flex min-w-0 flex-col gap-4">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
-              <PremiumStatusCard
-                title="مدت"
-                subtitle={
-                  plan.premiumUntil
-                    ? `تا ${formatPersianLongDate(plan.premiumUntil)}`
-                    : 'مدت پریمیوم'
-                }
-                icon={<Clock className="size-5" />}
-                primaryValue={formatNumber(remainingDays)}
-                secondaryValue={`روز مانده از ${formatNumber(totalDays)}`}
-                progressPercent={clampPercent(remainingDays, totalDays)}
-                progressLabel="درصد روزهای باقی‌مانده پریمیوم"
-                footnote={`${formatNumber(elapsedDays)} روز از پریمیوم گذشته است`}
-                action={
-                  canManage ? (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      tone="accent"
-                      size="md"
-                      radius="md"
-                      onClick={() => handleOpenModal('duration')}
-                      startIcon={<Calendar className="size-4.5" />}
-                      className={outlineActionClass}
-                    >
-                      تمدید مدت
-                    </Button>
-                  ) : undefined
-                }
-              />
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_25rem]">
+            <div className="flex min-w-0 flex-col gap-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
+                <PremiumStatusCard
+                  title="مدت"
+                  subtitle={
+                    plan.premiumUntil
+                      ? `تا ${formatPersianLongDate(plan.premiumUntil)}`
+                      : 'مدت پریمیوم'
+                  }
+                  icon={<Clock className="size-5" />}
+                  primaryValue={formatNumber(remainingDays)}
+                  secondaryValue={`روز مانده از ${formatNumber(totalDays)}`}
+                  progressPercent={clampPercent(remainingDays, totalDays)}
+                  progressLabel="درصد روزهای باقی‌مانده پریمیوم"
+                  footnote={`${formatNumber(elapsedDays)} روز از پریمیوم گذشته است`}
+                  action={
+                    canManage ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        tone="accent"
+                        size="md"
+                        radius="md"
+                        onClick={() => handleOpenModal('duration')}
+                        startIcon={<Calendar className="size-4.5" />}
+                        className={outlineActionClass}
+                      >
+                        تمدید مدت
+                      </Button>
+                    ) : undefined
+                  }
+                />
 
-              <PremiumStatusCard
-                title="نفرات"
-                subtitle="ظرفیت اعضای اکیپ"
-                icon={<Users className="size-5" />}
-                primaryValue={formatNumber(plan.activeMembers)}
-                secondaryValue={`از ${formatNumber(memberLimit)} نفر`}
-                progressPercent={clampPercent(plan.activeMembers, memberLimit)}
-                progressLabel="درصد ظرفیت استفاده‌شده اعضای اکیپ"
-                footnote={
-                  freeMemberSlots > 0
-                    ? `ظرفیت ${formatNumber(freeMemberSlots)} نفر دیگر خالی است`
-                    : 'ظرفیت اعضای اکیپ تکمیل شده است'
-                }
-                action={
-                  canManage ? (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      tone="accent"
-                      size="md"
-                      radius="md"
-                      onClick={() => handleOpenModal('members')}
-                      startIcon={<Users className="size-4.5" />}
-                      className={outlineActionClass}
-                    >
-                      افزایش ظرفیت
-                    </Button>
-                  ) : undefined
-                }
-              />
+                <PremiumStatusCard
+                  title="نفرات"
+                  subtitle="ظرفیت اعضای اکیپ"
+                  icon={<Users className="size-5" />}
+                  primaryValue={formatNumber(plan.activeMembers)}
+                  secondaryValue={`از ${formatNumber(memberLimit)} نفر`}
+                  progressPercent={clampPercent(
+                    plan.activeMembers,
+                    memberLimit,
+                  )}
+                  progressLabel="درصد ظرفیت استفاده‌شده اعضای اکیپ"
+                  footnote={
+                    freeMemberSlots > 0
+                      ? `ظرفیت ${formatNumber(freeMemberSlots)} نفر دیگر خالی است`
+                      : 'ظرفیت اعضای اکیپ تکمیل شده است'
+                  }
+                  action={
+                    canManage ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        tone="accent"
+                        size="md"
+                        radius="md"
+                        onClick={() => handleOpenModal('members')}
+                        startIcon={<Users className="size-4.5" />}
+                        className={outlineActionClass}
+                      >
+                        افزایش ظرفیت
+                      </Button>
+                    ) : undefined
+                  }
+                />
 
-              <PremiumStatusCard
-                title="همیار هوشمند"
-                subtitle="درخواست‌های باقی‌مانده"
-                icon={<Sparkles className="size-5" />}
-                primaryValue={formatNumber(hamyarRemaining)}
-                secondaryValue={`از ${formatNumber(hamyarTotal)} درخواست مانده`}
-                progressPercent={clampPercent(
-                  hamyarRemaining,
-                  Math.max(1, hamyarTotal),
-                )}
-                progressLabel="درصد درخواست‌های باقی‌مانده همیار هوشمند"
-                variant={isHamyarExhausted ? 'exhausted' : 'default'}
-                footnote={
-                  isHamyarExhausted
-                    ? 'درخواست‌ها تمام شده؛ برای ادامه‌ی استفاده از همیار، تمدید کن'
-                    : `${formatNumber(hamyarUsed)} درخواست استفاده شده`
-                }
-                action={
-                  canManage ? (
-                    <Button
-                      type="button"
-                      variant={isHamyarExhausted ? 'default' : 'outline'}
-                      tone="accent"
-                      size="md"
-                      radius="md"
-                      onClick={() => handleOpenModal('hamyar')}
-                      startIcon={<Sparkles className="size-4.5" />}
-                      className={
-                        isHamyarExhausted
-                          ? 'w-full text-accent-80 hover:text-accent-80'
-                          : outlineActionClass
-                      }
-                    >
-                      {isHamyarExhausted
-                        ? 'تمدید درخواست‌ها'
-                        : 'افزودن درخواست'}
-                    </Button>
-                  ) : undefined
-                }
-              />
+                <PremiumStatusCard
+                  title="همیار هوشمند"
+                  subtitle="درخواست‌های باقی‌مانده"
+                  icon={<Sparkles className="size-5" />}
+                  primaryValue={formatNumber(hamyarRemaining)}
+                  secondaryValue={`از ${formatNumber(hamyarTotal)} درخواست مانده`}
+                  progressPercent={clampPercent(
+                    hamyarRemaining,
+                    Math.max(1, hamyarTotal),
+                  )}
+                  progressLabel="درصد درخواست‌های باقی‌مانده همیار هوشمند"
+                  variant={isHamyarExhausted ? 'exhausted' : 'default'}
+                  footnote={
+                    isHamyarExhausted
+                      ? 'درخواست‌ها تمام شده؛ برای ادامه‌ی استفاده از همیار، تمدید کن'
+                      : `${formatNumber(hamyarUsed)} درخواست استفاده شده`
+                  }
+                  action={
+                    canManage ? (
+                      <Button
+                        type="button"
+                        variant={isHamyarExhausted ? 'default' : 'outline'}
+                        tone="accent"
+                        size="md"
+                        radius="md"
+                        onClick={() => handleOpenModal('hamyar')}
+                        startIcon={<Sparkles className="size-4.5" />}
+                        className={
+                          isHamyarExhausted
+                            ? 'w-full text-accent-80 hover:text-accent-80'
+                            : outlineActionClass
+                        }
+                      >
+                        {isHamyarExhausted
+                          ? 'تمدید درخواست‌ها'
+                          : 'افزودن درخواست'}
+                      </Button>
+                    ) : undefined
+                  }
+                />
 
-              <PremiumStatusCard
-                title="فضای تصاویر"
-                subtitle="ظرفیت گالری اکیپ"
-                icon={<HardDrive className="size-5" />}
-                primaryValue={formatNumber(storageUsedMib)}
-                secondaryValue={`از ${formatMib(storageLimitMib)}`}
-                progressPercent={clampPercent(storageUsedMib, storageLimitMib)}
-                progressLabel="درصد فضای مصرف‌شده گالری اکیپ"
-                footnote={`${formatNumber(BASE_STORAGE_MIB)} رایگان + ${formatNumber(storagePurchasedMib)} خریداری‌شده · ${formatNumber(storageFreeMib)} آزاد`}
-                action={
-                  canManage ? (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      tone="accent"
-                      size="md"
-                      radius="md"
-                      onClick={() => handleOpenModal('storage')}
-                      startIcon={<ImageIcon className="size-4.5" />}
-                      className={outlineActionClass}
-                    >
-                      افزایش فضا
-                    </Button>
-                  ) : undefined
-                }
-              />
+                <PremiumStatusCard
+                  title="فضای تصاویر"
+                  subtitle="ظرفیت گالری اکیپ"
+                  icon={<HardDrive className="size-5" />}
+                  primaryValue={formatNumber(storageUsedMib)}
+                  secondaryValue={`از ${formatMib(storageLimitMib)}`}
+                  progressPercent={clampPercent(
+                    storageUsedMib,
+                    storageLimitMib,
+                  )}
+                  progressLabel="درصد فضای مصرف‌شده گالری اکیپ"
+                  footnote={`${formatNumber(BASE_STORAGE_MIB)} رایگان + ${formatNumber(storagePurchasedMib)} خریداری‌شده · ${formatNumber(storageFreeMib)} آزاد`}
+                  action={
+                    canManage ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        tone="accent"
+                        size="md"
+                        radius="md"
+                        onClick={() => handleOpenModal('storage')}
+                        startIcon={<ImageIcon className="size-4.5" />}
+                        className={outlineActionClass}
+                      >
+                        افزایش فضا
+                      </Button>
+                    ) : undefined
+                  }
+                />
+              </div>
             </div>
+
+            {/* Aside: Action (Dong Expense) first, then collapsed History */}
+            <aside className="flex flex-col gap-4 lg:sticky lg:top-0">
+              <PremiumDongExpenseCard
+                summary={paymentsQuery.data?.summary}
+                isLoading={paymentsQuery.isLoading}
+                canManage={canManage}
+                ownerName={ownerName}
+                onShareToDong={() => void handleShareToDong()}
+                isSharing={shareMutation.isPending}
+              />
+
+              <PremiumPaymentsCard
+                paymentsData={paymentsQuery.data}
+                isLoading={paymentsQuery.isLoading}
+                isError={paymentsQuery.isError}
+                errorMessage={paymentsErrorMessage}
+                onRetry={() => void paymentsQuery.refetch()}
+              />
+            </aside>
           </div>
-
-          {/* Aside: Action (Dong Expense) first, then collapsed History */}
-          <aside className="flex flex-col gap-4 lg:sticky lg:top-0">
-            <PremiumDongExpenseCard
-              summary={paymentsQuery.data?.summary}
-              isLoading={paymentsQuery.isLoading}
-              canManage={canManage}
-              ownerName={ownerName}
-              onShareToDong={() => void handleShareToDong()}
-              isSharing={shareMutation.isPending}
-            />
-
-            <PremiumPaymentsCard
-              paymentsData={paymentsQuery.data}
-              isLoading={paymentsQuery.isLoading}
-              isError={paymentsQuery.isError}
-              errorMessage={paymentsErrorMessage}
-              onRetry={() => void paymentsQuery.refetch()}
-            />
-          </aside>
         </div>
-      </div>
       )}
 
       {canManage && (

@@ -482,7 +482,8 @@
   }
 
   .dorato-owner-ripple-delayed {
-    animation: dorato-owner-ripple 2.6s cubic-bezier(0.22, 1, 0.36, 1) 1.3s infinite;
+    animation: dorato-owner-ripple 2.6s cubic-bezier(0.22, 1, 0.36, 1) 1.3s
+      infinite;
   }
 
   @media (prefers-reduced-motion: reduce) {

@@ -153,7 +153,7 @@ function PremiumPerksCarousel() {
               />
               <span
                 dir="rtl"
-                className="mt-1.5 text-xs font-bold text-neutral-90"
+                className="text-neutral-90 mt-1.5 text-xs font-bold"
               >
                 {perk.title}
               </span>
@@ -225,7 +225,7 @@ function MobilePlanSliderCard({
   return (
     <section className="flex flex-col gap-3 rounded-xl border border-[#ebe8e0] bg-white px-3.5 py-3 shadow-[0_1px_4px_rgba(0,0,0,0.03)]">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-bold text-neutral-90">{title}</span>
+        <span className="text-neutral-90 text-xs font-bold">{title}</span>
         <span className="text-[11px] text-neutral-50 tabular-nums">
           {subtitle}
         </span>
@@ -258,7 +258,7 @@ function MobilePlanSliderCard({
             >
               <Plus className="size-3.5" />
             </button>
-            <span className="min-w-10 text-center text-xs font-bold whitespace-nowrap text-neutral-90 tabular-nums">
+            <span className="text-neutral-90 min-w-10 text-center text-xs font-bold whitespace-nowrap tabular-nums">
               {formatNumber(value)} {stepper.unit}
             </span>
             <button
@@ -266,7 +266,7 @@ function MobilePlanSliderCard({
               disabled={disabled || value <= min}
               onClick={() => onChange(Math.max(min, value - step))}
               aria-label={stepper.decrementLabel}
-              className="flex size-6.5 cursor-pointer items-center justify-center rounded-lg border border-[#e5e2da] bg-[#faf9f6] text-neutral-80 transition-colors hover:bg-[#f3f1eb] disabled:opacity-35 active:scale-95"
+              className="flex size-6.5 cursor-pointer items-center justify-center rounded-lg border border-[#e5e2da] bg-[#faf9f6] text-neutral-80 transition-colors hover:bg-[#f3f1eb] active:scale-95 disabled:opacity-35"
             >
               <Minus className="size-3.5" />
             </button>
@@ -368,7 +368,7 @@ export function PremiumNormalMobileView({
             <ArrowRight className="size-4.5" />
           </button>
 
-          <h2 className="text-sm font-bold text-neutral-90">
+          <h2 className="text-neutral-90 text-sm font-bold">
             تایید نهایی و خرید پلن
           </h2>
 
@@ -386,7 +386,7 @@ export function PremiumNormalMobileView({
         <section className="flex flex-col gap-3 rounded-2xl border border-neutral-20 bg-white p-3.5 shadow-2xs">
           <div className="flex items-center gap-1.5">
             <Package className="size-4 text-[#d0901d]" />
-            <h3 className="text-xs font-bold text-neutral-90">
+            <h3 className="text-neutral-90 text-xs font-bold">
               مشخصات پلن انتخابی
             </h3>
           </div>
@@ -394,28 +394,28 @@ export function PremiumNormalMobileView({
           <div className="grid grid-cols-4 gap-2">
             <div className="flex flex-col items-center justify-center gap-1 rounded-xl border border-neutral-20/80 bg-neutral-10/50 px-1.5 py-2.5 text-center">
               <Users className="size-4 text-neutral-70" />
-              <span className="text-[11px] font-bold text-neutral-90 tabular-nums">
+              <span className="text-neutral-90 text-[11px] font-bold tabular-nums">
                 {formatNumber(memberLimit)} نفر
               </span>
             </div>
 
             <div className="flex flex-col items-center justify-center gap-1 rounded-xl border border-neutral-20/80 bg-neutral-10/50 px-1.5 py-2.5 text-center">
               <Clock className="size-4 text-neutral-70" />
-              <span className="text-[11px] font-bold text-neutral-90 tabular-nums">
+              <span className="text-neutral-90 text-[11px] font-bold tabular-nums">
                 {formatNumber(extraDays)} روز
               </span>
             </div>
 
             <div className="flex flex-col items-center justify-center gap-1 rounded-xl border border-neutral-20/80 bg-neutral-10/50 px-1.5 py-2.5 text-center">
               <HardDrive className="size-4 text-neutral-70" />
-              <span className="text-[11px] font-bold text-neutral-90 tabular-nums">
+              <span className="text-neutral-90 text-[11px] font-bold tabular-nums">
                 {formatNumber(totalStorageMib)}MB
               </span>
             </div>
 
             <div className="flex flex-col items-center justify-center gap-1 rounded-xl border border-neutral-20/80 bg-neutral-10/50 px-1.5 py-2.5 text-center">
               <Sparkles className="size-4 text-[#018576]" />
-              <span className="text-[11px] font-bold text-neutral-90 tabular-nums">
+              <span className="text-neutral-90 text-[11px] font-bold tabular-nums">
                 {formatNumber(hamyarTotal)} همیار
               </span>
             </div>
@@ -424,10 +424,7 @@ export function PremiumNormalMobileView({
 
         {/* Quote Loading / Error / Cards */}
         {quoteError ? (
-          <PremiumQuoteErrorAlert
-            message={quoteError}
-            onRetry={onRetryQuote}
-          />
+          <PremiumQuoteErrorAlert message={quoteError} onRetry={onRetryQuote} />
         ) : isQuoteLoading && !quote ? (
           <div className="flex flex-col gap-3">
             <Skeleton className="h-32 w-full rounded-2xl" />
@@ -444,7 +441,7 @@ export function PremiumNormalMobileView({
             >
               <div className="flex items-center gap-1.5">
                 <Coins className="size-4 text-[#d0901d]" />
-                <h3 className="text-xs font-bold text-neutral-90">
+                <h3 className="text-neutral-90 text-xs font-bold">
                   تفکیک مالی و تسهیم دنگ
                 </h3>
               </div>
@@ -455,7 +452,7 @@ export function PremiumNormalMobileView({
                     سهم هر عضو (دنگ)
                   </span>
                   <div className="flex flex-col gap-0.5">
-                    <span className="text-sm font-bold text-neutral-90 tabular-nums">
+                    <span className="text-neutral-90 text-sm font-bold tabular-nums">
                       {formatPerPersonTokens(
                         quote.priceTokens,
                         shareMemberCount,
@@ -478,7 +475,7 @@ export function PremiumNormalMobileView({
                     هزینه کل اکیپ
                   </span>
                   <div className="flex flex-col gap-0.5">
-                    <span className="text-sm font-bold text-neutral-90 tabular-nums">
+                    <span className="text-neutral-90 text-sm font-bold tabular-nums">
                       {formatTokens(quote.priceTokens)}
                     </span>
                     {quote.amountToman > 0 && (
@@ -510,7 +507,7 @@ export function PremiumNormalMobileView({
             >
               <div className="flex items-center gap-1.5">
                 <Wallet className="size-4 text-primary-70" />
-                <h3 className="text-xs font-bold text-neutral-90">
+                <h3 className="text-neutral-90 text-xs font-bold">
                   وضعیت کیف پول و پرداخت
                 </h3>
               </div>
@@ -631,7 +628,7 @@ export function PremiumNormalMobileView({
       <div className="flex items-center justify-between px-0.5">
         <div className="flex items-center gap-1.5">
           <Settings className="size-4 text-neutral-70" />
-          <h3 className="text-xs font-bold text-neutral-90">
+          <h3 className="text-neutral-90 text-xs font-bold">
             ساخت پلن دلخواه شما
           </h3>
         </div>

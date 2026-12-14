@@ -144,7 +144,7 @@ export function GroupMemberStack({
             className={cn(
               'relative flex shrink-0 cursor-pointer rounded-full transition-all select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14b8a6]',
               isOwner
-                ? 'ring-2 ring-[#018576] shadow-[0_0_6px_1px_rgba(1,133,118,0.38)]'
+                ? 'shadow-[0_0_6px_1px_rgba(1,133,118,0.38)] ring-2 ring-[#018576]'
                 : 'ring-2 ring-white',
               isOwner && !isSelected && 'scale-105',
               isSelected

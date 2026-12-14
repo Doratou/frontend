@@ -391,7 +391,7 @@ export function useNotificationsRealtime({
           }
         }
 
-        if (!isHiddenNotificationEvent(event, extractEventGroupId(data))) {
+        if (!isHiddenNotificationEvent(event)) {
           scheduleSync(true);
         }
       };

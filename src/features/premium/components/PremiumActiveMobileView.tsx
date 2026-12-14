@@ -76,7 +76,7 @@ function MobileResourceRow({
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-right">
         <div className="flex items-center gap-1.5">
           {icon}
-          <span className="text-xs font-bold text-neutral-90">{title}</span>
+          <span className="text-neutral-90 text-xs font-bold">{title}</span>
         </div>
         <p className="text-[11px] text-neutral-60 tabular-nums">{subtitle}</p>
         {progressPercent !== undefined && (
@@ -138,7 +138,7 @@ export function PremiumActiveMobileView({
       <section className="flex flex-col gap-2.5 rounded-2xl border border-[#f2d7ad] bg-linear-to-b from-[#fffbf2] to-[#fff4e2] p-4 shadow-[0_4px_16px_-6px_rgba(208,144,29,0.22)]">
         <div className="flex items-center gap-2">
           <Crown className="size-5 shrink-0 text-[#d0901d]" />
-          <h2 className="truncate text-sm font-bold text-neutral-90">
+          <h2 className="text-neutral-90 truncate text-sm font-bold">
             {groupTitle}
           </h2>
         </div>
@@ -187,7 +187,7 @@ export function PremiumActiveMobileView({
       <section className="flex flex-col gap-2.5">
         <div className="flex items-center gap-1.5 px-0.5">
           <BarChart3 className="size-4 text-[#018576]" />
-          <h3 className="text-xs font-bold text-neutral-90">
+          <h3 className="text-neutral-90 text-xs font-bold">
             وضعیت منابع و ظرفیت‌ها
           </h3>
         </div>
@@ -275,7 +275,7 @@ export function PremiumActiveMobileView({
       <section className="flex flex-col gap-2.5">
         <div className="flex items-center gap-1.5 px-0.5">
           <Coins className="size-4 text-[#d0901d]" />
-          <h3 className="text-xs font-bold text-neutral-90">
+          <h3 className="text-neutral-90 text-xs font-bold">
             دنگ و هزینه‌های پریمیوم
           </h3>
         </div>
@@ -289,7 +289,7 @@ export function PremiumActiveMobileView({
                 <span className="text-[11px] text-neutral-60">
                   مبلغ کل پریمیوم
                 </span>
-                <span className="text-sm font-bold text-neutral-90 tabular-nums">
+                <span className="text-neutral-90 text-sm font-bold tabular-nums">
                   {formatTokens(summary.totalTokens)}
                 </span>
                 {summary.totalPricedToman > 0 && (
@@ -303,7 +303,7 @@ export function PremiumActiveMobileView({
                 <span className="text-[11px] text-neutral-60">
                   سهم هر عضو (دنگ)
                 </span>
-                <span className="text-sm font-bold text-neutral-90 tabular-nums">
+                <span className="text-neutral-90 text-sm font-bold tabular-nums">
                   {formatPerPersonTokens(
                     summary.totalTokens,
                     summary.sharePreview.memberCount,
@@ -356,7 +356,7 @@ export function PremiumActiveMobileView({
           >
             <div className="flex items-center gap-2">
               <FileText className="size-4 text-[#018576]" />
-              <span className="text-xs font-bold text-neutral-90 tabular-nums">
+              <span className="text-neutral-90 text-xs font-bold tabular-nums">
                 تاریخچه پرداخت‌ها ({formatNumber(paymentItems.length)} مورد)
               </span>
             </div>
@@ -375,7 +375,8 @@ export function PremiumActiveMobileView({
               ) : isPaymentsError ? (
                 <PremiumQuoteErrorAlert
                   message={
-                    paymentsErrorMessage ?? 'دریافت تاریخچه پرداخت‌ها انجام نشد.'
+                    paymentsErrorMessage ??
+                    'دریافت تاریخچه پرداخت‌ها انجام نشد.'
                   }
                   onRetry={onRetryPayments}
                   className="rounded-xl p-3"
@@ -388,7 +389,7 @@ export function PremiumActiveMobileView({
                       className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
                     >
                       <div className="min-w-0 flex-1 text-right">
-                        <p className="truncate text-xs font-semibold text-neutral-90">
+                        <p className="text-neutral-90 truncate text-xs font-semibold">
                           {getPaymentKindTitle(payment)}
                         </p>
                         <p className="text-[11px] text-neutral-60">

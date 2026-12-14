@@ -111,7 +111,7 @@ export function PremiumExpiryBanner({
         <button
           type="button"
           onClick={onRenewClick}
-          className="m-0 flex h-8.5 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white px-4.5 text-xs font-bold whitespace-nowrap text-[#b45309] shadow-[0_2px_8px_rgba(0,0,0,0.08)] transition-all hover:bg-[#fffaf2] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d0901d]"
+          className="m-0 flex h-8.5 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white px-4.5 text-xs font-bold whitespace-nowrap text-[#b45309] shadow-[0_2px_8px_rgba(0,0,0,0.08)] transition-all hover:bg-[#fffaf2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d0901d] active:scale-95"
         >
           تمدید
         </button>

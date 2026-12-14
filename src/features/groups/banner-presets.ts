@@ -10,11 +10,7 @@ import bannerTopographic from '@/assets/group/banner-topographic.jpg';
 import bannerTopographicMobile from '@/assets/group/banner-topographic-mobile.svg';
 
 export type GroupBannerPresetId =
-  | 'mint-waves'
-  | 'arcs'
-  | 'geometric'
-  | 'botanical'
-  | 'topographic';
+  'mint-waves' | 'arcs' | 'geometric' | 'botanical' | 'topographic';
 
 export interface GroupBannerPreset {
   id: GroupBannerPresetId;
@@ -154,18 +150,19 @@ export interface GroupMobileHeaderModeOption {
 
 export const DEFAULT_MOBILE_HEADER_MODE: GroupMobileHeaderMode = 'centered';
 
-export const GROUP_MOBILE_HEADER_MODES: readonly GroupMobileHeaderModeOption[] = [
-  {
-    id: 'centered',
-    label: 'نمای متمرکز',
-    description: 'تصویر اکیپ در مرکز روی بنر',
-  },
-  {
-    id: 'card',
-    label: 'نمای کارتی',
-    description: 'کارت سفید شناور روی بنر بالا',
-  },
-];
+export const GROUP_MOBILE_HEADER_MODES: readonly GroupMobileHeaderModeOption[] =
+  [
+    {
+      id: 'centered',
+      label: 'نمای متمرکز',
+      description: 'تصویر اکیپ در مرکز روی بنر',
+    },
+    {
+      id: 'card',
+      label: 'نمای کارتی',
+      description: 'کارت سفید شناور روی بنر بالا',
+    },
+  ];
 
 const MOBILE_MODE_STORAGE_PREFIX = 'dorato:group-mobile-header-mode:';
 const MOBILE_MODE_EVENT = 'dorato:group-mobile-header-mode-change';

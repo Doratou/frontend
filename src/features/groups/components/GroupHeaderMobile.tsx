@@ -150,10 +150,7 @@ export function GroupHeaderMobile({
           </div>
 
           {/* Status & Plan Pills */}
-          <div
-            dir="rtl"
-            className="mt-3 flex flex-wrap items-center gap-1.5"
-          >
+          <div dir="rtl" className="mt-3 flex flex-wrap items-center gap-1.5">
             <StatusChip status={status} label={statusLabel} />
 
             <span
