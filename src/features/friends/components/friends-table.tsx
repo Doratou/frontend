@@ -9,7 +9,12 @@ import { cn } from '@/lib/utils';
 import { formatNumber } from '@/utils/format';
 import { FriendAvatar } from './friend-avatar';
 import { FriendListSkeleton } from './friend-list-skeleton';
-import { DANGER_OUTLINE_CLASS, SCROLL_AREA_CLASS } from './friend-styles';
+import {
+  DANGER_OUTLINE_CLASS,
+  FRIEND_COUNT_PILL_CLASS,
+  NO_SHARED_GROUPS_PILL_CLASS,
+  SCROLL_AREA_CLASS,
+} from './friend-styles';
 
 interface FriendsTableProps {
   onAddFriend: () => void;
@@ -18,11 +23,10 @@ interface FriendsTableProps {
 }
 
 const headerCellClass =
-  'sticky top-0 z-10 border-b border-neutral-20 bg-neutral-10 px-5 py-2.5 text-start text-caption font-medium text-neutral-60';
-const cellClass = 'border-b border-neutral-20/80 px-5 py-3';
-// Same width for every count, so the pills line up in a column.
+  'sticky top-0 z-10 border-b border-neutral-20 bg-neutral-10 px-3 py-2.5 text-center text-caption font-medium whitespace-nowrap text-neutral-60 xl:px-5';
+const cellClass = 'border-b border-neutral-20/80 px-3 py-3 xl:px-5';
 const groupPillClass =
-  'h-7 min-w-32 justify-center gap-1.5 px-2.5 text-caption';
+  'h-7 w-32 justify-center gap-1.5 px-2.5 text-caption whitespace-nowrap';
 
 /** Desktop friends table capped at the side column's height. */
 export function FriendsTable({
@@ -63,7 +67,7 @@ export function FriendsTable({
             </h2>
           </div>
           {!isPending && !isError && data.length > 0 && (
-            <span className="rounded-full bg-primary-10 px-2.5 py-0.5 text-caption font-medium text-primary-70 tabular-nums">
+            <span className={FRIEND_COUNT_PILL_CLASS}>
               {formatNumber(data.length)} دوست
             </span>
           )}
@@ -101,22 +105,13 @@ export function FriendsTable({
                   <th scope="col" className={headerCellClass}>
                     کاربر
                   </th>
-                  <th
-                    scope="col"
-                    className={cn(headerCellClass, 'text-center')}
-                  >
+                  <th scope="col" className={headerCellClass}>
                     اکیپ مشترک
                   </th>
-                  <th
-                    scope="col"
-                    className={cn(headerCellClass, 'text-center')}
-                  >
+                  <th scope="col" className={headerCellClass}>
                     دوست از تاریخ
                   </th>
-                  <th
-                    scope="col"
-                    className={cn(headerCellClass, 'text-center')}
-                  >
+                  <th scope="col" className={headerCellClass}>
                     عملیات
                   </th>
                 </tr>
@@ -149,23 +144,25 @@ export function FriendsTable({
                           )}
                         >
                           <Users className="size-3.5 text-primary-60" />
-                          {formatNumber(friend.mutualGroupCount)} اکیپ مشترک
+                          <span className="truncate">
+                            {formatNumber(friend.mutualGroupCount)} اکیپ مشترک
+                          </span>
                         </Button>
                       ) : (
                         <span
                           className={cn(
                             groupPillClass,
-                            'inline-flex items-center rounded-md border border-neutral-20 bg-neutral-10 text-neutral-50',
+                            NO_SHARED_GROUPS_PILL_CLASS,
                           )}
                         >
-                          بدون اکیپ
+                          بدون اکیپ مشترک
                         </span>
                       )}
                     </td>
                     <td
                       className={cn(
                         cellClass,
-                        'text-center text-caption text-neutral-60 tabular-nums',
+                        'text-center text-caption whitespace-nowrap text-neutral-60 tabular-nums',
                       )}
                     >
                       {formatFriendshipDate(friend.friendsSince)}
