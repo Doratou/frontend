@@ -21,6 +21,7 @@ export interface WalletTopUpCardProps {
   offersError?: string | null;
   onRetryOffers?: () => void;
   isPaying?: boolean;
+  suggestedTokens?: number;
   onPay: (payload: {
     packageId?: string;
     tokenAmount?: number;
@@ -72,15 +73,19 @@ export function WalletTopUpCard({
   offersError = null,
   onRetryOffers,
   isPaying = false,
+  suggestedTokens,
   onPay,
 }: WalletTopUpCardProps) {
+  const initialCustom =
+    suggestedTokens && suggestedTokens > 0
+      ? suggestedTokens
+      : CUSTOM_TOKEN_DEFAULT;
   const [userSelection, setUserSelection] = useState<TopUpSelection | null>(
     null,
   );
-  const [customTokens, setCustomTokens] =
-    useState<number>(CUSTOM_TOKEN_DEFAULT);
+  const [customTokens, setCustomTokens] = useState<number>(initialCustom);
   const [customInputText, setCustomInputText] = useState<string>(
-    toPersianDigits(CUSTOM_TOKEN_DEFAULT),
+    toPersianDigits(initialCustom),
   );
 
   if (isLoadingOffers) {
@@ -130,10 +135,19 @@ export function WalletTopUpCard({
     );
   }
 
+  const suggestedPackage =
+    suggestedTokens && suggestedTokens > 0
+      ? [...offers.packages]
+          .sort((a, b) => a.tokens - b.tokens)
+          .find((pkg) => pkg.tokens >= suggestedTokens)
+      : undefined;
+
   const defaultSelection: TopUpSelection =
-    offers.packages.find((pkg) => pkg.isPopular)?.id ??
-    offers.packages[0]?.id ??
-    'custom';
+    suggestedTokens && suggestedTokens > 0
+      ? (suggestedPackage?.id ?? 'custom')
+      : (offers.packages.find((pkg) => pkg.isPopular)?.id ??
+        offers.packages[0]?.id ??
+        'custom');
 
   const selection =
     userSelection === 'custom' ||

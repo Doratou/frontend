@@ -13,6 +13,10 @@ import {
   useGroupCoverImage,
   useGroupSettings,
 } from '@/features/groups/hooks/use-group-settings';
+import { PremiumExpiryBanner } from '@/features/premium/components/PremiumExpiryBanner';
+import { EXPIRY_WARNING_DAYS } from '@/features/premium/config';
+import { useGroupPlan } from '@/features/premium/hooks/use-group-plan';
+import { bytesToMib } from '@/features/premium/utils';
 import { useGroupMembersCache } from '@/hooks/use-group-members-cache';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { getApiErrorMessage } from '@/lib/api/error';
@@ -78,6 +82,10 @@ export function Component() {
     error,
     refetch,
   } = useGroupSettings(groupId);
+  const { data: groupPlan } = useGroupPlan(groupId, Boolean(groupId));
+  const [dismissedExpiryGroupId, setDismissedExpiryGroupId] = useState<
+    string | null
+  >(null);
   const { byMemberId: cachedMembersById } = useGroupMembersCache(groupId);
   const { bannerSrc } = useGroupBanner(groupId);
   const group =
@@ -159,12 +167,34 @@ export function Component() {
 
   if (!group) return null;
 
+  const isPremium =
+    groupPlan !== undefined
+      ? groupPlan.plan === 'PREMIUM'
+      : group.plan === 'PREMIUM';
+
+  const resolvedStorage = groupPlan
+    ? {
+        usedMib: bytesToMib(groupPlan.storageUsedBytes),
+        totalMib: bytesToMib(groupPlan.storageLimitBytes),
+      }
+    : group.storage;
+
+  const showExpiryBanner =
+    Boolean(groupPlan) &&
+    groupPlan?.plan === 'PREMIUM' &&
+    groupPlan?.status === 'ACTIVE' &&
+    groupPlan.premiumRemainingDays <= EXPIRY_WARNING_DAYS &&
+    dismissedExpiryGroupId !== groupId;
+
+  const effectiveStatus = groupPlan?.status ?? group.status;
+
   const headerProps = {
     title: group.title,
     description: group.description,
-    status: group.status,
-    statusLabel: GROUP_STATUS_LABELS[group.status],
-    typeLabel: group.plan === 'PREMIUM' ? 'گروه پریمیوم' : 'گروه عادی',
+    status: effectiveStatus,
+    statusLabel: GROUP_STATUS_LABELS[effectiveStatus],
+    typeLabel: isPremium ? 'پریمیوم' : 'گروه عادی',
+    isPremium,
     bannerSrc,
     groupPhotoSrc:
       coverImage.src ??
@@ -184,7 +214,7 @@ export function Component() {
       };
     }),
     maxVisibleMembers: 3,
-    storage: group.storage,
+    storage: resolvedStorage,
     creator: (() => {
       const ownerMember = group.members.find((m) => m.role === 'OWNER');
       const cachedOwner = ownerMember
@@ -203,6 +233,7 @@ export function Component() {
     })(),
     dateRangeLabel: group.createdDateLabel,
     onSettingsClick: () => openSettings('overview'),
+    onPremiumClick: () => void navigate('premium'),
     onMembersClick: () => openSettings('members'),
     onBackClick: () => void navigate('/home'),
     onMenuClick: openMobileSidebar,
@@ -210,14 +241,25 @@ export function Component() {
 
   return (
     <>
-      <div
-        className="w-full shrink-0"
-        onPointerEnter={() => void loadGroupSettingsDialog()}
-      >
-        {isDesktop ? (
-          <GroupHeader {...headerProps} />
-        ) : (
-          <GroupHeaderMobile {...headerProps} />
+      <div className="flex w-full shrink-0 flex-col gap-3">
+        <div
+          className="w-full shrink-0"
+          onPointerEnter={() => void loadGroupSettingsDialog()}
+        >
+          {isDesktop ? (
+            <GroupHeader {...headerProps} />
+          ) : (
+            <GroupHeaderMobile {...headerProps} />
+          )}
+        </div>
+
+        {showExpiryBanner && groupPlan && (
+          <PremiumExpiryBanner
+            remainingDays={groupPlan.premiumRemainingDays}
+            canManage={groupPlan.canManage}
+            onRenewClick={() => void navigate('premium?renew=1')}
+            onDismiss={() => setDismissedExpiryGroupId(groupId)}
+          />
         )}
       </div>
 

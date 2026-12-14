@@ -1,4 +1,7 @@
 import { lazy, Suspense, useState } from 'react';
+import { ArrowRight, Crown } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { formatNumber } from '@/utils/format';
 import type { WalletOffers, WalletSummary } from '../types';
 import { WalletHeroCard } from './WalletHeroCard';
 import {
@@ -20,6 +23,12 @@ const WalletSupportDialog = lazy(() =>
   })),
 );
 
+export interface WalletReturnContext {
+  neededTokens?: number;
+  groupTitle?: string;
+  onReturn: () => void;
+}
+
 export interface WalletPageViewProps {
   summary: WalletSummary;
   offers: WalletOffers | null;
@@ -27,6 +36,7 @@ export interface WalletPageViewProps {
   offersError?: string | null;
   onRetryOffers?: () => void;
   isPaying?: boolean;
+  returnContext?: WalletReturnContext | null;
   onPay: (payload: {
     packageId?: string;
     tokenAmount?: number;
@@ -42,6 +52,7 @@ export function WalletPageView({
   offersError = null,
   onRetryOffers,
   isPaying = false,
+  returnContext = null,
   onPay,
 }: WalletPageViewProps) {
   const [isTransactionsOpen, setIsTransactionsOpen] = useState(false);
@@ -52,6 +63,42 @@ export function WalletPageView({
 
   return (
     <div className="flex w-full flex-col gap-4 pb-4">
+      {returnContext && (
+        <div className="flex flex-col gap-3 rounded-2xl border border-accent-30 bg-accent-10 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-center gap-3">
+            <span
+              aria-hidden="true"
+              className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent-40 text-accent-80"
+            >
+              <Crown className="size-5" />
+            </span>
+            <div className="min-w-0 text-right">
+              <p className="text-button-md text-accent-80">
+                {returnContext.neededTokens && returnContext.neededTokens > 0
+                  ? `برای پریمیوم${returnContext.groupTitle ? ` «${returnContext.groupTitle}»` : ''} حداقل ${formatNumber(returnContext.neededTokens)} توکن دیگر نیاز دارید`
+                  : `بازگشت به بخش پریمیوم${returnContext.groupTitle ? ` «${returnContext.groupTitle}»` : ''}`}
+              </p>
+              <p className="text-caption text-neutral-70">
+                پس از افزایش موجودی به‌طور خودکار به صفحهٔ پریمیوم برمی‌گردید.
+              </p>
+            </div>
+          </div>
+
+          <Button
+            type="button"
+            variant="outline"
+            tone="accent"
+            size="md"
+            radius="md"
+            onClick={returnContext.onReturn}
+            startIcon={<ArrowRight className="size-4" />}
+            className="shrink-0 bg-white text-accent-80 hover:bg-accent-20/40"
+          >
+            بازگشت به پریمیوم
+          </Button>
+        </div>
+      )}
+
       <WalletHeroCard
         balance={summary.balance}
         totalPurchased={summary.totalPurchased}
@@ -68,6 +115,7 @@ export function WalletPageView({
             offersError={offersError}
             onRetryOffers={onRetryOffers}
             isPaying={isPaying}
+            suggestedTokens={returnContext?.neededTokens}
             onPay={onPay}
           />
         </div>

@@ -1,4 +1,5 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { ErrorState } from '@/components/custom/error-state';
 import { PageLoading } from '@/components/custom/page-loading';
@@ -19,23 +20,28 @@ import {
   mapWalletOffersDto,
   mapWalletSummaryDto,
 } from '@/features/wallet/mappers';
+import { createIdempotencyKey } from '@/lib/api/idempotency';
+import { ROOT_QUERY_KEYS } from '@/lib/query-keys';
+import { parseWalletReturnState } from '@/lib/wallet-navigation';
 import { useAuthStore } from '@/stores/auth-store';
 import { formatNumber } from '@/utils/format';
 
-function createIdempotencyKey(): string {
-  if (
-    typeof crypto !== 'undefined' &&
-    typeof crypto.randomUUID === 'function'
-  ) {
-    return crypto.randomUUID();
-  }
-  return `wallet-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-}
-
 export function Component() {
   const queryClient = useQueryClient();
+  const location = useLocation();
+  const navigate = useNavigate();
   const authUser = useAuthStore((state) => state.user);
   const setUser = useAuthStore((state) => state.setUser);
+
+  const returnState = useMemo(
+    () => parseWalletReturnState(location.state),
+    [location.state],
+  );
+  const [purchasedTowardReturn, setPurchasedTowardReturn] = useState(0);
+  const remainingNeededTokens =
+    returnState?.neededTokens !== undefined
+      ? Math.max(0, returnState.neededTokens - purchasedTowardReturn)
+      : undefined;
 
   const summaryQuery = useWalletSummaryQuery({
     enabled: Boolean(authUser),
@@ -83,7 +89,7 @@ export function Component() {
         packageId,
         tokenAmount,
         expectedAmountToman,
-        idempotencyKey: createIdempotencyKey(),
+        idempotencyKey: createIdempotencyKey('wallet'),
       },
       {
         onSuccess: (result) => {
@@ -97,6 +103,9 @@ export function Component() {
           void queryClient.invalidateQueries({ queryKey: profileKeys.me() });
 
           if (result.status === 'SUCCEEDED') {
+            void queryClient.invalidateQueries({
+              queryKey: ROOT_QUERY_KEYS.premium,
+            });
             toast.success(
               `${formatNumber(result.token_delta)} توکن به کیف پول شما اضافه شد`,
               {
@@ -105,6 +114,15 @@ export function Component() {
                   : `مبلغ ${formatNumber(result.amount_toman ?? expectedAmountToman)} تومان ثبت شد.`,
               },
             );
+
+            if (returnState) {
+              const nextPurchased = purchasedTowardReturn + result.token_delta;
+              setPurchasedTowardReturn(nextPurchased);
+              const targetNeeded = returnState.neededTokens ?? 1;
+              if (nextPurchased >= targetNeeded) {
+                void navigate(returnState.returnTo, { replace: true });
+              }
+            }
           } else {
             toast.error('پرداخت ناموفق بود', {
               description: result.tracking_code
@@ -173,6 +191,15 @@ export function Component() {
       offersError={offersError}
       onRetryOffers={() => void offersQuery.refetch()}
       isPaying={purchaseMutation.isPending}
+      returnContext={
+        returnState
+          ? {
+              neededTokens: remainingNeededTokens,
+              groupTitle: returnState.groupTitle,
+              onReturn: () => void navigate(returnState.returnTo),
+            }
+          : null
+      }
       onPay={handlePay}
     />
   );

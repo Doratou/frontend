@@ -20,6 +20,7 @@ export interface GroupHeaderMobileProps extends GroupHeaderProps {
 export function GroupHeaderMobile({
   title,
   description,
+  isPremium = false,
   bannerSrc = GROUP_HEADER_ASSETS.mobileBanner,
   groupPhotoSrc = GROUP_HEADER_ASSETS.groupPhotoSample,
   onGroupPhotoError,
@@ -145,7 +146,9 @@ export function GroupHeaderMobile({
                 dir="auto"
                 className="text-xs leading-5 font-medium whitespace-nowrap text-[#7f5201]"
               >
-                {GROUP_HEADER_LABELS.premium}
+                {isPremium
+                  ? GROUP_HEADER_LABELS.premiumStatus
+                  : GROUP_HEADER_LABELS.premium}
               </span>
               <Crown className="pointer-events-none h-4 w-4 stroke-[1.8] text-[#d0901d]" />
             </button>
