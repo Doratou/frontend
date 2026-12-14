@@ -93,6 +93,9 @@ export function useCreateTripSuggestion(groupId: string | null) {
         void queryClient.invalidateQueries({
           queryKey: assistantKeys.suggestionsPrefix(groupId),
         });
+        void queryClient.invalidateQueries({
+          queryKey: ROOT_QUERY_KEYS.premiumGroup(groupId),
+        });
       }
     },
   });

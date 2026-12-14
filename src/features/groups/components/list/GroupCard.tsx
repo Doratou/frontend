@@ -70,6 +70,7 @@ export function GroupCard({
       : fetchedMembers.map((member) => ({
           id: member.userId,
           name: member.name,
+          isOwner: member.role.toUpperCase() === 'OWNER',
           avatarAttachmentId: member.avatarAttachmentId ?? null,
           avatarSrc: member.avatarUrl,
         }));
@@ -100,7 +101,7 @@ export function GroupCard({
           draggable={false}
           aria-hidden="true"
           className={cn(
-            'size-full object-cover object-[0%_68%] select-none',
+            'size-full object-cover object-center select-none',
             isArchived && 'opacity-75 grayscale-45',
           )}
         />

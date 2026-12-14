@@ -3,7 +3,7 @@ export type SidebarMode = 'open' | 'closed';
 
 import bgHomeOpen from '../../../assets/sidebar/home-open.svg';
 import bgHomeClose from '../../../assets/sidebar/home-close.svg';
-import bgGroupOpen from '../../../assets/sidebar/group-open.svg';
+import bgGroupOpen from '../../../assets/sidebar/group-open.jpg';
 import bgGroupClose from '../../../assets/sidebar/group-close.svg';
 import logoSidebarOpen from '../../../assets/sidebar/logo-sidebar-open.svg';
 import logoSidebarClose from '../../../assets/sidebar/logo-sidebar-close.svg';

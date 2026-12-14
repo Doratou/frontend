@@ -24,6 +24,7 @@ import {
 } from '@/features/profile/api/profile-api';
 import { profileKeys } from '@/features/profile/api/query-keys';
 import { getProfileErrorMessage } from '@/features/profile/api/profile-error';
+import { ROOT_QUERY_KEYS } from '@/lib/query-keys';
 import type { ContactOtpChallenge } from '@/features/profile/components/ProfileContactDialog';
 import type { PasswordChangeResult } from '@/features/profile/components/ProfilePasswordDialog';
 import { ProfilePageView } from '@/features/profile/components/ProfilePageView';
@@ -88,7 +89,12 @@ export function Component() {
   }, [profileQuery.data, syncSessionUser]);
 
   const setProfileCache = (next: UserProfile) => {
+    const prev = queryClient.getQueryData<UserProfile>(profileKeys.me());
     queryClient.setQueryData(profileKeys.me(), next);
+    void queryClient.invalidateQueries({ queryKey: ROOT_QUERY_KEYS.wallet });
+    if (prev && prev.walletBalance !== next.walletBalance) {
+      void queryClient.invalidateQueries({ queryKey: ROOT_QUERY_KEYS.premium });
+    }
   };
   const updateNameMutation = useMutation({
     mutationFn: (input: { name: string }) => updateProfileName(input),

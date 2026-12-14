@@ -248,7 +248,16 @@ export function useNotificationsRealtime({
 
         const { event } = parsed.data;
         const data = parsed.data.data ?? undefined;
-        if (event.startsWith('ws.') || event === 'token.price_updated') {
+        if (event.startsWith('ws.')) {
+          return;
+        }
+        if (event === 'token.price_updated') {
+          void queryClient.invalidateQueries({
+            queryKey: ROOT_QUERY_KEYS.wallet,
+          });
+          void queryClient.invalidateQueries({
+            queryKey: ROOT_QUERY_KEYS.premium,
+          });
           return;
         }
 
@@ -274,9 +283,15 @@ export function useNotificationsRealtime({
             void queryClient.invalidateQueries({
               queryKey: ROOT_QUERY_KEYS.dongGroup(groupId),
             });
+            void queryClient.invalidateQueries({
+              queryKey: ROOT_QUERY_KEYS.premiumGroup(groupId),
+            });
           } else {
             void queryClient.invalidateQueries({
               queryKey: ROOT_QUERY_KEYS.dong,
+            });
+            void queryClient.invalidateQueries({
+              queryKey: ROOT_QUERY_KEYS.premium,
             });
           }
         } else if (
@@ -376,7 +391,7 @@ export function useNotificationsRealtime({
           }
         }
 
-        if (!isHiddenNotificationEvent(event, extractEventGroupId(data))) {
+        if (!isHiddenNotificationEvent(event)) {
           scheduleSync(true);
         }
       };

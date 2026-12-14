@@ -58,16 +58,12 @@ export async function purchaseTokens(
     body.expected_amount_toman = input.expectedAmountToman;
   }
 
-  const response = await apiClient.post<unknown>(
-    '/wallet/purchases',
-    body,
-    {
-      signal,
-      headers: {
-        'Idempotency-Key': input.idempotencyKey,
-      },
+  const response = await apiClient.post<unknown>('/wallet/purchases', body, {
+    signal,
+    headers: {
+      'Idempotency-Key': input.idempotencyKey,
     },
-  );
+  });
   return unwrapEnvelope(response.data, walletTransactionDtoSchema);
 }
 

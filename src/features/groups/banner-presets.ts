@@ -1,27 +1,52 @@
 import { useCallback, useSyncExternalStore } from 'react';
-import bannerCamping from '@/assets/group/banner.webp';
-import bannerCabin from '@/assets/group/banner-cabin.webp';
-import bannerLake from '@/assets/group/banner-lake.webp';
-import bannerLighthouse from '@/assets/group/banner-lighthouse.webp';
-import bannerWaterfall from '@/assets/group/banner-waterfall.webp';
+import bannerArcs from '@/assets/group/banner-arcs.jpg';
+import bannerArcsMobile from '@/assets/group/banner-arcs-mobile.jpg';
+import bannerBotanical from '@/assets/group/banner-botanical.jpg';
+import bannerBotanicalMobile from '@/assets/group/banner-botanical-mobile.jpg';
+import bannerGeometric from '@/assets/group/banner-geometric.jpg';
+import bannerGeometricMobile from '@/assets/group/banner-geometric-mobile.jpg';
+import bannerMintWaves from '@/assets/group/banner-mint-waves.jpg';
+import bannerTopographic from '@/assets/group/banner-topographic.jpg';
+import bannerTopographicMobile from '@/assets/group/banner-topographic-mobile.svg';
 
 export type GroupBannerPresetId =
-  'camping' | 'lighthouse' | 'lake' | 'cabin' | 'waterfall';
+  'mint-waves' | 'arcs' | 'geometric' | 'botanical' | 'topographic';
 
 export interface GroupBannerPreset {
   id: GroupBannerPresetId;
   label: string;
   src: string;
+  mobileSrc?: string;
 }
 
-export const DEFAULT_GROUP_BANNER_ID: GroupBannerPresetId = 'camping';
+export const DEFAULT_GROUP_BANNER_ID: GroupBannerPresetId = 'mint-waves';
 
 export const GROUP_BANNER_PRESETS: readonly GroupBannerPreset[] = [
-  { id: 'camping', label: 'طبیعت و کمپینگ', src: bannerCamping },
-  { id: 'lighthouse', label: 'فانوس دریایی', src: bannerLighthouse },
-  { id: 'lake', label: 'دریاچه و قایق', src: bannerLake },
-  { id: 'cabin', label: 'کلبه و پل چوبی', src: bannerCabin },
-  { id: 'waterfall', label: 'آبشار و کوهستان', src: bannerWaterfall },
+  { id: 'mint-waves', label: 'موج‌های نعنایی', src: bannerMintWaves },
+  {
+    id: 'arcs',
+    label: 'قوس و نقاط',
+    src: bannerArcs,
+    mobileSrc: bannerArcsMobile,
+  },
+  {
+    id: 'geometric',
+    label: 'هندسه مدرن',
+    src: bannerGeometric,
+    mobileSrc: bannerGeometricMobile,
+  },
+  {
+    id: 'botanical',
+    label: 'برگ و خطوط',
+    src: bannerBotanical,
+    mobileSrc: bannerBotanicalMobile,
+  },
+  {
+    id: 'topographic',
+    label: 'خطوط توپوگرافی',
+    src: bannerTopographic,
+    mobileSrc: bannerTopographicMobile,
+  },
 ];
 
 const STORAGE_PREFIX = 'dorato:group-banner:';
@@ -78,8 +103,13 @@ function subscribeBanner(
 export function getGroupBannerSrc(id: GroupBannerPresetId): string {
   return (
     GROUP_BANNER_PRESETS.find((preset) => preset.id === id)?.src ??
-    bannerCamping
+    bannerMintWaves
   );
+}
+
+export function getGroupMobileBannerSrc(id: GroupBannerPresetId): string {
+  const preset = GROUP_BANNER_PRESETS.find((p) => p.id === id);
+  return preset?.mobileSrc ?? preset?.src ?? bannerMintWaves;
 }
 
 export function useGroupBanner(groupId: string) {
@@ -105,6 +135,126 @@ export function useGroupBanner(groupId: string) {
   return {
     bannerId,
     bannerSrc: getGroupBannerSrc(bannerId),
+    mobileBannerSrc: getGroupMobileBannerSrc(bannerId),
     setBannerId,
   };
+}
+
+export type GroupMobileHeaderMode = 'centered' | 'card';
+
+export interface GroupMobileHeaderModeOption {
+  id: GroupMobileHeaderMode;
+  label: string;
+  description: string;
+}
+
+export const DEFAULT_MOBILE_HEADER_MODE: GroupMobileHeaderMode = 'centered';
+
+export const GROUP_MOBILE_HEADER_MODES: readonly GroupMobileHeaderModeOption[] =
+  [
+    {
+      id: 'centered',
+      label: 'نمای متمرکز',
+      description: 'تصویر اکیپ در مرکز روی بنر',
+    },
+    {
+      id: 'card',
+      label: 'نمای کارتی',
+      description: 'کارت سفید شناور روی بنر بالا',
+    },
+  ];
+
+const MOBILE_MODE_STORAGE_PREFIX = 'dorato:group-mobile-header-mode:';
+const MOBILE_MODE_EVENT = 'dorato:group-mobile-header-mode-change';
+const VALID_MOBILE_MODES = new Set<string>(
+  GROUP_MOBILE_HEADER_MODES.map((m) => m.id),
+);
+
+function readStoredMobileHeaderMode(groupId: string): GroupMobileHeaderMode {
+  if (!groupId || typeof window === 'undefined') {
+    return DEFAULT_MOBILE_HEADER_MODE;
+  }
+  try {
+    const raw = window.localStorage.getItem(
+      `${MOBILE_MODE_STORAGE_PREFIX}${groupId}`,
+    );
+    if (raw && VALID_MOBILE_MODES.has(raw)) {
+      return raw as GroupMobileHeaderMode;
+    }
+  } catch {
+    // Ignore storage access errors.
+  }
+  return DEFAULT_MOBILE_HEADER_MODE;
+}
+
+function writeStoredMobileHeaderMode(
+  groupId: string,
+  mode: GroupMobileHeaderMode,
+): void {
+  if (!groupId || typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(
+      `${MOBILE_MODE_STORAGE_PREFIX}${groupId}`,
+      mode,
+    );
+  } catch {
+    // Ignore storage write errors.
+  }
+  window.dispatchEvent(
+    new CustomEvent(MOBILE_MODE_EVENT, { detail: { groupId } }),
+  );
+}
+
+function subscribeMobileHeaderMode(
+  groupId: string,
+  onStoreChange: () => void,
+): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const handleCustom = (event: Event) => {
+    const detail = (event as CustomEvent<{ groupId?: string }>).detail;
+    if (!detail?.groupId || detail.groupId === groupId) {
+      onStoreChange();
+    }
+  };
+  const handleStorage = (event: StorageEvent) => {
+    if (
+      event.key === `${MOBILE_MODE_STORAGE_PREFIX}${groupId}` ||
+      event.key === null
+    ) {
+      onStoreChange();
+    }
+  };
+  window.addEventListener(MOBILE_MODE_EVENT, handleCustom);
+  window.addEventListener('storage', handleStorage);
+  return () => {
+    window.removeEventListener(MOBILE_MODE_EVENT, handleCustom);
+    window.removeEventListener('storage', handleStorage);
+  };
+}
+
+export function useGroupMobileHeaderMode(groupId: string) {
+  const subscribe = useCallback(
+    (onStoreChange: () => void) =>
+      subscribeMobileHeaderMode(groupId, onStoreChange),
+    [groupId],
+  );
+  const getSnapshot = useCallback(
+    () => readStoredMobileHeaderMode(groupId),
+    [groupId],
+  );
+
+  const mode = useSyncExternalStore(
+    subscribe,
+    getSnapshot,
+    () => DEFAULT_MOBILE_HEADER_MODE,
+  );
+
+  const setMode = useCallback(
+    (nextMode: GroupMobileHeaderMode) => {
+      writeStoredMobileHeaderMode(groupId, nextMode);
+    },
+    [groupId],
+  );
+
+  return { mode, setMode };
 }

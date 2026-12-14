@@ -167,6 +167,10 @@ export const routes: RouteObject[] = [
         lazy: () => import('@/app/pages/group/assistant'),
       },
       {
+        path: 'premium',
+        lazy: () => import('@/app/pages/group/premium'),
+      },
+      {
         path: '*',
         lazy: () => import('@/app/pages/not-found'),
       },

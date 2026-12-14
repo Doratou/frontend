@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1280" y2="720" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#e8f8f5" />
+      <stop offset="48%" stop-color="#f7fdfc" />
+      <stop offset="100%" stop-color="#e6f7f4" />
+    </linearGradient>
+    <linearGradient id="wave1" x1="0" y1="0" x2="1280" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#9ee2d7" stop-opacity="0.55" />
+      <stop offset="50%" stop-color="#c9f0ea" stop-opacity="0.25" />
+      <stop offset="100%" stop-color="#93ded2" stop-opacity="0.5" />
+    </linearGradient>
+    <linearGradient id="wave2" x1="0" y1="720" x2="1280" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7fd6c8" stop-opacity="0.6" />
+      <stop offset="50%" stop-color="#b8ece4" stop-opacity="0.3" />
+      <stop offset="100%" stop-color="#84dacb" stop-opacity="0.55" />
+    </linearGradient>
+  </defs>
+
+  <rect width="1280" height="720" fill="url(#bg)" />
+
+  <!-- Soft layered waves -->
+  <path d="M0 0H540C470 110 380 185 260 225C150 262 65 255 0 280V0Z" fill="url(#wave1)" />
+  <path d="M1280 0H760C840 105 935 190 1055 225C1145 250 1220 250 1280 275V0Z" fill="url(#wave1)" />
+  <path d="M0 450C140 410 275 440 430 515C590 592 735 615 920 535C1065 472 1175 435 1280 460V720H0V450Z" fill="url(#wave2)" />
+  <path d="M0 540C165 505 300 545 470 615C650 688 830 675 1030 590C1135 545 1215 530 1280 545V720H0V540Z" fill="#a8e6dc" fill-opacity="0.45" />
+
+  <!-- Flowing thin teal wave lines -->
+  <path d="M-20 330C150 275 300 315 470 385C650 458 830 430 1015 350C1125 302 1210 295 1300 320" stroke="#15857a" stroke-opacity="0.32" stroke-width="2" />
+  <path d="M-20 375C165 320 325 365 500 435C680 508 860 475 1045 395C1145 352 1220 345 1300 368" stroke="#15857a" stroke-opacity="0.24" stroke-width="1.6" />
+  <path d="M-20 500C170 460 325 510 510 585C695 660 885 630 1075 545C1165 505 1230 495 1300 515" stroke="#15857a" stroke-opacity="0.38" stroke-width="2" />
+
+  <!-- Topographic contour lines: top-left -->
+  <g stroke="#15857a" stroke-opacity="0.26" stroke-width="1.5">
+    <path d="M-40 165C45 160 115 110 140 35C148 12 152 -10 150 -30" />
+    <path d="M-40 215C75 205 170 140 205 40C215 12 220 -15 218 -40" />
+    <path d="M-40 268C105 255 225 175 270 48C282 14 288 -18 286 -45" />
+    <path d="M-40 320C135 305 280 205 335 55C350 15 356 -20 354 -50" />
+  </g>
+
+  <!-- Topographic contour lines: top-right -->
+  <g stroke="#15857a" stroke-opacity="0.26" stroke-width="1.5">
+    <path d="M1320 155C1235 150 1165 100 1140 25C1132 2 1128 -18 1130 -35" />
+    <path d="M1320 208C1205 198 1110 132 1075 32C1065 4 1060 -20 1062 -42" />
+    <path d="M1320 262C1175 248 1055 168 1010 40C998 8 992 -22 994 -48" />
+    <path d="M1320 315C1145 298 1000 198 945 48C930 10 924 -24 926 -52" />
+  </g>
+
+  <!-- Topographic contour lines: bottom-left -->
+  <g stroke="#15857a" stroke-opacity="0.25" stroke-width="1.5">
+    <path d="M-30 565C55 570 120 620 145 695C150 710 152 725 152 740" />
+    <path d="M-30 515C85 522 175 590 212 695C218 712 222 728 222 745" />
+    <path d="M-30 462C115 472 232 558 280 695C288 716 292 732 292 750" />
+  </g>
+
+  <!-- Topographic contour lines: bottom-right -->
+  <g stroke="#15857a" stroke-opacity="0.25" stroke-width="1.5">
+    <path d="M1310 565C1225 570 1160 620 1135 695C1130 710 1128 725 1128 740" />
+    <path d="M1310 515C1195 522 1105 590 1068 695C1062 712 1058 728 1058 745" />
+    <path d="M1310 462C1165 472 1048 558 1000 695C992 716 988 732 988 750" />
+  </g>
+
+  <!-- Minimal plus (+) and dot accents -->
+  <g stroke="#15857a" stroke-opacity="0.55" stroke-width="2" stroke-linecap="round">
+    <path d="M250 112V124M244 118H256" />
+    <path d="M1030 132V144M1024 138H1036" />
+    <path d="M175 430V442M169 436H181" />
+    <path d="M1115 412V424M1109 418H1121" />
+  </g>
+  <g fill="#15857a" fill-opacity="0.45">
+    <circle cx="95" cy="185" r="3.5" />
+    <circle cx="325" cy="240" r="3" />
+    <circle cx="960" cy="215" r="3" />
+    <circle cx="1185" cy="195" r="3.5" />
+    <circle cx="385" cy="545" r="3.5" />
+    <circle cx="905" cy="560" r="3.5" />
+  </g>
+</svg>
