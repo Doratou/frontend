@@ -21,10 +21,11 @@ export function ChecklistMemberShares({
 }: ChecklistMemberSharesProps) {
   const titleId = useId();
 
+  // On desktop, the status card sets the grid row height.
   return (
     <section
       aria-labelledby={titleId}
-      className="flex flex-col gap-3 rounded-2xl border border-neutral-20 bg-background p-3"
+      className="flex flex-col gap-3 rounded-2xl border border-neutral-20 bg-background p-3 lg:[contain:size]"
     >
       <header className="flex items-center justify-between gap-2">
         <h2
@@ -42,11 +43,10 @@ export function ChecklistMemberShares({
         </span>
       </header>
 
-      {/* Roughly five rows stay visible; longer lists scroll. A thin, light scrollbar with a 10px gap keeps it unobtrusive. */}
       <ul
         tabIndex={0}
         aria-label="سهم اعضا"
-        className="flex max-h-64 [scrollbar-width:thin] [scrollbar-color:var(--color-neutral-30)_transparent] flex-col gap-3 overflow-y-auto overscroll-contain pe-2.5 outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-60"
+        className="flex max-h-64 [scrollbar-width:thin] [scrollbar-color:var(--color-neutral-30)_transparent] flex-col gap-3 overflow-y-auto overscroll-contain pe-2.5 outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-60 lg:grid lg:max-h-none lg:min-h-0 lg:flex-1 lg:snap-y lg:snap-proximity lg:auto-rows-[minmax(max-content,25%)] lg:gap-0"
       >
         {members.map((member) => {
           const share =
@@ -54,13 +54,16 @@ export function ChecklistMemberShares({
               ? Math.round((member.claimedItemCount / claimedTotal) * 100)
               : 0;
           return (
-            <li key={member.memberId} className="flex flex-col gap-1.5">
+            <li
+              key={member.memberId}
+              className="flex flex-col gap-1.5 lg:snap-start lg:justify-center lg:gap-1 lg:py-1"
+            >
               <div className="flex items-start gap-2">
                 <ChecklistAvatar
                   userId={member.userId}
                   name={member.name}
                   avatarUrl={member.avatarUrl}
-                  className="mt-0.5 size-6"
+                  className="mt-0.5 size-6 lg:mt-0"
                 />
                 {/* No truncation: a long name wraps so it is always readable in full. */}
                 <span className="min-w-0 flex-1 text-caption font-bold break-words text-primary-80">
@@ -80,7 +83,7 @@ export function ChecklistMemberShares({
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={share}
-                className="ms-8 h-1.5 overflow-hidden rounded-full bg-neutral-20"
+                className="ms-8 h-1.5 overflow-hidden rounded-full bg-neutral-20 lg:h-1"
               >
                 <div
                   className={cn(
