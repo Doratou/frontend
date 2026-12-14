@@ -8,6 +8,7 @@ export interface PremiumStatusCardProps {
   primaryValue: string;
   secondaryValue: string;
   progressPercent: number;
+  progressLabel: string;
   footnote: string;
   variant?: 'default' | 'exhausted';
   action?: ReactNode;
@@ -20,6 +21,7 @@ export function PremiumStatusCard({
   primaryValue,
   secondaryValue,
   progressPercent,
+  progressLabel,
   footnote,
   variant = 'default',
   action,
@@ -30,37 +32,78 @@ export function PremiumStatusCard({
   return (
     <div
       className={cn(
-        'flex flex-1 flex-col gap-4 rounded-2xl border p-5',
+        'flex flex-1 flex-col gap-2.5 rounded-2xl border p-4 sm:gap-3.5 sm:p-5',
         isExhausted
           ? 'border-danger-20 bg-danger-10'
-          : 'border-accent-30 bg-accent-10',
+          : 'border-neutral-20 bg-white',
       )}
     >
       <div className="flex items-center gap-3">
         <span
           aria-hidden="true"
-          className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-accent-30 bg-white text-accent-60"
+          className={cn(
+            'flex size-10 shrink-0 items-center justify-center rounded-xl border sm:size-11',
+            isExhausted
+              ? 'border-danger-20 bg-white text-danger-50'
+              : 'border-accent-30 bg-accent-10 text-accent-70',
+          )}
         >
           {icon}
         </span>
         <div className="min-w-0 flex-1 text-right">
-          <p className="text-heading-6 text-accent-80">{title}</p>
-          <p className="text-caption text-accent-60">{subtitle}</p>
+          <p
+            className={cn(
+              'text-heading-6',
+              isExhausted ? 'text-danger-60' : 'text-primary-80',
+            )}
+          >
+            {title}
+          </p>
+          <p
+            className={cn(
+              'text-caption',
+              isExhausted ? 'text-danger-50' : 'text-neutral-70',
+            )}
+          >
+            {subtitle}
+          </p>
         </div>
       </div>
 
       <div className="flex items-baseline justify-start gap-2 text-right">
-        <span className="text-heading-1 leading-12 font-bold text-primary-80">
+        <span
+          className={cn(
+            'text-heading-2 font-bold tabular-nums sm:text-heading-1 sm:leading-12',
+            isExhausted ? 'text-danger-60' : 'text-primary-80',
+          )}
+        >
           {primaryValue}
         </span>
-        <span className="text-button-sm text-accent-70">{secondaryValue}</span>
+        <span
+          className={cn(
+            'text-button-sm tabular-nums',
+            isExhausted ? 'text-danger-50' : 'text-neutral-70',
+          )}
+        >
+          {secondaryValue}
+        </span>
       </div>
 
-      <div className="relative h-2 w-full overflow-hidden rounded-sm bg-accent-20">
+      <div
+        role="progressbar"
+        aria-label={progressLabel}
+        aria-valuenow={clampedPercent}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        className={cn(
+          'relative h-2 w-full overflow-hidden rounded-full',
+          isExhausted ? 'bg-danger-20' : 'bg-accent-20/70',
+        )}
+      >
         <div
           style={{ width: `${clampedPercent}%` }}
           className={cn(
-            'h-full rounded-sm transition-[width] duration-300',
+            'h-full rounded-full transition-[width] duration-300',
             isExhausted ? 'bg-danger-40' : 'bg-accent-50',
           )}
         />
@@ -69,13 +112,13 @@ export function PremiumStatusCard({
       <p
         className={cn(
           'text-right text-caption',
-          isExhausted ? 'text-danger-50' : 'text-accent-70',
+          isExhausted ? 'text-danger-50' : 'text-neutral-70',
         )}
       >
         {footnote}
       </p>
 
-      {action && <div className="mt-auto">{action}</div>}
+      {action && <div className="mt-auto pt-1">{action}</div>}
     </div>
   );
 }

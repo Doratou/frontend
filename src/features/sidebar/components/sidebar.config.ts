@@ -84,6 +84,9 @@ export interface PageThemeClasses {
 export const SIDEBAR_DANGER_TOOLTIP_CLASS =
   'border-danger-30/40 bg-danger-50 text-danger-10 shadow-[0_10px_24px_-4px_rgba(166,31,35,0.34),0_2px_6px_-1px_rgba(166,31,35,0.18)]';
 
+export const SIDEBAR_ACCENT_TOOLTIP_CLASS =
+  'border-accent-50/55 bg-accent-40 text-accent-80 shadow-[0_10px_24px_-4px_rgba(208,144,29,0.34),0_2px_6px_-1px_rgba(208,144,29,0.20)]';
+
 export const SIDEBAR_PAGE_THEME: Record<SidebarPage, PageThemeClasses> = {
   homepage: {
     rootBgClass: 'bg-primary-10',

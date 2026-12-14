@@ -6,6 +6,7 @@ import {
   SIDEBAR_NAV_ITEMS,
   SIDEBAR_PAGE_THEME,
   SIDEBAR_BACK_LABEL,
+  SIDEBAR_ACCENT_TOOLTIP_CLASS,
   SIDEBAR_DANGER_TOOLTIP_CLASS,
 } from './sidebar.config';
 import { SidebarTooltip, SidebarTooltipProvider } from './SidebarTooltip';
@@ -34,7 +35,7 @@ const SIDEBAR_BACKDROP_GRADIENT: Record<SidebarPage, string> = {
 };
 
 const TOP_ART_MASK = 'linear-gradient(to bottom, black 78%, transparent 100%)';
-const BOTTOM_ART_MASK = 'linear-gradient(to top, black 82%, transparent 100%)';
+const BOTTOM_ART_MASK = 'linear-gradient(to top, black 62%, transparent 100%)';
 
 interface SidebarArtworkLayerProps {
   src: string;
@@ -225,12 +226,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
             className={({ isActive: navLinkIsActive }) => {
               const isActive = checkIsItemActive(item.href, navLinkIsActive);
               if (item.accent) {
-                return `${theme.focusOutlineClass} group relative flex h-11 w-full items-center overflow-hidden rounded-xl border-[1.5px] no-underline transition-[background-color,border-color,box-shadow] duration-200 motion-reduce:transition-none ${
+                return `group relative flex h-11 w-full items-center overflow-hidden rounded-xl border-[1.5px] no-underline transition-[background-color,border-color,box-shadow] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-50 motion-reduce:transition-none ${
                   isActive
-                    ? collapsed
-                      ? 'border-accent-40 bg-accent-20 shadow-[0_2px_4px_0_rgba(0,0,0,0.10)]'
-                      : 'border-accent-40 bg-accent-20'
-                    : 'border-transparent bg-transparent hover:bg-accent-10/90 data-[popup-open]:bg-accent-10/90'
+                    ? 'border-accent-40 bg-accent-20 shadow-[0_2px_6px_0_rgba(208,144,29,0.20)]'
+                    : 'border-accent-30/60 bg-accent-10/85 hover:border-accent-40 hover:bg-accent-20/75 data-[popup-open]:border-accent-40 data-[popup-open]:bg-accent-20/75'
                 }`;
               }
               return `${theme.focusOutlineClass} group relative flex h-11 w-full items-center overflow-hidden rounded-xl border-[1.5px] no-underline transition-[background-color,border-color,box-shadow] duration-200 motion-reduce:transition-none ${
@@ -246,16 +245,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
           >
             <span className="flex h-full w-10.25 shrink-0 items-center justify-center">
               <IconComponent
-                className={`pointer-events-none h-4.5 w-4.5 shrink-0 text-primary-80 transition-transform duration-150 motion-reduce:transition-none ${
-                  collapsed ? 'group-hover:scale-105' : ''
-                }`}
+                className={`pointer-events-none h-4.5 w-4.5 shrink-0 transition-transform duration-150 motion-reduce:transition-none ${
+                  item.accent ? 'text-accent-60' : 'text-primary-80'
+                } ${collapsed ? 'group-hover:scale-105' : ''}`}
                 strokeWidth={1.75}
               />
             </span>
 
             <span
               aria-hidden={collapsed || undefined}
-              className={`min-w-0 flex-1 truncate pl-3 text-right text-sm leading-5.5 font-medium tracking-normal whitespace-nowrap text-primary-80 transition-[opacity,transform] motion-reduce:transition-none ${
+              className={`min-w-0 flex-1 truncate pl-3 text-right text-sm leading-5.5 tracking-normal whitespace-nowrap transition-[opacity,transform] motion-reduce:transition-none ${
+                item.accent
+                  ? 'font-semibold text-accent-80'
+                  : 'font-medium text-primary-80'
+              } ${
                 collapsed
                   ? 'pointer-events-none -translate-x-1.5 opacity-0 duration-150 ease-in'
                   : 'translate-x-0 opacity-100 delay-100 duration-220 ease-out'
@@ -275,7 +278,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
             key={item.id}
             label={item.label}
             disabled={!collapsed}
-            popupClassName={theme.tooltipClass}
+            popupClassName={
+              item.accent ? SIDEBAR_ACCENT_TOOLTIP_CLASS : theme.tooltipClass
+            }
             renderTrigger={(triggerProps) => renderLink(triggerProps)}
           />
         );

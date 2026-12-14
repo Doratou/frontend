@@ -46,20 +46,24 @@ export function PremiumTopUpPreview({
 
   return (
     <div
+      aria-live="polite"
+      aria-busy={isFetching}
       className={`flex flex-col gap-3 rounded-2xl border border-accent-30 bg-accent-10 p-4 text-sm transition-opacity ${
-        isFetching ? 'opacity-65' : 'opacity-100'
+        isFetching ? 'opacity-60' : 'opacity-100'
       }`}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-paragraph-sm text-neutral-70">
+        <span className="text-paragraph-sm text-accent-70">
           {newMetricLabel}
         </span>
-        <span className="font-bold text-primary-80">{newMetricValue}</span>
+        <span className="font-bold text-accent-80 tabular-nums">
+          {newMetricValue}
+        </span>
       </div>
 
       <div className="flex items-center justify-between gap-2">
-        <span className="text-paragraph-sm text-neutral-70">{costLabel}</span>
-        <span className="font-bold text-primary-80">
+        <span className="text-paragraph-sm text-accent-70">{costLabel}</span>
+        <span className="font-bold text-accent-80 tabular-nums">
           {quote
             ? formatTokensAndToman(
                 quote.priceTokens,
@@ -71,20 +75,20 @@ export function PremiumTopUpPreview({
 
       {quote && quote.discountTokens > 0 && (
         <div className="flex items-center justify-between gap-2">
-          <span className="text-paragraph-sm text-neutral-70">
+          <span className="text-paragraph-sm text-accent-70">
             تخفیف اعمال‌شده
           </span>
-          <span className="font-bold text-success-60">
+          <span className="font-bold text-success-60 tabular-nums">
             {formatTokens(quote.discountTokens)}
           </span>
         </div>
       )}
 
       <div className="flex items-center justify-between gap-2">
-        <span className="text-paragraph-sm text-neutral-70">
+        <span className="text-paragraph-sm text-accent-70">
           سهم هر نفر در صورت تقسیم
         </span>
-        <span className="font-bold text-primary-80">
+        <span className="font-bold text-accent-80 tabular-nums">
           {quote
             ? `${formatPerPersonTokens(quote.priceTokens, memberCount)}${
                 quote.sharePreview.maxShareToman > 0
@@ -97,10 +101,10 @@ export function PremiumTopUpPreview({
 
       {hasEnoughBalance ? (
         <div className="flex items-center justify-between gap-2">
-          <span className="text-paragraph-sm text-neutral-70">
+          <span className="text-paragraph-sm text-accent-70">
             {afterBalanceLabel}
           </span>
-          <span className="font-bold text-primary-80">
+          <span className="font-bold text-accent-80 tabular-nums">
             {quote && quote.walletAfterTokens !== null
               ? formatTokens(quote.walletAfterTokens)
               : '—'}
@@ -109,7 +113,7 @@ export function PremiumTopUpPreview({
       ) : (
         <div className="flex items-center justify-between gap-2 text-danger-50">
           <span className="text-paragraph-sm">کمبود موجودی</span>
-          <span className="font-bold">
+          <span className="font-bold tabular-nums">
             {quote ? formatTokens(quote.missingTokens) : '—'}
           </span>
         </div>

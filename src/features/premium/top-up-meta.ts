@@ -13,6 +13,11 @@ import type {
 } from './types';
 import { bytesToMib } from './utils';
 
+export interface StepperPreset {
+  label: string;
+  value: number;
+}
+
 export interface TopUpModalMeta {
   title: string;
   subtitle: string;
@@ -22,6 +27,7 @@ export interface TopUpModalMeta {
   unit: string;
   min: number;
   step: number;
+  presets: readonly StepperPreset[];
   buttonVerb: string;
   costLabel: string;
   afterBalanceLabel: string;
@@ -42,11 +48,16 @@ export function getTopUpModalMeta(
         subtitle: 'چند روز دیگر به پریمیوم اضافه شود؟',
         stepperTitle: 'روزهای اضافه',
         stepperSubtitle: `از پایان پریمیوم فعلی (${formatPersianDayMonth(plan.premiumUntil)}) اضافه می‌شود`,
-        helperText:
-          'حداقل ۱ روز · هر پله ۱ روز · بدون سقف · دستی هم قابل ویرایش',
+        helperText: 'حداقل ۱ روز · گام ۱ روزه',
         unit: 'روز',
         min: 1,
         step: 1,
+        presets: [
+          { label: '+۳ روز', value: 3 },
+          { label: '+۷ روز', value: 7 },
+          { label: '+۱۴ روز', value: 14 },
+          { label: '+۳۰ روز', value: 30 },
+        ],
         buttonVerb: 'تمدید مدت',
         costLabel: 'هزینه‌ی تمدید',
         afterBalanceLabel: 'موجودی بعد از تمدید',
@@ -58,12 +69,17 @@ export function getTopUpModalMeta(
         title: 'افزایش ظرفیت اعضا',
         subtitle: 'چند نفر دیگر به ظرفیت اکیپ اضافه شود؟',
         stepperTitle: 'نفرات اضافه',
-        stepperSubtitle: `ظرفیت فعلی ${formatNumber(plan.memberLimit)} نفر است (${formatNumber(plan.activeMembers)} عضو حاضر)`,
-        helperText:
-          'حداقل ۱ نفر · هر پله ۱ نفر · بدون سقف · دستی هم قابل ویرایش',
+        stepperSubtitle: `ظرفیت فعلی ${formatNumber(plan.memberLimit)} نفر (${formatNumber(plan.activeMembers)} عضو حاضر)`,
+        helperText: 'حداقل ۱ نفر · گام ۱ نفره',
         unit: 'نفر',
         min: 1,
         step: 1,
+        presets: [
+          { label: '+۲ نفر', value: 2 },
+          { label: '+۵ نفر', value: 5 },
+          { label: '+۱۰ نفر', value: 10 },
+          { label: '+۲۰ نفر', value: 20 },
+        ],
         buttonVerb: 'افزایش ظرفیت',
         costLabel: 'هزینه‌ی افزایش ظرفیت',
         afterBalanceLabel: 'موجودی بعد از پرداخت',
@@ -76,11 +92,16 @@ export function getTopUpModalMeta(
         subtitle: 'چقدر فضای اضافه به گالری اکیپ اضافه شود؟',
         stepperTitle: 'فضای اضافه',
         stepperSubtitle: `فضای فعلی اکیپ ${formatMib(currentStorageMib)} است`,
-        helperText:
-          'حداقل ۱۰۰ مگابایت · هر پله ۱۰۰ مگابایت · بدون سقف · دستی هم قابل ویرایش',
+        helperText: 'حداقل ۱۰۰ مگابایت · گام ۱۰۰ مگابایتی',
         unit: 'مگابایت',
         min: STORAGE_STEP_MIB,
         step: STORAGE_STEP_MIB,
+        presets: [
+          { label: '+۱۰۰ مگابایت', value: 100 },
+          { label: '+۳۰۰ مگابایت', value: 300 },
+          { label: '+۵۰۰ مگابایت', value: 500 },
+          { label: '+۱۰۰۰ مگابایت', value: 1000 },
+        ],
         buttonVerb: 'افزایش فضا',
         costLabel: 'هزینه‌ی افزایش فضا',
         afterBalanceLabel: 'موجودی بعد از پرداخت',
@@ -93,10 +114,16 @@ export function getTopUpModalMeta(
         subtitle: 'چند درخواست جدید به سهمیه‌ی همیار اضافه شود؟',
         stepperTitle: 'درخواست‌های اضافه',
         stepperSubtitle: `باقی‌مانده‌ی فعلی: ${formatNumber(plan.hamyarUsesRemaining)} از ${formatNumber(plan.hamyarUsesTotal)} درخواست`,
-        helperText: 'حداقل ۱ درخواست · هر درخواست ۵ توکن · دستی هم قابل ویرایش',
+        helperText: 'حداقل ۱ درخواست · قیمت دقیق پایین نمایش داده می‌شود',
         unit: 'درخواست',
         min: 1,
         step: 1,
+        presets: [
+          { label: '+۲ درخواست', value: 2 },
+          { label: '+۴ درخواست', value: 4 },
+          { label: '+۸ درخواست', value: 8 },
+          { label: '+۱۲ درخواست', value: 12 },
+        ],
         buttonVerb: 'افزودن درخواست',
         costLabel: 'هزینه‌ی درخواست‌ها',
         afterBalanceLabel: 'موجودی بعد از پرداخت',

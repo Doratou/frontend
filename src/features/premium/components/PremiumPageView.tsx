@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { Crown } from 'lucide-react';
 import { ErrorState } from '@/components/custom/error-state';
@@ -9,6 +9,7 @@ import type { WalletReturnState } from '@/lib/wallet-navigation';
 import { getPremiumErrorMessage } from '../api/premium-error';
 import { useGroupPlan } from '../hooks/use-group-plan';
 import { PremiumActiveSection } from './PremiumActiveSection';
+import { PremiumInfoDialog } from './PremiumInfoDialog';
 import { PremiumNormalMemberSection } from './PremiumNormalMemberSection';
 import { PremiumNormalOwnerSection } from './PremiumNormalOwnerSection';
 
@@ -25,6 +26,7 @@ export function PremiumPageView({
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
+  const [isInfoOpen, setIsInfoOpen] = useState(false);
 
   const planQuery = useGroupPlan(groupId);
   const shouldOpenRenew = searchParams.get('renew') === '1';
@@ -46,25 +48,25 @@ export function PremiumPageView({
     void navigate('/home/wallet', { state: returnState });
   };
 
-  return (
-    <div className="flex w-full flex-col gap-4 pb-6">
-      <GroupPageHeader title="پریمیوم" logo={<Crown className="size-6" />} />
+  const handleBackToDashboard = () => {
+    void navigate(`/group/${encodeURIComponent(groupId)}`);
+  };
 
-      <div className="w-full rounded-2xl border border-secondary-70 bg-white p-4 sm:p-6">
+  return (
+    <>
+      <div className="flex w-full flex-col gap-3.5 px-3 pt-2.5 pb-6 sm:gap-4 sm:px-4 md:pt-1 xl:px-0 xl:pt-0">
+        <GroupPageHeader title="پریمیوم" logo={<Crown className="size-6" />} />
+
         {planQuery.isLoading ? (
           <div
             aria-busy="true"
             aria-label="در حال بارگذاری اطلاعات پریمیوم"
-            className="flex flex-col gap-4 lg:flex-row"
+            className="flex flex-col gap-4"
           >
-            <div className="flex flex-1 flex-col gap-4">
-              <Skeleton className="h-32 w-full rounded-2xl" />
-              <Skeleton className="h-80 w-full rounded-2xl" />
-              <Skeleton className="h-48 w-full rounded-2xl" />
-            </div>
-            <div className="flex w-full shrink-0 flex-col gap-4 lg:w-96 xl:w-110.5">
+            <Skeleton className="h-36 w-full rounded-2xl" />
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_25rem]">
+              <Skeleton className="h-84 w-full rounded-2xl" />
               <Skeleton className="h-96 w-full rounded-2xl" />
-              <Skeleton className="h-52 w-full rounded-2xl" />
             </div>
           </div>
         ) : planQuery.isError || !planQuery.data ? (
@@ -85,6 +87,7 @@ export function PremiumPageView({
             ownerName={ownerName}
             plan={planQuery.data}
             onTopUpWallet={handleTopUpWallet}
+            onOpenInfo={() => setIsInfoOpen(true)}
             initialModal={
               shouldOpenRenew &&
               planQuery.data.canManage &&
@@ -99,15 +102,24 @@ export function PremiumPageView({
             groupTitle={groupTitle}
             plan={planQuery.data}
             onTopUpWallet={handleTopUpWallet}
+            onOpenInfo={() => setIsInfoOpen(true)}
           />
         ) : (
           <PremiumNormalMemberSection
             groupTitle={groupTitle}
             ownerName={ownerName}
             status={planQuery.data.status}
+            onBackToDashboard={handleBackToDashboard}
+            onOpenInfo={() => setIsInfoOpen(true)}
           />
         )}
       </div>
-    </div>
+
+      <PremiumInfoDialog
+        open={isInfoOpen}
+        onOpenChange={setIsInfoOpen}
+        isPremiumActive={planQuery.data?.plan === 'PREMIUM'}
+      />
+    </>
   );
 }

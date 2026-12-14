@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { getPremiumErrorMessage } from '../api/premium-error';
 import { DEFAULT_TOPUP_AMOUNT, QUOTE_DEBOUNCE_MS } from '../config';
-import { formatTokens } from '../format';
 import { useDebouncedValue } from '../hooks/use-debounced-value';
 import { usePremiumQuote } from '../hooks/use-premium-quote';
 import {
@@ -23,10 +22,15 @@ export interface PremiumTopUpModalProps {
   groupId: string;
   plan: GroupPlan;
   kind: PremiumTopUpKind | null;
+  initialAmount?: number;
   isPurchasing: boolean;
   onPurchaseQuote: (quoteId: string) => Promise<unknown>;
   onClose: () => void;
-  onTopUpWallet: (neededTokens?: number) => void;
+  onTopUpWallet: (
+    kind: PremiumTopUpKind,
+    amount: number,
+    neededTokens?: number,
+  ) => void;
 }
 
 const TOP_UP_ICONS: Record<PremiumTopUpKind, ReactNode> = {
@@ -40,6 +44,7 @@ function TopUpModalBody({
   groupId,
   plan,
   kind,
+  initialAmount,
   isPurchasing,
   onPurchaseQuote,
   onClose,
@@ -48,12 +53,19 @@ function TopUpModalBody({
   groupId: string;
   plan: GroupPlan;
   kind: PremiumTopUpKind;
+  initialAmount?: number;
   isPurchasing: boolean;
   onPurchaseQuote: (quoteId: string) => Promise<unknown>;
   onClose: () => void;
-  onTopUpWallet: (neededTokens?: number) => void;
+  onTopUpWallet: (
+    kind: PremiumTopUpKind,
+    amount: number,
+    neededTokens?: number,
+  ) => void;
 }) {
-  const [amount, setAmount] = useState<number>(DEFAULT_TOPUP_AMOUNT[kind]);
+  const [amount, setAmount] = useState<number>(
+    () => initialAmount ?? DEFAULT_TOPUP_AMOUNT[kind],
+  );
   const debouncedAmount = useDebouncedValue(amount, QUOTE_DEBOUNCE_MS);
   const isQuotePendingDebounce = amount !== debouncedAmount;
 
@@ -118,6 +130,7 @@ function TopUpModalBody({
           value={amount}
           min={meta.min}
           step={meta.step}
+          presets={meta.presets}
           icon={icon}
           onChange={setAmount}
           disabled={isPurchasing}
@@ -151,11 +164,9 @@ function TopUpModalBody({
             disabled={!quote || isQuoteUpdating || Boolean(quoteError)}
             onClick={() => void handleConfirm()}
             startIcon={icon}
-            className="flex-1 text-primary-80 hover:text-primary-80"
+            className="flex-1 text-accent-80 hover:text-accent-80"
           >
-            {quote
-              ? `${meta.buttonVerb} · ${formatTokens(quote.priceTokens)}`
-              : meta.buttonVerb}
+            {meta.buttonVerb}
           </LoadingButton>
         ) : (
           <Button
@@ -163,10 +174,7 @@ function TopUpModalBody({
             tone="primary"
             size="lg"
             radius="lg"
-            onClick={() => {
-              onClose();
-              onTopUpWallet(quote?.missingTokens);
-            }}
+            onClick={() => onTopUpWallet(kind, amount, quote?.missingTokens)}
             startIcon={<Wallet className="size-5" />}
             className="flex-1"
           >
@@ -195,6 +203,7 @@ export function PremiumTopUpModal({
   groupId,
   plan,
   kind,
+  initialAmount,
   isPurchasing,
   onPurchaseQuote,
   onClose,
@@ -210,10 +219,11 @@ export function PremiumTopUpModal({
       <DialogContent className="max-w-140 border border-neutral-30 bg-white">
         {kind !== null && (
           <TopUpModalBody
-            key={kind}
+            key={`${kind}-${initialAmount ?? 'default'}`}
             groupId={groupId}
             plan={plan}
             kind={kind}
+            initialAmount={initialAmount}
             isPurchasing={isPurchasing}
             onPurchaseQuote={onPurchaseQuote}
             onClose={onClose}

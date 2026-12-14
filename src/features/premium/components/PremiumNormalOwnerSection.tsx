@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Clock, HardDrive, Users } from 'lucide-react';
+import { ConfirmDialog } from '@/components/custom/confirm-dialog';
 import { toast } from '@/components/custom/toast';
 import { formatNumber } from '@/utils/format';
 import { getPremiumErrorMessage } from '../api/premium-error';
@@ -11,22 +12,48 @@ import {
   QUOTE_DEBOUNCE_MS,
   STORAGE_STEP_MIB,
 } from '../config';
-import { formatMib } from '../format';
+import { formatMib, formatPersianLongDate, formatTokens } from '../format';
 import { useDebouncedValue } from '../hooks/use-debounced-value';
 import { usePremiumQuote } from '../hooks/use-premium-quote';
 import { usePurchasePremium } from '../hooks/use-purchase-premium';
+import {
+  clearPremiumPlanDraft,
+  loadPremiumPlanDraft,
+  savePremiumPlanDraft,
+} from '../premium-draft';
+import type { StepperPreset } from '../top-up-meta';
 import type { GroupPlan, PremiumQuoteRequest } from '../types';
-import { HowPaymentWorksCard } from './HowPaymentWorksCard';
 import { PremiumNormalBanner } from './PremiumBanner';
-import { PremiumNormalFeaturesCard } from './PremiumFeaturesCard';
 import { PremiumStepper } from './PremiumStepper';
 import { PremiumSummaryCard } from './PremiumSummaryCard';
+
+const MEMBER_PRESETS: readonly StepperPreset[] = [
+  { label: '۶ نفر', value: 6 },
+  { label: '۱۰ نفر', value: 10 },
+  { label: '۱۵ نفر', value: 15 },
+  { label: '۲۰ نفر', value: 20 },
+];
+
+const DAY_PRESETS: readonly StepperPreset[] = [
+  { label: '۳ روز', value: 3 },
+  { label: '۷ روز', value: 7 },
+  { label: '۱۴ روز', value: 14 },
+  { label: '۳۰ روز', value: 30 },
+];
+
+const STORAGE_PRESETS: readonly StepperPreset[] = [
+  { label: 'بدون اضافه', value: 0 },
+  { label: '۲۰۰ مگابایت', value: 200 },
+  { label: '۵۰۰ مگابایت', value: 500 },
+  { label: '۱۰۰۰ مگابایت', value: 1000 },
+];
 
 export interface PremiumNormalOwnerSectionProps {
   groupId: string;
   groupTitle: string;
   plan: GroupPlan;
   onTopUpWallet: (neededTokens?: number) => void;
+  onOpenInfo: () => void;
 }
 
 export function PremiumNormalOwnerSection({
@@ -34,15 +61,21 @@ export function PremiumNormalOwnerSection({
   groupTitle,
   plan,
   onTopUpWallet,
+  onOpenInfo,
 }: PremiumNormalOwnerSectionProps) {
   const minMembers = Math.max(1, plan.activeMembers);
+  const initialDraft = useMemo(() => loadPremiumPlanDraft(groupId), [groupId]);
+
   const [memberLimit, setMemberLimit] = useState<number>(() =>
-    Math.max(minMembers, DEFAULT_PLAN_MEMBERS),
+    Math.max(minMembers, initialDraft?.memberLimit ?? DEFAULT_PLAN_MEMBERS),
   );
-  const [extraDays, setExtraDays] = useState<number>(DEFAULT_PLAN_DAYS);
+  const [extraDays, setExtraDays] = useState<number>(
+    () => initialDraft?.extraDays ?? DEFAULT_PLAN_DAYS,
+  );
   const [extraStorageMib, setExtraStorageMib] = useState<number>(
-    DEFAULT_PLAN_STORAGE_MIB,
+    () => initialDraft?.extraStorageMib ?? DEFAULT_PLAN_STORAGE_MIB,
   );
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
 
   const effectiveMemberLimit = Math.max(minMembers, memberLimit);
 
@@ -70,97 +103,161 @@ export function PremiumNormalOwnerSection({
       )
     : null;
 
-  const handlePurchase = async () => {
+  const handleOpenConfirm = () => {
+    if (!quoteQuery.data || isQuotePendingDebounce || quoteQuery.isFetching) {
+      return;
+    }
+    setIsConfirmOpen(true);
+  };
+
+  const handleConfirmPurchase = async () => {
     if (!quoteQuery.data || isQuotePendingDebounce || quoteQuery.isFetching) {
       return;
     }
     try {
       await purchaseMutation.mutateAsync(quoteQuery.data.quoteId);
+      clearPremiumPlanDraft(groupId);
+      setIsConfirmOpen(false);
       toast.success('اکیپ با موفقیت پریمیوم شد!');
     } catch (error) {
+      setIsConfirmOpen(false);
       toast.error(
         getPremiumErrorMessage(error, 'فعال‌سازی پریمیوم انجام نشد.'),
       );
     }
   };
 
+  const handleTopUpWithDraft = (neededTokens?: number) => {
+    savePremiumPlanDraft(groupId, {
+      memberLimit: effectiveMemberLimit,
+      extraDays,
+      extraStorageMib,
+    });
+    onTopUpWallet(neededTokens);
+  };
+
+  const quote = quoteQuery.data;
+
   return (
-    <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-      <div className="flex min-w-0 flex-1 flex-col gap-4">
-        <PremiumNormalBanner groupTitle={groupTitle} />
+    <>
+      <div className="flex flex-col gap-4">
+        <PremiumNormalBanner groupTitle={groupTitle} onOpenInfo={onOpenInfo} />
 
-        <section className="flex flex-col gap-6 rounded-2xl border border-primary-20 bg-white p-5 sm:p-6">
-          <div className="flex flex-col gap-1 text-right">
-            <h2 className="text-heading-5 text-primary-80">پلن اکیپ را بساز</h2>
-            <p className="text-caption text-neutral-70">
-              نفرات، مدت و فضای تصاویر را انتخاب کن؛ هزینه همان لحظه محاسبه
-              می‌شود.
-            </p>
-          </div>
+        {/* Desktop: 2-column equal-height grid (Plan Builder right, Summary left).
+            Mobile: Plan Builder -> Summary. */}
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-stretch xl:grid-cols-[minmax(0,1fr)_24.5rem]">
+          <section className="flex h-full flex-col gap-3.5 rounded-2xl border border-neutral-20 bg-white p-4 sm:p-5">
+            <div className="flex flex-col gap-0.5 text-right">
+              <h2 className="text-heading-5 text-primary-80">
+                پلن اکیپ را بساز
+              </h2>
+              <p className="text-caption text-neutral-70">
+                نفرات، مدت و فضای تصاویر را انتخاب کن؛ هزینه همان لحظه محاسبه
+                می‌شود.
+              </p>
+            </div>
 
-          <PremiumStepper
-            title="تعداد نفرات"
-            subtitle={`از ${formatNumber(minMembers)} نفرِ فعلی به بالا؛ هر عضو اکیپ را می‌شمارد`}
-            helperText={`حداقل ${formatNumber(minMembers)} نفر · هر پله ۱ نفر · بدون سقف · دستی هم قابل ویرایش`}
-            unit="نفر"
-            value={effectiveMemberLimit}
-            min={minMembers}
-            step={1}
-            icon={<Users className="size-5.5" />}
-            onChange={setMemberLimit}
-            disabled={purchaseMutation.isPending}
-          />
+            <div className="flex flex-col gap-3">
+              <PremiumStepper
+                title="تعداد نفرات"
+                subtitle={`از ${formatNumber(minMembers)} نفرِ فعلی به بالا`}
+                helperText={`حداقل ${formatNumber(minMembers)} نفر`}
+                unit="نفر"
+                value={effectiveMemberLimit}
+                min={minMembers}
+                step={1}
+                presets={MEMBER_PRESETS}
+                icon={<Users className="size-5" />}
+                onChange={setMemberLimit}
+                disabled={purchaseMutation.isPending}
+              />
 
-          <div className="h-px w-full bg-neutral-20" />
+              <div className="h-px w-full bg-neutral-20" />
 
-          <PremiumStepper
-            title="مدت پریمیوم"
-            subtitle="از لحظه‌ی پرداخت؛ بعد از پایانش اکیپ وارد تسویه و سپس آرشیو می‌شود"
-            helperText="حداقل ۱ روز · هر پله ۱ روز · بدون سقف · دستی هم قابل ویرایش"
-            unit="روز"
-            value={extraDays}
-            min={1}
-            step={1}
-            icon={<Clock className="size-5.5" />}
-            onChange={setExtraDays}
-            disabled={purchaseMutation.isPending}
-          />
+              <PremiumStepper
+                title="مدت پریمیوم"
+                subtitle="از لحظه‌ی پرداخت تا پایان بازه‌ی انتخابی"
+                helperText="حداقل ۱ روز"
+                unit="روز"
+                value={extraDays}
+                min={1}
+                step={1}
+                presets={DAY_PRESETS}
+                icon={<Clock className="size-5" />}
+                onChange={setExtraDays}
+                disabled={purchaseMutation.isPending}
+              />
 
-          <div className="h-px w-full bg-neutral-20" />
+              <div className="h-px w-full bg-neutral-20" />
 
-          <PremiumStepper
-            title="فضای اضافه‌ی تصاویر"
-            subtitle={`علاوه بر ${formatNumber(BASE_STORAGE_MIB)} مگابایت رایگان هر اکیپ؛ مجموع: ${formatMib(BASE_STORAGE_MIB + extraStorageMib)}`}
-            helperText="از ۰ مگابایت · هر پله ۱۰۰ مگابایت · بدون سقف · دستی هم قابل ویرایش"
-            unit="مگابایت"
-            value={extraStorageMib}
-            min={0}
-            step={STORAGE_STEP_MIB}
-            icon={<HardDrive className="size-5.5" />}
-            onChange={setExtraStorageMib}
-            disabled={purchaseMutation.isPending}
-          />
-        </section>
+              <PremiumStepper
+                title="فضای اضافه‌ی تصاویر"
+                subtitle={`علاوه بر ${formatNumber(BASE_STORAGE_MIB)} مگابایت رایگان · مجموع: ${formatMib(BASE_STORAGE_MIB + extraStorageMib)}`}
+                helperText="گام ۱۰۰ مگابایتی"
+                unit="مگابایت"
+                value={extraStorageMib}
+                min={0}
+                step={STORAGE_STEP_MIB}
+                presets={STORAGE_PRESETS}
+                icon={<HardDrive className="size-5" />}
+                onChange={setExtraStorageMib}
+                disabled={purchaseMutation.isPending}
+              />
+            </div>
+          </section>
 
-        <PremiumNormalFeaturesCard />
+          <aside className="flex h-full flex-col">
+            <PremiumSummaryCard
+              memberLimit={effectiveMemberLimit}
+              extraDays={extraDays}
+              extraStorageMib={extraStorageMib}
+              quote={quote}
+              isQuoteLoading={quoteQuery.isLoading}
+              isQuoteFetching={quoteQuery.isFetching || isQuotePendingDebounce}
+              quoteError={quoteError}
+              onRetryQuote={() => void quoteQuery.refetch()}
+              onPurchase={handleOpenConfirm}
+              onTopUpWallet={handleTopUpWithDraft}
+              isPurchasing={purchaseMutation.isPending}
+            />
+          </aside>
+        </div>
       </div>
 
-      <aside className="flex w-full shrink-0 flex-col gap-4 lg:w-96 xl:w-110.5">
-        <PremiumSummaryCard
-          memberLimit={effectiveMemberLimit}
-          extraDays={extraDays}
-          extraStorageMib={extraStorageMib}
-          quote={quoteQuery.data}
-          isQuoteLoading={quoteQuery.isLoading}
-          isQuoteFetching={quoteQuery.isFetching || isQuotePendingDebounce}
-          quoteError={quoteError}
-          onRetryQuote={() => void quoteQuery.refetch()}
-          onPurchase={() => void handlePurchase()}
-          onTopUpWallet={onTopUpWallet}
-          isPurchasing={purchaseMutation.isPending}
-        />
-        <HowPaymentWorksCard />
-      </aside>
-    </div>
+      <ConfirmDialog
+        open={isConfirmOpen}
+        onOpenChange={setIsConfirmOpen}
+        title={`فعال‌سازی پریمیوم «${groupTitle}»`}
+        description={
+          <span className="flex flex-col gap-2 text-right">
+            <span>
+              مبلغ{' '}
+              <strong className="text-primary-80 tabular-nums">
+                {quote ? formatTokens(quote.priceTokens) : '—'}
+              </strong>{' '}
+              از کیف پول شما کسر می‌شود و اکیپ برای{' '}
+              <strong className="text-primary-80 tabular-nums">
+                {formatNumber(extraDays)} روز
+              </strong>
+              {quote?.resultingPlan.premiumUntil
+                ? ` (تا ${formatPersianLongDate(quote.resultingPlan.premiumUntil)})`
+                : ''}{' '}
+              پریمیوم خواهد شد.
+            </span>
+            <span className="rounded-lg bg-warning-10 px-3 py-2 text-caption text-warning-60">
+              توجه: پس از پایان مدت پریمیوم، اکیپ وارد تسویه و سپس آرشیو می‌شود
+              و دیگر به حالت عادی برنمی‌گردد.
+            </span>
+          </span>
+        }
+        confirmLabel="تأیید و پرداخت"
+        loadingText="در حال فعال‌سازی…"
+        isLoading={purchaseMutation.isPending}
+        confirmDisabled={
+          !quote || isQuotePendingDebounce || quoteQuery.isFetching
+        }
+        onConfirm={() => void handleConfirmPurchase()}
+      />
+    </>
   );
 }

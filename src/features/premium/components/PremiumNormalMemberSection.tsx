@@ -1,28 +1,31 @@
-import { Users } from 'lucide-react';
+import { ArrowRight, Users } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import type { GroupPlan } from '../types';
-import { HowPaymentWorksCard } from './HowPaymentWorksCard';
 import { PremiumNormalBanner } from './PremiumBanner';
-import { PremiumNormalFeaturesCard } from './PremiumFeaturesCard';
 
 export interface PremiumNormalMemberSectionProps {
   groupTitle: string;
   ownerName: string;
   status: GroupPlan['status'];
+  onBackToDashboard: () => void;
+  onOpenInfo: () => void;
 }
 
 export function PremiumNormalMemberSection({
   groupTitle,
   ownerName,
   status,
+  onBackToDashboard,
+  onOpenInfo,
 }: PremiumNormalMemberSectionProps) {
   const isInactive = status !== 'ACTIVE';
 
   return (
-    <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-      <div className="flex min-w-0 flex-1 flex-col gap-4">
-        <PremiumNormalBanner groupTitle={groupTitle} />
+    <div className="flex flex-col gap-4">
+      <PremiumNormalBanner groupTitle={groupTitle} onOpenInfo={onOpenInfo} />
 
-        <section className="flex items-center gap-3 rounded-2xl border border-info-20 bg-info-10 p-5 sm:p-6">
+      <section className="flex flex-col gap-4 rounded-2xl border border-info-20 bg-info-10 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <div className="flex min-w-0 items-start gap-3 sm:items-center">
           <span
             aria-hidden="true"
             className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-info-20 bg-white text-info-50"
@@ -38,17 +41,24 @@ export function PremiumNormalMemberSection({
             <p className="mt-1 text-paragraph-sm text-neutral-80">
               {isInactive
                 ? 'اکیپ در وضعیت تسویه یا آرشیو قرار دارد و امکان ارتقا به پریمیوم وجود ندارد.'
-                : `${ownerName}، مالک «${groupTitle}»، پلن را انتخاب و پرداخت می‌کند. بعد از پریمیوم شدن، همه‌ی اعضا از امکانات آن استفاده می‌کنند.`}
+                : `${ownerName}، مالک «${groupTitle}»، پلن را انتخاب و پرداخت می‌کند. پس از فعال‌سازی، همه‌ی اعضا بدون پرداخت جداگانه از امکانات پریمیوم استفاده می‌کنند.`}
             </p>
           </div>
-        </section>
+        </div>
 
-        <PremiumNormalFeaturesCard />
-      </div>
-
-      <aside className="flex w-full shrink-0 flex-col gap-4 lg:w-96 xl:w-110.5">
-        <HowPaymentWorksCard />
-      </aside>
+        <Button
+          type="button"
+          variant="outline"
+          tone="primary"
+          size="md"
+          radius="md"
+          onClick={onBackToDashboard}
+          startIcon={<ArrowRight className="size-4" />}
+          className="shrink-0 self-start bg-white sm:self-center"
+        >
+          بازگشت به داشبورد
+        </Button>
+      </section>
     </div>
   );
 }

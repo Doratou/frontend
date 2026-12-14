@@ -33,7 +33,9 @@ export function PremiumExpiryBanner({
           <AlertTriangle className="size-5.5" />
         </span>
         <div className="min-w-0 flex-1 text-right">
-          <p className="text-heading-6 text-warning-60">{headline}</p>
+          <p className="text-heading-6 text-warning-60 tabular-nums">
+            {headline}
+          </p>
           <p className="text-caption text-neutral-80">
             بعد از آن اکیپ مستقیم وارد تسویه و سپس آرشیو می‌شود؛ به اکیپ عادی
             برنمی‌گردد.
@@ -51,7 +53,7 @@ export function PremiumExpiryBanner({
             radius="md"
             onClick={onRenewClick}
             startIcon={<Calendar className="size-4.5" />}
-            className="flex-1 px-3.5 text-primary-80 hover:text-primary-80 sm:flex-none"
+            className="h-11 flex-1 px-3.5 text-accent-80 hover:text-accent-80 sm:h-9 sm:flex-none"
           >
             تمدید پریمیوم
           </Button>
@@ -65,7 +67,7 @@ export function PremiumExpiryBanner({
           radius="md"
           aria-label="بستن اعلان"
           onClick={onDismiss}
-          className="w-9 border-warning-30 bg-white text-warning-60 hover:bg-warning-20/40"
+          className="size-11 border-warning-30 bg-white text-warning-60 hover:bg-warning-20/40 sm:size-9"
         >
           <X aria-hidden="true" className="size-4.5" />
         </Button>

@@ -1,18 +1,20 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { NumberField as NumberPrimitive } from '@base-ui/react/number-field';
 import { Minus, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import type { StepperPreset } from '../top-up-meta';
 
 export interface PremiumStepperProps {
   title: string;
   subtitle: string;
-  helperText: string;
+  helperText?: string;
   unit: string;
   value: number;
   min: number;
   max?: number;
   step?: number;
+  presets?: readonly StepperPreset[];
   icon: ReactNode;
   onChange: (nextValue: number) => void;
   disabled?: boolean;
@@ -28,11 +30,14 @@ export function PremiumStepper({
   min,
   max,
   step = 1,
+  presets,
   icon,
   onChange,
   disabled = false,
   className,
 }: PremiumStepperProps) {
+  const helperId = useId();
+
   const snapAndClamp = (raw: number): number => {
     let next = Math.max(min, raw);
     if (max !== undefined) {
@@ -49,17 +54,22 @@ export function PremiumStepper({
     return next;
   };
 
+  const validPresets = presets?.filter(
+    (preset) =>
+      preset.value >= min && (max === undefined || preset.value <= max),
+  );
+
   return (
-    <div className={cn('flex w-full flex-col gap-3.5', className)}>
-      <div className="flex items-center gap-3">
+    <div className={cn('flex w-full flex-col gap-2.5', className)}>
+      <div className="flex items-center gap-2.5">
         <span
           aria-hidden="true"
-          className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-accent-30 bg-accent-10 text-accent-60"
+          className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-accent-30 bg-accent-10 text-accent-70"
         >
           {icon}
         </span>
         <div className="min-w-0 flex-1 text-right">
-          <p className="text-heading-6 text-primary-80">{title}</p>
+          <p className="text-button-md text-primary-80">{title}</p>
           <p className="text-caption text-neutral-70">{subtitle}</p>
         </div>
       </div>
@@ -78,30 +88,40 @@ export function PremiumStepper({
         }}
         className="w-full"
       >
-        <NumberPrimitive.Group className="flex w-full items-center gap-3">
+        <NumberPrimitive.Group
+          dir="ltr"
+          className="flex w-full items-center gap-2.5 sm:gap-3"
+        >
           <NumberPrimitive.Decrement
             aria-label={`کاهش ${title}`}
             render={
               <Button
                 variant="outline"
                 tone="accent"
-                size="icon-lg"
-                radius="sm"
-                className="w-11 shrink-0 bg-white text-accent-60"
+                size="icon-md"
+                radius="md"
+                className="size-10 shrink-0 bg-white text-accent-70"
               />
             }
           >
-            <Minus aria-hidden="true" className="size-5 stroke-[2]" />
+            <Minus aria-hidden="true" className="size-4.5 stroke-[2]" />
           </NumberPrimitive.Decrement>
 
-          <label className="flex h-12 min-w-0 flex-1 cursor-text items-center justify-center gap-2 rounded-lg border border-accent-40 bg-white px-4 focus-within:ring-2 focus-within:ring-accent-30">
+          <label
+            dir="rtl"
+            className="flex h-10 min-w-0 flex-1 cursor-text items-center justify-center gap-1.5 rounded-xl border border-accent-40 bg-white px-3 focus-within:ring-2 focus-within:ring-accent-30"
+          >
             <NumberPrimitive.Input
               dir="ltr"
               aria-label={title}
+              aria-describedby={helperText ? helperId : undefined}
               aria-roledescription="ورودی عددی"
-              className="w-20 min-w-0 border-0 bg-transparent text-center text-heading-4 text-primary-80 outline-hidden disabled:cursor-not-allowed disabled:text-neutral-50"
+              style={{
+                width: `${Math.max(1.6, String(value).length * 1.15)}ch`,
+              }}
+              className="max-w-full border-0 bg-transparent text-center text-heading-5 text-primary-80 tabular-nums outline-hidden disabled:cursor-not-allowed disabled:text-neutral-50"
             />
-            <span className="shrink-0 text-button-md text-neutral-70">
+            <span className="shrink-0 text-button-sm text-neutral-70">
               {unit}
             </span>
           </label>
@@ -112,18 +132,48 @@ export function PremiumStepper({
               <Button
                 variant="outline"
                 tone="accent"
-                size="icon-lg"
-                radius="sm"
-                className="w-11 shrink-0 bg-white text-accent-60"
+                size="icon-md"
+                radius="md"
+                className="size-10 shrink-0 bg-white text-accent-70"
               />
             }
           >
-            <Plus aria-hidden="true" className="size-5 stroke-[2]" />
+            <Plus aria-hidden="true" className="size-4.5 stroke-[2]" />
           </NumberPrimitive.Increment>
         </NumberPrimitive.Group>
       </NumberPrimitive.Root>
 
-      <p className="text-right text-caption text-neutral-60">{helperText}</p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {validPresets && validPresets.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {validPresets.map((preset) => {
+              const isSelected = preset.value === value;
+              return (
+                <button
+                  key={preset.value}
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => onChange(snapAndClamp(preset.value))}
+                  className={cn(
+                    'h-7 cursor-pointer rounded-full border px-2.5 text-caption font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-50 disabled:cursor-not-allowed disabled:opacity-50',
+                    isSelected
+                      ? 'border-accent-50 bg-accent-20 text-accent-80'
+                      : 'border-neutral-20 bg-neutral-10 text-neutral-70 hover:border-accent-30 hover:bg-accent-10 hover:text-accent-80',
+                  )}
+                >
+                  {preset.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {helperText && (
+          <p id={helperId} className="text-right text-caption text-neutral-60">
+            {helperText}
+          </p>
+        )}
+      </div>
     </div>
   );
 }
