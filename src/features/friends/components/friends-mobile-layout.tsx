@@ -1,23 +1,32 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
+import { DirectionProvider } from '@base-ui/react/direction-provider';
+import { Tabs } from '@base-ui/react/tabs';
 import type { UseQueryResult } from '@tanstack/react-query';
-import { Plus, Trash2, Users } from 'lucide-react';
+import { Ellipsis, Plus, UserMinus, Users } from 'lucide-react';
 import { EmptyState } from '@/components/custom/empty-state';
 import { ErrorState } from '@/components/custom/error-state';
 import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { useFriendRequests } from '@/features/friends/api/get-friend-requests';
 import { useFriends } from '@/features/friends/api/get-friends';
-import { FRIENDS_PAGE_SIZE } from '@/features/friends/config';
 import { formatFriendshipDate } from '@/features/friends/format';
+import { useFriendRequestActions } from '@/features/friends/hooks/use-friend-request-actions';
 import type { Friend } from '@/features/friends/types';
-import { paginate } from '@/features/friends/utils';
 import { cn } from '@/lib/utils';
 import { formatNumber } from '@/utils/format';
 import { FriendAvatar } from './friend-avatar';
 import { FriendCodeCard } from './friend-code-card';
 import { FriendListSkeleton } from './friend-list-skeleton';
 import { FriendRequestList } from './friend-request-list';
-import { FriendsPagination } from './friends-pagination';
-import { DANGER_OUTLINE_CLASS } from './friend-styles';
+import {
+  FRIEND_COUNT_PILL_CLASS,
+  NO_SHARED_GROUPS_PILL_CLASS,
+} from './friend-styles';
 
 type FriendsTab = 'friends' | 'outgoing' | 'incoming';
 
@@ -33,20 +42,18 @@ const COUNT_LABELS: Record<FriendsTab, string> = {
   incoming: 'درخواست دریافتی',
 };
 
+const groupPillClass =
+  'inline-flex h-7 w-26 items-center justify-center gap-1 px-1.5 text-caption whitespace-nowrap min-[375px]:w-29';
+
 interface ListPanelProps<T> {
   query: UseQueryResult<T[]>;
-  page: number;
-  onPageChange: (page: number) => void;
   emptyTitle: string;
   emptyDescription: string;
-  /** Renders the items of the current page. */
   children: (items: T[]) => ReactNode;
 }
 
 function ListPanel<T>({
   query,
-  page,
-  onPageChange,
   emptyTitle,
   emptyDescription,
   children,
@@ -67,22 +74,7 @@ function ListPanel<T>({
     return <EmptyState title={emptyTitle} description={emptyDescription} />;
   }
 
-  const slice = paginate(data, page, FRIENDS_PAGE_SIZE);
-  return (
-    <>
-      <div className="rounded-2xl border border-primary-20 bg-card px-3">
-        {children(slice.items)}
-      </div>
-      <FriendsPagination
-        page={slice.page}
-        pageCount={slice.pageCount}
-        from={slice.from}
-        to={slice.to}
-        total={slice.total}
-        onPageChange={onPageChange}
-      />
-    </>
-  );
+  return children(data);
 }
 
 function MobileFriendRow({
@@ -97,47 +89,66 @@ function MobileFriendRow({
   const since = friend.friendsSince
     ? `دوست از ${formatFriendshipDate(friend.friendsSince)}`
     : null;
+  const sharedGroupsLabel = `${formatNumber(friend.mutualGroupCount)} اکیپ مشترک`;
 
   return (
-    <li className="flex items-center justify-between gap-2 py-2.5 motion-safe:animate-in motion-safe:duration-300 motion-safe:fade-in">
-      <div className="flex min-w-0 items-center gap-3">
-        <FriendAvatar user={friend.user} size="lg" />
-        <div className="flex min-w-0 flex-col">
-          <span className="truncate text-button-sm text-primary-80">
+    <li className="flex items-center justify-between gap-1 py-1.5 [contain-intrinsic-block-size:auto_2.75rem] [content-visibility:auto]">
+      <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+        <FriendAvatar user={friend.user} size="md" className="ms-0.5" />
+        <div className="min-w-0">
+          <span className="block truncate text-button-sm font-semibold text-primary-80">
             <bdi>{friend.user.name}</bdi>
           </span>
           {since && (
-            <span className="text-caption text-neutral-60">{since}</span>
+            <span className="block text-caption text-neutral-60">{since}</span>
           )}
         </div>
       </div>
-      <div className="flex shrink-0 items-center gap-1.5">
-        {friend.mutualGroupCount > 0 && (
-          // Icon plus count keeps the row height; the full text is in the dialog.
+      <div className="flex shrink-0 items-center">
+        {friend.mutualGroupCount > 0 ? (
           <Button
             type="button"
-            variant="outline"
-            size="md"
+            variant="ghost"
             radius="md"
-            aria-label={`${formatNumber(friend.mutualGroupCount)} اکیپ مشترک با ${friend.user.name}`}
+            aria-label={`${sharedGroupsLabel} با ${friend.user.name}`}
             onClick={() => onShowSharedGroups(friend)}
-            startIcon={<Users className="size-4" />}
-            className="gap-1.5 px-2.5 text-caption"
+            className="group h-11 px-0 text-caption text-primary-70 hover:bg-transparent active:bg-transparent"
           >
-            {formatNumber(friend.mutualGroupCount)}
+            <span
+              className={cn(
+                groupPillClass,
+                'rounded-md border border-primary-20 bg-primary-10 group-hover:bg-primary-20/60 group-active:bg-primary-20',
+              )}
+            >
+              <Users
+                aria-hidden="true"
+                className="hidden size-3.5 min-[375px]:block"
+              />
+              <span className="truncate">{sharedGroupsLabel}</span>
+            </span>
           </Button>
+        ) : (
+          <span className={cn(groupPillClass, NO_SHARED_GROUPS_PILL_CLASS)}>
+            بدون اکیپ مشترک
+          </span>
         )}
-        <Button
-          type="button"
-          variant="outline"
-          size="icon-md"
-          radius="md"
-          aria-label={`حذف ${friend.user.name} از دوستان`}
-          onClick={() => onRemove(friend)}
-          className={DANGER_OUTLINE_CLASS}
-        >
-          <Trash2 className="size-5" />
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            aria-label={`گزینه‌های ${friend.user.name}`}
+            className="grid h-11 w-9 cursor-pointer place-items-center rounded-lg text-neutral-70 outline-hidden hover:bg-primary-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-popup-open:bg-primary-10 sm:w-10"
+          >
+            <Ellipsis aria-hidden="true" className="size-5" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuItem
+              onClick={() => onRemove(friend)}
+              className="min-h-11 text-danger-50 data-highlighted:bg-danger-10"
+            >
+              <UserMinus aria-hidden="true" className="size-4" />
+              حذف دوست
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </li>
   );
@@ -157,35 +168,56 @@ export function FriendsMobileLayout({
   onShowSharedGroups,
   onRemoveFriend,
 }: FriendsMobileLayoutProps) {
-  const tabsId = useId();
+  const cardRef = useRef<HTMLDivElement>(null);
+  const tabListRef = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<FriendsTab>('friends');
-  const [page, setPage] = useState(1);
 
   const friends = useFriends();
   const outgoing = useFriendRequests('outgoing');
   const incoming = useFriendRequests('incoming');
+  const requestActions = useFriendRequestActions();
 
   const count = { friends, outgoing, incoming }[tab].data?.length;
 
   function selectTab(next: FriendsTab) {
+    const card = cardRef.current;
+    const tabList = tabListRef.current;
+    // When the tabs have stuck to the scroll pane, start the next list at its top.
+    if (
+      card &&
+      tabList &&
+      card.getBoundingClientRect().top + card.clientTop <
+        tabList.getBoundingClientRect().top
+    ) {
+      card.scrollIntoView({ block: 'start' });
+    }
     setTab(next);
-    setPage(1);
   }
 
+  const panelClass =
+    'px-2 py-1 outline-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-3';
+
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-caption text-neutral-70">
-          {count === undefined
-            ? ''
-            : `${formatNumber(count)} ${COUNT_LABELS[tab]}`}
-        </p>
+    <div className="flex flex-col gap-2.5">
+      <div className="flex items-center justify-between gap-2 px-0.5">
+        <div>
+          {count !== undefined && (
+            <span
+              className={cn(
+                FRIEND_COUNT_PILL_CLASS,
+                'border border-primary-20/80',
+              )}
+            >
+              {formatNumber(count)} {COUNT_LABELS[tab]}
+            </span>
+          )}
+        </div>
         <Button
           type="button"
-          size="lg"
           radius="md"
-          endIcon={<Plus className="size-5" />}
+          endIcon={<Plus className="size-4" />}
           onClick={onAddFriend}
+          className="h-9 gap-1.5 px-2.5 text-button-sm font-semibold"
         >
           افزودن دوست
         </Button>
@@ -193,99 +225,83 @@ export function FriendsMobileLayout({
 
       <FriendCodeCard friendCode={friendCode} variant="compact" />
 
-      <div
-        role="tablist"
-        aria-label="بخش‌های دوستان"
-        className="grid grid-cols-3 gap-1 rounded-2xl bg-primary-10 p-1 dark:bg-primary-80/40"
-      >
-        {TABS.map(({ id, label }) => {
-          const selected = tab === id;
-          return (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              id={`${tabsId}-${id}-tab`}
-              aria-selected={selected}
-              aria-controls={`${tabsId}-panel`}
-              onClick={() => selectTab(id)}
-              className={cn(
-                'h-10 rounded-xl text-button-md outline-hidden transition-colors focus-visible:outline-2 focus-visible:outline-ring',
-                selected
-                  ? 'bg-primary-70 text-neutral-10 dark:bg-primary-30 dark:text-primary-80'
-                  : 'text-primary-70 hover:bg-primary-20/50 dark:text-primary-30 dark:hover:bg-primary-70/50',
-              )}
-            >
-              {label}
-            </button>
-          );
-        })}
-      </div>
+      <DirectionProvider direction="rtl">
+        <Tabs.Root
+          ref={cardRef}
+          value={tab}
+          onValueChange={(next) => selectTab(next as FriendsTab)}
+          className="rounded-2xl border border-primary-20 bg-card shadow-xs"
+        >
+          <Tabs.List
+            ref={tabListRef}
+            aria-label="بخش‌های دوستان"
+            className="sticky top-0 z-10 grid grid-cols-3 gap-1 rounded-t-[inherit] border-b border-primary-20 bg-primary-10 p-1"
+          >
+            {TABS.map(({ id, label }) => (
+              <Tabs.Tab
+                key={id}
+                value={id}
+                className="h-9 cursor-pointer rounded-xl text-button-sm text-primary-70 outline-hidden transition-colors hover:bg-primary-20/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-active:bg-primary-70 data-active:font-semibold data-active:text-neutral-10"
+              >
+                {label}
+              </Tabs.Tab>
+            ))}
+          </Tabs.List>
 
-      <div
-        key={tab}
-        role="tabpanel"
-        id={`${tabsId}-panel`}
-        aria-labelledby={`${tabsId}-${tab}-tab`}
-        className="flex flex-col gap-3 motion-safe:animate-in motion-safe:duration-200 motion-safe:fade-in motion-safe:slide-in-from-bottom-1"
-      >
-        {tab === 'friends' && (
-          <ListPanel
-            query={friends}
-            page={page}
-            onPageChange={setPage}
-            emptyTitle="هنوز دوستی اضافه نکرده‌اید"
-            emptyDescription="با کد دوستی، دوستانتان را پیدا کنید و برایشان درخواست بفرستید."
-          >
-            {(items) => (
-              <ul className="flex flex-col divide-y divide-neutral-20">
-                {items.map((friend) => (
-                  <MobileFriendRow
-                    key={friend.friendshipId}
-                    friend={friend}
-                    onShowSharedGroups={onShowSharedGroups}
-                    onRemove={onRemoveFriend}
-                  />
-                ))}
-              </ul>
-            )}
-          </ListPanel>
-        )}
-        {tab === 'outgoing' && (
-          <ListPanel
-            query={outgoing}
-            page={page}
-            onPageChange={setPage}
-            emptyTitle="درخواست ارسالی‌ای ندارید"
-            emptyDescription="درخواست‌هایی که می‌فرستید تا زمان پاسخ اینجا نمایش داده می‌شوند."
-          >
-            {(items) => (
-              <FriendRequestList
-                requests={items}
-                direction="outgoing"
-                iconActions
-              />
-            )}
-          </ListPanel>
-        )}
-        {tab === 'incoming' && (
-          <ListPanel
-            query={incoming}
-            page={page}
-            onPageChange={setPage}
-            emptyTitle="درخواست دریافتی‌ای ندارید"
-            emptyDescription="وقتی کسی برایتان درخواست دوستی بفرستد اینجا نمایش داده می‌شود."
-          >
-            {(items) => (
-              <FriendRequestList
-                requests={items}
-                direction="incoming"
-                iconActions
-              />
-            )}
-          </ListPanel>
-        )}
-      </div>
+          <Tabs.Panel value="friends" className={panelClass}>
+            <ListPanel
+              query={friends}
+              emptyTitle="هنوز دوستی اضافه نکرده‌اید"
+              emptyDescription="با کد دوستی، دوستانتان را پیدا کنید و برایشان درخواست بفرستید."
+            >
+              {(items) => (
+                <ul className="flex flex-col divide-y divide-neutral-20">
+                  {items.map((friend) => (
+                    <MobileFriendRow
+                      key={friend.friendshipId}
+                      friend={friend}
+                      onShowSharedGroups={onShowSharedGroups}
+                      onRemove={onRemoveFriend}
+                    />
+                  ))}
+                </ul>
+              )}
+            </ListPanel>
+          </Tabs.Panel>
+          <Tabs.Panel value="outgoing" className={panelClass}>
+            <ListPanel
+              query={outgoing}
+              emptyTitle="درخواست ارسالی‌ای ندارید"
+              emptyDescription="درخواست‌هایی که می‌فرستید تا زمان پاسخ اینجا نمایش داده می‌شوند."
+            >
+              {(items) => (
+                <FriendRequestList
+                  requests={items}
+                  direction="outgoing"
+                  actions={requestActions}
+                  iconActions
+                />
+              )}
+            </ListPanel>
+          </Tabs.Panel>
+          <Tabs.Panel value="incoming" className={panelClass}>
+            <ListPanel
+              query={incoming}
+              emptyTitle="درخواست دریافتی‌ای ندارید"
+              emptyDescription="وقتی کسی برایتان درخواست دوستی بفرستد اینجا نمایش داده می‌شود."
+            >
+              {(items) => (
+                <FriendRequestList
+                  requests={items}
+                  direction="incoming"
+                  actions={requestActions}
+                  iconActions
+                />
+              )}
+            </ListPanel>
+          </Tabs.Panel>
+        </Tabs.Root>
+      </DirectionProvider>
     </div>
   );
 }

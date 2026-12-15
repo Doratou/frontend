@@ -1,13 +1,9 @@
-import { Link } from 'react-router';
 import { Check, Crown, Minus, UsersRound } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import { sectionIds } from '@/features/landing/data/navigation';
-import { plans, pricingFactors } from '@/features/landing/data/pricing';
+import { plans } from '@/features/landing/data/pricing';
 import type { Plan, PlanTone } from '@/features/landing/data/types';
-import { useLandingCta } from '@/features/landing/hooks/use-landing-cta';
 import { cn } from '@/lib/utils';
 import { FloatingShape } from '../shared/float-shape';
-import { IconFeature } from '../shared/icon-feature';
 import { Reveal } from '../shared/reveal';
 import { SectionCurve } from '../shared/section-curve';
 import { SectionHeading } from '../shared/section-heading';
@@ -123,8 +119,6 @@ function PlanCard({ plan }: { plan: Plan }) {
 }
 
 export function PricingSection() {
-  const { startHref } = useLandingCta();
-
   return (
     <section
       id={sectionIds.plans}
@@ -167,33 +161,6 @@ export function PricingSection() {
             </Reveal>
           ))}
         </div>
-
-        <Reveal delay={0.1} className="mt-6">
-          <div className="rounded-3xl border border-accent-30 bg-white p-5 lg:p-6">
-            <h3 className="text-heading-mobile-4 text-primary-80 lg:text-heading-5">
-              قیمت پرمیوم چطور محاسبه می‌شود؟
-            </h3>
-            <p className="mt-2 text-paragraph-sm text-neutral-60">
-              قیمت ثابت نیست و بر اساس نیاز هر اکیپ در بخش تنظیمات اکیپ محاسبه
-              می‌شود؛ مثل دنگ، هزینه بین اعضا تقسیم می‌شود.
-            </p>
-            <ul className="mt-4 grid gap-4 md:grid-cols-3">
-              {pricingFactors.map((factor) => (
-                <li key={factor.title}>
-                  <IconFeature
-                    {...factor}
-                    badgeClassName="bg-accent-20 text-accent-70"
-                  />
-                </li>
-              ))}
-            </ul>
-            <div className="mt-5 flex justify-center sm:justify-end">
-              <Button asChild size="lg" radius="lg">
-                <Link to={startHref}>ساخت اکیپ رایگان</Link>
-              </Button>
-            </div>
-          </div>
-        </Reveal>
       </div>
       <SectionCurve tone="lavender" />
     </section>

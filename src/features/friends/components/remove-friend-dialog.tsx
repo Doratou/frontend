@@ -39,7 +39,7 @@ export function RemoveFriendDialog({
         <div className="flex flex-col items-center gap-4 px-6 pt-7 pb-6 text-center">
           <span
             aria-hidden="true"
-            className="grid size-14 place-items-center rounded-full bg-danger-10 text-danger-40 ring-8 ring-danger-10/60 motion-safe:animate-in motion-safe:duration-300 motion-safe:zoom-in-50 dark:bg-danger-60 dark:text-danger-20 dark:ring-danger-60/50"
+            className="grid size-14 place-items-center rounded-full bg-danger-10 text-danger-40 ring-8 ring-danger-10/60 motion-safe:animate-in motion-safe:duration-300 motion-safe:zoom-in-50"
           >
             <UserMinus className="size-7" />
           </span>
@@ -54,7 +54,7 @@ export function RemoveFriendDialog({
             </DialogDescription>
           </div>
 
-          <div className="flex max-w-full items-center gap-3 rounded-2xl border border-danger-20/70 bg-danger-10/50 py-2 ps-2 pe-4 dark:border-danger-60 dark:bg-danger-60/20">
+          <div className="flex max-w-full items-center gap-3 rounded-2xl border border-danger-20/70 bg-danger-10/50 py-2 ps-2 pe-4">
             <FriendAvatar user={friend.user} size="lg" />
             <span className="truncate text-button-md text-primary-80">
               <bdi>{friend.user.name}</bdi>

@@ -5,18 +5,18 @@ import {
   Ellipsis,
   Leaf,
   Settings,
-  User,
   Users,
 } from 'lucide-react';
 import { formatGroupStorage, GROUP_HEADER_LABELS } from '../constants';
 import type { GroupStatus } from '../types';
 import { StatusChip } from './group-settings/GroupSettingsShared';
 import { GROUP_HEADER_ASSETS } from './groupHeaderAssets';
-import { GroupMemberStack, MemberAvatar } from './MemberAvatar';
+import { GroupMemberStack } from './MemberAvatar';
 
 export interface GroupHeaderMember {
   id: string;
   name?: string;
+  isOwner?: boolean;
   avatarAttachmentId?: string | null;
   avatarSrc?: string;
 }
@@ -27,12 +27,18 @@ export interface GroupHeaderProps {
   status?: GroupStatus;
   statusLabel: string;
   typeLabel: string;
+  isPremium?: boolean;
   bannerSrc?: string;
   groupPhotoSrc?: string;
   onGroupPhotoError?: () => void;
   members: GroupHeaderMember[];
   maxVisibleMembers?: number;
-  storage?: { usedGb: number; totalGb: number };
+  storage?: {
+    usedGb?: number;
+    totalGb?: number;
+    usedMib?: number;
+    totalMib?: number;
+  };
   creator: {
     name: string;
     avatarAttachmentId?: string | null;
@@ -52,6 +58,7 @@ export function GroupHeader({
   status = 'ACTIVE',
   statusLabel,
   typeLabel,
+  isPremium = false,
   bannerSrc = GROUP_HEADER_ASSETS.banner,
   groupPhotoSrc = GROUP_HEADER_ASSETS.groupPhotoSample,
   onGroupPhotoError,
@@ -67,14 +74,11 @@ export function GroupHeader({
   className = '',
 }: GroupHeaderProps) {
   const storageInfo = storage ? formatGroupStorage(storage) : null;
-  const hasCreatorAvatar = Boolean(
-    creator.avatarAttachmentId || creator.avatarSrc,
-  );
 
   return (
     <header
       style={{ direction: 'ltr' }}
-      className={`relative box-border flex w-full flex-col items-center overflow-hidden rounded-[20px] border-[1.5px] border-[#bec0de] bg-white font-['IRANYekan','Vazirmatn',Tahoma,sans-serif] shadow-[0_6px_14px_-3px_rgba(0,0,0,0.12)] ${className}`}
+      className={`relative box-border flex w-full flex-col items-center overflow-hidden rounded-[20px] border-[length:1.5px] border-[#bec0de] bg-white font-['IRANYekan','Vazirmatn',Tahoma,sans-serif] shadow-[0_6px_14px_-3px_rgba(0,0,0,0.12)] ${className}`}
     >
       <div className="relative flex h-41 w-full items-start overflow-hidden">
         <div
@@ -85,7 +89,7 @@ export function GroupHeader({
             src={bannerSrc}
             alt=""
             draggable={false}
-            className="absolute inset-y-0 left-0 h-full w-auto max-w-none select-none"
+            className="absolute inset-0 size-full object-cover object-center select-none"
           />
         </div>
 
@@ -101,7 +105,7 @@ export function GroupHeader({
             >
               {GROUP_HEADER_LABELS.settings}
             </span>
-            <Settings className="pointer-events-none h-3.75 w-3.75 stroke-[1.8] text-[#018576]" />
+            <Settings className="pointer-events-none size-3.75 stroke-[1.8] text-[#018576]" />
           </button>
 
           {onPremiumClick && (
@@ -114,9 +118,11 @@ export function GroupHeader({
                 dir="auto"
                 className="text-xs leading-5 font-medium whitespace-nowrap text-[#7f5201]"
               >
-                {GROUP_HEADER_LABELS.premium}
+                {isPremium
+                  ? GROUP_HEADER_LABELS.premiumStatus
+                  : GROUP_HEADER_LABELS.premium}
               </span>
-              <Crown className="pointer-events-none h-3.75 w-3.75 stroke-[1.8] text-[#d0901d]" />
+              <Crown className="pointer-events-none size-3.75 stroke-[1.8] text-[#d0901d]" />
             </button>
           )}
 
@@ -127,12 +133,12 @@ export function GroupHeader({
               aria-label={GROUP_HEADER_LABELS.moreAria}
               className="m-0 flex h-7 w-8.5 cursor-pointer items-center justify-center rounded-xl border border-[#018576] bg-white px-1.5 text-[#018576] transition-all hover:bg-neutral-10/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#018576]"
             >
-              <Ellipsis className="pointer-events-none h-4 w-4 stroke-[1.8] text-[#018576]" />
+              <Ellipsis className="pointer-events-none size-4 stroke-[1.8] text-[#018576]" />
             </button>
           )}
         </div>
 
-        <div className="relative z-1 flex min-w-0 flex-1 flex-col items-end gap-1.5 pt-3.5 pr-4 pb-3.5 pl-4">
+        <div className="relative z-1 flex min-w-0 flex-1 flex-col items-end gap-1.5 px-4 py-3.5">
           <div className="flex max-w-full shrink-0 items-center gap-2 whitespace-nowrap">
             <h1
               dir="auto"
@@ -140,8 +146,8 @@ export function GroupHeader({
             >
               {title}
             </h1>
-            <div className="flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-xl bg-[#ebfffd] text-[#018576]">
-              <Users className="pointer-events-none h-4.5 w-4.5 stroke-[1.8]" />
+            <div className="flex size-8.5 shrink-0 items-center justify-center rounded-xl bg-[#ebfffd] text-[#018576]">
+              <Users className="pointer-events-none size-4.5 stroke-[1.8]" />
             </div>
           </div>
 
@@ -156,7 +162,11 @@ export function GroupHeader({
             <StatusChip status={status} label={statusLabel} />
 
             <span className="flex h-6.5 items-center justify-center gap-1.5 overflow-hidden rounded-full border border-[#14b8a6] bg-white px-2.5 py-1 text-[#005249]">
-              <Leaf className="pointer-events-none h-3.5 w-3.5 stroke-[1.8] text-[#14b8a6]" />
+              {isPremium ? (
+                <Crown className="pointer-events-none size-3.5 stroke-[1.8] text-[#d0901d]" />
+              ) : (
+                <Leaf className="pointer-events-none size-3.5 stroke-[1.8] text-[#14b8a6]" />
+              )}
               <span
                 dir="auto"
                 className="text-center text-xs leading-4.5 font-medium text-[#005249]"
@@ -176,13 +186,13 @@ export function GroupHeader({
         </div>
 
         <div className="relative z-1 flex h-full w-35 shrink-0 items-start pt-4.5 pr-4.5 pb-4 pl-1.5">
-          <div className="flex h-26 w-26 shrink-0 overflow-hidden rounded-2xl border border-[#14b8a6] bg-[#fcfcff] p-0.75 shadow-[0_3px_6px_-1px_rgba(0,0,0,0.10)]">
+          <div className="flex size-26 shrink-0 overflow-hidden rounded-2xl border border-[#14b8a6] bg-[#fcfcff] p-0.75 shadow-[0_3px_6px_-1px_rgba(0,0,0,0.10)]">
             <img
               src={groupPhotoSrc}
               alt={title}
               onError={onGroupPhotoError}
               draggable={false}
-              className="h-full w-full rounded-xl object-cover"
+              className="size-full rounded-xl object-cover"
             />
           </div>
         </div>
@@ -204,7 +214,7 @@ export function GroupHeader({
               >
                 {storageInfo.label}
               </span>
-              <Cloud className="pointer-events-none h-3.75 w-3.75 shrink-0 stroke-[1.8] text-[#3a3587]" />
+              <Cloud className="pointer-events-none size-3.75 shrink-0 stroke-[1.8] text-[#3a3587]" />
             </div>
 
             <div className="h-10 w-px shrink-0 bg-[#dddffb]" />
@@ -224,22 +234,9 @@ export function GroupHeader({
           >
             {GROUP_HEADER_LABELS.createdBy}
           </span>
-          {hasCreatorAvatar ? (
-            <MemberAvatar
-              member={{
-                id: 'creator',
-                name: creator.name,
-                avatarAttachmentId: creator.avatarAttachmentId,
-                avatarSrc: creator.avatarSrc,
-              }}
-              className="size-5 text-[10px]"
-            />
-          ) : (
-            <User className="pointer-events-none h-3.75 w-3.75 shrink-0 stroke-[1.8] text-[#3a3587]" />
-          )}
         </div>
 
-        <div className="h-10 w-px shrink-0 bg-[#dddffb]" />
+        <div className="h-10 w-px shrink-0 bg-neutral-20" />
 
         <div className="flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 px-4 py-2">
           <span
@@ -248,7 +245,7 @@ export function GroupHeader({
           >
             {dateRangeLabel}
           </span>
-          <Calendar className="pointer-events-none h-3.75 w-3.75 shrink-0 stroke-[1.8] text-[#3a3587]" />
+          <Calendar className="pointer-events-none size-3.75 shrink-0 stroke-[1.8] text-[#3a3587]" />
         </div>
       </div>
     </header>

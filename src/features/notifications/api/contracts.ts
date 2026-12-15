@@ -51,14 +51,24 @@ export const deleteNotificationDtoSchema = z.object({
 });
 
 export const wsEnvelopeSchema = z.object({
-  id: z.string().optional(),
+  id: z.union([z.string(), z.number()]).nullable().optional(),
   event: z.string().min(1),
-  channel: z.string().optional(),
-  data: z.record(z.string(), z.unknown()).optional(),
-  timestamp: z.string().optional(),
+  channel: z.string().nullable().optional(),
+  data: z.record(z.string(), z.unknown()).nullable().optional(),
+  timestamp: z.string().nullable().optional(),
 });
 
 export type WsEnvelope = z.infer<typeof wsEnvelopeSchema>;
+
+export function isHiddenNotificationEvent(event: string): boolean {
+  return event === 'checklist.updated' || event.startsWith('checklist.');
+}
+
+export function isVisibleNotification(
+  item: Pick<NotificationItem, 'event' | 'category' | 'groupId'>,
+): boolean {
+  return !isHiddenNotificationEvent(item.event);
+}
 
 function readString(
   data: Record<string, unknown>,

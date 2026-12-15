@@ -1,9 +1,10 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 export interface SegmentedOption<T extends string> {
   id: T;
   label: string;
+  icon?: ReactNode;
   domId?: string;
   controls?: string;
 }
@@ -17,6 +18,7 @@ export interface SegmentedSwitchProps<T extends string> {
   mobileLayout?: 'scroll' | 'fill' | 'wrap';
   equalGrid?: boolean;
   fullWidth?: boolean;
+  disabled?: boolean;
   role?: 'tablist' | 'radiogroup';
   ariaLabel?: string;
   className?: string;
@@ -87,6 +89,7 @@ export function SegmentedSwitch<T extends string>({
   mobileLayout = 'scroll',
   equalGrid = false,
   fullWidth = false,
+  disabled = false,
   role = 'tablist',
   ariaLabel,
   className,
@@ -165,12 +168,13 @@ export function SegmentedSwitch<T extends string>({
     <div
       className={cn(
         'border border-neutral-20/90 bg-neutral-10/95 shadow-[inset_0_1px_2px_rgba(35,31,94,0.04)]',
-        isCompact ? 'rounded-md p-1' : 'rounded-lg p-1.5',
+        isCompact ? 'rounded-md p-1' : 'rounded-lg p-1 sm:p-1.5',
         equalGrid || fullWidth
           ? 'w-full'
           : mobileLayout === 'wrap' || mobileLayout === 'fill'
             ? 'w-full sm:inline-block sm:w-auto'
             : 'inline-block max-w-full overflow-x-auto',
+        disabled && 'pointer-events-none opacity-60',
         className,
       )}
     >
@@ -187,7 +191,7 @@ export function SegmentedSwitch<T extends string>({
         }
         className={cn(
           'group/track relative items-center',
-          isCompact ? 'gap-0.5' : 'gap-1',
+          isCompact ? 'gap-0.5' : 'gap-0.5 sm:gap-1',
           equalGrid
             ? 'grid w-full text-center'
             : mobileLayout === 'wrap'
@@ -229,6 +233,7 @@ export function SegmentedSwitch<T extends string>({
               }}
               type="button"
               role={itemRole}
+              disabled={disabled}
               aria-selected={itemRole === 'tab' ? isActive : undefined}
               aria-checked={itemRole === 'radio' ? isActive : undefined}
               aria-controls={opt.controls}
@@ -236,10 +241,10 @@ export function SegmentedSwitch<T extends string>({
               onClick={() => onChange(opt.id)}
               onKeyDown={(e) => handleKeyDown(e, index)}
               className={cn(
-                'relative z-10 cursor-pointer font-bold whitespace-nowrap transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring active:scale-[0.98]',
+                'relative z-10 inline-flex cursor-pointer items-center justify-center gap-1.5 font-bold whitespace-nowrap transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring active:scale-[0.98] disabled:cursor-not-allowed',
                 isCompact
-                  ? 'min-h-10 rounded-[7px] px-[10px] py-[5px] text-[11px] sm:min-h-0'
-                  : 'min-h-11 rounded-sm px-4 py-2 text-xs sm:min-h-0 sm:px-5 sm:text-button-sm',
+                  ? 'min-h-8 rounded-[7px] px-2 py-1 text-[11px] sm:min-h-0 sm:px-2.5'
+                  : 'min-h-9 rounded-sm px-2 py-1.5 text-[11px] sm:min-h-0 sm:px-3.5 sm:py-2 sm:text-button-sm',
                 mobileLayout !== 'scroll' && 'flex-1',
                 !fullWidth && mobileLayout !== 'scroll' && 'sm:flex-none',
                 fullWidth && 'sm:flex-1',
@@ -249,7 +254,8 @@ export function SegmentedSwitch<T extends string>({
                   : 'text-neutral-60 hover:bg-card/75 hover:text-primary-80',
               )}
             >
-              {opt.label}
+              {opt.icon}
+              <span>{opt.label}</span>
             </button>
           );
         })}

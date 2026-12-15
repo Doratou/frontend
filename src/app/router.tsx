@@ -107,7 +107,7 @@ export const routes: RouteObject[] = [
       },
       {
         path: 'wallet',
-        element: <ComingSoonPage title="کیف پول" />,
+        lazy: () => import('@/app/pages/home/wallet'),
       },
       {
         path: 'profile',
@@ -165,6 +165,10 @@ export const routes: RouteObject[] = [
       {
         path: 'assistant',
         lazy: () => import('@/app/pages/group/assistant'),
+      },
+      {
+        path: 'premium',
+        lazy: () => import('@/app/pages/group/premium'),
       },
       {
         path: '*',

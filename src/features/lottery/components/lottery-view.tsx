@@ -73,6 +73,9 @@ function LotteryContent({
   const [isLocked, setIsLocked] = useState(false);
   // The pending draft is dropped as soon as the dialog is closed or dismissed.
   const [draft, setDraft] = useState<LotteryDraft | null>(initialDraft);
+  const [isFromInitialDraft, setIsFromInitialDraft] = useState(
+    initialDraft !== null,
+  );
   // The form only reads its starting values when it is created, so a draft that
   // arrives later (from "create again") needs a fresh dialog: the key changes.
   const [draftKey, setDraftKey] = useState(0);
@@ -94,7 +97,7 @@ function LotteryContent({
   // cache; only fetch individual profiles for non-members (e.g. past winners).
   const profileIds = useMemo(
     () =>
-      membersQuery.status === 'pending'
+      membersQuery.status !== 'success'
         ? []
         : collectProfileIds(
             [rawStage, detailQuery.data ?? null],
@@ -144,6 +147,7 @@ function LotteryContent({
   // The create dialog opens by itself for a pending draft, once it is known that
   // the group has no unexecuted lottery, no fetch error, and no finished spin on screen.
   const isDraftOpen =
+    isFromInitialDraft &&
     draft !== null &&
     pinned === null &&
     !isCheckingDraft &&
@@ -152,7 +156,10 @@ function LotteryContent({
   const openCreate = () => setIsCreateOpen(true);
   const handleCreateOpenChange = (next: boolean) => {
     setIsCreateOpen(next);
-    if (!next) setDraft(null);
+    if (!next) {
+      setDraft(null);
+      setIsFromInitialDraft(false);
+    }
   };
 
   // "Create again": the old lottery stays in the history; its title and options
@@ -160,6 +167,7 @@ function LotteryContent({
   const handleCreateAgain = (lotteryId: string) => {
     void draftBuilder.build(lotteryId, directory).then((next) => {
       if (next === null) return;
+      setIsFromInitialDraft(false);
       setDraft(next);
       setDraftKey((key) => key + 1);
       setIsCreateOpen(true);
@@ -251,7 +259,13 @@ function LotteryContent({
             برای ساخت قرعه‌کشی از روی نظرسنجی، ابتدا قرعه‌کشی فعلی اکیپ را اجرا
             کنید.
           </p>
-          <Button variant="ghost" onClick={() => setDraft(null)}>
+          <Button
+            variant="ghost"
+            onClick={() => {
+              setDraft(null);
+              setIsFromInitialDraft(false);
+            }}
+          >
             بستن
           </Button>
         </div>
@@ -268,7 +282,10 @@ function LotteryContent({
         draft={draft}
         onCreated={(lottery) => {
           setPinned(lottery);
-          if (isDraftOpen) onCreatedFromDraft?.(lottery);
+          if (isFromInitialDraft) {
+            setIsFromInitialDraft(false);
+            onCreatedFromDraft?.(lottery);
+          }
         }}
       />
       <LotteryDetailsDialog

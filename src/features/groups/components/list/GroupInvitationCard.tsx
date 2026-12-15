@@ -6,12 +6,14 @@ import { toPersianDigits } from '@/utils/format';
 
 interface GroupInvitationCardProps {
   invitation: GroupInvitation;
+  isBusy?: boolean;
   onAccept: (invitation: GroupInvitation) => void;
   onReject: (invitation: GroupInvitation) => void;
 }
 
 export function GroupInvitationCard({
   invitation,
+  isBusy = false,
   onAccept,
   onReject,
 }: GroupInvitationCardProps) {
@@ -70,6 +72,7 @@ export function GroupInvitationCard({
           type="button"
           size="md"
           radius="lg"
+          disabled={isBusy}
           onClick={() => onAccept(invitation)}
           endIcon={<Check className="size-3.5" aria-hidden="true" />}
           className="h-8.5 w-full justify-center bg-success-50 text-caption font-medium text-white hover:bg-success-60 active:bg-success-60"
@@ -81,6 +84,7 @@ export function GroupInvitationCard({
           variant="outline"
           size="md"
           radius="lg"
+          disabled={isBusy}
           onClick={() => onReject(invitation)}
           endIcon={<X className="size-3.5" aria-hidden="true" />}
           className="h-8.5 w-full justify-center border-danger-30 bg-white text-caption font-medium text-danger-50 hover:bg-danger-10 active:bg-danger-10"

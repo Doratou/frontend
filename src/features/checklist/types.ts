@@ -22,10 +22,13 @@ export interface ChecklistItem {
   id: string;
   title: string;
   type: ChecklistItemType;
+  creator: ChecklistMember | null;
   assignee: ChecklistMember | null;
   canClaim: boolean;
   canRelease: boolean;
   canDelete: boolean;
+  myCompleted: boolean;
+  canSetCompletion: boolean;
 }
 
 export interface ChecklistSummary {

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { MotionConfig, useReducedMotion } from 'motion/react';
 import { ArrowRight, X } from 'lucide-react';
 import { ConfirmDialog } from '@/components/custom/confirm-dialog';
@@ -187,6 +187,7 @@ export const DongRegisterExpenseView: React.FC<
     );
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [mobileStep, setMobileStep] = useState<1 | 2 | 3>(1);
   const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
   const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
@@ -396,6 +397,7 @@ export const DongRegisterExpenseView: React.FC<
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current) return;
     if (!isDesktop && mobileStep < 3) {
       handleNextMobileStep();
       return;
@@ -405,6 +407,7 @@ export const DongRegisterExpenseView: React.FC<
       return;
     }
 
+    submittingRef.current = true;
     setIsSubmitting(true);
     const newlyUploadedIds: number[] = [];
     try {
@@ -469,6 +472,7 @@ export const DongRegisterExpenseView: React.FC<
         }),
       );
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   };

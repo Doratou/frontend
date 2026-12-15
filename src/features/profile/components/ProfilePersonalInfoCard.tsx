@@ -69,7 +69,8 @@ function ContactTextField({
           dir={hasValue ? 'ltr' : 'rtl'}
           readOnly
           iconCircle={false}
-          value={displayValue ?? emptyStatusLabel}
+          value={displayValue ?? ''}
+          placeholder={!hasValue ? emptyStatusLabel : undefined}
           description={hasValue && !verified ? unverifiedLabel : undefined}
           status={verified ? 'success' : 'default'}
           statusIconPosition="inside"
@@ -77,14 +78,14 @@ function ContactTextField({
           onClick={!hasValue ? onOpen : undefined}
           className={
             !hasValue
-              ? 'cursor-pointer text-neutral-50'
+              ? 'cursor-pointer caret-transparent select-none placeholder:text-neutral-50'
               : tabularNums
                 ? 'tabular-nums'
                 : undefined
           }
         />
       </div>
-      <div className="mt-[0.45rem] flex h-11 shrink-0 items-center md:h-12">
+      <div className="mt-[0.45rem] flex h-11 shrink-0 items-center md:h-10">
         {hasValue ? (
           <Button
             type="button"
@@ -187,7 +188,7 @@ export function ProfilePersonalInfoCard({
   return (
     <section
       aria-label="اطلاعات شخصی"
-      className="flex h-full flex-col gap-4 rounded-[20px] border border-white bg-white/95 p-4.5 shadow-[0_4px_14px_rgba(58,53,135,0.05)] md:p-5"
+      className="flex h-full flex-col gap-4 rounded-[20px] border border-white bg-white p-[17px] shadow-[0_4px_18px_rgba(58,53,135,0.05)] transition-shadow duration-200 hover:shadow-[0_8px_24px_rgba(58,53,135,0.08)] sm:p-5"
     >
       <div className="relative flex items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-0.5">
@@ -278,7 +279,7 @@ export function ProfilePersonalInfoCard({
               }}
             />
           </div>
-          <div className="mt-[0.45rem] flex h-11 shrink-0 items-center md:h-12">
+          <div className="mt-[0.45rem] flex h-11 shrink-0 items-center md:h-10">
             {isSavingName ? (
               <span
                 aria-hidden="true"
@@ -327,7 +328,7 @@ export function ProfilePersonalInfoCard({
             emptyStatusLabel="ایمیلی ثبت نشده است"
             unverifiedLabel="ایمیل ثبت شده است."
             displayValue={email?.trim() || null}
-            isVerified={isEmailVerified}
+            isVerified={Boolean(email?.trim()) || isEmailVerified}
             icon={<Mail className="size-4" />}
             onOpen={() => onOpenContactDialog('email')}
           />

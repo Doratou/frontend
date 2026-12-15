@@ -1,10 +1,13 @@
+import { ROOT_QUERY_KEYS } from '@/lib/query-keys';
 import type { WeatherQueryParams } from '../types';
 
 export const assistantKeys = {
-  all: ['assistant'] as const,
-  group: (groupId: string) => [...assistantKeys.all, groupId] as const,
+  all: ROOT_QUERY_KEYS.assistant,
+  group: (groupId: string) => ROOT_QUERY_KEYS.assistantGroup(groupId),
   cities: (groupId: string) =>
     [...assistantKeys.group(groupId), 'cities'] as const,
+  weatherIdle: (groupId: string) =>
+    [...assistantKeys.group(groupId), 'weather', 'idle'] as const,
   weather: (groupId: string, params: WeatherQueryParams) =>
     [
       ...assistantKeys.group(groupId),
@@ -15,13 +18,12 @@ export const assistantKeys = {
       params.endDate,
     ] as const,
   suggestionsPrefix: (groupId: string) =>
-    [...assistantKeys.group(groupId), 'suggestions'] as const,
+    ROOT_QUERY_KEYS.assistantSuggestions(groupId),
   suggestions: (groupId: string, page: number, limit: number) =>
-    [...assistantKeys.group(groupId), 'suggestions', page, limit] as const,
+    [...assistantKeys.suggestionsPrefix(groupId), page, limit] as const,
   suggestionDetail: (groupId: string, suggestionId: number | string) =>
     [
-      ...assistantKeys.group(groupId),
-      'suggestion',
+      ...ROOT_QUERY_KEYS.assistantSuggestion(groupId),
       String(suggestionId),
     ] as const,
 };

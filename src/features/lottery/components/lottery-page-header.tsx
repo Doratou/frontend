@@ -26,9 +26,9 @@ export function LotteryPageHeader({
           disabled={disabled}
           title={disabled ? disabledReason : undefined}
           onClick={onCreate}
-          className="shrink-0 max-[400px]:w-8.75 max-[400px]:px-0"
+          className="shrink-0 max-sm:w-8.75 max-sm:gap-0 max-sm:px-0"
         >
-          <span className="max-[400px]:sr-only">قرعه‌کشی جدید</span>
+          <span className="max-sm:sr-only">قرعه‌کشی جدید</span>
         </Button>
       }
     />

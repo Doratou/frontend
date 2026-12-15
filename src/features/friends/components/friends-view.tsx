@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { useRemoveFriend } from '@/features/friends/hooks/use-friend-mutations';
 import type { Friend } from '@/features/friends/types';
 import { AddFriendDialog } from './add-friend-dialog';
@@ -27,6 +28,7 @@ interface FriendsViewProps {
 }
 
 export function FriendsView({ currentUserId, friendCode }: FriendsViewProps) {
+  const isDesktop = useMediaQuery('(min-width: 64rem)');
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [sharedGroups, setSharedGroups] = useState<FriendDialogTarget | null>(
     null,
@@ -41,42 +43,39 @@ export function FriendsView({ currentUserId, friendCode }: FriendsViewProps) {
     setSharedGroups({ friend, open: true });
 
   return (
-    // p-4 is the mobile page margin; from md up the layout provides its own spacing.
-    <div className="p-4 motion-safe:animate-in motion-safe:duration-300 motion-safe:fade-in md:p-0">
-      {/* The row is at least as tall as a full side column (add button, code card
-          and two cards with three requests each), so the friends card can grow
-          to that height and scroll inside after it. */}
-      <div className="hidden gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:grid-rows-[minmax(41rem,auto)] xl:grid-cols-[minmax(0,1fr)_20rem]">
-        <FriendsTable
-          onAddFriend={openAddFriend}
-          onShowSharedGroups={showSharedGroups}
-          onRemoveFriend={askRemoveFriend}
-        />
-        <aside className="flex flex-col gap-3">
-          <Button
-            type="button"
-            size="lg"
-            radius="md"
-            endIcon={<Plus className="size-5" />}
-            onClick={openAddFriend}
-            className="w-full justify-center"
-          >
-            افزودن دوست
-          </Button>
-          <FriendCodeCard friendCode={friendCode} />
-          <FriendRequestsCard direction="incoming" />
-          <FriendRequestsCard direction="outgoing" />
-        </aside>
-      </div>
-
-      <div className="lg:hidden">
+    // Cancel the outlet's horizontal inset to match the home header edges.
+    <div className="-mx-0.5 rounded-3xl border border-primary-20 bg-card/65 p-2.5 shadow-xs motion-safe:animate-in motion-safe:duration-300 motion-safe:fade-in lg:p-3">
+      {isDesktop ? (
+        <div className="grid grid-cols-[minmax(0,1fr)_18rem] grid-rows-[minmax(41rem,auto)] gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
+          <FriendsTable
+            onAddFriend={openAddFriend}
+            onShowSharedGroups={showSharedGroups}
+            onRemoveFriend={askRemoveFriend}
+          />
+          <aside className="flex flex-col gap-3">
+            <Button
+              type="button"
+              size="lg"
+              radius="md"
+              endIcon={<Plus className="size-5" />}
+              onClick={openAddFriend}
+              className="w-full justify-center"
+            >
+              افزودن دوست
+            </Button>
+            <FriendCodeCard friendCode={friendCode} />
+            <FriendRequestsCard direction="incoming" />
+            <FriendRequestsCard direction="outgoing" />
+          </aside>
+        </div>
+      ) : (
         <FriendsMobileLayout
           friendCode={friendCode}
           onAddFriend={openAddFriend}
           onShowSharedGroups={showSharedGroups}
           onRemoveFriend={askRemoveFriend}
         />
-      </div>
+      )}
 
       <AddFriendDialog
         open={isAddOpen}

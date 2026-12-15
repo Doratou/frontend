@@ -10,12 +10,11 @@ export function useWeatherForecast(
   return useQuery({
     queryKey: params
       ? assistantKeys.weather(groupId, params)
-      : ([...assistantKeys.group(groupId), 'weather'] as const),
+      : assistantKeys.weatherIdle(groupId),
     queryFn:
       groupId && params
         ? ({ signal }) => getWeatherForecast(groupId, params, signal)
         : skipToken,
     staleTime: 5 * 60_000,
-    retry: 1,
   });
 }

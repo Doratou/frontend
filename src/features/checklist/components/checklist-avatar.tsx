@@ -22,7 +22,7 @@ export function ChecklistAvatar({
   const cachedMember = byUserId.get(userId);
 
   const resolvedAvatarUrl =
-    (avatarUrl?.trim() ? avatarUrl : undefined) ?? cachedMember?.avatarUrl;
+    cachedMember?.avatarUrl ?? (avatarUrl?.trim() ? avatarUrl : undefined);
 
   return (
     <UserAvatar

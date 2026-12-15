@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from '@/components/custom/toast';
 import { useBatchAttachmentUrls } from '@/hooks/use-batch-attachment-urls';
@@ -138,7 +138,13 @@ export function useDongWorkspace(groupId: string) {
     hasData: hasSharedGroupMembers,
     refetch: refetchSharedGroupMembers,
   } = useGroupMembersCache(groupId);
-  const recentExpensesQuery = useExpenses(groupId, 'all', 1, 4);
+  const recentExpensesQuery = useExpenses(
+    groupId,
+    'all',
+    1,
+    EXPENSES_PAGE_SIZE,
+    activeTab === 'overview',
+  );
   const expensesQuery = useExpenses(
     groupId,
     mapExpenseFilterToScope(expenseFilter),
@@ -146,12 +152,17 @@ export function useDongWorkspace(groupId: string) {
     EXPENSES_PAGE_SIZE,
     activeTab === 'expenses',
   );
+  const pendingIncomingCountFromOverview =
+    overviewQuery.data?.receipt_counts.incoming.pending;
+  const shouldFetchPendingIncoming =
+    activeTab === 'overview' && (pendingIncomingCountFromOverview ?? 0) > 0;
   const pendingIncomingQuery = useSettlements(
     groupId,
     'incoming',
     'PENDING',
     1,
     20,
+    shouldFetchPendingIncoming,
   );
   const incomingSettlementsQuery = useSettlements(
     groupId,
@@ -188,7 +199,10 @@ export function useDongWorkspace(groupId: string) {
     outgoingSettlementsQuery,
     RECEIPTS_PAGE_SIZE,
   );
-  const minGraphQuery = useMinimumSettlementGraph(groupId);
+  const minGraphQuery = useMinimumSettlementGraph(
+    groupId,
+    activeTab === 'overview' || activeTab === 'reports',
+  );
   const rawGraphQuery = useRawExpenseGraph(groupId, activeTab === 'reports');
 
   const selectedExpenseQuery = useExpense(
@@ -349,9 +363,11 @@ export function useDongWorkspace(groupId: string) {
 
   const recentExpenses = useMemo(
     () =>
-      (recentExpenseItems ?? []).map((item) =>
-        mapApiExpense(item, membersById, viewerMemberId, avatarLookup),
-      ),
+      (recentExpenseItems ?? [])
+        .slice(0, 4)
+        .map((item) =>
+          mapApiExpense(item, membersById, viewerMemberId, avatarLookup),
+        ),
     [recentExpenseItems, membersById, viewerMemberId, avatarLookup],
   );
 
@@ -545,7 +561,13 @@ export function useDongWorkspace(groupId: string) {
     setIsRegisteringExpense(true);
   };
 
+  const deletingExpenseRef = useRef(false);
+  const busyReceiptIdsRef = useRef<Set<string>>(new Set());
+  const confirmingReceiptRef = useRef(false);
+
   const handleDeleteExpense = async (expense: Expense): Promise<boolean> => {
+    if (deletingExpenseRef.current) return false;
+    deletingExpenseRef.current = true;
     try {
       await deleteExpenseMutation.mutateAsync(Number(expense.id));
       setExpenseDetailsOpen(false);
@@ -558,6 +580,8 @@ export function useDongWorkspace(groupId: string) {
         getApiErrorMessage(err, { fallback: 'حذف هزینه انجام نشد.' }),
       );
       return false;
+    } finally {
+      deletingExpenseRef.current = false;
     }
   };
 
@@ -565,6 +589,8 @@ export function useDongWorkspace(groupId: string) {
     receiptId: string,
     action: () => Promise<void>,
   ) => {
+    if (busyReceiptIdsRef.current.has(receiptId)) return;
+    busyReceiptIdsRef.current.add(receiptId);
     setBusyReceiptIds((prev) => {
       const next = new Set(prev);
       next.add(receiptId);
@@ -573,6 +599,7 @@ export function useDongWorkspace(groupId: string) {
     try {
       await action();
     } finally {
+      busyReceiptIdsRef.current.delete(receiptId);
       setBusyReceiptIds((prev) => {
         const next = new Set(prev);
         next.delete(receiptId);
@@ -649,30 +676,42 @@ export function useDongWorkspace(groupId: string) {
       }
     });
 
+  const ensureFreshSettlement = (receiptId: string) => {
+    const parsedId = Number(receiptId);
+    if (!Number.isSafeInteger(parsedId) || parsedId <= 0) return;
+    const state = qc.getQueryState(dongKeys.settlement(groupId, parsedId));
+    if (state && Date.now() - state.dataUpdatedAt > 5_000) {
+      void qc.invalidateQueries({
+        queryKey: dongKeys.settlement(groupId, parsedId),
+      });
+    }
+  };
+
   const requestApproveReceipt = (receipt: Receipt) => {
-    void qc.invalidateQueries({
-      queryKey: dongKeys.settlement(groupId, Number(receipt.id)),
-    });
+    ensureFreshSettlement(receipt.id);
     setPendingReceiptConfirm({ action: 'approve', receipt });
   };
 
   const requestRejectReceipt = (receipt: Receipt) => {
-    void qc.invalidateQueries({
-      queryKey: dongKeys.settlement(groupId, Number(receipt.id)),
-    });
+    ensureFreshSettlement(receipt.id);
     setPendingReceiptConfirm({ action: 'reject', receipt });
   };
 
   const handleConfirmPendingReceiptAction = async () => {
-    if (!pendingReceiptConfirm) return;
-    const target =
-      resolvedPendingConfirmReceipt ?? pendingReceiptConfirm.receipt;
-    if (pendingReceiptConfirm.action === 'approve') {
-      await handleApproveReceipt(target);
-    } else {
-      await handleRejectReceipt(target);
+    if (!pendingReceiptConfirm || confirmingReceiptRef.current) return;
+    confirmingReceiptRef.current = true;
+    try {
+      const target =
+        resolvedPendingConfirmReceipt ?? pendingReceiptConfirm.receipt;
+      if (pendingReceiptConfirm.action === 'approve') {
+        await handleApproveReceipt(target);
+      } else {
+        await handleRejectReceipt(target);
+      }
+      setPendingReceiptConfirm(null);
+    } finally {
+      confirmingReceiptRef.current = false;
     }
-    setPendingReceiptConfirm(null);
   };
 
   const isLoading =
@@ -687,15 +726,21 @@ export function useDongWorkspace(groupId: string) {
     void overviewQuery.refetch();
     void participantsQuery.refetch();
     void refetchSharedGroupMembers();
-    void recentExpensesQuery.refetch();
+    if (activeTab === 'overview') {
+      void recentExpensesQuery.refetch();
+      if (shouldFetchPendingIncoming) {
+        void pendingIncomingQuery.refetch();
+      }
+    }
     if (activeTab === 'expenses') {
       void expensesQuery.refetch();
     }
-    void minGraphQuery.refetch();
+    if (activeTab === 'overview' || activeTab === 'reports') {
+      void minGraphQuery.refetch();
+    }
     if (activeTab === 'reports') {
       void rawGraphQuery.refetch();
     }
-    void pendingIncomingQuery.refetch();
     if (activeTab === 'receipts') {
       void incomingSettlementsQuery.refetch();
       void outgoingSettlementsQuery.refetch();
@@ -704,7 +749,9 @@ export function useDongWorkspace(groupId: string) {
 
   const refetchOverviewSecondary = () => {
     void minGraphQuery.refetch();
-    void pendingIncomingQuery.refetch();
+    if (shouldFetchPendingIncoming) {
+      void pendingIncomingQuery.refetch();
+    }
   };
 
   const refetchReceipts = () => {

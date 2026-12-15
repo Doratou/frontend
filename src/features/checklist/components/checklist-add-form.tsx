@@ -48,7 +48,7 @@ export function ChecklistAddForm({ type, label }: ChecklistAddFormProps) {
         error={errors.title?.message}
         disabled={create.isPending}
         autoComplete="off"
-        containerClassName="min-w-0 flex-1"
+        containerClassName="min-w-0 flex-1 [--field-height:2.5rem]"
         {...register('title')}
       />
       <LoadingButton
@@ -58,7 +58,7 @@ export function ChecklistAddForm({ type, label }: ChecklistAddFormProps) {
         endIcon={<Plus className="size-4" />}
         isLoading={create.isPending}
         disabled={titleValue.trim() === ''}
-        className="h-11 shrink-0 md:h-10"
+        className="mt-[0.45rem] h-10 shrink-0 gap-1.5 px-3 text-button-sm"
       >
         افزودن
       </LoadingButton>

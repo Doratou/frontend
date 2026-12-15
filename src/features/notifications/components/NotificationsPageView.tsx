@@ -5,7 +5,6 @@ import {
   useDeleteNotification,
   useMarkAllNotificationsRead,
   useNotificationsInfiniteQuery,
-  useUnreadNotificationsCount,
 } from '../hooks/use-notifications';
 import type { NotificationItem } from '../types';
 import { NotificationDetails } from './NotificationDetails';
@@ -33,11 +32,10 @@ export function NotificationsPageView({
     refetch,
   } = useNotificationsInfiniteQuery({ groupId });
 
-  const { data: unreadData } = useUnreadNotificationsCount(groupId);
   const markAllReadMutation = useMarkAllNotificationsRead();
   const deleteMutation = useDeleteNotification();
 
-  const unreadCount = unreadData?.unreadCount ?? latestUnreadCount;
+  const unreadCount = latestUnreadCount;
 
   const paramId = searchParams.get('id');
   const activeNotification = paramId

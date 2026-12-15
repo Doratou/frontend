@@ -102,6 +102,20 @@ function refreshSession(): Promise<AuthTokens> {
   return request;
 }
 
+export async function getValidAccessToken(): Promise<string | null> {
+  if (isAuthPreview) return null;
+  let tokens = useAuthStore.getState().tokens;
+  if (!tokens) return null;
+  if (tokens.accessTokenExpiresAt <= Date.now() + 5_000) {
+    try {
+      tokens = await refreshSession();
+    } catch {
+      return null;
+    }
+  }
+  return tokens.accessToken;
+}
+
 const publicPaths = new Set([
   '/auth/login',
   '/auth/login/otp',

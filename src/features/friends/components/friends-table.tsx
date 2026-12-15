@@ -1,4 +1,4 @@
-import { UserPlus } from 'lucide-react';
+import { UserMinus, UserPlus, Users } from 'lucide-react';
 import { EmptyState } from '@/components/custom/empty-state';
 import { ErrorState } from '@/components/custom/error-state';
 import { Button } from '@/components/ui/button';
@@ -9,7 +9,12 @@ import { cn } from '@/lib/utils';
 import { formatNumber } from '@/utils/format';
 import { FriendAvatar } from './friend-avatar';
 import { FriendListSkeleton } from './friend-list-skeleton';
-import { DANGER_OUTLINE_CLASS, SCROLL_AREA_CLASS } from './friend-styles';
+import {
+  DANGER_OUTLINE_CLASS,
+  FRIEND_COUNT_PILL_CLASS,
+  NO_SHARED_GROUPS_PILL_CLASS,
+  SCROLL_AREA_CLASS,
+} from './friend-styles';
 
 interface FriendsTableProps {
   onAddFriend: () => void;
@@ -18,33 +23,56 @@ interface FriendsTableProps {
 }
 
 const headerCellClass =
-  'sticky top-0 z-10 border-b border-neutral-20 bg-primary-10 px-4 py-3 text-start text-caption font-normal text-neutral-70 dark:bg-primary-80';
-const cellClass = 'border-b border-neutral-20 px-4 py-2.5';
-// Extra space on the last column keeps the buttons away from the scrollbar.
-const lastCellPadding = 'pe-6';
-// Same width for every count, so the pills line up in a column.
-const groupPillClass = 'h-7 w-32 justify-center px-2 text-caption';
+  'sticky top-0 z-10 border-b border-neutral-20 bg-neutral-10 px-3 py-2.5 text-center text-caption font-medium whitespace-nowrap text-neutral-60 xl:px-5';
+const cellClass = 'border-b border-neutral-20/80 px-3 py-3 xl:px-5';
+const groupPillClass =
+  'h-7 w-32 justify-center gap-1.5 px-2.5 text-caption whitespace-nowrap';
 
-/**
- * Desktop friends list as a table. Its height follows the side column: the card
- * grows with the list up to that height, then scrolls inside itself.
- */
+/** Desktop friends table capped at the side column's height. */
 export function FriendsTable({
   onAddFriend,
   onShowSharedGroups,
   onRemoveFriend,
 }: FriendsTableProps) {
-  const { data, isPending, isError, error, refetch, isRefetching } =
-    useFriends();
+  const {
+    data = [],
+    isPending,
+    isError,
+    error,
+    refetch,
+    isRefetching,
+  } = useFriends();
 
   return (
     // The card is absolutely positioned, so it never stretches the grid row;
     // `max-h-full` caps it at the height that the side column sets.
     <div className="relative min-h-0 min-w-0">
       <section
-        aria-label="فهرست دوستان"
+        aria-labelledby="friends-table-title"
         className="absolute inset-x-0 top-0 flex max-h-full flex-col overflow-hidden rounded-2xl border border-primary-20 bg-card shadow-xs"
       >
+        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-neutral-20/80 px-5 py-3.5">
+          <div className="flex items-center gap-2.5">
+            <span
+              aria-hidden="true"
+              className="grid size-7 place-items-center rounded-lg bg-primary-10 text-primary-70"
+            >
+              <Users className="size-4" />
+            </span>
+            <h2
+              id="friends-table-title"
+              className="text-button-sm text-primary-80"
+            >
+              فهرست دوستان
+            </h2>
+          </div>
+          {!isPending && !isError && data.length > 0 && (
+            <span className={FRIEND_COUNT_PILL_CLASS}>
+              {formatNumber(data.length)} دوست
+            </span>
+          )}
+        </header>
+
         {isPending ? (
           <FriendListSkeleton rows={6} className="p-4" />
         ) : isError ? (
@@ -56,7 +84,7 @@ export function FriendsTable({
             />
           </div>
         ) : data.length === 0 ? (
-          <div className="p-4">
+          <div className="p-6">
             <EmptyState
               title="هنوز دوستی اضافه نکرده‌اید"
               description="با کد دوستی، دوستانتان را پیدا کنید و برایشان درخواست بفرستید."
@@ -83,10 +111,7 @@ export function FriendsTable({
                   <th scope="col" className={headerCellClass}>
                     دوست از تاریخ
                   </th>
-                  <th
-                    scope="col"
-                    className={cn(headerCellClass, lastCellPadding)}
-                  >
+                  <th scope="col" className={headerCellClass}>
                     عملیات
                   </th>
                 </tr>
@@ -96,44 +121,53 @@ export function FriendsTable({
                   <tr
                     key={friend.friendshipId}
                     style={{ animationDelay: `${Math.min(index, 12) * 25}ms` }}
-                    className="transition-colors hover:bg-primary-10/60 motion-safe:animate-in motion-safe:duration-300 motion-safe:fill-mode-backwards motion-safe:fade-in motion-safe:slide-in-from-bottom-1 dark:hover:bg-primary-80/40"
+                    className="group transition-colors hover:bg-primary-10/45 motion-safe:animate-in motion-safe:duration-300 motion-safe:fill-mode-backwards motion-safe:fade-in motion-safe:slide-in-from-bottom-1"
                   >
                     <td className={cellClass}>
                       <div className="flex items-center gap-3">
                         <FriendAvatar user={friend.user} size="lg" />
-                        <span className="max-w-48 truncate text-button-sm text-primary-80">
+                        <span className="max-w-48 truncate text-button-sm font-medium text-primary-80">
                           <bdi>{friend.user.name}</bdi>
                         </span>
                       </div>
                     </td>
-                    <td className={cellClass}>
+                    <td className={cn(cellClass, 'text-center')}>
                       {friend.mutualGroupCount > 0 ? (
                         <Button
                           type="button"
                           variant="outline"
                           radius="md"
                           onClick={() => onShowSharedGroups(friend)}
-                          className={cn(groupPillClass, 'tabular-nums')}
+                          className={cn(
+                            groupPillClass,
+                            'border-primary-20 bg-primary-10/60 text-primary-80 tabular-nums hover:border-primary-30 hover:bg-primary-10',
+                          )}
                         >
-                          {formatNumber(friend.mutualGroupCount)} اکیپ مشترک
+                          <Users className="size-3.5 text-primary-60" />
+                          <span className="truncate">
+                            {formatNumber(friend.mutualGroupCount)} اکیپ مشترک
+                          </span>
                         </Button>
                       ) : (
                         <span
                           className={cn(
                             groupPillClass,
-                            'inline-flex items-center rounded-md border border-neutral-30 bg-neutral-10 text-neutral-50 dark:bg-transparent',
+                            NO_SHARED_GROUPS_PILL_CLASS,
                           )}
                         >
-                          بدون اکیپ
+                          بدون اکیپ مشترک
                         </span>
                       )}
                     </td>
                     <td
-                      className={cn(cellClass, 'text-caption text-neutral-70')}
+                      className={cn(
+                        cellClass,
+                        'text-center text-caption whitespace-nowrap text-neutral-60 tabular-nums',
+                      )}
                     >
                       {formatFriendshipDate(friend.friendsSince)}
                     </td>
-                    <td className={cn(cellClass, lastCellPadding)}>
+                    <td className={cn(cellClass, 'text-center')}>
                       <Button
                         type="button"
                         variant="outline"
@@ -141,10 +175,11 @@ export function FriendsTable({
                         aria-label={`حذف ${friend.user.name} از دوستان`}
                         onClick={() => onRemoveFriend(friend)}
                         className={cn(
-                          'h-7 px-3 text-caption',
+                          'h-7 gap-1.5 px-3 text-caption',
                           DANGER_OUTLINE_CLASS,
                         )}
                       >
+                        <UserMinus className="size-3.5" />
                         حذف دوست
                       </Button>
                     </td>

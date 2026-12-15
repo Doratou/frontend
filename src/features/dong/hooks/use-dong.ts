@@ -4,14 +4,15 @@ import {
   useMutation,
   useQuery,
   useQueryClient,
+  type QueryClient,
 } from '@tanstack/react-query';
+import { sharedGroupMembersQueryOptions } from '@/lib/api/group-members';
 import {
   confirmSettlement,
   createExpense,
   createSettlement,
   deleteExpense,
   deleteSettlement,
-  getActiveRecipients,
   getExpense,
   getExpenseParticipants,
   getExpenses,
@@ -23,6 +24,7 @@ import {
   getSettlements,
   rejectSettlement,
   updateExpense,
+  type ApiActiveRecipient,
   type ApiExpenseScope,
   type ApiSettlementDirection,
   type ApiSettlementStatus,
@@ -32,12 +34,44 @@ import {
 } from '../api/dong-api';
 import { dongKeys } from '../api/query-keys';
 
+function toPositiveInt(id: number | null | undefined): number {
+  return id != null && Number.isSafeInteger(id) && id > 0 ? id : 0;
+}
+
+function invalidateAfterExpenseChange(qc: QueryClient, groupId: string) {
+  void qc.invalidateQueries({ queryKey: dongKeys.overview(groupId) });
+  void qc.invalidateQueries({ queryKey: dongKeys.participants(groupId) });
+  void qc.invalidateQueries({
+    queryKey: [...dongKeys.group(groupId), 'expenses'],
+  });
+  void qc.invalidateQueries({ queryKey: dongKeys.settlementGraph(groupId) });
+  void qc.invalidateQueries({ queryKey: dongKeys.rawExpenseGraph(groupId) });
+  void qc.invalidateQueries({ queryKey: dongKeys.mySettlementPlan(groupId) });
+}
+
+function invalidateAfterSettlementChange(
+  qc: QueryClient,
+  groupId: string,
+  { affectsBalances }: { affectsBalances: boolean },
+) {
+  void qc.invalidateQueries({ queryKey: dongKeys.overview(groupId) });
+  void qc.invalidateQueries({
+    queryKey: [...dongKeys.group(groupId), 'settlements'],
+  });
+  if (affectsBalances) {
+    void qc.invalidateQueries({ queryKey: dongKeys.settlementGraph(groupId) });
+    void qc.invalidateQueries({ queryKey: dongKeys.rawExpenseGraph(groupId) });
+    void qc.invalidateQueries({
+      queryKey: dongKeys.mySettlementPlan(groupId),
+    });
+  }
+}
+
 export function useFinancialOverview(groupId: string) {
   return useQuery({
     queryKey: dongKeys.overview(groupId),
     queryFn: ({ signal }) => getFinancialOverview(groupId, signal),
     enabled: Boolean(groupId),
-    refetchOnWindowFocus: true,
   });
 }
 
@@ -46,16 +80,30 @@ export function useExpenseParticipants(groupId: string) {
     queryKey: dongKeys.participants(groupId),
     queryFn: ({ signal }) => getExpenseParticipants(groupId, 1, 100, signal),
     enabled: Boolean(groupId),
-    refetchOnWindowFocus: true,
   });
 }
 
 export function useActiveRecipients(groupId: string) {
   return useQuery({
-    queryKey: dongKeys.activeRecipients(groupId),
-    queryFn: ({ signal }) => getActiveRecipients(groupId, signal),
-    enabled: Boolean(groupId),
-    refetchOnWindowFocus: true,
+    ...sharedGroupMembersQueryOptions(groupId),
+    select: (members): ApiActiveRecipient[] =>
+      members.map((m) => {
+        const parsedAttachmentId = m.avatarAttachmentId
+          ? Number(m.avatarAttachmentId)
+          : NaN;
+        return {
+          member_id: Number(m.memberId),
+          user_id: Number(m.userId),
+          name: m.name,
+          role: m.role.toUpperCase() === 'OWNER' ? 'OWNER' : 'MEMBER',
+          joined_at: m.joinedAt ?? '',
+          avatar_attachment_id:
+            Number.isInteger(parsedAttachmentId) && parsedAttachmentId > 0
+              ? parsedAttachmentId
+              : null,
+          avatar_url: m.avatarUrl ?? null,
+        };
+      }),
   });
 }
 
@@ -72,7 +120,6 @@ export function useExpenses(
       getExpenses(groupId, { page, limit, scope }, signal),
     enabled: Boolean(groupId) && enabled,
     placeholderData: keepPreviousData,
-    refetchOnWindowFocus: true,
   });
 }
 
@@ -81,12 +128,12 @@ export function useExpense(
   expenseId: number | null | undefined,
   enabled = true,
 ) {
-  const isReady =
-    Boolean(groupId) && expenseId != null && expenseId > 0 && enabled;
+  const validExpenseId = toPositiveInt(expenseId);
+  const isReady = Boolean(groupId) && validExpenseId > 0 && enabled;
   return useQuery({
-    queryKey: dongKeys.expense(groupId, expenseId ?? 0),
+    queryKey: dongKeys.expense(groupId, validExpenseId),
     queryFn: isReady
-      ? ({ signal }) => getExpense(groupId, expenseId, signal)
+      ? ({ signal }) => getExpense(groupId, validExpenseId, signal)
       : skipToken,
   });
 }
@@ -96,8 +143,9 @@ export function useCreateExpense(groupId: string) {
   return useMutation({
     mutationFn: (payload: CreateExpensePayload) =>
       createExpense(groupId, payload),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: dongKeys.group(groupId) });
+    onSuccess: (created) => {
+      qc.setQueryData(dongKeys.expense(groupId, created.id), created);
+      invalidateAfterExpenseChange(qc, groupId);
     },
   });
 }
@@ -112,8 +160,9 @@ export function useUpdateExpense(groupId: string) {
       expenseId: number;
       payload: UpdateExpensePayload;
     }) => updateExpense(groupId, expenseId, payload),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: dongKeys.group(groupId) });
+    onSuccess: (updated, { expenseId }) => {
+      qc.setQueryData(dongKeys.expense(groupId, expenseId), updated);
+      invalidateAfterExpenseChange(qc, groupId);
     },
   });
 }
@@ -122,8 +171,12 @@ export function useDeleteExpense(groupId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (expenseId: number) => deleteExpense(groupId, expenseId),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: dongKeys.group(groupId) });
+    onSuccess: (_, expenseId) => {
+      qc.removeQueries({
+        queryKey: dongKeys.expense(groupId, expenseId),
+        exact: true,
+      });
+      invalidateAfterExpenseChange(qc, groupId);
     },
   });
 }
@@ -142,7 +195,6 @@ export function useSettlements(
       getSettlements(groupId, { page, limit, direction, status }, signal),
     enabled: Boolean(groupId) && enabled,
     placeholderData: keepPreviousData,
-    refetchOnWindowFocus: true,
   });
 }
 
@@ -151,12 +203,12 @@ export function useSettlement(
   settlementId: number | null | undefined,
   enabled = true,
 ) {
-  const isReady =
-    Boolean(groupId) && settlementId != null && settlementId > 0 && enabled;
+  const validSettlementId = toPositiveInt(settlementId);
+  const isReady = Boolean(groupId) && validSettlementId > 0 && enabled;
   return useQuery({
-    queryKey: dongKeys.settlement(groupId, settlementId ?? 0),
+    queryKey: dongKeys.settlement(groupId, validSettlementId),
     queryFn: isReady
-      ? ({ signal }) => getSettlement(groupId, settlementId, signal)
+      ? ({ signal }) => getSettlement(groupId, validSettlementId, signal)
       : skipToken,
   });
 }
@@ -166,8 +218,9 @@ export function useCreateSettlement(groupId: string) {
   return useMutation({
     mutationFn: (payload: CreateSettlementPayload) =>
       createSettlement(groupId, payload),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: dongKeys.group(groupId) });
+    onSuccess: (created) => {
+      qc.setQueryData(dongKeys.settlement(groupId, created.id), created);
+      invalidateAfterSettlementChange(qc, groupId, { affectsBalances: false });
     },
   });
 }
@@ -177,8 +230,9 @@ export function useConfirmSettlement(groupId: string) {
   return useMutation({
     mutationFn: (settlementId: number) =>
       confirmSettlement(groupId, settlementId),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: dongKeys.group(groupId) });
+    onSuccess: (updated, settlementId) => {
+      qc.setQueryData(dongKeys.settlement(groupId, settlementId), updated);
+      invalidateAfterSettlementChange(qc, groupId, { affectsBalances: true });
     },
   });
 }
@@ -188,8 +242,9 @@ export function useRejectSettlement(groupId: string) {
   return useMutation({
     mutationFn: (settlementId: number) =>
       rejectSettlement(groupId, settlementId),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: dongKeys.group(groupId) });
+    onSuccess: (updated, settlementId) => {
+      qc.setQueryData(dongKeys.settlement(groupId, settlementId), updated);
+      invalidateAfterSettlementChange(qc, groupId, { affectsBalances: false });
     },
   });
 }
@@ -199,18 +254,21 @@ export function useDeleteSettlement(groupId: string) {
   return useMutation({
     mutationFn: (settlementId: number) =>
       deleteSettlement(groupId, settlementId),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: dongKeys.group(groupId) });
+    onSuccess: (_, settlementId) => {
+      qc.removeQueries({
+        queryKey: dongKeys.settlement(groupId, settlementId),
+        exact: true,
+      });
+      invalidateAfterSettlementChange(qc, groupId, { affectsBalances: false });
     },
   });
 }
 
-export function useMinimumSettlementGraph(groupId: string) {
+export function useMinimumSettlementGraph(groupId: string, enabled = true) {
   return useQuery({
     queryKey: dongKeys.settlementGraph(groupId),
     queryFn: ({ signal }) => getMinimumSettlementGraph(groupId, signal),
-    enabled: Boolean(groupId),
-    refetchOnWindowFocus: true,
+    enabled: Boolean(groupId) && enabled,
   });
 }
 
@@ -219,7 +277,6 @@ export function useRawExpenseGraph(groupId: string, enabled = true) {
     queryKey: dongKeys.rawExpenseGraph(groupId),
     queryFn: ({ signal }) => getRawExpenseGraph(groupId, signal),
     enabled: Boolean(groupId) && enabled,
-    refetchOnWindowFocus: true,
   });
 }
 
@@ -228,6 +285,5 @@ export function useMySettlementPlan(groupId: string) {
     queryKey: dongKeys.mySettlementPlan(groupId),
     queryFn: ({ signal }) => getMySettlementPlan(groupId, signal),
     enabled: Boolean(groupId),
-    refetchOnWindowFocus: true,
   });
 }

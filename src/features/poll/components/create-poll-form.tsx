@@ -180,17 +180,19 @@ export function CreatePollForm({ onDone }: { onDone: () => void }) {
                 const length = optionValues[index]?.text.length ?? 0;
                 return (
                   <li key={field.id} className="flex items-start gap-2">
-                    <span
-                      aria-hidden="true"
-                      className="mt-1.25 grid size-7 shrink-0 place-items-center rounded-full border border-primary-30 bg-primary-10 text-caption text-primary-60"
-                    >
-                      {number}
-                    </span>
+                    <div className="mt-[0.45rem] flex h-11 shrink-0 items-center md:h-10">
+                      <span
+                        aria-hidden="true"
+                        className="grid size-7 place-items-center rounded-full border border-primary-30 bg-primary-10 text-caption text-primary-60"
+                      >
+                        {number}
+                      </span>
+                    </div>
                     <TextField
                       label={`گزینه ${number}`}
                       autoComplete="off"
                       maxLength={MAX_OPTION_LENGTH}
-                      containerClassName="flex-1"
+                      containerClassName="min-w-0 flex-1"
                       error={errors.options?.[index]?.text?.message}
                       description={
                         length >= OPTION_COUNTER_THRESHOLD ? (
@@ -209,7 +211,7 @@ export function CreatePollForm({ onDone }: { onDone: () => void }) {
                       aria-label={`حذف گزینه ${number}`}
                       disabled={fields.length <= MIN_POLL_OPTIONS}
                       onClick={() => remove(index)}
-                      className="mt-0.5 text-neutral-60"
+                      className="mt-[0.45rem] h-11 w-10 shrink-0 text-neutral-60 md:h-10"
                     >
                       <Trash2 className="size-5" />
                     </Button>

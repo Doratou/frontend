@@ -2,21 +2,27 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from '@/components/custom/toast';
 import { pollKeys } from '@/features/poll/api/query-keys';
 import { retractVote, votePoll } from '@/features/poll/api/vote-poll';
+import type { Poll } from '@/features/poll/types';
 import { withVote } from '@/features/poll/utils';
 import { getApiErrorMessage } from '@/lib/api/error';
-import type { Poll } from '@/features/poll/types';
+import {
+  flushPollRefreshIfSettled,
+  markPollDirtyIfStale,
+  markPollVoteDirty,
+} from './poll-refresh';
 
 /**
  * Saves the current user's whole selection for a poll: `optionIds` replaces any
  * earlier choice and an empty list withdraws every vote. The cache is updated
- * optimistically so the UI reacts instantly; it rolls back on error and refetches
- * once settled. Callers should not start a second save while one is pending.
+ * optimistically so the UI reacts instantly; it rolls back on error and syncs
+ * only the affected poll list/voters once in-flight mutations settle.
  */
 export function useVotePoll(groupId: string) {
   const queryClient = useQueryClient();
   const queryKey = pollKeys.list(groupId);
 
   return useMutation({
+    mutationKey: pollKeys.group(groupId),
     mutationFn: ({
       pollId,
       optionIds,
@@ -40,6 +46,9 @@ export function useVotePoll(groupId: string) {
       );
       return { prevPoll };
     },
+    onSuccess: (_data, variables) => {
+      markPollVoteDirty(groupId, variables.pollId);
+    },
     onError: (error, variables, context) => {
       if (context?.prevPoll) {
         const previousPoll = context.prevPoll;
@@ -52,10 +61,10 @@ export function useVotePoll(groupId: string) {
       toast.error('ثبت رأی انجام نشد', {
         description: getApiErrorMessage(error),
       });
+      markPollDirtyIfStale(groupId, error, variables.pollId);
     },
-    // Sync with the server (lists and voters) without keeping the mutation pending.
     onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: pollKeys.group(groupId) });
+      flushPollRefreshIfSettled(queryClient, groupId);
     },
   });
 }

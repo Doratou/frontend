@@ -12,6 +12,7 @@ import {
   BarChart2,
   LoaderPinwheel,
   Sparkles,
+  Crown,
 } from 'lucide-react';
 import type { SidebarPage } from './sidebarAssets';
 
@@ -20,6 +21,7 @@ export interface SidebarNavItem {
   label: string;
   href: string;
   icon: LucideIcon;
+  accent?: boolean;
 }
 
 export const FIRST_HOMEPAGE_ITEM_LABEL = 'داشبورد';
@@ -57,6 +59,13 @@ export const SIDEBAR_NAV_ITEMS: Record<SidebarPage, SidebarNavItem[]> = {
     { id: 'lottery', label: 'قرعه‌کشی', href: 'lottery', icon: LoaderPinwheel },
     { id: 'gallery', label: 'گالری', href: 'gallery', icon: ImageIcon },
     { id: 'assistant', label: 'همیار', href: 'assistant', icon: Sparkles },
+    {
+      id: 'premium',
+      label: 'پریمیوم',
+      href: 'premium',
+      icon: Crown,
+      accent: true,
+    },
   ],
 };
 
@@ -74,6 +83,9 @@ export interface PageThemeClasses {
 
 export const SIDEBAR_DANGER_TOOLTIP_CLASS =
   'border-danger-30/40 bg-danger-50 text-danger-10 shadow-[0_10px_24px_-4px_rgba(166,31,35,0.34),0_2px_6px_-1px_rgba(166,31,35,0.18)]';
+
+export const SIDEBAR_ACCENT_TOOLTIP_CLASS =
+  'border-accent-50/55 bg-accent-40 text-accent-80 shadow-[0_10px_24px_-4px_rgba(208,144,29,0.34),0_2px_6px_-1px_rgba(208,144,29,0.20)]';
 
 export const SIDEBAR_PAGE_THEME: Record<SidebarPage, PageThemeClasses> = {
   homepage: {

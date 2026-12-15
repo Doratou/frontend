@@ -18,5 +18,5 @@ export const groupKeys = {
     [...all, 'detail', groupId, 'cover-attachment'] as const,
   coverBlob: (attachmentId: string) =>
     [...all, 'cover-blob', attachmentId] as const,
-  friends: () => [...ROOT_QUERY_KEYS.friends, 'list'] as const,
+  friends: () => [...all, 'friends'] as const,
 };

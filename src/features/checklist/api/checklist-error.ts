@@ -7,6 +7,7 @@ const messages: Readonly<Record<string, string>> = {
   CHECKLIST_ITEM_NOT_FOUND: 'این آیتم پیدا نشد؛ ممکن است حذف شده باشد.',
   CHECKLIST_ITEM_ALREADY_CLAIMED: 'این آیتم را عضو دیگری برداشته است.',
   CHECKLIST_ITEM_NOT_CLAIMABLE: 'وسایل شخصی قابل برداشتن یا رها کردن نیستند.',
+  CHECKLIST_ITEM_NOT_PERSONAL: 'فقط لوازم شخصی را می‌توان تیک زد.',
   CHECKLIST_ASSIGNEE_REQUIRED:
     'فقط کسی که آیتم را برداشته می‌تواند آن را رها کند.',
   CHECKLIST_OWNER_REQUIRED:

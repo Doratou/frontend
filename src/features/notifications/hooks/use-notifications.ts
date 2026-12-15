@@ -10,6 +10,7 @@ import {
 import axios from 'axios';
 import { toast } from '@/components/custom/toast';
 import { getApiErrorMessage } from '@/lib/api/error';
+import { isVisibleNotification } from '../api/contracts';
 import {
   deleteNotificationById,
   getNotifications,
@@ -110,7 +111,10 @@ export function mergeSyncedNotificationsIntoCache(
       (item) => !matchingIds.has(item.id),
     );
     const addedUnread = matching.filter(
-      (item) => item.unread && !existingUnreadIds.has(item.id),
+      (item) =>
+        isVisibleNotification(item) &&
+        item.unread &&
+        !existingUnreadIds.has(item.id),
     ).length;
 
     queryClient.setQueryData<InfiniteData<NotificationsPageResult>>(queryKey, {
@@ -166,23 +170,29 @@ export function useNotificationsInfiniteQuery(
     staleTime: 30_000,
   });
 
-  const items = useMemo(() => {
+  const { items, latestUnreadCount } = useMemo(() => {
     const result: NotificationItem[] = [];
     const seen = new Set<string>();
+    let unread = 0;
     for (const page of query.data?.pages ?? []) {
       for (const rawItem of page.items) {
         if (seen.has(rawItem.id)) continue;
         seen.add(rawItem.id);
+        if (!isVisibleNotification(rawItem)) continue;
         result.push(rawItem);
+        if (rawItem.unread) unread += 1;
       }
     }
-    return result;
-  }, [query.data?.pages]);
+    return {
+      items: result,
+      latestUnreadCount: query.data ? unread : undefined,
+    };
+  }, [query.data]);
 
   return {
     ...query,
     items,
-    latestUnreadCount: query.data?.pages[0]?.unreadCount,
+    latestUnreadCount,
   };
 }
 
