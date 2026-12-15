@@ -20,7 +20,10 @@ const optionClassName =
 
 function scrollToSelectedYear(list: HTMLDivElement | null) {
   const selected = list?.querySelector<HTMLElement>('[data-selected]');
-  if (list && selected) list.scrollTop = selected.offsetTop - list.offsetTop;
+  if (list && selected) {
+    list.scrollTop +=
+      selected.getBoundingClientRect().top - list.getBoundingClientRect().top;
+  }
 }
 
 export function CalendarCaption({

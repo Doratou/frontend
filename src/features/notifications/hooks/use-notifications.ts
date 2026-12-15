@@ -10,14 +10,17 @@ import {
 import axios from 'axios';
 import { toast } from '@/components/custom/toast';
 import { getApiErrorMessage } from '@/lib/api/error';
+import { isVisibleNotification } from '../api/contracts';
 import {
   deleteNotificationById,
-  getNotificationAttachmentUrl,
   getNotifications,
   getUnreadNotificationsCount,
   markNotificationsRead,
 } from '../api/notifications-api';
-import { notificationKeys } from '../api/query-keys';
+import {
+  getNotificationListFilters,
+  notificationKeys,
+} from '../api/query-keys';
 import type {
   NotificationFilterStatus,
   NotificationItem,
@@ -26,7 +29,6 @@ import type {
 } from '../types';
 
 const DEFAULT_PAGE_LIMIT = 20;
-const ATTACHMENT_URL_STALE_MS = 30 * 60_000;
 
 function showNotificationError(error: unknown, fallback: string) {
   if (axios.isCancel(error)) return;
@@ -89,21 +91,31 @@ export function mergeSyncedNotificationsIntoCache(
 
   for (const [queryKey, old] of queries) {
     if (!old || old.pages.length === 0) continue;
-    const filters = queryKey[2] as
-      | { status?: NotificationFilterStatus; groupId?: string }
-      | undefined;
+    const filters = getNotificationListFilters(queryKey);
     const matching = incomingDesc.filter((item) =>
       matchesListFilters(item, filters),
     );
     if (matching.length === 0) continue;
 
     const matchingIds = new Set(matching.map((item) => item.id));
+    const existingUnreadIds = new Set<string>();
+    for (const page of old.pages) {
+      for (const item of page.items) {
+        if (item.unread) existingUnreadIds.add(item.id);
+      }
+    }
+
     const [firstPage, ...restPages] = old.pages;
     if (!firstPage) continue;
     const dedupedFirstItems = firstPage.items.filter(
       (item) => !matchingIds.has(item.id),
     );
-    const addedUnread = matching.filter((item) => item.unread).length;
+    const addedUnread = matching.filter(
+      (item) =>
+        isVisibleNotification(item) &&
+        item.unread &&
+        !existingUnreadIds.has(item.id),
+    ).length;
 
     queryClient.setQueryData<InfiniteData<NotificationsPageResult>>(queryKey, {
       ...old,
@@ -158,30 +170,33 @@ export function useNotificationsInfiniteQuery(
     staleTime: 30_000,
   });
 
-  const items = useMemo(() => {
+  const { items, latestUnreadCount } = useMemo(() => {
     const result: NotificationItem[] = [];
     const seen = new Set<string>();
+    let unread = 0;
     for (const page of query.data?.pages ?? []) {
       for (const rawItem of page.items) {
         if (seen.has(rawItem.id)) continue;
         seen.add(rawItem.id);
+        if (!isVisibleNotification(rawItem)) continue;
         result.push(rawItem);
+        if (rawItem.unread) unread += 1;
       }
     }
-    return result;
-  }, [query.data?.pages]);
+    return {
+      items: result,
+      latestUnreadCount: query.data ? unread : undefined,
+    };
+  }, [query.data]);
 
   return {
     ...query,
     items,
-    latestUnreadCount: query.data?.pages[0]?.unreadCount,
+    latestUnreadCount,
   };
 }
 
-export function useUnreadNotificationsCount(
-  groupId?: string,
-  enabled = true,
-) {
+export function useUnreadNotificationsCount(groupId?: string, enabled = true) {
   return useQuery({
     queryKey: notificationKeys.unreadCount(groupId),
     queryFn: ({ signal }) => getUnreadNotificationsCount(groupId, signal),
@@ -196,6 +211,10 @@ export function useMarkAllNotificationsRead() {
   return useMutation({
     mutationFn: () => markNotificationsRead(0),
     onSuccess: (result) => {
+      queryClient.setQueriesData<UnreadCountResult>(
+        { queryKey: notificationKeys.unreadCounts() },
+        (prev) => (prev ? { ...prev, unreadCount: 0 } : result),
+      );
       queryClient.setQueryData<UnreadCountResult>(
         notificationKeys.unreadCount(),
         result,
@@ -213,10 +232,7 @@ export function useMarkAllNotificationsRead() {
       toast.success('همه اعلانات به‌عنوان خوانده‌شده علامت‌گذاری شدند.');
     },
     onError: (error) => {
-      showNotificationError(
-        error,
-        'علامت‌گذاری همه اعلانات انجام نشد.',
-      );
+      showNotificationError(error, 'علامت‌گذاری همه اعلانات انجام نشد.');
     },
   });
 }
@@ -227,11 +243,16 @@ export function useDeleteNotification() {
     mutationFn: (id: string) => deleteNotificationById(id),
     onSuccess: (_, id) => {
       let deletedWasUnread = false;
+      let deletedGroupId: string | undefined;
       updateCachedLists(queryClient, (old) => {
-        const hadUnreadTarget = old.pages.some((page) =>
-          page.items.some((entry) => entry.id === id && entry.unread),
-        );
-        if (hadUnreadTarget) deletedWasUnread = true;
+        const target = old.pages
+          .flatMap((page) => page.items)
+          .find((entry) => entry.id === id);
+        const hadUnreadTarget = Boolean(target?.unread);
+        if (hadUnreadTarget) {
+          deletedWasUnread = true;
+          deletedGroupId ??= target?.groupId ?? undefined;
+        }
         return {
           ...old,
           pages: old.pages.map((page, index) => ({
@@ -245,28 +266,25 @@ export function useDeleteNotification() {
         };
       });
       if (deletedWasUnread) {
+        const decrement = (prev?: UnreadCountResult) =>
+          prev
+            ? { ...prev, unreadCount: Math.max(0, prev.unreadCount - 1) }
+            : prev;
         queryClient.setQueryData<UnreadCountResult>(
           notificationKeys.unreadCount(),
-          (prev) =>
-            prev
-              ? { ...prev, unreadCount: Math.max(0, prev.unreadCount - 1) }
-              : prev,
+          decrement,
         );
+        if (deletedGroupId) {
+          queryClient.setQueryData<UnreadCountResult>(
+            notificationKeys.unreadCount(deletedGroupId),
+            decrement,
+          );
+        }
       }
       toast.info('اعلان حذف شد.');
     },
     onError: (error) => {
       showNotificationError(error, 'حذف اعلان انجام نشد.');
     },
-  });
-}
-
-export function useNotificationAttachmentUrl(attachmentId: string | null) {
-  return useQuery({
-    queryKey: notificationKeys.attachmentUrl(attachmentId ?? ''),
-    queryFn: ({ signal }) =>
-      getNotificationAttachmentUrl(attachmentId ?? '', signal),
-    enabled: Boolean(attachmentId),
-    staleTime: ATTACHMENT_URL_STALE_MS,
   });
 }

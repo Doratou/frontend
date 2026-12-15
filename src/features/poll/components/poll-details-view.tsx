@@ -14,7 +14,7 @@ import {
 import { ConfirmDialog } from '@/components/custom/confirm-dialog';
 import { Button } from '@/components/ui/button';
 import { formatPollPeriod } from '@/features/poll/format';
-import { useCurrentGroupId } from '@/features/poll/hooks/use-current-group-id';
+import { useGroupId } from '@/hooks/use-group-id';
 import { useIsPollOwner } from '@/features/poll/hooks/use-is-poll-owner';
 import {
   useClosePoll,
@@ -147,7 +147,7 @@ export function PollDetailsView({
   onShowVoters,
 }: PollDetailsViewProps) {
   const questionId = useId();
-  const groupId = useCurrentGroupId();
+  const groupId = useGroupId();
   const isOwner = useIsPollOwner(poll.createdByMemberId);
   const navigate = useNavigate();
   const vote = useVotePoll(groupId);
@@ -324,7 +324,9 @@ export function PollDetailsView({
 
       <ConfirmDialog
         open={confirming === 'close'}
-        onOpenChange={(open) => setConfirming(open ? 'close' : null)}
+        onOpenChange={(open) => {
+          if (!closePoll.isPending) setConfirming(open ? 'close' : null);
+        }}
         title="پایان نظرسنجی"
         description="با پایان نظرسنجی، دیگر کسی نمی‌تواند رأی بدهد یا رأی خود را تغییر دهد. آیا مطمئن هستید؟"
         confirmLabel="پایان نظرسنجی"
@@ -336,7 +338,9 @@ export function PollDetailsView({
       />
       <ConfirmDialog
         open={confirming === 'delete'}
-        onOpenChange={(open) => setConfirming(open ? 'delete' : null)}
+        onOpenChange={(open) => {
+          if (!deletePoll.isPending) setConfirming(open ? 'delete' : null);
+        }}
         title="حذف نظرسنجی"
         description="نظرسنجی و همه‌ی رأی‌های آن برای همیشه حذف می‌شود و قابل بازیابی نیست. آیا مطمئن هستید؟"
         confirmLabel="حذف نظرسنجی"

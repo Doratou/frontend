@@ -1,11 +1,11 @@
 import type { Dispatch, SetStateAction } from 'react';
 import { useOutletContext } from 'react-router';
+import type { AuthView } from '@/features/auth/config';
 import type {
   OtpChallenge,
   RegistrationInput,
   ResetGrant,
-} from '@/features/auth/api/contracts';
-import type { AuthView } from '@/features/auth/config';
+} from '@/features/auth/types';
 
 export interface AuthFlowContext {
   view: AuthView;

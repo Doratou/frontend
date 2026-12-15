@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from '@/components/custom/toast';
-import { useAuthStore } from '@/features/auth/stores/auth-store';
+import { useAuthStore } from '@/stores/auth-store';
 import type { AuthTokens, SessionUser } from '@/features/auth/types';
 
 export const SIGN_IN_REDIRECT_DELAY_MS = 1500;

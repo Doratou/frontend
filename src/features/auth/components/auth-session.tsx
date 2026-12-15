@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { installAuthHeaders } from '@/features/auth/api/auth-api';
 import { authKeys } from '@/features/auth/api/query-keys';
-import { useAuthStore } from '@/features/auth/stores/auth-store';
+import { useAuthStore } from '@/stores/auth-store';
 
 export function AuthSession() {
   const client = useQueryClient();

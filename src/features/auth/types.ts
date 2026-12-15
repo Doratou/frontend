@@ -1,22 +1,73 @@
 // Frontend domain types; Bruno DTOs are mapped in api/contracts.ts.
-export type SystemRole = 'USER' | 'ADMIN';
-export type UserStatus = 'ACTIVE' | 'INACTIVE';
+import type {
+  AuthTokens,
+  SessionUser,
+  SystemRole,
+  UserStatus,
+} from '@/lib/auth-types';
 
-export interface SessionUser {
-  id: string;
-  displayName: string;
-  systemRole: SystemRole;
-  status: UserStatus;
-  email?: string | null;
-  phone?: string | null;
-  friendCode?: string | null;
-  avatarAttachmentId?: number | string | null;
-  wallet?: number;
+export type { AuthTokens, SessionUser, SystemRole, UserStatus };
+
+export type CodePurpose =
+  'login' | 'signup' | 'password-reset' | 'contact-verify';
+
+// Local UI state; Bruno identifies OTP sessions by identifier, not challenge IDs.
+export interface OtpChallenge {
+  identifier: string;
+  purpose: CodePurpose;
+  codeLength: number;
+  expiresAt: number;
+  resendAt: number;
 }
 
-export interface AuthTokens {
-  accessToken: string;
-  accessTokenExpiresAt: number;
-  refreshToken: string;
-  refreshTokenExpiresAt: number;
+// The backend keeps the verified identifier in Redis for 15 minutes.
+export interface ResetGrant {
+  identifier: string;
+  expiresAt: number;
+}
+
+export interface CaptchaSolution {
+  id: string;
+  code: string;
+}
+
+export interface RegistrationInput {
+  identifier: string;
+  password: string;
+}
+
+export interface AuthApi {
+  signIn: (
+    input: { identifier: string; password: string },
+    signal?: AbortSignal,
+  ) => Promise<SessionUser>;
+  signUp: (
+    input: RegistrationInput,
+    signal?: AbortSignal,
+  ) => Promise<SessionUser>;
+  requestCode: (
+    input: {
+      identifier: string;
+      purpose: CodePurpose;
+      captcha?: CaptchaSolution;
+    },
+    signal?: AbortSignal,
+  ) => Promise<OtpChallenge>;
+  verifyCode: (
+    input: { identifier: string; code: string },
+    signal?: AbortSignal,
+  ) => Promise<void>;
+  signInWithOtp: (
+    input: { identifier: string },
+    signal?: AbortSignal,
+  ) => Promise<SessionUser>;
+  changePassword: (
+    input: { oldPassword: string; newPassword: string },
+    signal?: AbortSignal,
+  ) => Promise<void>;
+  resetPassword: (
+    input: { identifier: string; password: string; captcha?: CaptchaSolution },
+    signal?: AbortSignal,
+  ) => Promise<void>;
+  logout: (signal?: AbortSignal) => Promise<void>;
 }

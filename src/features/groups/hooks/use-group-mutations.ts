@@ -8,6 +8,7 @@ import {
 } from '@/features/groups/api/create-group';
 import { respondDirectInvite } from '@/features/groups/api/get-invitations';
 import { groupKeys } from '@/features/groups/api/query-keys';
+import type { GroupInvitation } from '@/features/groups/types';
 import { getApiErrorMessage } from '@/lib/api/error';
 
 export function useCreateGroup() {
@@ -15,8 +16,17 @@ export function useCreateGroup() {
 
   return useMutation({
     mutationFn: (input: CreateGroupInput) => createGroup(input),
-    onSuccess: (created) => {
-      toast.success(`اکیپ «${created.title}» ساخته شد`);
+    onSuccess: ({ group, coverFailed, invitesFailed }) => {
+      toast.success(`اکیپ «${group.title}» ساخته شد`);
+      if (coverFailed || invitesFailed) {
+        const failedParts = [
+          coverFailed ? 'بارگذاری تصویر اکیپ' : null,
+          invitesFailed ? 'ارسال دعوت‌نامه‌ها' : null,
+        ].filter(Boolean);
+        toast.warning(
+          `${failedParts.join(' و ')} ناموفق بود؛ می‌توانید از تنظیمات اکیپ دوباره تلاش کنید.`,
+        );
+      }
       void queryClient.invalidateQueries({ queryKey: groupKeys.lists() });
     },
     onError: (error) => {
@@ -63,7 +73,17 @@ export function useRespondInvite() {
       } else {
         toast.info(`دعوت «${variables.groupName}» رد شد`);
       }
-      void queryClient.invalidateQueries({ queryKey: groupKeys.invitations() });
+      const invitesKey = groupKeys.invitations();
+      const currentInvites =
+        queryClient.getQueryData<GroupInvitation[]>(invitesKey);
+      if (currentInvites) {
+        queryClient.setQueryData<GroupInvitation[]>(
+          invitesKey,
+          currentInvites.filter((inv) => inv.id !== variables.inviteId),
+        );
+      } else {
+        void queryClient.invalidateQueries({ queryKey: invitesKey });
+      }
     },
     onError: (error) => {
       toast.error('پاسخ به دعوت‌نامه انجام نشد', {

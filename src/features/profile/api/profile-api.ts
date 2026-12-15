@@ -1,18 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { z } from 'zod';
 import { apiClient } from '@/lib/api/client';
+import { successEnvelopeSchema } from '@/lib/api/envelope';
 import { ApiError } from '@/lib/api/error';
 import type { UserProfile } from '../types';
 import {
   deleteAccountDtoSchema,
   mapUserDtoToProfile,
-  profileEnvelopeSchema,
   profileUserDtoSchema,
 } from './contracts';
 import { profileKeys } from './query-keys';
 
 function parseEnvelopeData<T>(payload: unknown, schema: z.ZodType<T>): T {
-  const envelope = profileEnvelopeSchema.safeParse(payload);
+  const envelope = successEnvelopeSchema.safeParse(payload);
   if (!envelope.success) {
     throw new ApiError('پاسخ سرور معتبر نیست. دوباره تلاش کنید.');
   }
@@ -98,30 +98,11 @@ export async function deleteMyAccount(signal?: AbortSignal): Promise<void> {
   parseEnvelopeData(response.data, deleteAccountDtoSchema);
 }
 
-export function useMyProfileQuery(options?: {
-  enabled?: boolean;
-  onData?: (profile: UserProfile) => void;
-}) {
+export function useMyProfileQuery(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: profileKeys.me(),
-    queryFn: async ({ signal }) => {
-      const profile = await getMyProfile(signal);
-      options?.onData?.(profile);
-      return profile;
-    },
+    queryFn: ({ signal }) => getMyProfile(signal),
     enabled: options?.enabled ?? true,
-  });
-}
-
-export function useProfileUpdateMutation<TInput = void>(
-  mutationFn: (input: TInput) => Promise<UserProfile>,
-) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (input: TInput) => mutationFn(input),
-    onSuccess: (next) => {
-      queryClient.setQueryData(profileKeys.me(), next);
-    },
   });
 }
 

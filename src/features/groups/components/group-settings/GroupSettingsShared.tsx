@@ -3,23 +3,31 @@ import { Archive, Wallet, X } from 'lucide-react';
 import { LoadingButton } from '@/components/custom/loading-button';
 import { cn } from '@/lib/utils';
 import { GROUP_STATUS_LABELS } from '../../constants';
-import type { GroupStatus } from '../../types';
+import type { GroupListStatus, GroupStatus } from '../../types';
 
-export function StatusChip({ status }: { status: GroupStatus }) {
+export function StatusChip({
+  status,
+  label,
+}: {
+  status: GroupStatus | GroupListStatus;
+  label?: string;
+}) {
+  const resolvedLabel = label ?? GROUP_STATUS_LABELS[status];
+
   if (status === 'SETTLING') {
     return (
       <span className="inline-flex h-6.5 items-center gap-1.5 rounded-full border border-info-40 bg-info-10/95 px-2.5 text-caption font-medium text-info-50">
         <Wallet className="size-3.5 text-info-50" aria-hidden="true" />
-        {GROUP_STATUS_LABELS.SETTLING}
+        <span dir="auto">{resolvedLabel}</span>
       </span>
     );
   }
 
-  if (status === 'CLOSED') {
+  if (status === 'CLOSED' || status === 'ARCHIVED') {
     return (
       <span className="inline-flex h-6.5 items-center gap-1 rounded-full border border-primary-30 bg-white/95 px-2.5 text-caption font-medium text-primary-70">
         <Archive className="size-3.5 text-primary-60" aria-hidden="true" />
-        {GROUP_STATUS_LABELS.CLOSED}
+        <span dir="auto">{resolvedLabel}</span>
       </span>
     );
   }
@@ -27,7 +35,7 @@ export function StatusChip({ status }: { status: GroupStatus }) {
   return (
     <span className="inline-flex h-6.5 items-center gap-1.5 rounded-full border border-secondary-60 bg-white/95 px-2.5 text-caption font-medium text-secondary-80">
       <span className="size-2 rounded-full bg-success-40" />
-      {GROUP_STATUS_LABELS.ACTIVE}
+      <span dir="auto">{resolvedLabel}</span>
     </span>
   );
 }

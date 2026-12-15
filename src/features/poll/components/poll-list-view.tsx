@@ -5,9 +5,8 @@ import { ErrorState } from '@/components/custom/error-state';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { GroupPageHeader } from '@/components/custom/group-page-header';
-import { usePolls } from '@/features/poll/api/get-polls';
-import { useCurrentGroupId } from '@/features/poll/hooks/use-current-group-id';
-import { useMyMemberId } from '@/features/poll/hooks/use-my-member-id';
+import { useGroupId } from '@/hooks/use-group-id';
+import { usePolls } from '@/features/poll/hooks/use-polls';
 import { cn } from '@/lib/utils';
 import { CreatePollDialog } from './create-poll-dialog';
 import { PollCard } from './poll-card';
@@ -59,9 +58,7 @@ function PollListSkeleton() {
 }
 
 export function PollListView() {
-  const groupId = useCurrentGroupId();
-  // Loads the group members early so owner actions are ready when a details dialog opens.
-  useMyMemberId();
+  const groupId = useGroupId();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const { data, isPending, isError, error, refetch, isRefetching } =
     usePolls(groupId);
@@ -70,7 +67,8 @@ export function PollListView() {
   const closedPolls = data?.filter((poll) => poll.status === 'closed') ?? [];
 
   return (
-    <div className="flex flex-col gap-3">
+    // p-4 is the mobile page margin; from md up the layout provides its own spacing.
+    <div className="flex flex-col gap-3 p-4 md:p-0">
       <GroupPageHeader
         title="نظرسنجی"
         logo={<BarChart2 className="size-5" />}
@@ -80,9 +78,9 @@ export function PollListView() {
             radius="md"
             endIcon={<Plus className="size-4" />}
             onClick={() => setIsCreateOpen(true)}
-            className="shrink-0 max-[400px]:w-8.75 max-[400px]:px-0"
+            className="shrink-0 max-sm:w-8.75 max-sm:gap-0 max-sm:px-0"
           >
-            <span className="max-[400px]:sr-only">نظرسنجی جدید</span>
+            <span className="max-sm:sr-only">نظرسنجی جدید</span>
           </Button>
         }
       />

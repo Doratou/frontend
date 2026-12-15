@@ -14,7 +14,7 @@ export function Switch({
       dir="ltr"
       data-slot="switch"
       className={cn(
-        'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full bg-neutral-30 p-0.5 outline-hidden transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-checked:bg-secondary-60 data-disabled:cursor-not-allowed data-disabled:opacity-50 motion-reduce:transition-none',
+        'relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full bg-neutral-30 p-0.5 outline-hidden transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-checked:bg-secondary-60 data-disabled:cursor-not-allowed data-disabled:opacity-50 motion-reduce:transition-none',
         className,
       )}
       {...props}

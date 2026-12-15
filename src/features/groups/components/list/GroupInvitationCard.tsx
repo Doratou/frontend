@@ -1,16 +1,19 @@
-import { Check, User, Users, X } from 'lucide-react';
+import { Check, Users, X } from 'lucide-react';
+import { UserAvatar } from '@/components/custom/user-avatar';
 import { Button } from '@/components/ui/button';
 import type { GroupInvitation } from '@/features/groups/types';
 import { toPersianDigits } from '@/utils/format';
 
 interface GroupInvitationCardProps {
   invitation: GroupInvitation;
+  isBusy?: boolean;
   onAccept: (invitation: GroupInvitation) => void;
   onReject: (invitation: GroupInvitation) => void;
 }
 
 export function GroupInvitationCard({
   invitation,
+  isBusy = false,
   onAccept,
   onReject,
 }: GroupInvitationCardProps) {
@@ -36,18 +39,12 @@ export function GroupInvitationCard({
           </h3>
 
           <div className="flex items-center gap-1.5 text-caption text-primary-70">
-            {invitation.inviterAvatarSrc ? (
-              <img
-                src={invitation.inviterAvatarSrc}
-                alt={invitation.inviterName}
-                draggable={false}
-                className="size-4 shrink-0 rounded-full object-cover"
-              />
-            ) : (
-              <span className="grid size-4 shrink-0 place-items-center rounded-full bg-accent-20 text-accent-70">
-                <User className="size-2.5" aria-hidden="true" />
-              </span>
-            )}
+            <UserAvatar
+              name={invitation.inviterName}
+              avatarUrl={invitation.inviterAvatarSrc}
+              size="xs"
+              className="size-4 bg-accent-20 text-[9px] text-accent-70"
+            />
             <span className="truncate">
               <strong className="font-medium">{invitation.inviterName}</strong>{' '}
               شما را دعوت کرده
@@ -55,8 +52,17 @@ export function GroupInvitationCard({
           </div>
 
           <p className="truncate text-caption text-neutral-60">
-            {toPersianDigits(invitation.memberCount)} عضو ·{' '}
-            {invitation.startDateLabel} · {invitation.invitedAtLabel}
+            {[
+              invitation.memberCount != null
+                ? `${toPersianDigits(invitation.memberCount)} عضو`
+                : null,
+              invitation.startDateLabel ?? null,
+              invitation.startDateLabel
+                ? invitation.invitedAtLabel
+                : `دعوت در ${invitation.invitedAtLabel}`,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </p>
         </div>
       </div>
@@ -66,6 +72,7 @@ export function GroupInvitationCard({
           type="button"
           size="md"
           radius="lg"
+          disabled={isBusy}
           onClick={() => onAccept(invitation)}
           endIcon={<Check className="size-3.5" aria-hidden="true" />}
           className="h-8.5 w-full justify-center bg-success-50 text-caption font-medium text-white hover:bg-success-60 active:bg-success-60"
@@ -77,6 +84,7 @@ export function GroupInvitationCard({
           variant="outline"
           size="md"
           radius="lg"
+          disabled={isBusy}
           onClick={() => onReject(invitation)}
           endIcon={<X className="size-3.5" aria-hidden="true" />}
           className="h-8.5 w-full justify-center border-danger-30 bg-white text-caption font-medium text-danger-50 hover:bg-danger-10 active:bg-danger-10"

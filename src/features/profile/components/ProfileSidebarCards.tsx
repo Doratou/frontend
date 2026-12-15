@@ -1,12 +1,6 @@
 import { useId, useState } from 'react';
-import {
-  Bell,
-  ChevronDown,
-  LogOut,
-  Send,
-  Trash2,
-  type LucideIcon,
-} from 'lucide-react';
+import { Bell, ChevronDown, LogOut, Send, Trash2, type LucideIcon } from 'lucide-react';
+import telegramIcon from '@/assets/profile/telegram.svg';
 import { ConfirmDialog } from '@/components/custom/confirm-dialog';
 import { LoadingButton } from '@/components/custom/loading-button';
 import { Button } from '@/components/ui/button';
@@ -16,50 +10,55 @@ import type { ProfilePreferences } from '../types';
 
 export interface ProfileTelegramCardProps {
   isConnected: boolean;
-  embedded?: boolean;
   onToggleConnection: () => void;
 }
 
 export function ProfileTelegramCard({
   isConnected,
-  embedded = false,
   onToggleConnection,
 }: ProfileTelegramCardProps) {
   return (
     <section
       aria-label="ربات تلگرام"
-      className={cn(
-        'flex flex-col gap-3.5',
-        !embedded &&
-          'rounded-[20px] border border-white bg-white/95 p-4.5 shadow-[0_4px_14px_rgba(58,53,135,0.05)] md:p-5 dark:border-border dark:bg-muted/45 dark:shadow-none',
-      )}
+      className="relative isolate flex flex-col gap-3.5 overflow-hidden rounded-[20px] border border-white bg-gradient-to-br from-white via-white to-info-10/50 p-[17px] shadow-[0_4px_18px_rgba(58,53,135,0.05)] transition-shadow duration-200 hover:shadow-[0_8px_24px_rgba(58,53,135,0.08)] sm:gap-4 sm:p-5"
     >
-      <div className="flex items-center justify-between gap-2.5">
-        <div className="flex min-w-0 items-center gap-2.5">
+      <Send
+        aria-hidden="true"
+        className="pointer-events-none absolute -end-4 -bottom-4 -z-10 size-24 rotate-[-12deg] text-info-50 opacity-[0.06]"
+      />
+
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
           <div
             aria-hidden="true"
-            className="flex size-10.5 shrink-0 items-center justify-center rounded-[13px] bg-info-10 text-info-50 dark:bg-info-60/20 dark:text-info-20"
+            className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-white shadow-[0_2px_10px_rgba(58,53,135,0.12)] ring-4 ring-info-10"
           >
-            <Send className="size-5" />
+            <img
+              src={telegramIcon}
+              alt=""
+              width={28}
+              height={28}
+              className="size-7 object-contain"
+            />
           </div>
-          <h2 className="truncate text-heading-6 text-primary-80 dark:text-foreground">
+          <h2 className="truncate text-heading-6 leading-6 font-bold text-primary-80">
             ربات تلگرام
           </h2>
         </div>
 
         <span
           className={cn(
-            'inline-flex h-7 shrink-0 items-center rounded-lg border-[1.5px] px-2.5 text-caption font-semibold',
+            'inline-flex h-8 shrink-0 items-center rounded-[8px] border-[1.5px] px-3 text-caption font-semibold',
             isConnected
-              ? 'border-success-50 bg-success-10 text-success-60 dark:border-success-40/60 dark:bg-success-60/20 dark:text-success-20'
-              : 'border-accent-40 bg-accent-10 text-accent-70 dark:border-accent-40/60 dark:bg-accent-80/25 dark:text-accent-30',
+              ? 'border-success-50 bg-success-10 text-success-60'
+              : 'border-accent-40 bg-accent-10 text-accent-60',
           )}
         >
           {isConnected ? 'متصل شده' : 'متصل نشده'}
         </span>
       </div>
 
-      <p className="text-caption leading-5 text-neutral-70 dark:text-muted-foreground">
+      <p className="text-caption leading-[18px] text-neutral-70">
         {isConnected
           ? 'حساب شما به ربات دوراتو متصل است و اعلان‌ها در تلگرام ارسال می‌شوند.'
           : 'حساب خود را به ربات دوراتو وصل کنید تا اعلان‌ها و یادآوری‌ها را در تلگرام دریافت کنید.'}
@@ -70,8 +69,8 @@ export function ProfileTelegramCard({
         variant={isConnected ? 'outline' : 'default'}
         size="lg"
         onClick={onToggleConnection}
-        startIcon={<Send className="size-4" />}
-        className="h-10 w-full touch-manipulation rounded-xl text-button-md"
+        startIcon={<Send className="size-5" />}
+        className="h-[42px] w-full cursor-pointer touch-manipulation rounded-[12px] text-button-lg font-medium transition-transform active:scale-[0.99]"
       >
         {isConnected ? 'قطع اتصال تلگرام' : 'اتصال به تلگرام'}
       </Button>
@@ -105,12 +104,12 @@ function SettingsToggleRow({
         className,
       )}
     >
-      <div className="flex min-w-0 items-center gap-2.5">
+      <div className="flex min-w-0 items-center gap-3">
         <div
           aria-hidden="true"
-          className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary-10 text-primary-70 dark:bg-muted dark:text-primary-30"
+          className="flex size-9 shrink-0 items-center justify-center rounded-[12px] bg-primary-10 text-primary-70"
         >
-          <Icon className="size-4.5" />
+          <Icon className="size-[18px]" />
         </div>
         <label
           htmlFor={id}
@@ -119,10 +118,10 @@ function SettingsToggleRow({
             disabled ? 'cursor-not-allowed' : 'cursor-pointer',
           )}
         >
-          <span className="truncate text-button-sm text-neutral-80 dark:text-foreground">
+          <span className="truncate text-button-sm font-medium text-neutral-80">
             {title}
           </span>
-          <span className="truncate text-caption text-neutral-70 dark:text-muted-foreground">
+          <span className="truncate text-caption text-neutral-70">
             {description}
           </span>
         </label>
@@ -132,7 +131,7 @@ function SettingsToggleRow({
         disabled={disabled}
         checked={checked}
         onCheckedChange={onCheckedChange}
-        className="data-checked:bg-primary-70 dark:data-checked:bg-primary-40"
+        className="data-checked:bg-primary-70"
       />
     </div>
   );
@@ -141,7 +140,6 @@ function SettingsToggleRow({
 export interface ProfileSettingsCardProps {
   preferences: ProfilePreferences;
   isTelegramConnected: boolean;
-  mobileExtraContent?: React.ReactNode;
   onChangePreference: <K extends keyof ProfilePreferences>(
     key: K,
     value: ProfilePreferences[K],
@@ -151,7 +149,6 @@ export interface ProfileSettingsCardProps {
 export function ProfileSettingsCard({
   preferences,
   isTelegramConnected,
-  mobileExtraContent,
   onChangePreference,
 }: ProfileSettingsCardProps) {
   const [isMobileExpanded, setIsMobileExpanded] = useState(false);
@@ -159,15 +156,15 @@ export function ProfileSettingsCard({
   return (
     <section
       aria-label="تنظیمات"
-      className="flex h-full flex-col rounded-[20px] border border-white bg-white/95 p-4.5 shadow-[0_4px_14px_rgba(58,53,135,0.05)] md:p-5 dark:border-border dark:bg-muted/45 dark:shadow-none"
+      className="flex h-full flex-col rounded-[20px] border border-white bg-white p-[17px] shadow-[0_4px_18px_rgba(58,53,135,0.05)] transition-shadow duration-200 hover:shadow-[0_8px_24px_rgba(58,53,135,0.08)] sm:p-5"
     >
       <div className="relative flex items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-0.5 md:pb-2">
-          <h2 className="text-heading-6 text-primary-80 md:text-heading-5 dark:text-foreground">
+          <h2 className="text-heading-5 leading-7 font-bold text-primary-80">
             تنظیمات
           </h2>
-          <p className="text-caption text-neutral-70 dark:text-muted-foreground">
-            ظاهر و اعلان‌های حساب شما
+          <p className="text-caption leading-[18px] text-neutral-70">
+            اعلان‌های حساب شما
           </p>
         </div>
 
@@ -179,7 +176,7 @@ export function ProfileSettingsCard({
           aria-expanded={isMobileExpanded}
           aria-label={isMobileExpanded ? 'بستن تنظیمات' : 'نمایش تنظیمات'}
           onClick={() => setIsMobileExpanded((open) => !open)}
-          className="size-8.5 shrink-0 border-primary-20 bg-primary-10/70 text-primary-70 after:absolute after:inset-0 hover:bg-primary-10 md:hidden md:after:hidden"
+          className="size-8.5 shrink-0 cursor-pointer border-primary-20 bg-primary-10/70 text-primary-70 after:absolute after:inset-0 hover:bg-primary-10 md:hidden md:after:hidden"
         >
           <ChevronDown
             aria-hidden="true"
@@ -207,7 +204,7 @@ export function ProfileSettingsCard({
           }
         />
 
-        <div className="h-px w-full bg-primary-10 dark:bg-border/70" />
+        <div className="h-px w-full bg-primary-10" />
 
         <SettingsToggleRow
           icon={Send}
@@ -224,12 +221,6 @@ export function ProfileSettingsCard({
             onChangePreference('telegramNotifications', checked)
           }
         />
-
-        {mobileExtraContent && (
-          <div className="flex flex-col gap-3.5 pt-3 md:hidden">
-            {mobileExtraContent}
-          </div>
-        )}
       </div>
     </section>
   );
@@ -254,21 +245,21 @@ export function ProfileAccountActionsCard({
     <>
       <section
         aria-label="عملیات حساب کاربری"
-        className="grid grid-cols-1 rounded-[20px] border border-white bg-white/95 p-4 shadow-[0_4px_14px_rgba(58,53,135,0.05)] md:grid-cols-2 md:p-5 dark:border-border dark:bg-muted/45 dark:shadow-none"
+        className="grid grid-cols-1 rounded-[20px] border border-white bg-white p-[17px] shadow-[0_4px_18px_rgba(58,53,135,0.05)] transition-shadow duration-200 hover:shadow-[0_8px_24px_rgba(58,53,135,0.08)] md:grid-cols-2 md:p-5"
       >
         <div className="flex flex-col gap-3 pb-3.5 sm:flex-row sm:items-center sm:justify-between md:pe-5 md:pb-0">
           <div className="flex min-w-0 items-center gap-3">
             <div
               aria-hidden="true"
-              className="flex size-10.5 shrink-0 items-center justify-center rounded-[13px] bg-primary-10 text-primary-70 dark:bg-muted dark:text-primary-30"
+              className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-white text-primary-70 shadow-[0_2px_10px_rgba(58,53,135,0.12)] ring-4 ring-primary-10"
             >
               <LogOut className="size-5 rtl:-scale-x-100" />
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-bold text-neutral-80 dark:text-foreground">
+              <p className="text-button-sm font-bold text-neutral-80">
                 خروج از حساب
               </p>
-              <p className="text-caption text-neutral-70 dark:text-muted-foreground">
+              <p className="text-caption leading-[18px] text-neutral-70">
                 از این دستگاه خارج می‌شوید.
               </p>
             </div>
@@ -281,25 +272,25 @@ export function ProfileAccountActionsCard({
             loadingText="در حال خروج…"
             onClick={onLogout}
             startIcon={<LogOut className="size-4 rtl:-scale-x-100" />}
-            className="h-9 w-full shrink-0 touch-manipulation rounded-[10px] px-3.5 text-button-sm sm:w-auto"
+            className="h-[35px] w-full shrink-0 cursor-pointer touch-manipulation rounded-[10px] border-primary-70 px-3.5 text-button-md text-primary-70 transition-all hover:bg-primary-10 active:scale-95 sm:w-auto"
           >
             خروج
           </LoadingButton>
         </div>
 
-        <div className="flex flex-col gap-3 border-t border-primary-10 pt-3.5 sm:flex-row sm:items-center sm:justify-between md:border-s md:border-t-0 md:ps-5 md:pt-0 dark:border-border/70">
+        <div className="flex flex-col gap-3 border-t border-primary-10 pt-3.5 sm:flex-row sm:items-center sm:justify-between md:border-s md:border-t-0 md:ps-5 md:pt-0">
           <div className="flex min-w-0 items-center gap-3">
             <div
               aria-hidden="true"
-              className="flex size-10.5 shrink-0 items-center justify-center rounded-[13px] bg-danger-10 text-danger-50 dark:bg-danger-60/20 dark:text-danger-20"
+              className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-white text-danger-50 shadow-[0_2px_10px_rgba(166,31,35,0.12)] ring-4 ring-danger-10"
             >
               <Trash2 className="size-5" />
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-bold text-destructive">
+              <p className="text-button-sm font-bold text-danger-50">
                 حذف حساب کاربری
               </p>
-              <p className="text-caption text-neutral-70 dark:text-muted-foreground">
+              <p className="text-caption leading-[18px] text-neutral-70">
                 این کار قابل بازگشت نیست.
               </p>
             </div>
@@ -310,7 +301,7 @@ export function ProfileAccountActionsCard({
             variant="outline"
             onClick={() => setDeleteDialogOpen(true)}
             startIcon={<Trash2 className="size-4" />}
-            className="h-9 w-full shrink-0 touch-manipulation rounded-[10px] border-danger-50 bg-danger-10 px-3.5 text-button-sm text-danger-50 hover:bg-danger-20/70 active:bg-danger-20 sm:w-auto dark:border-danger-30/60 dark:bg-danger-60/20 dark:text-danger-20 dark:hover:bg-danger-60/30"
+            className="h-[35px] w-full shrink-0 cursor-pointer touch-manipulation rounded-[10px] border-danger-50 bg-danger-10 px-3 text-button-md text-danger-50 transition-all hover:bg-danger-20/70 active:scale-95 active:bg-danger-20 sm:w-auto"
           >
             حذف حساب
           </Button>

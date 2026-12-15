@@ -1,17 +1,22 @@
-import { useSearchParams } from 'react-router';
+import { useParams, useSearchParams } from 'react-router';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { getApiErrorMessage } from '@/lib/api/error';
 import {
   useDeleteNotification,
   useMarkAllNotificationsRead,
   useNotificationsInfiniteQuery,
-  useUnreadNotificationsCount,
 } from '../hooks/use-notifications';
 import type { NotificationItem } from '../types';
 import { NotificationDetails } from './NotificationDetails';
 import { NotificationList } from './NotificationList';
 
-export function NotificationsPageView() {
+export function NotificationsPageView({
+  groupId: propGroupId,
+}: {
+  groupId?: string;
+} = {}) {
+  const { groupId: paramGroupId } = useParams<{ groupId?: string }>();
+  const groupId = propGroupId ?? paramGroupId;
   const [searchParams, setSearchParams] = useSearchParams();
   const isDesktop = useMediaQuery('(min-width: 1024px)');
 
@@ -25,13 +30,12 @@ export function NotificationsPageView() {
     isFetchingNextPage,
     fetchNextPage,
     refetch,
-  } = useNotificationsInfiniteQuery();
+  } = useNotificationsInfiniteQuery({ groupId });
 
-  const { data: unreadData } = useUnreadNotificationsCount();
   const markAllReadMutation = useMarkAllNotificationsRead();
   const deleteMutation = useDeleteNotification();
 
-  const unreadCount = unreadData?.unreadCount ?? latestUnreadCount;
+  const unreadCount = latestUnreadCount;
 
   const paramId = searchParams.get('id');
   const activeNotification = paramId
@@ -40,11 +44,11 @@ export function NotificationsPageView() {
   const showMobileDetails = !isDesktop && activeNotification !== null;
 
   const handleSelect = (item: NotificationItem) => {
-    setSearchParams({ id: item.id });
+    setSearchParams({ id: item.id }, { replace: isDesktop });
   };
 
   const handleBack = () => {
-    setSearchParams({});
+    setSearchParams({}, { replace: true });
   };
 
   const handleMarkAllRead = () => {
@@ -55,7 +59,9 @@ export function NotificationsPageView() {
   const handleDelete = (id: string) => {
     deleteMutation.mutate(id, {
       onSuccess: () => {
-        setSearchParams({}, { replace: true });
+        setSearchParams((prev) => (prev.get('id') === id ? {} : prev), {
+          replace: true,
+        });
       },
     });
   };

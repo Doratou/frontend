@@ -109,7 +109,7 @@ export function HomeHeader({
       <header
         ref={headerRef}
         className={cn(
-          'relative z-30 flex h-12 w-full shrink-0 items-center justify-between rounded-xl border border-primary-70 bg-primary-10 px-2 md:h-14 md:rounded-2xl md:px-2.5 dark:border-primary-50/50 dark:bg-card',
+          'relative z-30 flex h-12 w-full shrink-0 items-center justify-between rounded-xl border border-primary-70 bg-primary-10 px-2 md:h-14 md:rounded-2xl md:px-2.5',
           className,
         )}
       >
@@ -140,7 +140,7 @@ export function HomeHeader({
 
           <h1
             dir="auto"
-            className="min-w-0 truncate text-start text-heading-mobile-4 text-primary-80 md:text-heading-4 dark:text-primary-10"
+            className="min-w-0 truncate text-start text-heading-mobile-4 text-primary-80 md:text-heading-4"
           >
             {title}
           </h1>
@@ -163,7 +163,7 @@ export function HomeHeader({
                 'relative flex size-8.5 shrink-0 touch-manipulation items-center justify-center rounded-[10px] border-[1.5px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:size-9.5 md:rounded-xl',
                 isNotificationsOpen
                   ? 'border-primary-70 bg-primary-60 text-white'
-                  : 'border-primary-20 bg-primary-10 text-primary-80 hover:border-primary-30 hover:bg-primary-20/40 dark:border-primary-50/40 dark:bg-muted dark:text-primary-10 dark:hover:bg-primary-70/40',
+                  : 'border-primary-20 bg-primary-10 text-primary-80 hover:border-primary-30 hover:bg-primary-20/40',
               )}
             >
               <Bell
@@ -178,7 +178,7 @@ export function HomeHeader({
                     'pointer-events-none absolute start-1.5 top-1.25 size-2.25 rounded-full border-[1.5px] bg-danger-40 transition-colors md:start-1.75 md:top-1.5 md:size-2.5',
                     isNotificationsOpen
                       ? 'border-primary-60'
-                      : 'border-primary-10 dark:border-muted',
+                      : 'border-primary-10',
                   )}
                 />
               ) : null}
@@ -195,10 +195,10 @@ export function HomeHeader({
               aria-haspopup="true"
               aria-controls={isProfileOpen ? profileMenuId : undefined}
               className={cn(
-                'flex h-8.5 shrink-0 touch-manipulation items-center gap-1 rounded-full border-[1.5px] bg-primary-10 py-0.5 ps-1.75 pe-0.75 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:h-9.5 md:py-0.75 md:ps-2 md:pe-0.75 dark:bg-muted',
+                'flex h-8.5 shrink-0 touch-manipulation items-center gap-1 rounded-full border-[1.5px] bg-primary-10 py-0.5 ps-1.75 pe-0.75 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:h-9.5 md:py-0.75 md:ps-2 md:pe-0.75',
                 isProfileOpen
-                  ? 'border-primary-60 dark:border-primary-30'
-                  : 'border-primary-20 hover:border-primary-30 hover:bg-primary-20/40 dark:border-primary-50/40 dark:hover:bg-primary-70/40',
+                  ? 'border-primary-60'
+                  : 'border-primary-20 hover:border-primary-30 hover:bg-primary-20/40',
               )}
             >
               <span
@@ -209,7 +209,7 @@ export function HomeHeader({
                 )}
               >
                 <ChevronDown
-                  className="size-3.5 text-primary-80 md:size-4 dark:text-primary-10"
+                  className="size-3.5 text-primary-80 md:size-4"
                   strokeWidth={2}
                 />
               </span>

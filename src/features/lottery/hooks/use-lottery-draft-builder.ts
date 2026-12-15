@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from '@/components/custom/toast';
 import { getLotteryErrorMessage } from '@/features/lottery/api/lottery-error';
@@ -13,11 +13,14 @@ export function useLotteryDraftBuilder(groupId: string) {
   const queryClient = useQueryClient();
   // The lottery whose copy is being prepared, to show progress on its button.
   const [pendingId, setPendingId] = useState<string | null>(null);
+  const buildingRef = useRef(false);
 
   const build = async (
     lotteryId: string,
     directory: LotteryMember[],
   ): Promise<LotteryDraft | null> => {
+    if (buildingRef.current) return null;
+    buildingRef.current = true;
     setPendingId(lotteryId);
     try {
       const lottery = await queryClient.fetchQuery(
@@ -30,6 +33,7 @@ export function useLotteryDraftBuilder(groupId: string) {
       });
       return null;
     } finally {
+      buildingRef.current = false;
       setPendingId(null);
     }
   };

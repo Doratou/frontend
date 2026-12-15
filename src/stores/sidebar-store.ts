@@ -13,5 +13,3 @@ export const useSidebarStore = create<SidebarStore>((set) => ({
   closeMobile: () => set({ isMobileOpen: false }),
   toggleMobile: () => set((state) => ({ isMobileOpen: !state.isMobileOpen })),
 }));
-
-export default useSidebarStore;

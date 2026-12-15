@@ -9,6 +9,7 @@ import {
   type ChangePasswordValues,
 } from '@/features/auth/schemas';
 import { applyAuthFieldErrors } from './auth-form-errors';
+import { PasswordPairFields } from './password-pair-fields';
 
 export function ChangePasswordForm({
   disabled,
@@ -53,21 +54,10 @@ export function ChangePasswordForm({
         error={form.formState.errors.oldPassword?.message}
         {...form.register('oldPassword')}
       />
-      <PasswordField
-        label="رمز عبور جدید"
-        fieldSize="lg"
-        autoComplete="new-password"
+      <PasswordPairFields
+        register={form.register}
+        errors={form.formState.errors}
         disabled={disabled}
-        error={form.formState.errors.password?.message}
-        {...form.register('password')}
-      />
-      <PasswordField
-        label="تأیید رمز عبور"
-        fieldSize="lg"
-        autoComplete="new-password"
-        disabled={disabled}
-        error={form.formState.errors.confirmPassword?.message}
-        {...form.register('confirmPassword')}
       />
       <LoadingButton
         type="submit"

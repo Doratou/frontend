@@ -1,59 +1,55 @@
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { KeyRound, MessageSquareText } from 'lucide-react';
 import googleIcon from '@/assets/auth/google.png';
 import { Button } from '@/components/ui/button';
 import { LoadingButton } from '@/components/custom/loading-button';
+import {
+  SegmentedSwitch,
+  type SegmentedOption,
+} from '@/components/custom/segmented-switch';
 import { isGoogleAuthEnabled } from '@/features/auth/lib/google-auth';
 import { useGoogleSignIn } from '@/features/auth/hooks/use-google-sign-in';
+
+type AuthMethod = 'password' | 'code';
+
+const AUTH_METHOD_OPTIONS: readonly SegmentedOption<AuthMethod>[] = [
+  {
+    id: 'password',
+    label: 'رمز عبور',
+    icon: <KeyRound aria-hidden="true" className="size-4 shrink-0" />,
+  },
+  {
+    id: 'code',
+    label: 'کد یکبار مصرف',
+    icon: <MessageSquareText aria-hidden="true" className="size-4 shrink-0" />,
+  },
+];
 
 export function AuthMethods({
   active,
   disabled,
 }: {
-  active: 'password' | 'code';
+  active: AuthMethod;
   disabled: boolean;
 }) {
+  const navigate = useNavigate();
+
+  const handleMethodChange = (method: AuthMethod) => {
+    if (disabled || method === active) return;
+    void navigate(method === 'password' ? '/login' : '/login/code');
+  };
+
   return (
-    <nav
-      aria-label="روش ورود"
-      className="flex h-(--auth-tabs-height) gap-1 rounded-sm border border-foreground p-1"
-    >
-      <Button
-        asChild
-        variant={active === 'password' ? 'default' : 'ghost'}
-        radius="md"
-        disabled={disabled}
-        hoverScale={1}
-        pressScale={1}
-        startIcon={<KeyRound />}
-        className="h-full min-w-0 flex-1 gap-1 px-1 text-caption sm:gap-2 sm:text-button-sm [&_svg]:size-4.5"
-      >
-        <Link
-          to="/login"
-          aria-current={active === 'password' ? 'page' : undefined}
-        >
-          رمز عبور
-        </Link>
-      </Button>
-      <Button
-        asChild
-        variant={active === 'code' ? 'default' : 'ghost'}
-        radius="md"
-        disabled={disabled}
-        hoverScale={1}
-        pressScale={1}
-        tone="secondary"
-        startIcon={<MessageSquareText />}
-        className="h-full min-w-0 flex-1 gap-1 px-1 text-caption sm:gap-2 sm:text-button-sm [&_svg]:size-4.5"
-      >
-        <Link
-          to="/login/code"
-          aria-current={active === 'code' ? 'page' : undefined}
-        >
-          کد یکبار مصرف
-        </Link>
-      </Button>
-    </nav>
+    <SegmentedSwitch
+      options={AUTH_METHOD_OPTIONS}
+      value={active}
+      onChange={handleMethodChange}
+      tone="primary"
+      equalGrid
+      fullWidth
+      disabled={disabled}
+      ariaLabel="روش ورود"
+    />
   );
 }
 

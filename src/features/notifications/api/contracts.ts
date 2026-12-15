@@ -10,11 +10,6 @@ import type {
   UnreadCountResult,
 } from '../types';
 
-export const notificationEnvelopeSchema = z.object({
-  success: z.literal(true),
-  data: z.unknown(),
-});
-
 export const rawNotificationDtoSchema = z.object({
   id: z.number().int().positive(),
   recipient_id: z.number().int().positive().optional(),
@@ -55,19 +50,25 @@ export const deleteNotificationDtoSchema = z.object({
   deleted: z.boolean(),
 });
 
-export const attachmentAccessUrlDtoSchema = z.object({
-  access_url: z.string().min(1),
-});
-
 export const wsEnvelopeSchema = z.object({
-  id: z.string().optional(),
+  id: z.union([z.string(), z.number()]).nullable().optional(),
   event: z.string().min(1),
-  channel: z.string().optional(),
-  data: z.record(z.string(), z.unknown()).optional(),
-  timestamp: z.string().optional(),
+  channel: z.string().nullable().optional(),
+  data: z.record(z.string(), z.unknown()).nullable().optional(),
+  timestamp: z.string().nullable().optional(),
 });
 
 export type WsEnvelope = z.infer<typeof wsEnvelopeSchema>;
+
+export function isHiddenNotificationEvent(event: string): boolean {
+  return event === 'checklist.updated' || event.startsWith('checklist.');
+}
+
+export function isVisibleNotification(
+  item: Pick<NotificationItem, 'event' | 'category' | 'groupId'>,
+): boolean {
+  return !isHiddenNotificationEvent(item.event);
+}
 
 function readString(
   data: Record<string, unknown>,
@@ -99,7 +100,9 @@ function readNumber(
   key: string,
 ): number | undefined {
   const value = data[key];
-  return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+  return typeof value === 'number' && Number.isFinite(value)
+    ? value
+    : undefined;
 }
 
 function makeInviter(
@@ -219,9 +222,7 @@ function mapEventContent(
       const winnerSummary =
         winners.length > 0 ? ` گزینه برنده: «${winners.join('، ')}».` : '';
       const votesSummary =
-        totalVotes !== undefined
-          ? ` (${formatNumber(totalVotes)} رأی)`
-          : '';
+        totalVotes !== undefined ? ` (${formatNumber(totalVotes)} رأی)` : '';
       return {
         category: 'poll',
         title: question
@@ -250,9 +251,7 @@ function mapEventContent(
       const winnerName = readString(data, 'winner_name');
       return {
         category: 'lottery',
-        title: title
-          ? `نتیجه قرعه‌کشی «${title}»`
-          : 'نتیجه قرعه‌کشی اعلام شد',
+        title: title ? `نتیجه قرعه‌کشی «${title}»` : 'نتیجه قرعه‌کشی اعلام شد',
         description: winnerName
           ? `برنده قرعه‌کشی: ${winnerName}`
           : 'قرعه‌کشی انجام شد و نتیجه آن ثبت گردید.',
@@ -272,16 +271,34 @@ function mapEventContent(
       };
     }
 
+    case 'hamyar.trip_suggestion_ready': {
+      const cityName = readString(data, 'city_name');
+      const status = readString(data, 'status');
+      const errorMessage = readString(data, 'error_message');
+      const isFailed = status === 'FAILED';
+      return {
+        category: 'checklist',
+        title: isFailed
+          ? 'خطا در آماده‌سازی پیشنهاد سفر'
+          : cityName
+            ? `پیشنهاد سفر «${cityName}» آماده شد`
+            : 'پیشنهاد سفر همیار آماده شد',
+        description: isFailed
+          ? (errorMessage ?? 'تولید پیشنهاد سفر توسط همیار با خطا مواجه شد.')
+          : cityName
+            ? `لیست وسایل و پیشنهادهای سفر برای «${cityName}» آماده مشاهده است.`
+            : 'لیست وسایل و پیشنهادهای سفر شما آماده مشاهده است.',
+        groupName,
+      };
+    }
+
     case 'admin_report.answered': {
       const subject = readString(data, 'subject');
       const answer = readString(data, 'answer');
       return {
         category: 'announcement',
-        title: subject
-          ? `پاسخ پشتیبانی: ${subject}`
-          : 'پاسخ جدید به گزارش شما',
-        description:
-          answer ?? 'پاسخ تیم پشتیبانی برای گزارش شما ثبت شده است.',
+        title: subject ? `پاسخ پشتیبانی: ${subject}` : 'پاسخ جدید به گزارش شما',
+        description: answer ?? 'پاسخ تیم پشتیبانی برای گزارش شما ثبت شده است.',
         groupName: '',
       };
     }
@@ -378,7 +395,8 @@ export function mapNotificationsListDto(
   return {
     items: dto.items.map(mapNotificationDto),
     unreadCount: dto.unread_count,
-    nextCursor: dto.next_cursor != null && dto.next_cursor > 0 ? dto.next_cursor : null,
+    nextCursor:
+      dto.next_cursor != null && dto.next_cursor > 0 ? dto.next_cursor : null,
     hasMore: dto.has_more,
   };
 }

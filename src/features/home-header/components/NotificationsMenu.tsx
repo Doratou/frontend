@@ -34,8 +34,8 @@ function NotificationText({
           className={cn(
             'min-w-0 flex-1 truncate text-caption leading-5',
             unread
-              ? 'font-bold text-primary-80 dark:text-primary-10'
-              : 'font-medium text-neutral-70 dark:text-neutral-20',
+              ? 'font-bold text-primary-80'
+              : 'font-medium text-neutral-70',
           )}
         >
           {title}
@@ -62,28 +62,26 @@ export function NotificationsMenu({
     <section
       id={menu?.notificationsMenuId}
       aria-label="اعلان ها"
-      className="flex w-[min(300px,calc(100vw-16px))] flex-col gap-2 rounded-2xl border border-primary-20 bg-card p-2.5 shadow-[0_4px_8px_-2px_rgba(0,0,0,0.12)] md:w-78 dark:border-primary-50/40"
+      className="flex w-[min(300px,calc(100vw-16px))] flex-col gap-2 rounded-2xl border border-primary-20 bg-card p-2.5 shadow-[0_4px_8px_-2px_rgba(0,0,0,0.12)] md:w-78"
     >
-      <h2 className="w-full text-start text-caption font-bold text-neutral-70 dark:text-neutral-20">
+      <h2 className="w-full text-start text-caption font-bold text-neutral-70">
         اعلان ها
       </h2>
 
       {isLoading && notifications.length === 0 ? (
-        <div className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary-10 px-3 py-5 text-caption text-muted-foreground dark:bg-muted">
+        <div className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary-10 px-3 py-5 text-caption text-muted-foreground">
           <Spinner className="size-4 text-primary-60" />
           <span>در حال دریافت اعلانات…</span>
         </div>
       ) : notifications.length === 0 ? (
-        <div className="w-full rounded-xl bg-primary-10 px-3 py-5 text-center text-caption text-muted-foreground dark:bg-muted">
+        <div className="w-full rounded-xl bg-primary-10 px-3 py-5 text-center text-caption text-muted-foreground">
           اعلان جدیدی وجود ندارد.
         </div>
       ) : (
         <div className="flex max-h-[60vh] w-full flex-col gap-1.5 overflow-y-auto overscroll-contain">
           {notifications.map((item) => {
             const href = getNotificationHref(item);
-            const surfaceTone = item.unread
-              ? 'bg-primary-10 dark:bg-primary-70/30'
-              : 'bg-muted/50 dark:bg-muted/40';
+            const surfaceTone = item.unread ? 'bg-primary-10' : 'bg-muted/50';
 
             return (
               <Link
@@ -96,7 +94,7 @@ export function NotificationsMenu({
                 className={cn(
                   ITEM_SURFACE_CLASS,
                   surfaceTone,
-                  'touch-manipulation no-underline hover:bg-primary-20/45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring dark:hover:bg-primary-70/50',
+                  'touch-manipulation no-underline hover:bg-primary-20/45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
                 )}
               >
                 <NotificationText

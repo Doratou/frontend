@@ -41,7 +41,7 @@ export interface GroupSettingsData {
   createdDateLabel: string;
   members: GroupMemberItem[];
   memberCount: number;
-  storage: {
+  storage?: {
     usedGb: number;
     totalGb: number;
   };
@@ -93,6 +93,7 @@ export interface GroupItem {
   bannerSrc?: string;
   members: GroupMemberPreview[];
   memberCount: number;
+  createdByUserId?: string;
   creator: {
     name: string;
     avatarSrc?: string;
@@ -111,8 +112,8 @@ export interface GroupInvitation {
   inviterName: string;
   inviterAvatarSrc?: string;
   photoSrc?: string;
-  memberCount: number;
-  startDateLabel: string;
+  memberCount?: number;
+  startDateLabel?: string;
   invitedAtLabel: string;
 }
 

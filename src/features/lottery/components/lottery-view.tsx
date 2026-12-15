@@ -1,23 +1,22 @@
 import { useMemo, useState } from 'react';
-import { LoaderPinwheel, Plus } from 'lucide-react';
 import { ErrorState } from '@/components/custom/error-state';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { GroupPageHeader } from '@/components/custom/group-page-header';
+import { useGroupId } from '@/hooks/use-group-id';
 import { LotteryCreateDialog } from '@/features/lottery/components/lottery-create-dialog';
 import { LotteryDetailsDialog } from '@/features/lottery/components/lottery-details-dialog';
 import { LotteryEmptyState } from '@/features/lottery/components/lottery-empty-state';
+import { LotteryFrame } from '@/features/lottery/components/lottery-frame';
 import { LotteryHistory } from '@/features/lottery/components/lottery-history';
+import { LotteryPageHeader } from '@/features/lottery/components/lottery-page-header';
 import { LotteryStage } from '@/features/lottery/components/lottery-stage';
 import type { LotteryDraft } from '@/features/lottery/draft';
 import { useActiveLottery } from '@/features/lottery/hooks/use-active-lottery';
-import { useGroupMembers } from '@/features/lottery/hooks/use-group-members';
 import { useLotteryDetail } from '@/features/lottery/hooks/use-lottery-detail';
 import { useLotteryDraftBuilder } from '@/features/lottery/hooks/use-lottery-draft-builder';
-import { useLotteryGroupId } from '@/features/lottery/hooks/use-lottery-group-id';
 import { useLotteryHistory } from '@/features/lottery/hooks/use-lottery-history';
-import { useUserProfiles } from '@/features/lottery/hooks/use-user-profiles';
-import type { Lottery, LotteryMember } from '@/features/lottery/types';
+import { useLotteryMembers } from '@/features/lottery/hooks/use-lottery-members';
+import type { Lottery } from '@/features/lottery/types';
 import {
   buildDirectory,
   collectProfileIds,
@@ -26,9 +25,7 @@ import {
   resolveOptionProfiles,
   toHistoryEntries,
 } from '@/features/lottery/utils';
-
-// Stable fallback, so memoized values do not change while members load.
-const NO_MEMBERS: LotteryMember[] = [];
+import { useUserProfiles } from '@/hooks/use-user-profiles';
 
 interface LotteryViewProps {
   // Values the create dialog opens with as soon as the page is ready (for example
@@ -43,13 +40,9 @@ export function LotteryView({
   initialDraft = null,
   onCreatedFromDraft,
 }: LotteryViewProps) {
-  const groupId = useLotteryGroupId();
+  // The shared hook throws for an invalid route, so the group is always known here.
+  const groupId = useGroupId();
 
-  if (groupId === null) {
-    return (
-      <ErrorState error={new Error('Missing group id')} title="اکیپ پیدا نشد" />
-    );
-  }
   return (
     <LotteryContent
       groupId={groupId}
@@ -70,7 +63,7 @@ function LotteryContent({
 }: LotteryContentProps) {
   const activeQuery = useActiveLottery(groupId);
   const historyQuery = useLotteryHistory(groupId);
-  const membersQuery = useGroupMembers(groupId);
+  const membersQuery = useLotteryMembers(groupId);
   const draftBuilder = useLotteryDraftBuilder(groupId);
   // A lottery that must stay on stage regardless of the queries: the one just
   // created, and the one just drawn (its result stays visible after the refresh
@@ -80,6 +73,9 @@ function LotteryContent({
   const [isLocked, setIsLocked] = useState(false);
   // The pending draft is dropped as soon as the dialog is closed or dismissed.
   const [draft, setDraft] = useState<LotteryDraft | null>(initialDraft);
+  const [isFromInitialDraft, setIsFromInitialDraft] = useState(
+    initialDraft !== null,
+  );
   // The form only reads its starting values when it is created, so a draft that
   // arrives later (from "create again") needs a fresh dialog: the key changes.
   const [draftKey, setDraftKey] = useState(0);
@@ -87,22 +83,34 @@ function LotteryContent({
   const [detailId, setDetailId] = useState<string | null>(null);
   const detailQuery = useLotteryDetail(groupId, detailId);
 
-  const groupMembers = membersQuery.data ?? NO_MEMBERS;
+  const groupMembers = membersQuery.data;
+  const knownMemberUserIds = useMemo(
+    () => new Set(groupMembers.map((m) => m.id)),
+    [groupMembers],
+  );
   const rawStage = useMemo(
     () => pickStageLottery(pinned, activeQuery.data ?? null),
     [pinned, activeQuery.data],
   );
 
-  // Profiles are fetched for the users shown on the page. Avatars of all
-  // members are only needed once the create dialog is open.
+  // Active members already arrive with resolved avatars from the shared group
+  // cache; only fetch individual profiles for non-members (e.g. past winners).
   const profileIds = useMemo(
     () =>
-      collectProfileIds(
-        [rawStage, detailQuery.data ?? null],
-        historyQuery.data ?? [],
-        isCreateOpen ? groupMembers : NO_MEMBERS,
-      ),
-    [rawStage, detailQuery.data, historyQuery.data, isCreateOpen, groupMembers],
+      membersQuery.status !== 'success'
+        ? []
+        : collectProfileIds(
+            [rawStage, detailQuery.data ?? null],
+            historyQuery.data ?? [],
+            knownMemberUserIds,
+          ),
+    [
+      membersQuery.status,
+      rawStage,
+      detailQuery.data,
+      historyQuery.data,
+      knownMemberUserIds,
+    ],
   );
   const profiles = useUserProfiles(profileIds);
 
@@ -137,12 +145,21 @@ function LotteryContent({
   const hasDraft = stageLottery?.status === 'draft';
   const isCheckingDraft = pinned === null && activeQuery.isPending;
   // The create dialog opens by itself for a pending draft, once it is known that
-  // the group has no unexecuted lottery.
-  const isDraftOpen = draft !== null && !isCheckingDraft && !hasDraft;
+  // the group has no unexecuted lottery, no fetch error, and no finished spin on screen.
+  const isDraftOpen =
+    isFromInitialDraft &&
+    draft !== null &&
+    pinned === null &&
+    !isCheckingDraft &&
+    !activeQuery.isError &&
+    !hasDraft;
   const openCreate = () => setIsCreateOpen(true);
   const handleCreateOpenChange = (next: boolean) => {
     setIsCreateOpen(next);
-    if (!next) setDraft(null);
+    if (!next) {
+      setDraft(null);
+      setIsFromInitialDraft(false);
+    }
   };
 
   // "Create again": the old lottery stays in the history; its title and options
@@ -150,6 +167,7 @@ function LotteryContent({
   const handleCreateAgain = (lotteryId: string) => {
     void draftBuilder.build(lotteryId, directory).then((next) => {
       if (next === null) return;
+      setIsFromInitialDraft(false);
       setDraft(next);
       setDraftKey((key) => key + 1);
       setIsCreateOpen(true);
@@ -160,8 +178,8 @@ function LotteryContent({
   if (isCheckingDraft) {
     stage = (
       <div className="grid gap-4 lg:grid-cols-2">
-        <Skeleton className="h-96" />
-        <Skeleton className="h-96" />
+        <Skeleton className="h-96 rounded-2xl" />
+        <Skeleton className="h-96 rounded-2xl" />
       </div>
     );
   } else if (pinned === null && activeQuery.isError) {
@@ -188,15 +206,21 @@ function LotteryContent({
 
   let historySection;
   if (historyQuery.isPending) {
-    historySection = <Skeleton className="h-64" />;
+    historySection = (
+      <LotteryFrame>
+        <Skeleton className="h-56 rounded-2xl" />
+      </LotteryFrame>
+    );
   } else if (historyQuery.isError && historyQuery.data === undefined) {
     historySection = (
-      <ErrorState
-        error={historyQuery.error}
-        title="دریافت تاریخچه انجام نشد"
-        onRetry={() => void historyQuery.refetch()}
-        isRetrying={historyQuery.isRefetching}
-      />
+      <LotteryFrame>
+        <ErrorState
+          error={historyQuery.error}
+          title="دریافت تاریخچه انجام نشد"
+          onRetry={() => void historyQuery.refetch()}
+          isRetrying={historyQuery.isRefetching}
+        />
+      </LotteryFrame>
     );
   } else {
     historySection = (
@@ -217,24 +241,14 @@ function LotteryContent({
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <GroupPageHeader
-        title="قرعه‌کشی"
-        logo={<LoaderPinwheel className="size-6" />}
-        action={
-          <Button
-            size="lg"
-            tone="secondary"
-            radius="lg"
-            className="shrink-0 bg-secondary-70 hover:bg-secondary-80 max-sm:w-10.5 max-sm:px-0"
-            disabled={isLocked || isCheckingDraft || hasDraft}
-            title={hasDraft ? 'ابتدا قرعه‌کشی فعلی را اجرا کنید.' : undefined}
-            onClick={openCreate}
-            endIcon={<Plus />}
-          >
-            <span className="max-sm:sr-only">قرعه‌کشی جدید</span>
-          </Button>
+    // p-4 is the mobile page margin; from md up the layout provides its own spacing.
+    <div className="flex flex-col gap-3 p-4 md:p-0">
+      <LotteryPageHeader
+        disabled={isLocked || isCheckingDraft || hasDraft}
+        disabledReason={
+          hasDraft ? 'ابتدا قرعه‌کشی فعلی را اجرا کنید.' : undefined
         }
+        onCreate={openCreate}
       />
       {draft !== null && hasDraft && (
         <div
@@ -245,12 +259,18 @@ function LotteryContent({
             برای ساخت قرعه‌کشی از روی نظرسنجی، ابتدا قرعه‌کشی فعلی اکیپ را اجرا
             کنید.
           </p>
-          <Button variant="ghost" onClick={() => setDraft(null)}>
+          <Button
+            variant="ghost"
+            onClick={() => {
+              setDraft(null);
+              setIsFromInitialDraft(false);
+            }}
+          >
             بستن
           </Button>
         </div>
       )}
-      {stage}
+      <LotteryFrame>{stage}</LotteryFrame>
       {historySection}
       <LotteryCreateDialog
         key={draftKey}
@@ -262,7 +282,10 @@ function LotteryContent({
         draft={draft}
         onCreated={(lottery) => {
           setPinned(lottery);
-          if (isDraftOpen) onCreatedFromDraft?.(lottery);
+          if (isFromInitialDraft) {
+            setIsFromInitialDraft(false);
+            onCreatedFromDraft?.(lottery);
+          }
         }}
       />
       <LotteryDetailsDialog

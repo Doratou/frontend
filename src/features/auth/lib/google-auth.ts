@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { env } from '@/lib/api/env';
 import {
   GoogleAuthError,
@@ -10,6 +11,47 @@ import {
 } from '@/features/auth/api/preview-session';
 import { parseOAuthPayload } from '@/features/auth/lib/oauth-callback-parser';
 import type { AuthTokens, SessionUser } from '@/features/auth/types';
+
+const sessionUserMessageSchema = z.object({
+  id: z.string().min(1),
+  displayName: z.string(),
+  systemRole: z.enum(['USER', 'ADMIN']),
+  status: z.enum(['ACTIVE', 'INACTIVE']),
+  email: z.string().nullable().optional(),
+  phone: z.string().nullable().optional(),
+  friendCode: z.string().nullable().optional(),
+  avatarAttachmentId: z.union([z.number(), z.string()]).nullable().optional(),
+  wallet: z.number().optional(),
+});
+
+const authTokensMessageSchema = z.object({
+  accessToken: z.string().min(1),
+  accessTokenExpiresAt: z.number(),
+  refreshToken: z.string().min(1),
+  refreshTokenExpiresAt: z.number(),
+});
+
+const googlePopupMessageSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('DORATO_GOOGLE_AUTH_SUCCESS'),
+    payload: z
+      .object({
+        user: sessionUserMessageSchema,
+        tokens: authTokensMessageSchema,
+      })
+      .optional(),
+    data: z.unknown().optional(),
+  }),
+  z.object({
+    type: z.literal('DORATO_GOOGLE_AUTH_ERROR'),
+    message: z.string().optional(),
+  }),
+]);
+
+const envelopeSuccessMessageSchema = z.object({
+  success: z.literal(true),
+  data: z.unknown(),
+});
 
 export { GoogleAuthError, type GoogleAuthErrorKind };
 
@@ -111,37 +153,35 @@ export function startGoogleBackendFlow(): Promise<{
 
       const handleMessage = (event: MessageEvent) => {
         if (!allowedOrigins.has(event.origin) || settled) return;
-        const data = event.data as
-          | {
-              type?: string;
-              payload?: { user: SessionUser; tokens: AuthTokens };
-              data?: unknown;
-              message?: string;
-              success?: boolean;
+
+        const typedMessage = googlePopupMessageSchema.safeParse(event.data);
+        if (typedMessage.success) {
+          if (typedMessage.data.type === 'DORATO_GOOGLE_AUTH_SUCCESS') {
+            if (typedMessage.data.payload) {
+              settled = true;
+              cleanup();
+              resolve(typedMessage.data.payload);
+              return;
             }
-          | undefined;
-
-        if (!data || typeof data !== 'object') return;
-
-        if (data.type === 'DORATO_GOOGLE_AUTH_SUCCESS') {
-          if (data.payload?.user && data.payload?.tokens) {
+            settleWithPayload(typedMessage.data.data ?? event.data);
+          } else {
             settled = true;
             cleanup();
-            resolve(data.payload);
-            return;
+            reject(
+              new GoogleAuthError(
+                'unknown',
+                typedMessage.data.message ?? 'ورود با حساب گوگل ناموفق بود.',
+              ),
+            );
           }
-          settleWithPayload(data.data ?? data.payload ?? data);
-        } else if (data.type === 'DORATO_GOOGLE_AUTH_ERROR') {
-          settled = true;
-          cleanup();
-          reject(
-            new GoogleAuthError(
-              'unknown',
-              data.message ?? 'ورود با حساب گوگل ناموفق بود.',
-            ),
-          );
-        } else if (data.success === true && data.data) {
-          settleWithPayload(data);
+          return;
+        }
+
+        const envelopeMessage = envelopeSuccessMessageSchema.safeParse(
+          event.data,
+        );
+        if (envelopeMessage.success) {
+          settleWithPayload(envelopeMessage.data);
         }
       };
 

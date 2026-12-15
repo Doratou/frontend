@@ -1,6 +1,8 @@
 import { useId, useState } from 'react';
 import { BarChart2, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useGroupId } from '@/hooks/use-group-id';
+import { useVotePoll } from '@/features/poll/hooks/use-vote-poll';
 import { cn } from '@/lib/utils';
 import { isPollVotable } from '@/features/poll/utils';
 import { formatNumber } from '@/utils/format';
@@ -10,8 +12,10 @@ import { PollVisibilityBadge } from './poll-visibility-badge';
 import type { Poll } from '@/features/poll/types';
 
 export function PollCard({ poll }: { poll: Poll }) {
+  const groupId = useGroupId();
   const titleId = useId();
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+  const vote = useVotePoll(groupId);
   const isClosed = poll.status === 'closed';
 
   return (
@@ -50,7 +54,11 @@ export function PollCard({ poll }: { poll: Poll }) {
           )}
         </div>
 
-        <PollOptionList poll={poll} />
+        <PollOptionList
+          poll={poll}
+          isVoting={vote.isPending}
+          onVote={(pollId, optionIds) => vote.mutate({ pollId, optionIds })}
+        />
 
         <footer className="mt-auto">
           <Button

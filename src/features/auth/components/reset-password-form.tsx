@@ -1,9 +1,8 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { PasswordField } from '@/components/custom/password-field';
 import { LoadingButton } from '@/components/custom/loading-button';
 import { authApi } from '@/features/auth/api/auth-api';
-import type { ResetGrant } from '@/features/auth/api/contracts';
+import type { ResetGrant } from '@/features/auth/types';
 import {
   resetPasswordSchema,
   type ResetPasswordValues,
@@ -13,6 +12,7 @@ import { useAuthMutation } from '@/features/auth/hooks/use-auth-mutation';
 import { useCountdown } from '@/hooks/use-countdown';
 import { AuthRecovery } from './auth-form-parts';
 import { applyAuthFieldErrors } from './auth-form-errors';
+import { PasswordPairFields } from './password-pair-fields';
 
 export function ResetPasswordForm({
   grant,
@@ -58,21 +58,11 @@ export function ResetPasswordForm({
       <p className="text-center text-paragraph-sm text-muted-foreground">
         رمز عبور جدید خود را وارد کنید.
       </p>
-      <PasswordField
-        label="رمز عبور جدید"
-        fieldSize="lg"
-        autoComplete="new-password"
+      <PasswordPairFields
+        register={form.register}
+        errors={form.formState.errors}
         disabled={disabled}
-        error={form.formState.errors.password?.message}
-        {...form.register('password', { onChange: () => reset.reset() })}
-      />
-      <PasswordField
-        label="تأیید رمز عبور"
-        fieldSize="lg"
-        autoComplete="new-password"
-        disabled={disabled}
-        error={form.formState.errors.confirmPassword?.message}
-        {...form.register('confirmPassword', { onChange: () => reset.reset() })}
+        onPasswordChange={() => reset.reset()}
       />
       <LoadingButton
         type="submit"

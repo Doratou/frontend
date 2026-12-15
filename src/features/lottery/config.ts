@@ -1,10 +1,11 @@
-export const LOTTERY_MIN_OPTIONS = 2;
-// The wheel component renders between 2 and 24 sectors (the API allows 100).
-export const LOTTERY_MAX_OPTIONS = 24;
-export const LOTTERY_TITLE_MAX_LENGTH = 60;
-export const LOTTERY_OPTION_MAX_LENGTH = 40;
-// Weighted lotteries are entered as percentages that add up to this total.
-export const LOTTERY_WEIGHT_TOTAL = 100;
+export {
+  LOTTERY_MAX_OPTIONS,
+  LOTTERY_MIN_OPTIONS,
+  LOTTERY_OPTION_MAX_LENGTH,
+  LOTTERY_TITLE_MAX_LENGTH,
+  LOTTERY_WEIGHT_TOTAL,
+} from '@/lib/lottery-draft';
+
 // The history loads this many completed draws per request while scrolling.
 export const LOTTERY_HISTORY_PAGE_SIZE = 50;
 

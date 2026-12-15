@@ -1,19 +1,18 @@
 // src/components/Sidebar/Sidebar.tsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { NavLink, useLocation } from 'react-router';
 import { PanelRightClose, PanelRightOpen, ArrowLeft, Home } from 'lucide-react';
 import {
   SIDEBAR_NAV_ITEMS,
   SIDEBAR_PAGE_THEME,
   SIDEBAR_BACK_LABEL,
+  SIDEBAR_ACCENT_TOOLTIP_CLASS,
   SIDEBAR_DANGER_TOOLTIP_CLASS,
 } from './sidebar.config';
 import { SidebarTooltip, SidebarTooltipProvider } from './SidebarTooltip';
 import { getBackground, getLogo, type SidebarPage } from './sidebarAssets';
 import { useSidebarStore } from '@/stores/sidebar-store';
 
-const OPEN_WIDTH = 250;
-const CLOSED_WIDTH = 80;
 const SIDEBAR_EASE = 'ease-[cubic-bezier(0.22,1,0.36,1)]';
 
 export interface SidebarProps {
@@ -30,12 +29,74 @@ interface SidebarBackgroundProps {
   isCollapsed: boolean;
 }
 
+const SIDEBAR_BACKDROP_GRADIENT: Record<SidebarPage, string> = {
+  homepage: 'linear-gradient(180deg, #e5dbfd 0%, #ede4fd 50%, #e1d4fd 100%)',
+  group: 'linear-gradient(180deg, #cef5f0 0%, #ddf7f6 50%, #e3f6fa 100%)',
+};
+
+const TOP_ART_MASK = 'linear-gradient(to bottom, black 78%, transparent 100%)';
+const BOTTOM_ART_MASK = 'linear-gradient(to top, black 62%, transparent 100%)';
+
+interface SidebarArtworkLayerProps {
+  src: string;
+  backdropGradient: string;
+  isClosed: boolean;
+  className?: string;
+}
+
+// Keep top and bottom artwork at natural width-proportional scale so tall 16"/17" screens
+// never stretch the sky clouds down onto the nav items or crop the bottom landscape.
+const SidebarArtworkLayer: React.FC<SidebarArtworkLayerProps> = ({
+  src,
+  backdropGradient,
+  isClosed,
+  className = '',
+}) => (
+  <div
+    className={`absolute top-0 right-0 h-full overflow-hidden ${
+      isClosed ? 'w-20' : 'w-62.5'
+    } ${className}`}
+    style={{ background: backdropGradient }}
+  >
+    <div
+      className={`absolute inset-x-0 top-0 overflow-hidden ${
+        isClosed ? 'h-52 max-h-[46%]' : 'h-46 max-h-[46%]'
+      }`}
+      style={{ maskImage: TOP_ART_MASK, WebkitMaskImage: TOP_ART_MASK }}
+    >
+      <img
+        src={src}
+        alt=""
+        draggable={false}
+        className={`absolute right-0 h-auto w-full max-w-none select-none ${
+          isClosed ? '-top-12' : '-top-8'
+        }`}
+      />
+    </div>
+
+    <div
+      className={`absolute inset-x-0 bottom-0 overflow-hidden ${
+        isClosed ? 'h-68 max-h-[48%]' : 'h-60 max-h-[48%]'
+      }`}
+      style={{ maskImage: BOTTOM_ART_MASK, WebkitMaskImage: BOTTOM_ART_MASK }}
+    >
+      <img
+        src={src}
+        alt=""
+        draggable={false}
+        className="absolute right-0 bottom-0 h-auto w-full max-w-none select-none"
+      />
+    </div>
+  </div>
+);
+
 const SidebarBackground: React.FC<SidebarBackgroundProps> = ({
   page,
   isCollapsed,
 }) => {
   const openBgSrc = getBackground(page, 'open');
   const closedBgSrc = getBackground(page, 'closed');
+  const backdropGradient = SIDEBAR_BACKDROP_GRADIENT[page];
 
   return (
     <div
@@ -43,32 +104,21 @@ const SidebarBackground: React.FC<SidebarBackgroundProps> = ({
       className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
     >
       {/* Base open artwork stays opaque underneath so cross-fade never washes out */}
-      <div
-        className="absolute top-0 right-0 h-full"
-        style={{ width: `${OPEN_WIDTH}px` }}
-      >
-        <img
-          src={openBgSrc}
-          alt=""
-          draggable={false}
-          className="h-full w-full object-cover select-none"
-        />
-      </div>
+      <SidebarArtworkLayer
+        src={openBgSrc}
+        backdropGradient={backdropGradient}
+        isClosed={false}
+      />
 
       {/* Closed artwork smoothly cross-fades on top as the rail narrows */}
-      <div
-        className={`absolute top-0 right-0 h-full transition-opacity duration-380 ${SIDEBAR_EASE} motion-reduce:transition-none ${
+      <SidebarArtworkLayer
+        src={closedBgSrc}
+        backdropGradient={backdropGradient}
+        isClosed={true}
+        className={`transition-opacity duration-380 ${SIDEBAR_EASE} motion-reduce:transition-none ${
           isCollapsed ? 'opacity-100' : 'opacity-0'
         }`}
-        style={{ width: `${CLOSED_WIDTH}px` }}
-      >
-        <img
-          src={closedBgSrc}
-          alt=""
-          draggable={false}
-          className="h-full w-full object-cover select-none"
-        />
-      </div>
+      />
     </div>
   );
 };
@@ -85,7 +135,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
     useState<boolean>(defaultCollapsed);
 
   const location = useLocation();
-  const { isMobileOpen, closeMobile } = useSidebarStore();
+  const isMobileOpen = useSidebarStore((state) => state.isMobileOpen);
+  const closeMobile = useSidebarStore((state) => state.closeMobile);
+  const mobileDrawerRef = useRef<HTMLDivElement>(null);
+  const wasMobileOpenRef = useRef(false);
 
   const isControlled = controlledCollapsed !== undefined;
   const isCollapsed = isControlled
@@ -104,8 +157,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
   }, [location.pathname, location.hash, closeMobile]);
 
   useEffect(() => {
+    const wasOpen = wasMobileOpenRef.current;
+    wasMobileOpenRef.current = isMobileOpen;
+
     if (!isMobileOpen) {
-      if (document.activeElement instanceof HTMLElement) {
+      if (
+        wasOpen &&
+        document.activeElement instanceof HTMLElement &&
+        mobileDrawerRef.current?.contains(document.activeElement)
+      ) {
         document.activeElement.blur();
       }
       return;
@@ -115,11 +175,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       if (e.key === 'Escape') closeMobile();
     };
 
+    const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      document.body.style.overflow = '';
+      document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [isMobileOpen, closeMobile]);
@@ -164,6 +225,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
             aria-label={collapsed ? item.label : undefined}
             className={({ isActive: navLinkIsActive }) => {
               const isActive = checkIsItemActive(item.href, navLinkIsActive);
+              if (item.accent) {
+                return `group relative flex h-11 w-full items-center overflow-hidden rounded-xl border-[1.5px] no-underline transition-[background-color,border-color,box-shadow] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-50 motion-reduce:transition-none ${
+                  isActive
+                    ? 'border-accent-40 bg-accent-20 shadow-[0_2px_6px_0_rgba(208,144,29,0.20)]'
+                    : 'border-accent-30/60 bg-accent-10/85 hover:border-accent-40 hover:bg-accent-20/75 data-[popup-open]:border-accent-40 data-[popup-open]:bg-accent-20/75'
+                }`;
+              }
               return `${theme.focusOutlineClass} group relative flex h-11 w-full items-center overflow-hidden rounded-xl border-[1.5px] no-underline transition-[background-color,border-color,box-shadow] duration-200 motion-reduce:transition-none ${
                 isActive
                   ? collapsed
@@ -177,16 +245,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
           >
             <span className="flex h-full w-10.25 shrink-0 items-center justify-center">
               <IconComponent
-                className={`pointer-events-none h-4.5 w-4.5 shrink-0 text-primary-80 transition-transform duration-150 motion-reduce:transition-none ${
-                  collapsed ? 'group-hover:scale-105' : ''
-                }`}
+                className={`pointer-events-none h-4.5 w-4.5 shrink-0 transition-transform duration-150 motion-reduce:transition-none ${
+                  item.accent ? 'text-accent-60' : 'text-primary-80'
+                } ${collapsed ? 'group-hover:scale-105' : ''}`}
                 strokeWidth={1.75}
               />
             </span>
 
             <span
               aria-hidden={collapsed || undefined}
-              className={`min-w-0 flex-1 truncate pl-3 text-right text-sm leading-5.5 font-medium tracking-normal whitespace-nowrap text-primary-80 transition-[opacity,transform] motion-reduce:transition-none ${
+              className={`min-w-0 flex-1 truncate pl-3 text-right text-sm leading-5.5 tracking-normal whitespace-nowrap transition-[opacity,transform] motion-reduce:transition-none ${
+                item.accent
+                  ? 'font-semibold text-accent-80'
+                  : 'font-medium text-primary-80'
+              } ${
                 collapsed
                   ? 'pointer-events-none -translate-x-1.5 opacity-0 duration-150 ease-in'
                   : 'translate-x-0 opacity-100 delay-100 duration-220 ease-out'
@@ -206,7 +278,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
             key={item.id}
             label={item.label}
             disabled={!collapsed}
-            popupClassName={theme.tooltipClass}
+            popupClassName={
+              item.accent ? SIDEBAR_ACCENT_TOOLTIP_CLASS : theme.tooltipClass
+            }
             renderTrigger={(triggerProps) => renderLink(triggerProps)}
           />
         );
@@ -373,6 +447,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 2. MOBILE DRAWER (< 768px)
       ===================================================================== */}
       <div
+        ref={mobileDrawerRef}
         dir="rtl"
         inert={!isMobileOpen ? true : undefined}
         className={`fixed inset-0 z-50 md:hidden ${

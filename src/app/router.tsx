@@ -1,22 +1,40 @@
 import { preload } from 'react-dom';
-import { createBrowserRouter, type RouteObject } from 'react-router';
+import { createBrowserRouter, Navigate, type RouteObject } from 'react-router';
 import desktopAuthBackground from '@/assets/auth/desktop-background.webp';
 import mobileAuthBackground from '@/assets/auth/mobile-background.webp';
+import heroPhoneImage from '@/assets/landing/phone-polls.webp';
+import { ComingSoonPage } from '@/app/pages/coming-soon';
 import { PublicLayout } from '@/app/layouts/public-layout';
 import { RouteError } from '@/app/pages/route-error';
 import { PageLoading } from '@/components/custom/page-loading';
 import { authViews } from '@/features/auth/config';
-import { DashboardLayout } from './layouts/AppLayout';
-import GroupLayout from './layouts/GroupLayout';
 
 export const routes: RouteObject[] = [
+  ...(import.meta.env.DEV
+    ? [
+        {
+          path: '/dev',
+          ErrorBoundary: RouteError,
+          HydrateFallback: PageLoading,
+          lazy: () => import('@/app/pages/dev/dong-preview'),
+        },
+      ]
+    : []),
   {
     path: '/',
+    lazy: () => {
+      preload(heroPhoneImage, { as: 'image', fetchPriority: 'high' });
+      return import('@/app/pages/landing');
+    },
+    ErrorBoundary: RouteError,
+    HydrateFallback: PageLoading,
+  },
+  {
+    // Pathless layout keeps the dev preview and the 404 page inside PublicLayout.
     Component: PublicLayout,
     ErrorBoundary: RouteError,
     HydrateFallback: PageLoading,
     children: [
-      { index: true, lazy: () => import('@/app/pages/home') },
       ...(import.meta.env.DEV
         ? [
             {
@@ -68,41 +86,83 @@ export const routes: RouteObject[] = [
   },
   {
     path: '/home',
-    element: <DashboardLayout />,
+    ErrorBoundary: RouteError,
+    HydrateFallback: PageLoading,
+    lazy: () =>
+      import('./layouts/AppLayout').then((m) => ({
+        Component: m.AppLayout,
+      })),
     children: [
+      {
+        index: true,
+        element: <Navigate to="groups" replace />,
+      },
       {
         path: 'groups',
         lazy: () => import('@/app/pages/home/groups'),
+      },
+      {
+        path: 'memories',
+        element: <ComingSoonPage title="خاطرات" />,
+      },
+      {
+        path: 'friends',
+        lazy: () => import('@/app/pages/home/friends'),
       },
       {
         path: 'notification',
         lazy: () => import('@/app/pages/notifications'),
       },
       {
+        path: 'friends',
+        lazy: () => import('@/app/pages/home/friends'),
+      },
+      {
         path: 'wallet',
-        element: <p>کیف پول</p>,
+        lazy: () => import('@/app/pages/home/wallet'),
       },
       {
         path: 'profile',
         lazy: () => import('@/app/pages/profile'),
       },
+      {
+        path: '*',
+        lazy: () => import('@/app/pages/not-found'),
+      },
     ],
   },
   {
     path: '/group/:groupId',
-    element: <GroupLayout />,
+    ErrorBoundary: RouteError,
+    HydrateFallback: PageLoading,
+    lazy: () =>
+      import('./layouts/GroupLayout').then((m) => ({
+        Component: m.default,
+      })),
     children: [
       {
         index: true,
         lazy: () => import('@/app/pages/group/dashboard'),
       },
       {
+        path: 'coins',
+        lazy: () => import('@/app/pages/group/dong'),
+      },
+      {
+        path: 'dong',
+        element: <Navigate to="../coins" replace />,
+      },
+      {
         path: 'poll',
         lazy: () => import('@/app/pages/poll'),
       },
       {
+        path: 'checklist',
+        lazy: () => import('@/app/pages/checklist'),
+      },
+      {
         path: 'notification',
-        element: <p>نظرسنجی</p>,
+        lazy: () => import('@/app/pages/notifications'),
       },
       {
         path: 'lottery',
@@ -115,6 +175,18 @@ export const routes: RouteObject[] = [
       {
         path: 'gallery/:albumId',
         lazy: () => import('@/app/pages/group/gallery'),
+      },
+      {
+        path: 'assistant',
+        lazy: () => import('@/app/pages/group/assistant'),
+      },
+      {
+        path: 'premium',
+        lazy: () => import('@/app/pages/group/premium'),
+      },
+      {
+        path: '*',
+        lazy: () => import('@/app/pages/not-found'),
       },
     ],
   },

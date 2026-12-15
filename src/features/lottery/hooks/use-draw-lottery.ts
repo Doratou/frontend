@@ -3,6 +3,7 @@ import { toast } from '@/components/custom/toast';
 import { drawLottery } from '@/features/lottery/api/draw-lottery';
 import { getLotteryErrorMessage } from '@/features/lottery/api/lottery-error';
 import { lotteryKeys } from '@/features/lottery/api/query-keys';
+import type { Lottery } from '@/features/lottery/types';
 
 export function useDrawLottery(groupId: string) {
   const queryClient = useQueryClient();
@@ -16,8 +17,22 @@ export function useDrawLottery(groupId: string) {
 
   // Called after the wheel stops. Refreshing earlier would reveal the winner
   // in the history table while the wheel is still spinning.
-  const refreshLotteries = () =>
-    queryClient.invalidateQueries({ queryKey: lotteryKeys.group(groupId) });
+  const refreshLotteries = (completed?: Lottery | null) => {
+    if (completed) {
+      queryClient.setQueryData(lotteryKeys.active(groupId), null);
+      queryClient.setQueryData(
+        lotteryKeys.detail(groupId, completed.id),
+        completed,
+      );
+    } else {
+      void queryClient.invalidateQueries({
+        queryKey: lotteryKeys.active(groupId),
+      });
+    }
+    return queryClient.invalidateQueries({
+      queryKey: lotteryKeys.history(groupId),
+    });
+  };
 
   return { ...mutation, refreshLotteries };
 }

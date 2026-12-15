@@ -19,14 +19,19 @@ export function useAuthMutation<TData, TVariables>(
       controller.current?.abort();
     };
   }, [present]);
+
   const mutation = useMutation({
     mutationKey: authKeys.all,
     mutationFn: async (input: TVariables) => {
-      const signal = controller.current?.signal;
-      if (!signal || signal.aborted) throw new CanceledError();
-      const result = await operation(input, signal);
-      if (signal.aborted) throw new CanceledError();
-      return result;
+      const request = controller.current;
+      if (!request || request.signal.aborted) throw new CanceledError();
+      try {
+        const result = await operation(input, request.signal);
+        if (request.signal.aborted) throw new CanceledError();
+        return result;
+      } finally {
+        if (controller.current === request) controller.current = null;
+      }
     },
     onError: (error) => {
       if (!active.current || controller.current?.signal.aborted) return;
@@ -36,22 +41,28 @@ export function useAuthMutation<TData, TVariables>(
     retry: false,
     gcTime: 0,
   });
-  const mutateAsync: typeof mutation.mutateAsync = (...args) => {
-    if (!active.current || controller.current)
-      return Promise.reject(new CanceledError());
+
+  const lock = () => {
+    if (!active.current || controller.current) return false;
     // Lock before TanStack schedules the mutation so repeated submits keep its callbacks.
-    const request = new AbortController();
-    controller.current = request;
-    return mutation.mutateAsync(...args).finally(() => {
-      if (controller.current === request) controller.current = null;
-    });
+    controller.current = new AbortController();
+    return true;
   };
+
+  const mutateAsync: typeof mutation.mutateAsync = (...args) => {
+    if (!lock()) return Promise.reject(new CanceledError());
+    return mutation.mutateAsync(...args);
+  };
+
+  const mutate: typeof mutation.mutate = (...args) => {
+    if (!lock()) return;
+    mutation.mutate(...args);
+  };
+
   return {
     ...mutation,
     mutateAsync,
-    mutate: (...args: Parameters<typeof mutation.mutate>) => {
-      void mutateAsync(...args).catch(() => {});
-    },
+    mutate,
     reset: () => {
       if (!controller.current) mutation.reset();
     },

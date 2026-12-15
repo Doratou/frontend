@@ -2,7 +2,6 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate } from 'react-router';
 import { TextField } from '@/components/custom/text-field';
-import { PasswordField } from '@/components/custom/password-field';
 import { LoadingButton } from '@/components/custom/loading-button';
 import { authApi } from '@/features/auth/api/auth-api';
 import { AuthError } from '@/features/auth/api/auth-error';
@@ -12,6 +11,7 @@ import { useAuthMutation } from '@/features/auth/hooks/use-auth-mutation';
 import { useCountdown } from '@/hooks/use-countdown';
 import { formatNumber } from '@/utils/format';
 import { applyAuthFieldErrors } from './auth-form-errors';
+import { PasswordPairFields } from './password-pair-fields';
 
 export function SignupForm({ disabled }: { disabled: boolean }) {
   const flow = useAuthFlow();
@@ -73,26 +73,13 @@ export function SignupForm({ disabled }: { disabled: boolean }) {
           onBlur: () => flow.setIdentifier(form.getValues('identifier')),
         })}
       />
-      <PasswordField
-        label="رمز عبور"
-        fieldSize="lg"
-        autoComplete="new-password"
+      <PasswordPairFields
+        register={form.register}
+        errors={form.formState.errors}
         disabled={disabled}
-        description={
-          form.formState.errors.password
-            ? undefined
-            : 'رمز عبور باید حداقل ۶ نویسه باشد.'
-        }
-        error={form.formState.errors.password?.message}
-        {...form.register('password')}
-      />
-      <PasswordField
-        label="تکرار رمز عبور"
-        fieldSize="lg"
-        autoComplete="new-password"
-        disabled={disabled}
-        error={form.formState.errors.confirmPassword?.message}
-        {...form.register('confirmPassword')}
+        passwordLabel="رمز عبور"
+        confirmLabel="تکرار رمز عبور"
+        passwordDescription="رمز عبور باید حداقل ۶ نویسه باشد."
       />
       <LoadingButton
         type="submit"
