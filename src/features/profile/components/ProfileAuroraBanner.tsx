@@ -81,26 +81,26 @@ const RIBBONS: Ribbon[] = [
   },
 ];
 
-// Bottom edge of the purple aurora banner (clips the purple sky + ribbons)
+// Bottom edge of the purple aurora banner (flat, softly feathered into white)
 const BANNER_CLIP_FRAMES: [string, string, string] = [
-  'M-10 -10 H1034 V206 C 862 266, 690 314, 512 314 C 380 314, 200 264, -10 202 Z',
-  'M-10 -10 H1034 V209 C 856 268, 686 316, 516 316 C 386 316, 206 266, -10 205 Z',
-  'M-10 -10 H1034 V206 C 862 266, 690 314, 512 314 C 380 314, 200 264, -10 202 Z',
+  'M-10 -10 H1034 V260 H-10 Z',
+  'M-10 -10 H1034 V264 H-10 Z',
+  'M-10 -10 H1034 V260 H-10 Z',
 ];
 
-// Glowing rim stroke tracing the bottom curve
+// Glowing rim stroke tracing the bottom edge
 const RIM_CURVE_FRAMES: [string, string, string] = [
-  'M-10 202 C 200 264, 380 314, 512 314 C 690 314, 862 266, 1034 206',
-  'M-10 205 C 206 266, 386 316, 516 316 C 686 316, 856 268, 1034 209',
-  'M-10 202 C 200 264, 380 314, 512 314 C 690 314, 862 266, 1034 206',
+  'M-10 260 H1034',
+  'M-10 264 H1034',
+  'M-10 260 H1034',
 ];
 
-// Same curve, extended well past the viewBox so the feathered mask never
-// fades the left/right/top edges - only the curved bottom edge dissolves.
+// Same flat edge, extended well past the viewBox so the feathered mask never
+// fades the left/right/top edges - only the bottom edge dissolves.
 const BANNER_MASK_FRAMES: [string, string, string] = [
-  'M-80 -80 H1104 V206 C 862 266, 690 314, 512 314 C 380 314, 200 264, -80 202 Z',
-  'M-80 -80 H1104 V209 C 856 268, 686 316, 516 316 C 386 316, 206 266, -80 205 Z',
-  'M-80 -80 H1104 V206 C 862 266, 690 314, 512 314 C 380 314, 200 264, -80 202 Z',
+  'M-80 -80 H1104 V260 H-80 Z',
+  'M-80 -80 H1104 V264 H-80 Z',
+  'M-80 -80 H1104 V260 H-80 Z',
 ];
 
 const SPARKLES = [
@@ -121,7 +121,7 @@ export function ProfileAuroraBanner() {
     <div
       dir="ltr"
       aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0 top-0 hidden h-[212px] overflow-hidden rounded-t-[24px] sm:block"
+      className="pointer-events-none absolute inset-x-0 top-0 h-[108px] overflow-hidden rounded-t-[20px] sm:h-[144px]"
     >
       <svg
         viewBox="0 0 1024 370"
@@ -129,38 +129,37 @@ export function ProfileAuroraBanner() {
         className="absolute inset-0 size-full"
       >
         <defs>
-          <radialGradient id="hero-sky" cx="50%" cy="0%" r="85%">
-            <stop offset="0%" stopColor="#1e1466" />
-            <stop offset="45%" stopColor="#2c1d8f" />
-            <stop offset="78%" stopColor="#4a2fc4" />
-            <stop offset="100%" stopColor="#6d42e6" />
-          </radialGradient>
+          <linearGradient id="hero-sky" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#2b2675" />
+            <stop offset="55%" stopColor="#4d45a8" />
+            <stop offset="100%" stopColor="#857ae5" />
+          </linearGradient>
           <radialGradient id="hero-glow-left" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#c08cff" stopOpacity="0.78" />
-            <stop offset="55%" stopColor="#9d6bff" stopOpacity="0.28" />
-            <stop offset="100%" stopColor="#8b5cf6" stopOpacity="0" />
+            <stop offset="0%" stopColor="#9b95ff" stopOpacity="0.65" />
+            <stop offset="55%" stopColor="#7771d9" stopOpacity="0.24" />
+            <stop offset="100%" stopColor="#5650b0" stopOpacity="0" />
           </radialGradient>
           <radialGradient id="hero-glow-right" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#f3e8ff" stopOpacity="0.72" />
-            <stop offset="50%" stopColor="#c084fc" stopOpacity="0.32" />
-            <stop offset="100%" stopColor="#a78bfa" stopOpacity="0" />
+            <stop offset="0%" stopColor="#d7d4ff" stopOpacity="0.65" />
+            <stop offset="50%" stopColor="#9b95ff" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#7771d9" stopOpacity="0" />
           </radialGradient>
           <radialGradient id="hero-aurora-shimmer" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#a78bfa" stopOpacity="0.32" />
-            <stop offset="50%" stopColor="#6366f1" stopOpacity="0.14" />
-            <stop offset="100%" stopColor="#4f46e5" stopOpacity="0" />
+            <stop offset="0%" stopColor="#9b95ff" stopOpacity="0.28" />
+            <stop offset="50%" stopColor="#5650b0" stopOpacity="0.14" />
+            <stop offset="100%" stopColor="#3a3587" stopOpacity="0" />
           </radialGradient>
           <linearGradient id="hero-ribbon-lilac" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#c9adff" />
-            <stop offset="100%" stopColor="#8b5cf6" />
+            <stop offset="0%" stopColor="#b9b4ff" />
+            <stop offset="100%" stopColor="#5650b0" />
           </linearGradient>
           <linearGradient id="hero-ribbon-violet" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#a47cff" />
-            <stop offset="100%" stopColor="#7c4dff" />
+            <stop offset="0%" stopColor="#9b95ff" />
+            <stop offset="100%" stopColor="#4d45a8" />
           </linearGradient>
           <linearGradient id="hero-band" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#8f63ff" />
-            <stop offset="100%" stopColor="#b18cff" />
+            <stop offset="0%" stopColor="#7771d9" />
+            <stop offset="100%" stopColor="#b9b4ff" />
           </linearGradient>
           <filter
             id="hero-aura-glow"

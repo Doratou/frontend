@@ -117,7 +117,7 @@ export function ProfilePageView({
   };
 
   return (
-    <div className="flex w-full flex-col gap-4 pb-4 sm:overflow-hidden sm:rounded-[24px] sm:border sm:border-neutral-20/60 sm:bg-white sm:pb-5 sm:shadow-[0_6px_24px_rgba(58,53,135,0.06)]">
+    <div className="flex w-full flex-col gap-3 pb-4 sm:gap-4">
       <ProfileHeroCard
         displayName={profile.displayName}
         role={profile.role}
@@ -132,7 +132,7 @@ export function ProfilePageView({
         onRefreshFriendCode={onRefreshFriendCode}
       />
 
-      <div className="grid grid-cols-1 gap-3.5 sm:px-3.5 lg:grid-cols-[minmax(0,1fr)_20.5rem] lg:gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-[minmax(0,1fr)_22.5rem]">
         <div className="min-w-0 lg:col-start-2 lg:row-start-1">
           <ProfileWalletCard
             balance={profile.walletBalance}
@@ -179,7 +179,7 @@ export function ProfilePageView({
           />
         </div>
 
-        <div className="hidden min-w-0 md:block lg:col-start-2 lg:row-start-2">
+        <div className="min-w-0 lg:col-start-2 lg:row-start-2">
           <ProfileTelegramCard
             isConnected={profile.isTelegramConnected}
             onToggleConnection={onToggleTelegram}
@@ -191,16 +191,6 @@ export function ProfilePageView({
             preferences={preferences}
             isTelegramConnected={profile.isTelegramConnected}
             onChangePreference={onChangePreference}
-            mobileExtraContent={
-              <>
-                <div className="h-px w-full bg-primary-10" />
-                <ProfileTelegramCard
-                  embedded
-                  isConnected={profile.isTelegramConnected}
-                  onToggleConnection={onToggleTelegram}
-                />
-              </>
-            }
           />
         </div>
 

@@ -188,7 +188,7 @@ export function ProfilePersonalInfoCard({
   return (
     <section
       aria-label="اطلاعات شخصی"
-      className="flex h-full flex-col gap-4 rounded-[20px] border border-white bg-white/95 p-4.5 shadow-[0_4px_14px_rgba(58,53,135,0.05)] md:p-5"
+      className="flex h-full flex-col gap-4 rounded-[20px] border border-white bg-white p-[17px] shadow-[0_4px_18px_rgba(58,53,135,0.05)] transition-shadow duration-200 hover:shadow-[0_8px_24px_rgba(58,53,135,0.08)] sm:p-5"
     >
       <div className="relative flex items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-0.5">
