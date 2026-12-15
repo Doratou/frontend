@@ -122,6 +122,27 @@ export async function getTripSuggestionById(
   return mapTripSuggestionRecord(data);
 }
 
+function extractCreateSuggestionPayload(raw: unknown): unknown {
+  let normalized = raw;
+  if (typeof normalized === 'string') {
+    try {
+      normalized = JSON.parse(normalized) as unknown;
+    } catch {
+      return {};
+    }
+  }
+  if (
+    normalized &&
+    typeof normalized === 'object' &&
+    'data' in normalized &&
+    normalized.data !== undefined &&
+    normalized.data !== null
+  ) {
+    return normalized.data;
+  }
+  return normalized;
+}
+
 export async function createTripSuggestion(
   groupId: string,
   payload: CreateTripSuggestionPayload,
@@ -130,14 +151,26 @@ export async function createTripSuggestion(
     hamyarTripSuggestionsPath(groupId),
     payload,
   );
-  const data = parseHamyarResponse(
-    response.data,
-    createTripSuggestionResponseSchema,
-  );
+  const candidate = extractCreateSuggestionPayload(response.data);
+  const parsed = createTripSuggestionResponseSchema.safeParse(candidate);
+  if (parsed.success) {
+    return {
+      id: parsed.data.id,
+      status: parsed.data.status,
+      createdAt: parsed.data.created_at,
+    };
+  }
+  if (import.meta.env.DEV) {
+    console.warn(
+      '[Hamyar API] Unexpected 202 createTripSuggestion payload, falling back to PENDING:',
+      candidate,
+      parsed.error.issues,
+    );
+  }
   return {
-    id: data.id,
-    status: data.status,
-    createdAt: data.created_at,
+    id: 0,
+    status: 'PENDING',
+    createdAt: new Date().toISOString(),
   };
 }
 

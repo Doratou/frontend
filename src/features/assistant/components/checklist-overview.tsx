@@ -8,6 +8,7 @@ import {
   Cloud,
   Loader2,
   Plus,
+  RefreshCw,
   Sparkles,
 } from 'lucide-react';
 import { ErrorState } from '@/components/custom/error-state';
@@ -28,11 +29,12 @@ interface ChecklistOverviewProps {
   page: number;
   latestSuggestion?: TripSuggestion | null;
   isLatestDetailLoading?: boolean;
-  activeSuggestion?: TripSuggestion | null;
   hasActiveSuggestion?: boolean;
+  isCheckingStatus?: boolean;
   canCreateSuggestion?: boolean;
   onPageChange: (page: number) => void;
   onRetry: () => void;
+  onCheckStatus?: () => void;
   onCreateNew: () => void;
   onOpenDetails: (suggestion: TripSuggestion) => void;
 }
@@ -45,11 +47,12 @@ export function ChecklistOverview({
   page,
   latestSuggestion: latestSuggestionProp,
   isLatestDetailLoading = false,
-  activeSuggestion = null,
   hasActiveSuggestion = false,
+  isCheckingStatus = false,
   canCreateSuggestion = true,
   onPageChange,
   onRetry,
+  onCheckStatus,
   onCreateNew,
   onOpenDetails,
 }: ChecklistOverviewProps) {
@@ -69,38 +72,6 @@ export function ChecklistOverview({
 
   return (
     <div className="flex flex-col gap-4">
-      {hasActiveSuggestion && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="flex flex-col gap-2 rounded-2xl border border-secondary-30 bg-secondary-10/70 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between"
-        >
-          <div className="flex items-start gap-3 sm:items-center">
-            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-secondary-70 text-white">
-              <Loader2 className="size-4.5 animate-spin" aria-hidden="true" />
-            </span>
-            <div className="flex flex-col gap-0.5">
-              <p className="text-paragraph-sm font-bold text-secondary-80">
-                در حال آماده‌سازی پیشنهاد سفر
-                {activeSuggestion?.cityName
-                  ? ` برای «${activeSuggestion.cityName}»`
-                  : ''}
-                ...
-              </p>
-              <p className="text-caption text-neutral-60">
-                می‌توانید آزادانه در سایت جابه‌جا شوید؛ به‌محض آماده شدن
-                پیشنهاد، به شما اطلاع می‌دهیم.
-              </p>
-            </div>
-          </div>
-          <span className="self-start rounded-full border border-secondary-30 bg-white px-3 py-1 text-label-md font-medium text-secondary-70 sm:self-center">
-            {activeSuggestion?.status === 'PROCESSING'
-              ? 'در حال پردازش'
-              : 'در صف پردازش'}
-          </span>
-        </div>
-      )}
-
       {/* Top Row: Smart Trip Suggestion Hero + Latest Suggestion */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* Right Card (7 cols): Smart Trip Suggestion */}
@@ -254,21 +225,53 @@ export function ChecklistOverview({
                 </div>
               </div>
 
-              <Button
-                type="button"
-                variant="outline"
-                tone="secondary"
-                radius="lg"
-                disabled={latestSuggestion.status !== 'COMPLETED'}
-                onClick={() => onOpenDetails(latestSuggestion)}
-                className="w-full"
-              >
-                {latestSuggestion.status === 'COMPLETED'
-                  ? 'مشاهده جزئیات'
-                  : latestSuggestion.status === 'FAILED'
-                    ? 'پیشنهاد ناموفق'
+              {latestSuggestion.status === 'COMPLETED' ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  tone="secondary"
+                  radius="lg"
+                  onClick={() => onOpenDetails(latestSuggestion)}
+                  className="w-full"
+                >
+                  مشاهده جزئیات
+                </Button>
+              ) : latestSuggestion.status === 'FAILED' ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  tone="secondary"
+                  radius="lg"
+                  disabled
+                  className="w-full"
+                >
+                  پیشنهاد ناموفق
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  variant="outline"
+                  tone="secondary"
+                  radius="lg"
+                  disabled={!onCheckStatus || isCheckingStatus}
+                  onClick={onCheckStatus}
+                  startIcon={
+                    onCheckStatus ? (
+                      <RefreshCw
+                        className={cn(
+                          'size-4',
+                          isCheckingStatus && 'animate-spin',
+                        )}
+                      />
+                    ) : undefined
+                  }
+                  className="w-full"
+                >
+                  {onCheckStatus
+                    ? 'بررسی وضعیت آماده‌سازی'
                     : 'در حال آماده‌سازی...'}
-              </Button>
+                </Button>
+              )}
             </>
           ) : (
             <div className="flex flex-1 flex-col items-center justify-center py-4 text-center">
@@ -371,8 +374,7 @@ export function ChecklistOverview({
                             </span>
                             <div className="flex min-w-0 flex-col">
                               <span className="truncate text-paragraph-sm font-bold text-foreground">
-                                پیشنهاد #{toPersianDigits(row.id)} ·{' '}
-                                {row.cityName}
+                                پیشنهاد سفر {row.cityName}
                                 {tripTypeLabel ? (
                                   <span className="mr-1.5 hidden text-caption font-normal text-neutral-50 sm:inline">
                                     ({tripTypeLabel})

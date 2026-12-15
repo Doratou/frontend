@@ -110,9 +110,6 @@ export function AssistantView() {
   const trackedDetailQuery = useTripSuggestionDetail(
     groupId,
     trackedSuggestionId,
-    {
-      pollWhileActive: trackedSuggestionId !== null,
-    },
   );
 
   // Fetch full details for the latest completed suggestion (list items omit summary/items)
@@ -155,9 +152,6 @@ export function AssistantView() {
   const selectedDetailQuery = useTripSuggestionDetail(
     groupId,
     selectedIdToFetch,
-    {
-      pollWhileActive: selectedIdToFetch !== null,
-    },
   );
 
   const effectiveSelectedSuggestion =
@@ -245,6 +239,14 @@ export function AssistantView() {
     setQueryParams(nextParams);
   };
 
+  const handleCheckSuggestionStatus = () => {
+    if (trackedSuggestionId !== null) {
+      void trackedDetailQuery.refetch();
+    }
+    void page1SuggestionsQuery.refetch();
+    void suggestionsQuery.refetch();
+  };
+
   return (
     <div className="flex flex-col gap-4 px-3 py-2.5 sm:px-4 sm:py-3 xl:p-0">
       <GroupPageHeader title="همیار" logo={<Sparkles className="size-6" />} />
@@ -321,11 +323,15 @@ export function AssistantView() {
               latestDetailQuery.isPending &&
               latestDetailQuery.fetchStatus !== 'idle'
             }
-            activeSuggestion={activeSuggestion}
             hasActiveSuggestion={hasActiveSuggestion}
+            isCheckingStatus={
+              trackedDetailQuery.isRefetching ||
+              page1SuggestionsQuery.isRefetching
+            }
             canCreateSuggestion={!isNonOwnerMember}
             onPageChange={setSuggestionsPage}
             onRetry={() => void suggestionsQuery.refetch()}
+            onCheckStatus={handleCheckSuggestionStatus}
             onCreateNew={() => setChecklistMode('create')}
             onOpenDetails={setSelectedSuggestion}
           />
@@ -336,9 +342,8 @@ export function AssistantView() {
             hasActiveSuggestion={hasActiveSuggestion}
             onBackToOverview={() => setChecklistMode('overview')}
             onSuggestionSubmitted={(suggestionId) => {
-              setSubmittedSuggestionId(suggestionId);
+              setSubmittedSuggestionId(suggestionId > 0 ? suggestionId : null);
               setSuggestionsPage(1);
-              setChecklistMode('overview');
             }}
             onConflictInProgress={() => {
               setSuggestionsPage(1);

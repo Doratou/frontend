@@ -14,7 +14,6 @@ import {
   useNotificationsInfiniteQuery,
   useUnreadNotificationsCount,
 } from '@/features/notifications/hooks/use-notifications';
-import { useNotificationsRealtime } from '@/features/notifications/hooks/use-notifications-realtime';
 import { SIDEBAR_NAV_ITEMS } from '@/features/sidebar/components/sidebar.config';
 import { useSidebarStore } from '@/stores/sidebar-store';
 
@@ -63,11 +62,6 @@ export function AppHomeHeader({ headerProps }: AppHomeHeaderProps) {
   const openMobileSidebar = useSidebarStore((state) => state.openMobile);
   const { logout, isLoggingOut } = useLogout();
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
-
-  useNotificationsRealtime({
-    accessToken,
-    enabled: Boolean(accessToken),
-  });
 
   const {
     items: notificationItems,
