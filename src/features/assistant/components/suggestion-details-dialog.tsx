@@ -45,6 +45,14 @@ interface SuggestionDetailsDialogProps {
 
 type ScopeFilter = 'ALL' | ChecklistItemScope;
 
+function priorityRank(priority: string): number {
+  const normalized = priority.trim();
+  if (normalized === 'ضروری') return 0;
+  if (normalized === 'پیشنهادی') return 1;
+  if (normalized === 'اختیاری') return 2;
+  return 3;
+}
+
 function priorityBadgeClass(priority: string): string {
   if (priority === 'ضروری') {
     return 'border-danger-30/70 bg-danger-10 text-danger-50';
@@ -70,24 +78,24 @@ export function SuggestionDetailsDialog({
   onOpenChange,
 }: SuggestionDetailsDialogProps) {
   const [scopeFilter, setScopeFilter] = useState<ScopeFilter>('ALL');
-  const [selectedIndices, setSelectedIndices] = useState<number[]>(() =>
-    suggestion
-      ? suggestion.items
-          .map((item, idx) => (item.priority === 'ضروری' ? idx : -1))
-          .filter((idx) => idx !== -1)
-      : [],
-  );
+  const [selectedIndices, setSelectedIndices] = useState<number[]>([]);
 
   const addMutation = useAddChecklistItems(groupId);
 
   if (!open && !suggestion) return null;
 
   const items = suggestion?.items ?? [];
-  const indexedItems = items.map((item, idx) => ({
-    item,
-    idx,
-    scope: getItemScope(item),
-  }));
+  const indexedItems = items
+    .map((item, idx) => ({
+      item,
+      idx,
+      scope: getItemScope(item),
+    }))
+    .sort(
+      (a, b) =>
+        priorityRank(a.item.priority) - priorityRank(b.item.priority) ||
+        a.idx - b.idx,
+    );
 
   const groupItems = indexedItems.filter((entry) => entry.scope === 'GROUP');
   const personalItems = indexedItems.filter(

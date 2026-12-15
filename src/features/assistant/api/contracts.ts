@@ -19,7 +19,7 @@ export function parseHamyarResponse<S extends z.ZodType>(
     }
   }
   const envelope = successEnvelopeSchema.safeParse(normalizedRaw);
-  const payload = envelope.success ? envelope.data : normalizedRaw;
+  const payload = envelope.success ? envelope.data.data : normalizedRaw;
   const parsed = schema.safeParse(payload);
   if (!parsed.success) {
     if (import.meta.env.DEV) {

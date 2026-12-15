@@ -272,11 +272,7 @@ export function CreateSuggestionView({
 
     createMutation.mutate(payload, {
       onSuccess: (result) => {
-        if (onSuggestionSubmitted) {
-          toast.success('درخواست شما ثبت شد و در حال آماده‌سازی است.');
-          onSuggestionSubmitted(result.id);
-          return;
-        }
+        onSuggestionSubmitted?.(result.id);
         toast.success('درخواست شما ثبت شد و در صف پردازش قرار گرفت.');
         setSubmitted({
           cityName: payload.city_name,
@@ -357,24 +353,6 @@ export function CreateSuggestionView({
     });
   };
 
-  const resetForm = () => {
-    setSubmitted(null);
-    setHasAttemptedSubmit(false);
-    setCityName('');
-    setLocation(null);
-    setStartDate(null);
-    setEndDate(null);
-    setPeopleCountText('4');
-    setTripType(undefined);
-    setTimeOfDay(undefined);
-    setTransport(undefined);
-    setAccommodation(undefined);
-    setMealPlan(undefined);
-    setCompanions([]);
-    setActivities([]);
-    setNotes('');
-  };
-
   if (submitted) {
     return (
       <div className="flex flex-col gap-4">
@@ -420,17 +398,6 @@ export function CreateSuggestionView({
               className="w-full bg-secondary-70 px-4 text-button-sm text-white hover:bg-secondary-80 sm:w-auto [&_svg]:size-4"
             >
               رفتن به پیشنهادهای سفر
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              tone="secondary"
-              size="md"
-              radius="lg"
-              onClick={resetForm}
-              className="w-full px-4 text-button-sm sm:w-auto"
-            >
-              ایجاد درخواست دیگر
             </Button>
           </div>
         </section>
