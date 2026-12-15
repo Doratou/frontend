@@ -2,111 +2,126 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { stripFileExtension } from '@/features/gallery/format';
 import type { UploadedGalleryPhotoInput } from '@/features/gallery/types';
+import {
+  ATTACHMENT_URL_STALE_MS,
+  deleteAttachment,
+  getBatchAttachmentUrls,
+  uploadAttachment,
+} from '@/lib/api/attachments';
 import { apiClient } from '@/lib/api/client';
+import { unwrapEnvelope } from '@/lib/api/envelope';
 import { ApiError } from '@/lib/api/error';
+import { fetchAllPages } from '@/lib/api/pagination';
 import { galleryKeys } from './query-keys';
-
-const envelopeSchema = z.object({
-  success: z.literal(true),
-  data: z.unknown(),
-});
 
 const attachmentItemSchema = z.object({
   id: z.coerce.number().int().positive(),
-  uploader_user_id: z.coerce.number().int().positive().optional(),
-  original_filename: z.string().default('photo.jpg'),
-  access_url: z.url().nullable().optional(),
-  created_at: z.string().optional(),
+  uploader_user_id: z.coerce.number().int().positive().nullable().optional(),
+  uploaded_by: z.coerce.number().int().positive().nullable().optional(),
+  uploaded_by_user_id: z.coerce.number().int().positive().nullable().optional(),
+  uploader_id: z.coerce.number().int().positive().nullable().optional(),
+  user_id: z.coerce.number().int().positive().nullable().optional(),
+  created_by: z.coerce.number().int().positive().nullable().optional(),
+  created_by_user_id: z.coerce.number().int().positive().nullable().optional(),
+  uploader_name: z.string().nullable().optional(),
+  original_filename: z.string().nullable().optional(),
+  access_url: z.string().nullable().optional(),
+  created_at: z.string().nullable().optional(),
 });
 
 const groupAttachmentsPageSchema = z.object({
   items: z.array(attachmentItemSchema),
-  total: z.number().int().nonnegative().optional(),
+  total: z.number().int().nonnegative().nullable().optional(),
 });
 
-const batchUploadResponseSchema = z.object({
-  successes: z.array(
-    z.object({
-      id: z.coerce.number().int().positive(),
-      original_filename: z.string().default('photo.jpg'),
-      access_url: z.url().nullable().optional(),
-    }),
-  ),
-  failures: z.array(z.unknown()).optional(),
+const batchUploadItemSchema = z.object({
+  id: z.coerce.number().int().positive(),
+  original_filename: z.string().nullable().optional(),
+  access_url: z.string().nullable().optional(),
 });
 
-const groupMemberSchema = z.object({
-  user_id: z.coerce.number().int().positive(),
-  name: z.string(),
-});
+const batchUploadResponseSchema = z.union([
+  z.object({
+    successes: z.array(batchUploadItemSchema),
+    failures: z.array(z.unknown()).nullable().optional(),
+  }),
+  z.object({
+    items: z.array(batchUploadItemSchema),
+  }),
+  z.array(batchUploadItemSchema),
+]);
 
 export interface ServerGalleryAttachment {
   id: number;
   uploaderUserId: string | null;
+  uploaderName?: string;
   originalFilename: string;
   accessUrl: string;
   createdAt: number;
 }
 
-function parseApiPayload<T>(body: unknown, schema: z.ZodType<T>): T {
-  const envelope = envelopeSchema.safeParse(body);
-  if (!envelope.success) {
-    throw new ApiError('پاسخ سرور برای گالری معتبر نیست.');
-  }
-  const parsed = schema.safeParse(envelope.data.data);
-  if (!parsed.success) {
+function parseGalleryPayload<T>(body: unknown, schema: z.ZodType<T>): T {
+  try {
+    return unwrapEnvelope(body, schema);
+  } catch (err) {
+    if (import.meta.env.DEV) {
+      console.error('Gallery payload validation failed:', err, body);
+    }
     throw new ApiError('داده‌های دریافتی گالری معتبر نیست.');
   }
-  return parsed.data;
 }
 
-/** Fetches group GALLERY_IMAGE attachments via GET /attachments/group/:group_id. */
+/** Fetches all group GALLERY_IMAGE attachments via GET /attachments/group/:group_id. */
 export async function getGroupGalleryAttachments(
   groupId: string,
   signal?: AbortSignal,
 ): Promise<ServerGalleryAttachment[]> {
-  const response = await apiClient.get<unknown>(
-    `/attachments/group/${encodeURIComponent(groupId)}`,
-    {
-      params: { page: 1, page_size: 100, type: 'GALLERY_IMAGE' },
-      signal,
-    },
-  );
-  const data = parseApiPayload(response.data, groupAttachmentsPageSchema);
+  const items = await fetchAllPages(async (page, limit) => {
+    const response = await apiClient.get<unknown>(
+      `/attachments/group/${encodeURIComponent(groupId)}`,
+      {
+        params: { page, page_size: limit, type: 'GALLERY_IMAGE' },
+        signal,
+      },
+    );
+    const data = parseGalleryPayload(response.data, groupAttachmentsPageSchema);
+    return {
+      items: data.items,
+      total: data.total ?? data.items.length,
+    };
+  });
 
-  return data.items
-    .filter((item): item is typeof item & { access_url: string } =>
-      Boolean(item.access_url),
-    )
-    .map((item) => {
-      const parsedDate = item.created_at ? Date.parse(item.created_at) : NaN;
-      return {
-        id: item.id,
-        uploaderUserId:
-          item.uploader_user_id !== undefined
-            ? String(item.uploader_user_id)
-            : null,
-        originalFilename: item.original_filename,
-        accessUrl: item.access_url,
-        createdAt: Number.isFinite(parsedDate) ? parsedDate : Date.now(),
-      };
+  const missingIds = items
+    .filter((item) => !item.access_url?.trim())
+    .map((item) => item.id);
+  const resolvedUrls =
+    missingIds.length > 0
+      ? await getBatchAttachmentUrls(missingIds, '1h', signal)
+      : new Map<number, string>();
+
+  const result: ServerGalleryAttachment[] = [];
+  for (const item of items) {
+    const accessUrl = item.access_url?.trim() || resolvedUrls.get(item.id);
+    if (!accessUrl) continue;
+    const parsedDate = item.created_at ? Date.parse(item.created_at) : NaN;
+    const rawUploaderId =
+      item.uploader_user_id ??
+      item.uploaded_by ??
+      item.uploaded_by_user_id ??
+      item.uploader_id ??
+      item.user_id ??
+      item.created_by ??
+      item.created_by_user_id;
+    result.push({
+      id: item.id,
+      uploaderUserId: rawUploaderId != null ? String(rawUploaderId) : null,
+      uploaderName: item.uploader_name?.trim() || undefined,
+      originalFilename: item.original_filename || 'photo.jpg',
+      accessUrl,
+      createdAt: Number.isFinite(parsedDate) ? parsedDate : Date.now(),
     });
-}
-
-async function getGroupMemberNames(
-  groupId: string,
-  signal?: AbortSignal,
-): Promise<Record<string, string>> {
-  const response = await apiClient.get<unknown>(
-    `/groups/${encodeURIComponent(groupId)}/members`,
-    { signal },
-  );
-  const members = parseApiPayload(response.data, z.array(groupMemberSchema));
-  const map: Record<string, string> = {};
-  for (const member of members) {
-    map[String(member.user_id)] = member.name;
   }
-  return map;
+  return result;
 }
 
 export function useGroupGalleryAttachments(groupId: string, enabled = true) {
@@ -114,19 +129,11 @@ export function useGroupGalleryAttachments(groupId: string, enabled = true) {
     queryKey: galleryKeys.attachments(groupId),
     queryFn: ({ signal }) => getGroupGalleryAttachments(groupId, signal),
     enabled: enabled && Boolean(groupId),
+    staleTime: ATTACHMENT_URL_STALE_MS,
   });
 }
 
-export function useGalleryMemberNames(groupId: string, enabled = true) {
-  return useQuery({
-    queryKey: galleryKeys.members(groupId),
-    queryFn: ({ signal }) => getGroupMemberNames(groupId, signal),
-    enabled: enabled && Boolean(groupId),
-    staleTime: 5 * 60_000,
-  });
-}
-
-/** Uploads a single gallery photo via POST /attachments/upload. */
+/** Uploads a single gallery photo via shared uploadAttachment (POST /attachments/upload). */
 export async function uploadSingleGalleryPhoto(
   {
     file,
@@ -141,26 +148,29 @@ export async function uploadSingleGalleryPhoto(
   },
   signal?: AbortSignal,
 ): Promise<UploadedGalleryPhotoInput> {
-  const formData = new FormData();
-  formData.append('file', file);
-  formData.append('type', 'GALLERY_IMAGE');
-  formData.append('group_id', String(groupId));
-  formData.append('is_public', 'true');
-
-  const response = await apiClient.post<unknown>(
-    '/attachments/upload',
-    formData,
-    { signal },
+  const uploaded = await uploadAttachment(
+    {
+      file,
+      type: 'GALLERY_IMAGE',
+      isPublic: true,
+      groupId,
+    },
+    signal,
   );
-  const parsed = parseApiPayload(response.data, attachmentItemSchema);
-  if (!parsed.access_url) {
+
+  let url = uploaded.accessUrl;
+  if (!url) {
+    const resolved = await getBatchAttachmentUrls([uploaded.id], '1h', signal);
+    url = resolved.get(uploaded.id) ?? null;
+  }
+  if (!url) {
     throw new ApiError('آدرس دسترسی فایل از سرور دریافت نشد.');
   }
 
   return {
-    attachmentId: parsed.id,
-    originalFilename: parsed.original_filename || file.name,
-    url: parsed.access_url,
+    attachmentId: uploaded.id,
+    originalFilename: file.name,
+    url,
     title: title.trim() || stripFileExtension(file.name),
     description: description?.trim() || undefined,
   };
@@ -190,20 +200,35 @@ export async function uploadBatchGalleryPhotos(
   const response = await apiClient.post<unknown>(
     '/attachments/batch/upload',
     formData,
-    { signal },
+    { signal, timeout: 120_000 },
   );
-  const parsed = parseApiPayload(response.data, batchUploadResponseSchema);
+  const parsed = parseGalleryPayload(response.data, batchUploadResponseSchema);
+  const items = Array.isArray(parsed)
+    ? parsed
+    : 'successes' in parsed
+      ? parsed.successes
+      : parsed.items;
 
-  const uploaded = parsed.successes
-    .filter((item): item is typeof item & { access_url: string } =>
-      Boolean(item.access_url),
-    )
-    .map((item) => ({
+  const missingIds = items
+    .filter((item) => !item.access_url?.trim())
+    .map((item) => item.id);
+  const resolvedUrls =
+    missingIds.length > 0
+      ? await getBatchAttachmentUrls(missingIds, '1h', signal)
+      : new Map<number, string>();
+
+  const uploaded: UploadedGalleryPhotoInput[] = [];
+  for (const item of items) {
+    const url = item.access_url?.trim() || resolvedUrls.get(item.id);
+    if (!url) continue;
+    const filename = item.original_filename || 'photo.jpg';
+    uploaded.push({
       attachmentId: item.id,
-      originalFilename: item.original_filename,
-      url: item.access_url,
-      title: stripFileExtension(item.original_filename),
-    }));
+      originalFilename: filename,
+      url,
+      title: stripFileExtension(filename),
+    });
+  }
 
   if (uploaded.length === 0) {
     throw new ApiError('بارگذاری فایل‌ها ناموفق بود.');
@@ -252,11 +277,7 @@ export function useUploadSinglePhoto(groupId: string) {
 export function useDeleteGalleryAttachment(groupId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (attachmentId: number) => {
-      await apiClient.delete(
-        `/attachments/${encodeURIComponent(String(attachmentId))}`,
-      );
-    },
+    mutationFn: (attachmentId: number) => deleteAttachment(attachmentId),
     onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: galleryKeys.attachments(groupId),

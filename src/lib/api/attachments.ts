@@ -13,6 +13,9 @@ export type AttachmentType =
   | 'SETTLEMENT_RECEIPT'
   | 'GALLERY_VIDEO';
 
+// Presigned URLs are valid for 1 hour by default; refresh after half of that.
+export const ATTACHMENT_URL_STALE_MS = 30 * 60_000;
+
 export interface UploadAttachmentInput {
   file: File;
   type: AttachmentType;

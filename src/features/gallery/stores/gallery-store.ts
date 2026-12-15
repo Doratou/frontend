@@ -13,14 +13,18 @@ interface CreateAlbumInput {
   groupId: string;
   title: string;
   description?: string;
+  creatorId?: string;
   creatorName: string;
+  creatorAvatarUrl?: string | null;
   photos: UploadedGalleryPhotoInput[];
 }
 
 interface AddPhotoToAlbumInput {
   groupId: string;
   albumId: string;
+  creatorId?: string;
   creatorName: string;
+  creatorAvatarUrl?: string | null;
   photo: UploadedGalleryPhotoInput;
 }
 
@@ -30,12 +34,19 @@ interface DeleteAlbumPhotoInput {
   photoId: string;
 }
 
+interface PhotoMetadata {
+  title: string;
+  description?: string;
+}
+
 interface GalleryStoreState {
   albumsByGroup: Record<string, GalleryAlbum[]>;
+  photoMetaByAttachmentId: Record<number, PhotoMetadata>;
   ensureMockSeeded: (groupId: string, seed: GalleryAlbum[]) => void;
   createAlbum: (input: CreateAlbumInput) => GalleryAlbum;
   addPhoto: (input: AddPhotoToAlbumInput) => void;
   deletePhoto: (input: DeleteAlbumPhotoInput) => void;
+  deletePhotoMeta: (attachmentId: number) => void;
 }
 
 function revokeIfBlob(url: string | null | undefined) {
@@ -49,6 +60,7 @@ export const useGalleryStore = create<GalleryStoreState>()(
   persist(
     (set, get) => ({
       albumsByGroup: {},
+      photoMetaByAttachmentId: {},
 
       ensureMockSeeded: (groupId, seed) => {
         if (get().albumsByGroup[groupId]) return;
@@ -60,10 +72,22 @@ export const useGalleryStore = create<GalleryStoreState>()(
         }));
       },
 
-      createAlbum: ({ groupId, title, description, creatorName, photos }) => {
+      createAlbum: ({
+        groupId,
+        title,
+        description,
+        creatorId,
+        creatorName,
+        creatorAvatarUrl,
+        photos,
+      }) => {
         const albumId = `album-${createLocalId()}`;
         const now = Date.now();
-        const creator = { id: 'me', name: creatorName };
+        const creator = {
+          id: creatorId ?? 'me',
+          name: creatorName,
+          avatarUrl: creatorAvatarUrl,
+        };
 
         const mappedPhotos: GalleryPhoto[] = photos.map((photo, index) => ({
           id: `photo-${photo.attachmentId ?? createLocalId()}-${index}`,
@@ -88,19 +112,42 @@ export const useGalleryStore = create<GalleryStoreState>()(
           photos: mappedPhotos,
         };
 
-        set((state) => ({
-          albumsByGroup: {
-            ...state.albumsByGroup,
-            [groupId]: [newAlbum, ...(state.albumsByGroup[groupId] ?? [])],
-          },
-        }));
+        set((state) => {
+          const nextMeta = { ...state.photoMetaByAttachmentId };
+          for (const photo of mappedPhotos) {
+            if (photo.attachmentId) {
+              nextMeta[photo.attachmentId] = {
+                title: photo.title,
+                description: photo.description,
+              };
+            }
+          }
+          return {
+            albumsByGroup: {
+              ...state.albumsByGroup,
+              [groupId]: [newAlbum, ...(state.albumsByGroup[groupId] ?? [])],
+            },
+            photoMetaByAttachmentId: nextMeta,
+          };
+        });
 
         return newAlbum;
       },
 
-      addPhoto: ({ groupId, albumId, creatorName, photo }) => {
+      addPhoto: ({
+        groupId,
+        albumId,
+        creatorId,
+        creatorName,
+        creatorAvatarUrl,
+        photo,
+      }) => {
         const now = Date.now();
-        const creator = { id: 'me', name: creatorName };
+        const creator = {
+          id: creatorId ?? 'me',
+          name: creatorName,
+          avatarUrl: creatorAvatarUrl,
+        };
         const added: GalleryPhoto = {
           id: `photo-${photo.attachmentId ?? 'local'}-${createLocalId()}`,
           albumId,
@@ -113,20 +160,34 @@ export const useGalleryStore = create<GalleryStoreState>()(
           createdAt: now,
         };
 
-        set((state) => ({
-          albumsByGroup: {
-            ...state.albumsByGroup,
-            [groupId]: (state.albumsByGroup[groupId] ?? []).map((album) =>
-              album.id === albumId
-                ? {
-                    ...album,
-                    coverUrl: album.coverUrl ?? added.url,
-                    photos: [added, ...album.photos],
-                  }
-                : album,
-            ),
-          },
-        }));
+        set((state) => {
+          const nextMeta =
+            photo.attachmentId != null
+              ? {
+                  ...state.photoMetaByAttachmentId,
+                  [photo.attachmentId]: {
+                    title: photo.title,
+                    description: photo.description,
+                  },
+                }
+              : state.photoMetaByAttachmentId;
+
+          return {
+            albumsByGroup: {
+              ...state.albumsByGroup,
+              [groupId]: (state.albumsByGroup[groupId] ?? []).map((album) =>
+                album.id === albumId
+                  ? {
+                      ...album,
+                      coverUrl: album.coverUrl ?? added.url,
+                      photos: [added, ...album.photos],
+                    }
+                  : album,
+              ),
+            },
+            photoMetaByAttachmentId: nextMeta,
+          };
+        });
       },
 
       deletePhoto: ({ groupId, albumId, photoId }) => {
@@ -134,33 +195,60 @@ export const useGalleryStore = create<GalleryStoreState>()(
           const albums = state.albumsByGroup[groupId];
           if (!albums) return state;
 
+          let deletedAttachmentId: number | undefined;
+          const nextAlbums = albums.map((album) => {
+            if (album.id !== albumId) return album;
+            const target = album.photos.find((p) => p.id === photoId);
+            if (target) {
+              revokeIfBlob(target.url);
+              deletedAttachmentId = target.attachmentId;
+            }
+            const nextPhotos = album.photos.filter((p) => p.id !== photoId);
+            const nextCover =
+              album.coverUrl === target?.url
+                ? (nextPhotos[0]?.url ?? null)
+                : album.coverUrl;
+            return {
+              ...album,
+              coverUrl: nextCover,
+              photos: nextPhotos,
+            };
+          });
+
+          const nextMeta = { ...state.photoMetaByAttachmentId };
+          if (deletedAttachmentId != null) {
+            delete nextMeta[deletedAttachmentId];
+          }
+
           return {
             albumsByGroup: {
               ...state.albumsByGroup,
-              [groupId]: albums.map((album) => {
-                if (album.id !== albumId) return album;
-                const target = album.photos.find((p) => p.id === photoId);
-                if (target) revokeIfBlob(target.url);
-                const nextPhotos = album.photos.filter((p) => p.id !== photoId);
-                const nextCover =
-                  album.coverUrl === target?.url
-                    ? (nextPhotos[0]?.url ?? null)
-                    : album.coverUrl;
-                return {
-                  ...album,
-                  coverUrl: nextCover,
-                  photos: nextPhotos,
-                };
-              }),
+              [groupId]: nextAlbums,
             },
+            photoMetaByAttachmentId: nextMeta,
           };
+        });
+      },
+
+      deletePhotoMeta: (attachmentId) => {
+        set((state) => {
+          if (!(attachmentId in state.photoMetaByAttachmentId)) return state;
+          const nextMeta = { ...state.photoMetaByAttachmentId };
+          delete nextMeta[attachmentId];
+          return { photoMetaByAttachmentId: nextMeta };
         });
       },
     }),
     {
       name: 'dorato-gallery-albums',
-      version: 2,
-      migrate: () => ({ albumsByGroup: {} }),
+      version: 3,
+      migrate: (persisted) => {
+        const prev = persisted as Partial<GalleryStoreState> | undefined;
+        return {
+          albumsByGroup: prev?.albumsByGroup ?? {},
+          photoMetaByAttachmentId: prev?.photoMetaByAttachmentId ?? {},
+        };
+      },
       partialize: (state) => {
         // Blob object URLs expire across reloads; drop transient entries before writing localStorage.
         const albumsByGroup: Record<string, GalleryAlbum[]> = {};
@@ -179,7 +267,10 @@ export const useGalleryStore = create<GalleryStoreState>()(
             };
           });
         }
-        return { albumsByGroup };
+        return {
+          albumsByGroup,
+          photoMetaByAttachmentId: state.photoMetaByAttachmentId,
+        };
       },
     },
   ),

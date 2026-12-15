@@ -20,6 +20,7 @@ export type AvatarResolveResult =
 const memoryUrlByKey = new Map<string, string>();
 const directFallbackKeys = new Set<string>();
 const corsBlockedOrigins = new Set<string>();
+const failedImageKeys = new Set<string>();
 const inFlightByKey = new Map<string, Promise<AvatarResolveResult>>();
 
 let thumbCachePromise: Promise<Cache | null> | null = null;
@@ -160,6 +161,19 @@ function rememberMemoryUrl(cacheKey: string, objectUrl: string): string {
   }
   memoryUrlByKey.set(cacheKey, objectUrl);
   return objectUrl;
+}
+
+/** Records an avatar URL whose <img> load failed so other instances skip straight to fallback. */
+export function markAvatarUrlFailed(rawUrl: string): void {
+  if (isBypassUrl(rawUrl)) return;
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+  failedImageKeys.add(getAvatarCacheKey(rawUrl));
+}
+
+/** Returns true if this avatar URL previously failed to load as an image. */
+export function isAvatarUrlFailed(rawUrl: string): boolean {
+  if (isBypassUrl(rawUrl)) return false;
+  return failedImageKeys.has(getAvatarCacheKey(rawUrl));
 }
 
 /** Synchronous Tier-1 lookup for instant zero-flicker renders. */

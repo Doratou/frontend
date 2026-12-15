@@ -113,16 +113,15 @@ export function PhotoUploadField({
         onDragLeave={() => setIsDragging(false)}
         onDrop={handleDrop}
         className={cn(
-          'flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-secondary-60 bg-secondary-10 p-5 text-center transition-colors dark:bg-secondary-80/30',
-          isDragging &&
-            'border-secondary-70 bg-secondary-20/60 dark:bg-secondary-80/55',
+          'flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-secondary-60 bg-secondary-10 p-5 text-center transition-colors',
+          isDragging && 'border-secondary-70 bg-secondary-20/60',
           error && 'border-danger-40',
           disabled && 'opacity-60',
         )}
       >
         <span
           aria-hidden="true"
-          className="grid size-12 place-items-center rounded-[14px] bg-secondary-20 text-secondary-70 dark:bg-secondary-70/40 dark:text-secondary-20"
+          className="grid size-12 place-items-center rounded-[14px] bg-secondary-20 text-secondary-70"
         >
           <ImageIcon className="size-6" />
         </span>
@@ -175,7 +174,7 @@ export function PhotoUploadField({
               type="button"
               disabled={disabled}
               onClick={() => onFilesChange([])}
-              className="cursor-pointer text-danger-50 hover:underline disabled:cursor-not-allowed dark:text-danger-30"
+              className="cursor-pointer text-danger-50 hover:underline disabled:cursor-not-allowed"
             >
               حذف همه
             </button>

@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import { getAttachmentUrl } from '@/lib/api/attachments';
+import {
+  ATTACHMENT_URL_STALE_MS,
+  getAttachmentUrl,
+} from '@/lib/api/attachments';
 
-// The access URL is presigned and valid for 1 hour by default, so cached URLs are
-// reused for half of that before asking for a fresh one.
-export const ATTACHMENT_URL_STALE_MS = 30 * 60_000;
+export { ATTACHMENT_URL_STALE_MS };
 
 export const attachmentUrlKey = (attachmentId: string) =>
   ['attachments', 'detail', attachmentId] as const;

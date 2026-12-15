@@ -1,11 +1,9 @@
 import type { ReactNode } from 'react';
 import type { FieldErrors, UseFormRegisterReturn } from 'react-hook-form';
-import { Field } from '@base-ui/react/field';
 import { Image as ImageIcon, Plus, X } from 'lucide-react';
-import { FieldOutline } from '@/components/custom/field-outline';
-import { FormField } from '@/components/custom/form-field';
 import { LoadingButton } from '@/components/custom/loading-button';
 import { TextField } from '@/components/custom/text-field';
+import { TextareaField } from '@/components/custom/textarea-field';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -32,7 +30,7 @@ interface GalleryFormDialogProps {
   loadingText: string;
   isSubmitting: boolean;
   onSubmit: (event: React.FormEvent<HTMLFormElement>) => void;
-  children: ReactNode;
+  children?: ReactNode;
 }
 
 export function GalleryFormDialog({
@@ -63,7 +61,7 @@ export function GalleryFormDialog({
       }}
     >
       <DialogContent className="max-w-140 border border-border">
-        <header className="flex items-center justify-between gap-3 border-b border-secondary-70/35 bg-secondary-10 px-5 py-4.5 dark:bg-secondary-80/40">
+        <header className="flex items-center justify-between gap-3 border-b border-secondary-70/35 bg-secondary-10 px-5 py-4.5">
           <div className="flex min-w-0 items-center gap-3.5">
             <span
               aria-hidden="true"
@@ -72,7 +70,7 @@ export function GalleryFormDialog({
               <ImageIcon className="size-7" />
             </span>
             <div className="flex min-w-0 flex-col gap-0.5">
-              <DialogTitle className="text-heading-mobile-3 text-secondary-80 sm:text-heading-4 dark:text-secondary-20">
+              <DialogTitle className="text-heading-mobile-3 text-secondary-80 sm:text-heading-4">
                 {title}
               </DialogTitle>
               <DialogDescription className="truncate text-paragraph-sm text-muted-foreground">
@@ -112,34 +110,18 @@ export function GalleryFormDialog({
               {...titleRegistration}
             />
 
-            <FormField
-              className="dorato-text-field"
-              data-size="lg"
-              data-status={errors.description?.message ? 'error' : 'default'}
-              error={errors.description?.message}
+            <TextareaField
+              label={descriptionLabel}
+              fieldSize="lg"
+              rows={3}
+              dir="rtl"
+              placeholder={descriptionPlaceholder}
+              maxLength={descriptionMaxLength}
               disabled={isSubmitting}
-            >
-              <div
-                className="dorato-floating-field relative flex h-auto min-h-24 min-w-0 items-start px-3"
-                data-surface="solid"
-                data-float=""
-              >
-                <textarea
-                  rows={3}
-                  dir="auto"
-                  placeholder={descriptionPlaceholder}
-                  maxLength={descriptionMaxLength}
-                  disabled={isSubmitting}
-                  aria-invalid={Boolean(errors.description?.message)}
-                  className="dorato-floating-control w-full resize-none border-0 bg-transparent py-3 text-paragraph-sm text-foreground caret-primary-50 placeholder:text-muted-foreground focus:outline-none disabled:cursor-not-allowed"
-                  {...descriptionRegistration}
-                />
-                <FieldOutline label={descriptionLabel} />
-                <Field.Label className="dorato-floating-label absolute cursor-text truncate">
-                  {descriptionLabel}
-                </Field.Label>
-              </div>
-            </FormField>
+              error={errors.description?.message}
+              className="resize-none"
+              {...descriptionRegistration}
+            />
 
             {children}
           </div>

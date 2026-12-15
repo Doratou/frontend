@@ -9,13 +9,15 @@ import {
 } from 'lucide-react';
 import { EmptyState } from '@/components/custom/empty-state';
 import { toast } from '@/components/custom/toast';
-import { UserAvatar } from '@/components/custom/user-avatar';
 import { Button } from '@/components/ui/button';
 import { formatCountLabel, formatGalleryDate } from '@/features/gallery/format';
 import type {
   GalleryAlbum,
   GalleryPhoto,
 } from '@/features/gallery/types';
+import { copyToClipboard } from '@/utils/clipboard';
+import { AlbumCoverCollage } from './album-cover-collage';
+import { GalleryCreatorAvatar } from './gallery-creator-avatar';
 import { PinterestMasonry } from './pinterest-masonry';
 
 interface AlbumDetailViewProps {
@@ -42,10 +44,10 @@ export function AlbumDetailView({
   ).slice(0, 4);
 
   const handleShareAlbum = async () => {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
+    const copied = await copyToClipboard(window.location.href);
+    if (copied) {
       toast.success('لینک آلبوم در حافظه کپی شد.');
-    } catch {
+    } else {
       toast.error('امکان کپی خودکار لینک وجود ندارد.');
     }
   };
@@ -54,7 +56,7 @@ export function AlbumDetailView({
     <div className="flex flex-col gap-4 sm:gap-5">
       {/* Collapsible Pinterest-style Top Album Showcase */}
       {!isHeaderHidden && (
-        <div className="grid grid-cols-1 items-stretch gap-5 rounded-2xl border border-border/75 bg-muted/20 p-4 sm:p-5 md:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_360px] dark:bg-card/70">
+        <div className="grid grid-cols-1 items-stretch gap-5 rounded-2xl border border-border/75 bg-muted/20 p-4 sm:p-5 md:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_360px]">
           {/* Start Column: Stretches to match cover height with balanced top/middle/footer */}
           <div className="flex min-w-0 flex-col justify-between gap-4 py-0.5">
             <div className="flex flex-col gap-2.5">
@@ -63,7 +65,7 @@ export function AlbumDetailView({
               </h2>
 
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-lg bg-secondary-10 px-2.5 py-1 text-caption font-medium text-secondary-80 dark:bg-secondary-80/50 dark:text-secondary-20">
+                <span className="inline-flex items-center gap-1.5 rounded-lg bg-secondary-10 px-2.5 py-1 text-caption font-medium text-secondary-80">
                   <ImageIcon className="size-3.5 shrink-0" />
                   <span>{formatCountLabel(album.photos.length, 'عکس')}</span>
                 </span>
@@ -86,11 +88,7 @@ export function AlbumDetailView({
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-3">
               <div className="flex min-w-0 items-center gap-2.5">
-                <UserAvatar
-                  name={album.creator.name}
-                  avatarUrl={album.creator.avatarUrl}
-                  size="sm"
-                />
+                <GalleryCreatorAvatar creator={album.creator} size="sm" />
                 <div className="min-w-0">
                   <p className="truncate text-caption font-medium text-foreground">
                     <bdi>{album.creator.name}</bdi>
@@ -108,10 +106,9 @@ export function AlbumDetailView({
                   </span>
                   <div className="flex items-center -space-x-2">
                     {contributors.map((member) => (
-                      <UserAvatar
+                      <GalleryCreatorAvatar
                         key={member.id || member.name}
-                        name={member.name}
-                        avatarUrl={member.avatarUrl}
+                        creator={member}
                         size="xs"
                         className="size-6.5 ring-2 ring-background"
                       />
@@ -125,20 +122,14 @@ export function AlbumDetailView({
           {/* End Column: Rounded Cover Showcase + Floating Share & Hide Pills (top on mobile) */}
           <div className="relative order-first aspect-[16/10] w-full overflow-hidden rounded-2xl border border-border/60 bg-muted/40 md:order-last">
             {heroCoverUrl ? (
-              <button
-                type="button"
-                onClick={() => onSelectPhoto(0)}
-                aria-label={`نمایش کاور آلبوم ${album.title}`}
-                className="group size-full cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-70"
-              >
-                <img
-                  src={heroCoverUrl}
-                  alt={album.title}
-                  className="size-full object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none"
-                />
-              </button>
+              <AlbumCoverCollage
+                photos={album.photos}
+                fallbackCoverUrl={heroCoverUrl}
+                albumTitle={album.title}
+                onSelectPhoto={onSelectPhoto}
+              />
             ) : (
-              <div className="grid size-full place-items-center bg-secondary-10/60 text-secondary-70 dark:bg-secondary-80/30 dark:text-secondary-30">
+              <div className="grid size-full place-items-center bg-secondary-10/60 text-secondary-70">
                 <div className="flex flex-col items-center gap-1.5 text-center">
                   <ImageIcon className="size-8" />
                   <span className="text-caption">بدون تصویر</span>
@@ -207,7 +198,7 @@ export function AlbumDetailView({
             radius="md"
             aria-label="بازگشت به آلبوم‌ها"
             onClick={onBack}
-            className="size-9 border-secondary-70 text-secondary-70 sm:size-10 dark:border-secondary-50 dark:text-secondary-30"
+            className="size-9 border-secondary-70 text-secondary-70 sm:size-10"
           >
             <ArrowLeft className="size-4.5 sm:size-5" />
           </Button>
@@ -218,7 +209,7 @@ export function AlbumDetailView({
       {album.photos.length === 0 ? (
         <EmptyState
           icon={
-            <ImageIcon className="size-8 text-secondary-70 dark:text-secondary-30" />
+            <ImageIcon className="size-8 text-secondary-70" />
           }
           title="این آلبوم هنوز عکسی ندارد"
           description="اولین عکس را به این آلبوم اضافه کنید."

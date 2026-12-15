@@ -33,6 +33,10 @@ export function formatGalleryDateTime(timestamp: number): string {
 }
 
 export function formatFileSizeMb(bytes: number): string {
+  if (bytes < 1024 * 1024) {
+    const kb = Math.max(1, Math.round(bytes / 1024));
+    return `${formatNumber(kb)} کیلوبایت`;
+  }
   const mb = bytes / (1024 * 1024);
   return `${fileSizeFormatter.format(mb)} مگابایت`;
 }

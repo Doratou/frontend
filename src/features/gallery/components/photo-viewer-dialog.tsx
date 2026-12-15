@@ -12,7 +12,6 @@ import {
 } from 'lucide-react';
 import { ConfirmDialog } from '@/components/custom/confirm-dialog';
 import { toast } from '@/components/custom/toast';
-import { UserAvatar } from '@/components/custom/user-avatar';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import {
   DropdownMenu,
@@ -26,6 +25,7 @@ import type { GalleryPhoto } from '@/features/gallery/types';
 import { getApiErrorMessage } from '@/lib/api/error';
 import { cn } from '@/lib/utils';
 import { formatNumber } from '@/utils/format';
+import { GalleryCreatorAvatar } from './gallery-creator-avatar';
 
 interface PhotoViewerDialogProps {
   photos: GalleryPhoto[];
@@ -47,11 +47,7 @@ function PhotoCreatorMeta({
 }) {
   return (
     <div className="flex min-w-0 items-center gap-2">
-      <UserAvatar
-        name={photo.creator.name}
-        avatarUrl={photo.creator.avatarUrl}
-        size="md"
-      />
+      <GalleryCreatorAvatar creator={photo.creator} size="md" />
       <span className={cn('text-paragraph-sm text-neutral-20', textClassName)}>
         <bdi>{photo.creator.name}</bdi> ·{' '}
         {formatGalleryDateTime(photo.createdAt)}
@@ -186,7 +182,7 @@ export function PhotoViewerDialog({
                       <div className="my-1 h-px bg-border" />
                       <DropdownMenuItem
                         onClick={() => setConfirmDeleteOpen(true)}
-                        className="text-danger-50 data-highlighted:bg-danger-10 dark:text-danger-30 dark:data-highlighted:bg-danger-60/30"
+                        className="text-danger-50 data-highlighted:bg-danger-10"
                       >
                         <Trash2 className="size-4.5" />
                         <span>حذف عکس</span>
@@ -245,8 +241,8 @@ export function PhotoViewerDialog({
 
                 {/* Expanded Overlay (Desktop & Mobile) */}
                 {detailsExpanded && (
-                  <div className="absolute inset-0 z-10 flex flex-col justify-between bg-neutral-80/55 px-5 pt-16 pb-6 backdrop-blur-[5px] transition-opacity duration-200 motion-reduce:transition-none sm:px-16 sm:pt-28 sm:pb-8">
-                    <div className="flex flex-col gap-3 overflow-y-auto text-start sm:gap-4">
+                  <div className="absolute inset-0 z-10 flex flex-col justify-between gap-4 bg-neutral-80/55 px-5 pt-16 pb-6 backdrop-blur-[5px] transition-opacity duration-200 motion-reduce:transition-none sm:px-16 sm:pt-28 sm:pb-8">
+                    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto text-start [scrollbar-width:none] sm:gap-4 [&::-webkit-scrollbar]:hidden">
                       <h3 className="text-heading-mobile-3 text-white sm:text-heading-2">
                         <bdi>{photo.title}</bdi>
                       </h3>

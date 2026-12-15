@@ -20,7 +20,7 @@ export function AlbumsGridView({
     return (
       <EmptyState
         icon={
-          <ImageIcon className="size-8 text-secondary-70 dark:text-secondary-30" />
+          <ImageIcon className="size-8 text-secondary-70" />
         }
         title="هنوز آلبومی ساخته نشده"
         description="با ساخت اولین آلبوم، عکس‌ها و خاطرات اکیپ را در یک جا جمع کنید."

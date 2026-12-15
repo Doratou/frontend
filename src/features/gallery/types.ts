@@ -3,7 +3,9 @@ export type GalleryViewMode = 'masonry' | 'grid';
 export interface GalleryCreator {
   id: string;
   name: string;
+  avatarAttachmentId?: string | null;
   avatarUrl?: string | null;
+  fallbackAvatarUrl?: string | null;
 }
 
 export interface GalleryPhoto {

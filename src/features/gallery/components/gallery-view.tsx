@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   useDeleteGalleryAttachment,
-  useGalleryMemberNames,
   useGroupGalleryAttachments,
 } from '@/features/gallery/api/gallery-attachments';
 import { stripFileExtension } from '@/features/gallery/format';
@@ -22,8 +21,11 @@ import type {
   GalleryPhoto,
 } from '@/features/gallery/types';
 import { downloadPhotoFile } from '@/features/gallery/utils/download-photo';
+import { useGroupMembersCache } from '@/hooks/use-group-members-cache';
+import { getAttachmentDownloadUrl } from '@/lib/api/attachments';
 import { env } from '@/lib/api/env';
 import { getApiErrorMessage } from '@/lib/api/error';
+import { useAuthStore } from '@/stores/auth-store';
 import { AddPhotoDialog } from './add-photo-dialog';
 import { AlbumDetailView } from './album-detail-view';
 import { AlbumsGridView } from './albums-grid-view';
@@ -62,7 +64,11 @@ export function GalleryView({ mockup = false, basePath }: GalleryViewProps) {
   const localAlbums = useGalleryStore(
     (s) => s.albumsByGroup[groupId] ?? EMPTY_ALBUMS,
   );
+  const photoMetaByAttachmentId = useGalleryStore(
+    (s) => s.photoMetaByAttachmentId,
+  );
   const deleteLocalPhoto = useGalleryStore((s) => s.deletePhoto);
+  const deletePhotoMeta = useGalleryStore((s) => s.deletePhotoMeta);
 
   useEffect(() => {
     if (!isMockup) return;
@@ -87,7 +93,13 @@ export function GalleryView({ mockup = false, basePath }: GalleryViewProps) {
     refetch,
     isRefetching,
   } = useGroupGalleryAttachments(groupId, !isMockup);
-  const { data: memberNames = {} } = useGalleryMemberNames(groupId, !isMockup);
+  const { byUserId: membersByUserId } = useGroupMembersCache(
+    isMockup ? '' : groupId,
+  );
+  const authUserId = useAuthStore((s) => s.user?.id);
+  const authAvatarAttachmentId = useAuthStore((s) =>
+    s.user?.avatarAttachmentId != null ? String(s.user.avatarAttachmentId) : null,
+  );
   const deleteAttachment = useDeleteGalleryAttachment(groupId);
 
   const [isCreateAlbumOpen, setIsCreateAlbumOpen] = useState(false);
@@ -101,6 +113,34 @@ export function GalleryView({ mockup = false, basePath }: GalleryViewProps) {
       serverAttachments.map((item) => [item.id, item]),
     );
     const assignedIds = new Set<number>();
+
+    const resolveCreator = (
+      userId: string | null | undefined,
+      fallbackName = 'عضو اکیپ',
+      fallbackAvatarUrl?: string | null,
+    ) => {
+      const normalizedUserId =
+        userId === 'me' && authUserId ? authUserId : userId;
+      const member = normalizedUserId
+        ? membersByUserId.get(normalizedUserId)
+        : undefined;
+      const avatarAttachmentId =
+        member?.avatarAttachmentId ??
+        (normalizedUserId && normalizedUserId === authUserId
+          ? authAvatarAttachmentId
+          : null);
+      return {
+        id: normalizedUserId || 'member',
+        name: member?.name || fallbackName,
+        avatarAttachmentId,
+        avatarUrl: member?.avatarUrl ?? fallbackAvatarUrl,
+        fallbackAvatarUrl:
+          member?.fallbackAvatarUrl ??
+          (avatarAttachmentId
+            ? getAttachmentDownloadUrl(avatarAttachmentId)
+            : undefined),
+      };
+    };
 
     const syncedLocal = localAlbums.map((album) => {
       const photos = album.photos
@@ -120,11 +160,24 @@ export function GalleryView({ mockup = false, basePath }: GalleryViewProps) {
           const fresh = photo.attachmentId
             ? attachmentById.get(photo.attachmentId)
             : undefined;
-          return fresh ? { ...photo, url: fresh.accessUrl } : photo;
+          const creatorUserId = fresh?.uploaderUserId ?? photo.creator.id;
+          const creator = resolveCreator(
+            creatorUserId,
+            photo.creator.name,
+            photo.creator.avatarUrl,
+          );
+          return fresh
+            ? { ...photo, url: fresh.accessUrl, creator }
+            : { ...photo, creator };
         });
 
       return {
         ...album,
+        creator: resolveCreator(
+          album.creator.id,
+          album.creator.name,
+          album.creator.avatarUrl,
+        ),
         coverUrl: photos[0]?.url ?? null,
         photos,
       };
@@ -132,21 +185,20 @@ export function GalleryView({ mockup = false, basePath }: GalleryViewProps) {
 
     const unassignedPhotos: GalleryPhoto[] = serverAttachments
       .filter((item) => !assignedIds.has(item.id))
-      .map((item) => ({
-        id: `att-${item.id}`,
-        albumId: DEFAULT_GROUP_ALBUM_ID,
-        attachmentId: item.id,
-        originalFilename: item.originalFilename,
-        title: stripFileExtension(item.originalFilename),
-        url: item.accessUrl,
-        creator: {
-          id: item.uploaderUserId ?? 'member',
-          name:
-            (item.uploaderUserId && memberNames[item.uploaderUserId]) ||
-            'عضو اکیپ',
-        },
-        createdAt: item.createdAt,
-      }));
+      .map((item) => {
+        const meta = photoMetaByAttachmentId[item.id];
+        return {
+          id: `att-${item.id}`,
+          albumId: DEFAULT_GROUP_ALBUM_ID,
+          attachmentId: item.id,
+          originalFilename: item.originalFilename,
+          title: meta?.title || stripFileExtension(item.originalFilename),
+          description: meta?.description,
+          url: item.accessUrl,
+          creator: resolveCreator(item.uploaderUserId, item.uploaderName),
+          createdAt: item.createdAt,
+        };
+      });
 
     if (unassignedPhotos.length === 0) return syncedLocal;
 
@@ -163,12 +215,15 @@ export function GalleryView({ mockup = false, basePath }: GalleryViewProps) {
 
     return [groupAlbum, ...syncedLocal];
   }, [
+    authAvatarAttachmentId,
+    authUserId,
     groupId,
     isError,
     isMockup,
     isPending,
     localAlbums,
-    memberNames,
+    membersByUserId,
+    photoMetaByAttachmentId,
     serverAttachments,
   ]);
 
@@ -187,6 +242,7 @@ export function GalleryView({ mockup = false, basePath }: GalleryViewProps) {
   const handleDeletePhoto = async (photo: GalleryPhoto) => {
     if (!isMockup && photo.attachmentId) {
       await deleteAttachment.mutateAsync(photo.attachmentId);
+      deletePhotoMeta(photo.attachmentId);
     }
     if (
       activeAlbum &&
@@ -233,7 +289,7 @@ export function GalleryView({ mockup = false, basePath }: GalleryViewProps) {
         }
       />
 
-      <div className="flex flex-col gap-6 rounded-2xl border border-secondary-60/70 bg-card p-3 sm:p-5 dark:border-secondary-60/50">
+      <div className="flex flex-col gap-6 rounded-2xl border border-secondary-60/70 bg-card p-3 sm:p-5">
         {showLoading ? (
           <GallerySkeleton />
         ) : showError ? (
@@ -245,7 +301,7 @@ export function GalleryView({ mockup = false, basePath }: GalleryViewProps) {
         ) : albumId && !activeAlbum ? (
           <EmptyState
             icon={
-              <ImageIcon className="size-8 text-secondary-70 dark:text-secondary-30" />
+              <ImageIcon className="size-8 text-secondary-70" />
             }
             title="آلبوم مورد نظر پیدا نشد"
             description="ممکن است این آلبوم حذف شده باشد یا آدرس آن معتبر نباشد."
@@ -275,7 +331,6 @@ export function GalleryView({ mockup = false, basePath }: GalleryViewProps) {
 
       <CreateAlbumDialog
         groupId={groupId}
-        mockup={isMockup}
         open={isCreateAlbumOpen}
         onOpenChange={setIsCreateAlbumOpen}
         onCreated={openAlbum}
