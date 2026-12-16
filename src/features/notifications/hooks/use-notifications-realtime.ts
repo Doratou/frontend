@@ -34,7 +34,6 @@ function extractEventGroupId(
 export function useNotificationsRealtime({
   enabled = true,
   getAccessToken,
-  onNavigate,
 }: {
   enabled?: boolean;
   getAccessToken?: () => Promise<string | null>;
@@ -49,13 +48,9 @@ export function useNotificationsRealtime({
       : null,
   );
   const getAccessTokenRef = useRef(getAccessToken);
-  const onNavigateRef = useRef(onNavigate);
   useEffect(() => {
     getAccessTokenRef.current = getAccessToken;
   }, [getAccessToken]);
-  useEffect(() => {
-    onNavigateRef.current = onNavigate;
-  }, [onNavigate]);
   const reconnectAttemptRef = useRef(0);
   const hasConnectedBeforeRef = useRef(false);
 
@@ -322,14 +317,6 @@ export function useNotificationsRealtime({
           }
         } else if (event === 'hamyar.trip_suggestion_ready') {
           const groupId = extractEventGroupId(data);
-          const rawSuggestionId = data?.suggestion_id;
-          const suggestionId =
-            typeof rawSuggestionId === 'number' &&
-            Number.isFinite(rawSuggestionId)
-              ? rawSuggestionId
-              : typeof rawSuggestionId === 'string' && rawSuggestionId.trim()
-                ? rawSuggestionId.trim()
-                : null;
           const status = typeof data?.status === 'string' ? data.status : null;
           const cityName =
             typeof data?.city_name === 'string' && data.city_name.trim()
@@ -357,16 +344,6 @@ export function useNotificationsRealtime({
             toast.error('آماده‌سازی پیشنهاد سفر ناموفق بود', {
               description:
                 errorMessage ?? 'لطفاً دوباره درخواست پیشنهاد سفر ثبت کنید.',
-              action: groupId
-                ? {
-                    label: 'مشاهده',
-                    onClick: () => {
-                      onNavigateRef.current?.(
-                        `/group/${encodeURIComponent(groupId)}/assistant?tab=checklist`,
-                      );
-                    },
-                  }
-                : undefined,
             });
           } else {
             toast.success(
@@ -375,17 +352,6 @@ export function useNotificationsRealtime({
                 : 'پیشنهاد سفر همیار آماده شد',
               {
                 description: 'لیست وسایل و پیشنهادهای سفر آماده مشاهده است.',
-                action:
-                  groupId && suggestionId
-                    ? {
-                        label: 'مشاهده',
-                        onClick: () => {
-                          onNavigateRef.current?.(
-                            `/group/${encodeURIComponent(groupId)}/assistant?tab=checklist&suggestionId=${encodeURIComponent(String(suggestionId))}`,
-                          );
-                        },
-                      }
-                    : undefined,
               },
             );
           }
