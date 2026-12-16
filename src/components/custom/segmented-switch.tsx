@@ -39,6 +39,18 @@ const TONE_FALLBACK_CLASSES = {
 const PILL_TRANSITION =
   'transform 240ms cubic-bezier(0.22, 1, 0.36, 1), width 240ms cubic-bezier(0.22, 1, 0.36, 1), height 240ms cubic-bezier(0.22, 1, 0.36, 1)';
 
+function hideSegmentedIndicator(
+  track: HTMLDivElement | null,
+  indicator: HTMLSpanElement | null,
+) {
+  if (indicator) {
+    indicator.style.opacity = '0';
+  }
+  if (track) {
+    delete track.dataset.indicatorReady;
+  }
+}
+
 function positionSegmentedIndicator(
   track: HTMLDivElement | null,
   indicator: HTMLSpanElement | null,
@@ -46,13 +58,16 @@ function positionSegmentedIndicator(
   animate: boolean,
   hasPositionedRef: React.RefObject<boolean>,
 ) {
-  if (!track || !indicator || !target) return;
+  if (!track || !indicator) return;
+  if (!target) {
+    hideSegmentedIndicator(track, indicator);
+    return;
+  }
 
   const width = target.offsetWidth;
   const height = target.offsetHeight;
   if (width === 0 || height === 0) {
-    indicator.style.opacity = '0';
-    delete track.dataset.indicatorReady;
+    hideSegmentedIndicator(track, indicator);
     return;
   }
 
@@ -94,6 +109,7 @@ export function SegmentedSwitch<T extends string>({
   ariaLabel,
   className,
 }: SegmentedSwitchProps<T>) {
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const indicatorRef = useRef<HTMLSpanElement>(null);
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -116,6 +132,20 @@ export function SegmentedSwitch<T extends string>({
       valueChanged,
       hasPositionedRef,
     );
+
+    const scroller = scrollContainerRef.current;
+    if (
+      valueChanged &&
+      target &&
+      scroller &&
+      scroller.scrollWidth > scroller.clientWidth + 1
+    ) {
+      target.scrollIntoView({
+        block: 'nearest',
+        inline: 'nearest',
+        behavior: 'smooth',
+      });
+    }
   }, [value, activeIndex, options, size, mobileLayout, equalGrid, fullWidth]);
 
   useLayoutEffect(() => {
@@ -138,7 +168,7 @@ export function SegmentedSwitch<T extends string>({
     }
 
     return () => observer.disconnect();
-  }, [options.length, activeIndex]);
+  }, [options, activeIndex]);
 
   const handleKeyDown = (
     e: React.KeyboardEvent<HTMLButtonElement>,
@@ -164,16 +194,21 @@ export function SegmentedSwitch<T extends string>({
     }
   };
 
+  const stretchFull = equalGrid || fullWidth;
+  const mobileFullOnly =
+    !stretchFull && (mobileLayout === 'wrap' || mobileLayout === 'fill');
+
   return (
     <div
+      ref={scrollContainerRef}
       className={cn(
-        'border border-neutral-20/90 bg-neutral-10/95 shadow-[inset_0_1px_2px_rgba(35,31,94,0.04)]',
+        'flex items-center border border-neutral-20/90 bg-neutral-10/95 shadow-[inset_0_1px_2px_rgba(35,31,94,0.04)]',
         isCompact ? 'rounded-md p-1' : 'rounded-lg p-1 sm:p-1.5',
-        equalGrid || fullWidth
+        stretchFull
           ? 'w-full'
-          : mobileLayout === 'wrap' || mobileLayout === 'fill'
-            ? 'w-full sm:inline-block sm:w-auto'
-            : 'inline-block max-w-full overflow-x-auto',
+          : mobileFullOnly
+            ? 'w-full sm:w-fit sm:max-w-full sm:self-auto'
+            : 'w-fit max-w-full [scrollbar-width:none] self-start overflow-x-auto [&::-webkit-scrollbar]:hidden',
         disabled && 'pointer-events-none opacity-60',
         className,
       )}
@@ -241,10 +276,10 @@ export function SegmentedSwitch<T extends string>({
               onClick={() => onChange(opt.id)}
               onKeyDown={(e) => handleKeyDown(e, index)}
               className={cn(
-                'relative z-10 inline-flex cursor-pointer items-center justify-center gap-1.5 font-bold whitespace-nowrap transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring active:scale-[0.98] disabled:cursor-not-allowed',
+                'relative z-10 inline-flex cursor-pointer items-center justify-center gap-1.5 leading-none font-bold whitespace-nowrap transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring active:scale-[0.98] disabled:cursor-not-allowed',
                 isCompact
-                  ? 'min-h-8 rounded-[7px] px-2 py-1 text-[11px] sm:min-h-0 sm:px-2.5'
-                  : 'min-h-9 rounded-sm px-2 py-1.5 text-[11px] sm:min-h-0 sm:px-3.5 sm:py-2 sm:text-button-sm',
+                  ? 'min-h-8 rounded-[7px] px-2.5 py-1.5 text-[11px] sm:min-h-0'
+                  : 'min-h-9 rounded-sm px-2.5 py-1.5 text-[11px] sm:min-h-0 sm:px-3.5 sm:py-2 sm:text-button-sm',
                 mobileLayout !== 'scroll' && 'flex-1',
                 !fullWidth && mobileLayout !== 'scroll' && 'sm:flex-none',
                 fullWidth && 'sm:flex-1',

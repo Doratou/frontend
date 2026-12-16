@@ -153,14 +153,16 @@ export const routes: RouteObject[] = [
         lazy: () => import('@/app/pages/notifications'),
       },
       {
-        path: 'gallery',
-        element: (
-          <ComingSoonPage title="گالری" backTo=".." backLabel="داشبورد اکیپ" />
-        ),
-      },
-      {
         path: 'lottery',
         lazy: () => import('@/app/pages/group/lottery'),
+      },
+      {
+        path: 'gallery',
+        lazy: () => import('@/app/pages/group/gallery'),
+      },
+      {
+        path: 'gallery/:albumId',
+        lazy: () => import('@/app/pages/group/gallery'),
       },
       {
         path: 'assistant',

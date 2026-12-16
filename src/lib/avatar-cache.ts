@@ -1,5 +1,6 @@
 import { apiClient } from '@/lib/api/client';
 import { env } from '@/lib/api/env';
+import { isUnreachableInternalUrl } from '@/utils/url';
 
 const AVATAR_CACHE_NAME = 'dorato-avatar-thumbs-v1';
 const THUMB_MAX_PX = 96;
@@ -20,6 +21,7 @@ export type AvatarResolveResult =
 const memoryUrlByKey = new Map<string, string>();
 const directFallbackKeys = new Set<string>();
 const corsBlockedOrigins = new Set<string>();
+const failedImageKeys = new Set<string>();
 const inFlightByKey = new Map<string, Promise<AvatarResolveResult>>();
 
 let thumbCachePromise: Promise<Cache | null> | null = null;
@@ -160,6 +162,20 @@ function rememberMemoryUrl(cacheKey: string, objectUrl: string): string {
   }
   memoryUrlByKey.set(cacheKey, objectUrl);
   return objectUrl;
+}
+
+/** Records an avatar URL whose <img> load failed so other instances skip straight to fallback. */
+export function markAvatarUrlFailed(rawUrl: string): void {
+  if (isBypassUrl(rawUrl)) return;
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+  failedImageKeys.add(getAvatarCacheKey(rawUrl));
+}
+
+/** Returns true if this avatar URL previously failed or points to an internal cluster host. */
+export function isAvatarUrlFailed(rawUrl: string): boolean {
+  if (isBypassUrl(rawUrl)) return false;
+  if (isUnreachableInternalUrl(rawUrl)) return true;
+  return failedImageKeys.has(getAvatarCacheKey(rawUrl));
 }
 
 /** Synchronous Tier-1 lookup for instant zero-flicker renders. */
@@ -388,6 +404,9 @@ export function resolveLightweightAvatarUrl(
 ): Promise<AvatarResolveResult> {
   if (isBypassUrl(rawUrl)) {
     return Promise.resolve({ status: 'ready', src: rawUrl });
+  }
+  if (isUnreachableInternalUrl(rawUrl)) {
+    return Promise.resolve({ status: 'error' });
   }
 
   const cacheKey = getAvatarCacheKey(rawUrl);
