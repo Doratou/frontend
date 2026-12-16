@@ -1,9 +1,10 @@
 import axios from 'axios';
-import { getApiErrorMessage } from '@/lib/api/error';
+import { extractApiErrorCode, getApiErrorMessage } from '@/lib/api/error';
 
 export type ProfileErrorOperation =
   | 'load'
   | 'updateName'
+  | 'updateCard'
   | 'updateEmail'
   | 'updatePhone'
   | 'regenerateFriendCode'
@@ -21,6 +22,10 @@ const STATUS_MESSAGES: Record<
   },
   updateName: {
     400: 'نام و نام خانوادگی باید بین ۲ تا ۱۰۰ نویسه باشد.',
+    403: 'امکان ویرایش این حساب وجود ندارد.',
+  },
+  updateCard: {
+    400: 'شماره کارت بانکی یا وضعیت نمایش آن معتبر نیست.',
     403: 'امکان ویرایش این حساب وجود ندارد.',
   },
   updateEmail: {
@@ -54,6 +59,9 @@ export function getProfileErrorMessage(
   operation: ProfileErrorOperation,
 ): string | undefined {
   if (!error || axios.isCancel(error)) return undefined;
+  if (extractApiErrorCode(error) === 'USER_CARD_NUMBER_INVALID') {
+    return 'شماره کارت بانکی باید ۱۶ رقم معتبر باشد.';
+  }
   return getApiErrorMessage(error, {
     statusMessages: STATUS_MESSAGES[operation],
   });

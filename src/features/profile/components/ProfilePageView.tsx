@@ -1,5 +1,6 @@
 import { lazy, Suspense, useRef, useState } from 'react';
 import type {
+  CardVisibility,
   ContactDialogField,
   ProfileData,
   ProfilePreferences,
@@ -34,12 +35,17 @@ export interface ProfilePageViewProps {
   isUploadingAvatar?: boolean;
   isRegeneratingFriendCode?: boolean;
   isSavingName?: boolean;
+  isSavingCard?: boolean;
   isLoggingOut?: boolean;
   isDeletingAccount?: boolean;
   onAvatarChange: (file: File) => void;
   onRefreshFriendCode: () => void;
   onIncreaseTokens: () => void;
   onSaveDisplayName: (nextName: string) => Promise<boolean>;
+  onSaveCardSettings: (next: {
+    cardNumber: string | null;
+    cardVisibility: CardVisibility;
+  }) => Promise<boolean>;
   onSendContactOtp: (
     field: ContactDialogField,
     value: string,
@@ -68,12 +74,14 @@ export function ProfilePageView({
   isUploadingAvatar = false,
   isRegeneratingFriendCode = false,
   isSavingName = false,
+  isSavingCard = false,
   isLoggingOut = false,
   isDeletingAccount = false,
   onAvatarChange,
   onRefreshFriendCode,
   onIncreaseTokens,
   onSaveDisplayName,
+  onSaveCardSettings,
   onSendContactOtp,
   onVerifyAndSaveContact,
   onChangePassword,
@@ -84,6 +92,7 @@ export function ProfilePageView({
 }: ProfilePageViewProps) {
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
+  const cardInputRef = useRef<HTMLInputElement>(null);
   const [contactDialogOpen, setContactDialogOpen] = useState(false);
   const [contactDialogSession, setContactDialogSession] = useState(0);
   const [contactDialogField, setContactDialogField] =
@@ -92,6 +101,7 @@ export function ProfilePageView({
   const [passwordDialogSession, setPasswordDialogSession] = useState(0);
   const [isPersonalMobileOpen, setIsPersonalMobileOpen] = useState(false);
   const [isEditingName, setIsEditingName] = useState(false);
+  const [isEditingCard, setIsEditingCard] = useState(false);
 
   const openContactDialog = (field: ContactDialogField) => {
     setContactDialogField(field);
@@ -113,6 +123,18 @@ export function ProfilePageView({
         block: 'center',
       });
       nameInputRef.current?.focus();
+    });
+  };
+
+  const focusCardInput = () => {
+    setIsPersonalMobileOpen(true);
+    setIsEditingCard(true);
+    requestAnimationFrame(() => {
+      cardInputRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+      cardInputRef.current?.focus();
     });
   };
 
@@ -148,11 +170,13 @@ export function ProfilePageView({
               Boolean(profile.phone?.trim()) && profile.isPhoneVerified
             }
             hasEmail={Boolean(profile.email?.trim())}
+            hasCardNumber={Boolean(profile.cardNumber)}
             isTelegramConnected={profile.isTelegramConnected}
             onEditName={focusNameInput}
             onUploadAvatar={() => avatarInputRef.current?.click()}
             onEditPhone={() => openContactDialog('phone')}
             onEditEmail={() => openContactDialog('email')}
+            onEditCard={focusCardInput}
             onConnectTelegram={onToggleTelegram}
           />
         </div>
@@ -164,12 +188,19 @@ export function ProfilePageView({
             phone={profile.phone}
             isPhoneVerified={profile.isPhoneVerified}
             isEmailVerified={profile.isEmailVerified}
+            cardNumber={profile.cardNumber}
+            cardVisibility={profile.cardVisibility}
             passwordLastChangedLabel={profile.passwordLastChangedLabel}
             isSavingName={isSavingName}
+            isSavingCard={isSavingCard}
             nameInputRef={nameInputRef}
+            cardInputRef={cardInputRef}
             isEditingName={isEditingName}
+            isEditingCard={isEditingCard}
             onEditingNameChange={setIsEditingName}
+            onEditingCardChange={setIsEditingCard}
             onSaveDisplayName={onSaveDisplayName}
+            onSaveCardSettings={onSaveCardSettings}
             onOpenContactDialog={openContactDialog}
             onOpenPasswordDialog={openPasswordDialog}
             mobileExpanded={isPersonalMobileOpen}

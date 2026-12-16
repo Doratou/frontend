@@ -1,15 +1,5 @@
 import { useState } from 'react';
-import {
-  Check,
-  ChevronDown,
-  Gift,
-  Image,
-  Mail,
-  Phone,
-  Send,
-  User,
-  type LucideIcon,
-} from 'lucide-react';
+import { Check, ChevronDown } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import completionGiftIcon from '@/assets/profile/completion-gift.webp';
 import { cn } from '@/lib/utils';
@@ -20,11 +10,13 @@ export interface ProfileCompletionCardProps {
   hasAvatar: boolean;
   hasVerifiedPhone: boolean;
   hasEmail: boolean;
+  hasCardNumber: boolean;
   isTelegramConnected: boolean;
   onEditName: () => void;
   onUploadAvatar: () => void;
   onEditPhone: () => void;
   onEditEmail: () => void;
+  onEditCard: () => void;
   onConnectTelegram: () => void;
 }
 
@@ -32,7 +24,6 @@ interface CompletionStepItem {
   id: string;
   label: string;
   completed: boolean;
-  icon: LucideIcon;
   actionLabel: string;
   onAction: () => void;
 }
@@ -42,11 +33,13 @@ export function ProfileCompletionCard({
   hasAvatar,
   hasVerifiedPhone,
   hasEmail,
+  hasCardNumber,
   isTelegramConnected,
   onEditName,
   onUploadAvatar,
   onEditPhone,
   onEditEmail,
+  onEditCard,
   onConnectTelegram,
 }: ProfileCompletionCardProps) {
   const reduceMotion = useReducedMotion();
@@ -57,7 +50,6 @@ export function ProfileCompletionCard({
       id: 'name',
       label: 'نام و نام خانوادگی',
       completed: hasDisplayName,
-      icon: User,
       actionLabel: 'ثبت',
       onAction: onEditName,
     },
@@ -65,7 +57,6 @@ export function ProfileCompletionCard({
       id: 'avatar',
       label: 'تصویر پروفایل',
       completed: hasAvatar,
-      icon: Image,
       actionLabel: 'ثبت',
       onAction: onUploadAvatar,
     },
@@ -73,7 +64,6 @@ export function ProfileCompletionCard({
       id: 'email',
       label: 'ثبت ایمیل',
       completed: hasEmail,
-      icon: Mail,
       actionLabel: 'ثبت',
       onAction: onEditEmail,
     },
@@ -81,7 +71,6 @@ export function ProfileCompletionCard({
       id: 'phone',
       label: 'تأیید شماره تلفن',
       completed: hasVerifiedPhone,
-      icon: Phone,
       actionLabel: 'ثبت',
       onAction: onEditPhone,
     },
@@ -89,9 +78,15 @@ export function ProfileCompletionCard({
       id: 'telegram',
       label: 'اتصال تلگرام',
       completed: isTelegramConnected,
-      icon: Send,
       actionLabel: 'اتصال',
       onAction: onConnectTelegram,
+    },
+    {
+      id: 'card',
+      label: 'ثبت شماره کارت',
+      completed: hasCardNumber,
+      actionLabel: 'ثبت',
+      onAction: onEditCard,
     },
   ];
 
@@ -267,7 +262,6 @@ export function ProfileCompletionCard({
         )}
       >
         {steps.map((step) => {
-          const StepIcon = step.icon;
           if (step.completed) {
             return (
               <div
@@ -299,10 +293,8 @@ export function ProfileCompletionCard({
               <div className="flex min-w-0 items-center gap-2.5">
                 <span
                   aria-hidden="true"
-                  className="flex size-6 shrink-0 items-center justify-center rounded-full border border-primary-20 bg-primary-10 text-primary-60 transition-colors group-hover:bg-primary-20/70"
-                >
-                  <StepIcon className="size-3.5" />
-                </span>
+                  className="flex size-6 shrink-0 items-center justify-center rounded-full border-2 border-primary-20 bg-white transition-colors group-hover:border-primary-40"
+                />
                 <span className="truncate text-button-sm font-medium text-neutral-80">
                   {step.label}
                 </span>
@@ -314,31 +306,6 @@ export function ProfileCompletionCard({
             </button>
           );
         })}
-
-        {/* Reward pill */}
-        <div
-          className={cn(
-            'flex items-center gap-2.5 rounded-[12px] border px-3 py-2.5',
-            allCompleted
-              ? 'border-success-20 bg-success-10 text-success-60'
-              : 'border-accent-20 bg-gradient-to-l from-accent-10/90 via-white to-accent-10/50 text-accent-80',
-          )}
-        >
-          <span
-            aria-hidden="true"
-            className={cn(
-              'flex size-6 shrink-0 items-center justify-center rounded-full',
-              allCompleted
-                ? 'bg-success-50 text-white'
-                : 'bg-accent-40 text-accent-80',
-            )}
-          >
-            <Gift className="size-3.5" />
-          </span>
-          <span className="truncate text-button-sm font-medium">
-            {allCompleted ? '۳ توکن هدیه دریافت شد' : '۳ توکن هدیه پس از تکمیل'}
-          </span>
-        </div>
       </div>
     </section>
   );

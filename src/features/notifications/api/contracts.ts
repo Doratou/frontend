@@ -116,6 +116,19 @@ function makeInviter(
   };
 }
 
+function formatReminderDeadline(raw: string | undefined): string | null {
+  if (!raw) return null;
+  const date = new Date(raw);
+  if (Number.isNaN(date.getTime())) return null;
+  return new Intl.DateTimeFormat('fa-IR', {
+    day: 'numeric',
+    month: 'long',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(date);
+}
+
 interface MappedEventContent {
   category: NotificationCategory;
   title: string;
@@ -186,6 +199,50 @@ function mapEventContent(
         description: groupName
           ? `${debtorName} مبلغ ${amountText} در اکیپ «${groupName}» پرداخت کرد.`
           : `${debtorName} مبلغ ${amountText} پرداخت کرد.`,
+        groupName,
+      };
+    }
+
+    case 'settlement.debt_reminder': {
+      const amount = readNumber(data, 'amount_toman');
+      const amountText =
+        amount !== undefined ? `${formatNumber(amount)} تومان` : 'مبلغی';
+      const deadlineText = formatReminderDeadline(
+        readString(data, 'deadline_at'),
+      );
+      const baseDescription = groupName
+        ? `مبلغ ${amountText} بابت بدهی شما در اکیپ «${groupName}» در انتظار تسویه است.`
+        : `مبلغ ${amountText} بابت بدهی شما در انتظار تسویه است.`;
+      return {
+        category: 'wallet',
+        title: groupName
+          ? `یادآوری تسویه بدهی در ${groupName}`
+          : 'یادآوری تسویه بدهی',
+        description: deadlineText
+          ? `${baseDescription} (مهلت تسویه: ${deadlineText})`
+          : baseDescription,
+        groupName,
+      };
+    }
+
+    case 'settlement.review_reminder': {
+      const amount = readNumber(data, 'amount_toman');
+      const amountText =
+        amount !== undefined ? `${formatNumber(amount)} تومان` : 'مبلغی';
+      const deadlineText = formatReminderDeadline(
+        readString(data, 'deadline_at'),
+      );
+      const baseDescription = groupName
+        ? `رسید پرداختی به مبلغ ${amountText} در اکیپ «${groupName}» منتظر بررسی و تأیید شماست.`
+        : `رسید پرداختی به مبلغ ${amountText} منتظر بررسی و تأیید شماست.`;
+      return {
+        category: 'wallet',
+        title: groupName
+          ? `یادآوری بررسی رسید در ${groupName}`
+          : 'یادآوری بررسی رسید تسویه',
+        description: deadlineText
+          ? `${baseDescription} (مهلت بررسی: ${deadlineText})`
+          : baseDescription,
         groupName,
       };
     }

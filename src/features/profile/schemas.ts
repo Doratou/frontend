@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { toEnglishDigits, toPersianDigits } from '@/utils/format';
-import type { ProfileRole } from './types';
+import type { CardVisibility, ProfileRole } from './types';
 
 export const PROFILE_AVATAR_MAX_BYTES = 5 * 1024 * 1024;
 
@@ -8,6 +8,66 @@ export const PROFILE_ROLE_LABELS: Readonly<Record<ProfileRole, string>> = {
   USER: 'کاربر',
   ADMIN: 'مدیر',
 };
+
+export interface CardVisibilityOption {
+  value: CardVisibility;
+  label: string;
+  description: string;
+}
+
+export const CARD_VISIBILITY_OPTIONS: readonly CardVisibilityOption[] = [
+  {
+    value: 'FULL_PRIVATE',
+    label: 'کاملاً خصوصی',
+    description: 'هیچ‌کس جز خودتان و مدیر سیستم شماره کارت را نمی‌بیند.',
+  },
+  {
+    value: 'PRIVATE',
+    label: 'فقط دوستان',
+    description: 'علاوه بر خودتان، دوستان تأییدشده هم شماره کارت را می‌بینند.',
+  },
+  {
+    value: 'PUBLIC',
+    label: 'عمومی',
+    description: 'همه‌ی کاربران می‌توانند شماره کارت شما را ببینند.',
+  },
+];
+
+export function normalizeCardNumber(value: string): string {
+  return toEnglishDigits(value).replace(/[\s-]/g, '');
+}
+
+export function isValidLuhn(digits: string): boolean {
+  if (!/^\d{16}$/.test(digits)) return false;
+  let sum = 0;
+  for (let i = 0; i < 16; i += 1) {
+    let digit = digits.charCodeAt(i) - 48;
+    if (i % 2 === 0) {
+      digit *= 2;
+      if (digit > 9) digit -= 9;
+    }
+    sum += digit;
+  }
+  return sum % 10 === 0;
+}
+
+export function formatCardNumber(cardNumber: string): string {
+  const digits = normalizeCardNumber(cardNumber).replace(/\D/g, '');
+  if (digits.length !== 16) return toPersianDigits(cardNumber);
+  return toPersianDigits(
+    `${digits.slice(0, 4)} ${digits.slice(4, 8)} ${digits.slice(8, 12)} ${digits.slice(12)}`,
+  );
+}
+
+export const cardNumberSchema = z
+  .string()
+  .transform(normalizeCardNumber)
+  .refine((val) => val === '' || /^\d{16}$/.test(val), {
+    message: 'شماره کارت بانکی باید ۱۶ رقم باشد.',
+  })
+  .refine((val) => val === '' || isValidLuhn(val), {
+    message: 'شماره کارت واردشده معتبر نیست.',
+  });
 
 export function normalizeIranPhone(value: string): string {
   const cleaned = toEnglishDigits(value).replace(/[\s-]/g, '');

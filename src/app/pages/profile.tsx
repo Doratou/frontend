@@ -15,12 +15,13 @@ import { useLogout } from '@/features/auth/hooks/use-logout';
 import { useAuthStore } from '@/stores/auth-store';
 import {
   regenerateFriendCode,
+  updateProfile,
   updateProfileAvatar,
   updateProfileEmail,
-  updateProfileName,
   updateProfilePhone,
   useDeleteAccountMutation,
   useMyProfileQuery,
+  type UpdateProfileInput,
 } from '@/features/profile/api/profile-api';
 import { profileKeys } from '@/features/profile/api/query-keys';
 import { getProfileErrorMessage } from '@/features/profile/api/profile-error';
@@ -30,6 +31,7 @@ import type { PasswordChangeResult } from '@/features/profile/components/Profile
 import { ProfilePageView } from '@/features/profile/components/ProfilePageView';
 import { useProfilePreferences } from '@/features/profile/hooks/use-profile-preferences';
 import type {
+  CardVisibility,
   ContactDialogField,
   ProfileData,
   UserProfile,
@@ -58,6 +60,8 @@ export function Component() {
         (current.email ?? null) === next.email &&
         (current.phone ?? null) === next.phone &&
         (current.friendCode ?? '') === next.friendCode &&
+        (current.cardNumber ?? null) === next.cardNumber &&
+        (current.cardVisibility ?? 'PRIVATE') === next.cardVisibility &&
         (current.avatarAttachmentId ?? null) === next.avatarAttachmentId &&
         (current.wallet ?? 0) === next.walletBalance
       ) {
@@ -71,6 +75,8 @@ export function Component() {
         email: next.email,
         phone: next.phone,
         friendCode: next.friendCode || null,
+        cardNumber: next.cardNumber,
+        cardVisibility: next.cardVisibility,
         avatarAttachmentId: next.avatarAttachmentId,
         wallet: next.walletBalance,
       });
@@ -97,7 +103,11 @@ export function Component() {
     }
   };
   const updateNameMutation = useMutation({
-    mutationFn: (input: { name: string }) => updateProfileName(input),
+    mutationFn: (input: UpdateProfileInput) => updateProfile(input),
+    onSuccess: setProfileCache,
+  });
+  const updateCardMutation = useMutation({
+    mutationFn: (input: UpdateProfileInput) => updateProfile(input),
     onSuccess: setProfileCache,
   });
   const updateEmailMutation = useMutation({
@@ -171,6 +181,12 @@ export function Component() {
         : (authUser?.phone ?? null),
     isEmailVerified: remoteProfile?.isEmailVerified ?? false,
     isPhoneVerified: remoteProfile?.isPhoneVerified ?? false,
+    cardNumber:
+      remoteProfile !== undefined
+        ? remoteProfile.cardNumber
+        : (authUser?.cardNumber ?? null),
+    cardVisibility:
+      remoteProfile?.cardVisibility ?? authUser?.cardVisibility ?? 'PRIVATE',
     passwordLastChangedLabel: 'برای امنیت بیشتر، رمز عبور قوی انتخاب کنید',
     isTelegramConnected: remoteProfile?.isTelegramConnected ?? false,
   };
@@ -199,12 +215,45 @@ export function Component() {
   };
 
   const handleSaveDisplayName = (nextName: string) =>
-    runProfileAction(() => updateNameMutation.mutateAsync({ name: nextName }), {
-      operation: 'updateName',
-      errorTitle: 'ذخیره نام انجام نشد',
-      successMessage: 'نام و نام خانوادگی ذخیره شد.',
-      onSuccess: syncSessionUser,
-    });
+    runProfileAction(
+      () =>
+        updateNameMutation.mutateAsync({
+          name: nextName,
+          card_number: profile.cardNumber,
+          card_visibility: profile.cardVisibility,
+        }),
+      {
+        operation: 'updateName',
+        errorTitle: 'ذخیره نام انجام نشد',
+        successMessage: 'نام و نام خانوادگی ذخیره شد.',
+        onSuccess: syncSessionUser,
+      },
+    );
+
+  const handleSaveCardSettings = (next: {
+    cardNumber: string | null;
+    cardVisibility: CardVisibility;
+  }) => {
+    const isVisibilityOnly = next.cardNumber === profile.cardNumber;
+    return runProfileAction(
+      () =>
+        updateCardMutation.mutateAsync({
+          name: profile.displayName,
+          card_number: next.cardNumber,
+          card_visibility: next.cardVisibility,
+        }),
+      {
+        operation: 'updateCard',
+        errorTitle: 'ذخیره اطلاعات کارت انجام نشد',
+        successMessage: isVisibilityOnly
+          ? 'تنظیمات نمایش شماره کارت ذخیره شد.'
+          : next.cardNumber
+            ? 'شماره کارت بانکی ذخیره شد.'
+            : 'شماره کارت بانکی حذف شد.',
+        onSuccess: syncSessionUser,
+      },
+    );
+  };
 
   const handleSendContactOtp = async (
     _field: ContactDialogField,
@@ -332,12 +381,14 @@ export function Component() {
         isUploadingAvatar={updateAvatarMutation.isPending}
         isRegeneratingFriendCode={regenerateFriendCodeMutation.isPending}
         isSavingName={updateNameMutation.isPending}
+        isSavingCard={updateCardMutation.isPending}
         isLoggingOut={isLoggingOut}
         isDeletingAccount={deleteAccountMutation.isPending}
         onAvatarChange={handleAvatarChange}
         onRefreshFriendCode={handleRefreshFriendCode}
         onIncreaseTokens={() => void navigate('/home/wallet')}
         onSaveDisplayName={handleSaveDisplayName}
+        onSaveCardSettings={handleSaveCardSettings}
         onSendContactOtp={handleSendContactOtp}
         onVerifyAndSaveContact={handleVerifyAndSaveContact}
         onChangePassword={handleChangePassword}

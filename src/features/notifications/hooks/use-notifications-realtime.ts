@@ -16,6 +16,7 @@ import {
 
 const INITIAL_RECONNECT_MS = 1_000;
 const MAX_RECONNECT_MS = 30_000;
+const MAX_CONSECUTIVE_HANDSHAKE_FAILURES = 3;
 const SYNC_DEBOUNCE_MS = 180;
 
 function extractEventGroupId(
@@ -52,6 +53,7 @@ export function useNotificationsRealtime({
     getAccessTokenRef.current = getAccessToken;
   }, [getAccessToken]);
   const reconnectAttemptRef = useRef(0);
+  const consecutiveHandshakeFailuresRef = useRef(0);
   const hasConnectedBeforeRef = useRef(false);
 
   useEffect(() => {
@@ -146,6 +148,12 @@ export function useNotificationsRealtime({
 
     const scheduleReconnect = () => {
       if (disposed || reconnectTimer !== null) return;
+      if (
+        consecutiveHandshakeFailuresRef.current >=
+        MAX_CONSECUTIVE_HANDSHAKE_FAILURES
+      ) {
+        return;
+      }
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {
         return;
       }
@@ -202,13 +210,16 @@ export function useNotificationsRealtime({
 
       const ws = new WebSocket(wsUrl);
       socket = ws;
+      let openedThisAttempt = false;
 
       ws.onopen = () => {
         if (disposed || socket !== ws) {
           ws.close(1000, 'component unmounted');
           return;
         }
+        openedThisAttempt = true;
         reconnectAttemptRef.current = 0;
+        consecutiveHandshakeFailuresRef.current = 0;
         if (hasConnectedBeforeRef.current) {
           scheduleSync();
         }
@@ -364,8 +375,22 @@ export function useNotificationsRealtime({
 
       ws.onclose = (closeEvent) => {
         if (disposed || socket !== ws) return;
+        if (!openedThisAttempt) {
+          consecutiveHandshakeFailuresRef.current += 1;
+        }
         if (import.meta.env.DEV) {
-          console.warn('[WS] Closed:', closeEvent.code, closeEvent.reason);
+          if (
+            !openedThisAttempt &&
+            consecutiveHandshakeFailuresRef.current >=
+              MAX_CONSECUTIVE_HANDSHAKE_FAILURES
+          ) {
+            console.warn(
+              '[WS] Handshake repeatedly rejected; pausing automatic reconnects until network/session changes.',
+              closeEvent.code,
+            );
+          } else {
+            console.warn('[WS] Closed:', closeEvent.code, closeEvent.reason);
+          }
         }
         ws.onopen = null;
         ws.onmessage = null;
@@ -376,15 +401,23 @@ export function useNotificationsRealtime({
       };
     };
 
-    const handleVisibilityOrOnline = () => {
+    const handleVisibilityOrOnline = (event?: Event) => {
       if (disposed || document.visibilityState !== 'visible') return;
+      if (event?.type === 'online') {
+        consecutiveHandshakeFailuresRef.current = 0;
+      }
       const isSocketOpen = socket?.readyState === WebSocket.OPEN;
       const isSocketActive =
         isSocketOpen || socket?.readyState === WebSocket.CONNECTING;
       if (!isSocketOpen) {
         scheduleSync();
       }
-      if (!isSocketActive && !connectInFlight) {
+      if (
+        !isSocketActive &&
+        !connectInFlight &&
+        consecutiveHandshakeFailuresRef.current <
+          MAX_CONSECUTIVE_HANDSHAKE_FAILURES
+      ) {
         clearReconnectTimer();
         reconnectAttemptRef.current = 0;
         void connect();
@@ -399,6 +432,7 @@ export function useNotificationsRealtime({
       disposed = true;
       hasConnectedBeforeRef.current = false;
       reconnectAttemptRef.current = 0;
+      consecutiveHandshakeFailuresRef.current = 0;
       window.removeEventListener('online', handleVisibilityOrOnline);
       document.removeEventListener(
         'visibilitychange',

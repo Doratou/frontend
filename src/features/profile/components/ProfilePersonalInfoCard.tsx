@@ -2,19 +2,29 @@ import { useRef, useState } from 'react';
 import {
   Check,
   ChevronDown,
+  CreditCard,
+  Globe,
   Lock,
   Mail,
   Pencil,
   Phone,
   Plus,
   User,
+  Users,
 } from 'lucide-react';
 import { TextField } from '@/components/custom/text-field';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
-import { displayNameSchema, formatIranPhone } from '../schemas';
-import type { ContactDialogField } from '../types';
+import {
+  CARD_VISIBILITY_OPTIONS,
+  cardNumberSchema,
+  displayNameSchema,
+  formatCardNumber,
+  formatIranPhone,
+  normalizeCardNumber,
+} from '../schemas';
+import type { CardVisibility, ContactDialogField } from '../types';
 
 export interface ProfilePersonalInfoCardProps {
   displayName: string;
@@ -22,12 +32,22 @@ export interface ProfilePersonalInfoCardProps {
   phone?: string | null;
   isPhoneVerified: boolean;
   isEmailVerified: boolean;
+  cardNumber: string | null;
+  cardVisibility: CardVisibility;
   passwordLastChangedLabel: string;
   isSavingName?: boolean;
+  isSavingCard?: boolean;
   nameInputRef?: React.RefObject<HTMLInputElement | null>;
+  cardInputRef?: React.RefObject<HTMLInputElement | null>;
   isEditingName?: boolean;
+  isEditingCard?: boolean;
   onEditingNameChange?: (editing: boolean) => void;
+  onEditingCardChange?: (editing: boolean) => void;
   onSaveDisplayName: (nextName: string) => Promise<boolean>;
+  onSaveCardSettings: (next: {
+    cardNumber: string | null;
+    cardVisibility: CardVisibility;
+  }) => Promise<boolean>;
   onOpenContactDialog: (field: ContactDialogField) => void;
   onOpenPasswordDialog: () => void;
   mobileExpanded?: boolean;
@@ -128,25 +148,40 @@ export function ProfilePersonalInfoCard({
   phone,
   isPhoneVerified,
   isEmailVerified,
+  cardNumber,
+  cardVisibility,
   passwordLastChangedLabel,
   isSavingName = false,
+  isSavingCard = false,
   nameInputRef,
+  cardInputRef,
   isEditingName: controlledEditingName,
+  isEditingCard: controlledEditingCard,
   onEditingNameChange,
+  onEditingCardChange,
   onSaveDisplayName,
+  onSaveCardSettings,
   onOpenContactDialog,
   onOpenPasswordDialog,
   mobileExpanded = false,
   onToggleMobileExpanded,
 }: ProfilePersonalInfoCardProps) {
   const internalNameRef = useRef<HTMLInputElement>(null);
+  const internalCardRef = useRef<HTMLInputElement>(null);
   const inputRef = nameInputRef ?? internalNameRef;
+  const effectiveCardInputRef = cardInputRef ?? internalCardRef;
   const skipBlurRef = useRef(false);
+  const skipCardBlurRef = useRef(false);
   const isCommittingRef = useRef(false);
+  const isCommittingCardRef = useRef(false);
 
   const [nameDraft, setNameDraft] = useState<string | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
   const [uncontrolledEditingName, setUncontrolledEditingName] = useState(false);
+
+  const [cardDraft, setCardDraft] = useState<string | null>(null);
+  const [cardError, setCardError] = useState<string | null>(null);
+  const [uncontrolledEditingCard, setUncontrolledEditingCard] = useState(false);
 
   const isEditingName = controlledEditingName ?? uncontrolledEditingName;
   const setIsEditingName = (next: boolean) => {
@@ -154,6 +189,64 @@ export function ProfilePersonalInfoCard({
       setUncontrolledEditingName(next);
     }
     onEditingNameChange?.(next);
+  };
+
+  const isEditingCard = controlledEditingCard ?? uncontrolledEditingCard;
+  const setIsEditingCard = (next: boolean) => {
+    if (controlledEditingCard === undefined) {
+      setUncontrolledEditingCard(next);
+    }
+    onEditingCardChange?.(next);
+  };
+
+  const currentCardValue =
+    cardDraft !== null
+      ? cardDraft
+      : cardNumber
+        ? formatCardNumber(cardNumber)
+        : '';
+  const isCardDirty =
+    cardDraft !== null &&
+    normalizeCardNumber(cardDraft) !== (cardNumber ?? '');
+
+  const commitCardNumber = async () => {
+    if (isSavingCard || isCommittingCardRef.current) return;
+    const rawValue = cardDraft ?? cardNumber ?? '';
+    const parsed = cardNumberSchema.safeParse(rawValue);
+    if (!parsed.success) {
+      setCardError(
+        parsed.error.issues[0]?.message ?? 'شماره کارت واردشده معتبر نیست.',
+      );
+      return;
+    }
+    setCardError(null);
+    const nextCardNumber = parsed.data || null;
+    if (nextCardNumber === (cardNumber ?? null)) {
+      setCardDraft(null);
+      setIsEditingCard(false);
+      return;
+    }
+    isCommittingCardRef.current = true;
+    try {
+      const saved = await onSaveCardSettings({
+        cardNumber: nextCardNumber,
+        cardVisibility,
+      });
+      if (saved) {
+        setCardDraft(null);
+        setIsEditingCard(false);
+      }
+    } finally {
+      isCommittingCardRef.current = false;
+    }
+  };
+
+  const handleVisibilityChange = (nextVisibility: CardVisibility) => {
+    if (isSavingCard || nextVisibility === cardVisibility) return;
+    void onSaveCardSettings({
+      cardNumber,
+      cardVisibility: nextVisibility,
+    });
   };
 
   const currentNameValue = nameDraft ?? displayName;
@@ -344,6 +437,167 @@ export function ProfilePersonalInfoCard({
             tabularNums
             onOpen={() => onOpenContactDialog('phone')}
           />
+        </div>
+
+        <div className="h-px w-full bg-primary-10" />
+
+        {/* Bank Card Number & Visibility */}
+        <div className="flex flex-col gap-3">
+          <div className="flex items-start gap-2">
+            <div className="min-w-0 flex-1">
+              <TextField
+                ref={effectiveCardInputRef}
+                id="profile-card-number"
+                label="شماره کارت بانکی"
+                type="text"
+                inputMode="numeric"
+                dir={isEditingCard || Boolean(cardNumber) ? 'ltr' : 'rtl'}
+                iconCircle={false}
+                disabled={!isEditingCard || isSavingCard}
+                maxLength={19}
+                value={currentCardValue}
+                placeholder={
+                  isEditingCard
+                    ? '6037 9975 1234 5670'
+                    : 'شماره کارتی ثبت نشده است'
+                }
+                description={
+                  isEditingCard
+                    ? 'شماره کارت ۱۶ رقمی (برای حذف، فیلد را خالی بگذارید)'
+                    : undefined
+                }
+                error={cardError ?? undefined}
+                startAdornment={<CreditCard className="size-4" />}
+                className={
+                  isEditingCard || Boolean(cardNumber)
+                    ? 'tabular-nums'
+                    : 'placeholder:text-neutral-50'
+                }
+                onChange={(event) => {
+                  setCardDraft(event.target.value);
+                  if (cardError) setCardError(null);
+                }}
+                onBlur={() => {
+                  if (
+                    skipCardBlurRef.current ||
+                    isSavingCard ||
+                    isCommittingCardRef.current
+                  ) {
+                    skipCardBlurRef.current = false;
+                    return;
+                  }
+                  if (isCardDirty) {
+                    void commitCardNumber();
+                  } else {
+                    setCardDraft(null);
+                    setCardError(null);
+                    setIsEditingCard(false);
+                  }
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault();
+                    skipCardBlurRef.current = true;
+                    event.currentTarget.blur();
+                    void commitCardNumber();
+                  } else if (event.key === 'Escape') {
+                    skipCardBlurRef.current = true;
+                    setCardDraft(null);
+                    setCardError(null);
+                    setIsEditingCard(false);
+                    event.currentTarget.blur();
+                  }
+                }}
+              />
+            </div>
+            <div className="mt-[0.45rem] flex h-11 shrink-0 items-center md:h-10">
+              {isSavingCard ? (
+                <span
+                  aria-hidden="true"
+                  className="flex size-8 shrink-0 items-center justify-center text-primary-60"
+                >
+                  <Spinner className="size-3.5" />
+                </span>
+              ) : isEditingCard ? (
+                <Button
+                  type="button"
+                  size="icon-md"
+                  radius="full"
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => void commitCardNumber()}
+                  aria-label="ذخیره شماره کارت بانکی"
+                  className="size-8 shrink-0"
+                >
+                  <Check aria-hidden="true" className="size-3.5" />
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon-md"
+                  radius="full"
+                  onClick={() => {
+                    setCardDraft(cardNumber ?? '');
+                    setIsEditingCard(true);
+                    requestAnimationFrame(() =>
+                      effectiveCardInputRef.current?.focus(),
+                    );
+                  }}
+                  aria-label="ویرایش شماره کارت بانکی"
+                  className="size-8 shrink-0 border-primary-20 bg-primary-10/80 text-primary-70 shadow-2xs hover:border-primary-30 hover:bg-primary-20/60"
+                >
+                  <Pencil aria-hidden="true" className="size-3.5" />
+                </Button>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <span className="text-caption font-medium text-neutral-70">
+              نمایش شماره کارت برای دیگران
+            </span>
+            <div
+              role="radiogroup"
+              aria-label="وضعیت نمایش شماره کارت"
+              className="grid grid-cols-3 gap-2"
+            >
+              {CARD_VISIBILITY_OPTIONS.map((option) => {
+                const selected = cardVisibility === option.value;
+                const OptionIcon =
+                  option.value === 'FULL_PRIVATE'
+                    ? Lock
+                    : option.value === 'PRIVATE'
+                      ? Users
+                      : Globe;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    disabled={isSavingCard}
+                    onClick={() => handleVisibilityChange(option.value)}
+                    className={cn(
+                      'flex cursor-pointer touch-manipulation items-center justify-center gap-1.5 rounded-[10px] border px-2 py-2 text-caption font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60',
+                      selected
+                        ? 'border-primary-40 bg-primary-10/85 font-semibold text-primary-80'
+                        : 'border-neutral-20 bg-white text-neutral-70 hover:border-primary-20 hover:bg-primary-10/40',
+                    )}
+                  >
+                    <OptionIcon aria-hidden="true" className="size-3.5 shrink-0" />
+                    <span className="truncate">{option.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-caption text-neutral-60">
+              {
+                CARD_VISIBILITY_OPTIONS.find(
+                  (option) => option.value === cardVisibility,
+                )?.description
+              }
+            </p>
+          </div>
         </div>
 
         <div className="h-px w-full bg-primary-10" />
