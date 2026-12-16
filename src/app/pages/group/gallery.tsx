@@ -1,4 +1,4 @@
-import { GalleryView } from '@/features/gallery/components/gallery-view';
+import { GalleryView } from '@/features/gallery/components/GalleryView';
 
 // Exported as `Component` so React Router's `lazy` picks it up.
 export function Component() {

@@ -361,11 +361,7 @@ function getOrCreatePipeline(
     canvas = ctxResult.canvas;
     gl = ctxResult.gl;
 
-    toneProgram = createProgram(
-      gl,
-      VERTEX_SHADER,
-      TONE_DENOISE_VIBRANCE_FRAG,
-    );
+    toneProgram = createProgram(gl, VERTEX_SHADER, TONE_DENOISE_VIBRANCE_FRAG);
     casProgram = createProgram(gl, VERTEX_SHADER, CAS_FRAG);
 
     const toneUniforms: ToneUniforms = {

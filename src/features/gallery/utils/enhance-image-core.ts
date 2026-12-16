@@ -5,7 +5,7 @@
  *    luminance-only tone/CLAHE-Lite, non-clipping Vibrance, FidelityFX CAS, and triangular dither
  * 3. Fast single-pass CPU fallback + "do no harm" output safety guard
  */
-import pica, { type Pica as PicaInstance } from 'pica';
+import pica, { type Pica as PicaInstance, type ResizeOptions } from 'pica';
 import {
   analyzeCanvasImage,
   createRenderCanvas,
@@ -118,11 +118,7 @@ function ditherDelta(x: number, y: number): number {
 }
 
 function cloneCanvas(source: RenderCanvas): RenderCanvas {
-  const { canvas, ctx } = createRenderCanvas(
-    source.width,
-    source.height,
-    true,
-  );
+  const { canvas, ctx } = createRenderCanvas(source.width, source.height, true);
   ctx.drawImage(source, 0, 0);
   return canvas;
 }
@@ -302,7 +298,8 @@ function enhanceCanvasCpuFallback(
       const claheVal = c0 + (c1 - c0) * (fxLut[x] ?? 0);
       const localOffset = (claheVal - CLAHE_NEUTRAL) * 0.35;
       const shadowMask =
-        smoothstep(0.015, 0.06, targetY) * (1 - smoothstep(0.12, 0.58, targetY));
+        smoothstep(0.015, 0.06, targetY) *
+        (1 - smoothstep(0.12, 0.58, targetY));
       const midtoneMask =
         smoothstep(0.08, 0.28, targetY) * (1 - smoothstep(0.55, 0.78, targetY));
 
@@ -553,12 +550,14 @@ export async function enhanceGalleryImageCore(
     if (needsResize) {
       const pica = getPicaInstance();
       // mks2013 for clean downscale; lanczos3 for noisy downscale so WebGL2 handles CAS cleanly
-      const filter = isNoisy ? 'lanczos3' : 'mks2013';
+      const filter: NonNullable<ResizeOptions['filter']> = isNoisy
+        ? 'lanczos3'
+        : 'mks2013';
       resizeFilter = filter;
 
       const dstStage = createRenderCanvas(width, height, true);
       resizedCanvas = dstStage.canvas;
-      const resizeOpts = { filter, unsharpAmount: 0 };
+      const resizeOpts: ResizeOptions = { filter, unsharpAmount: 0 };
       try {
         await pica.resize(bitmap, resizedCanvas, resizeOpts);
       } catch {
@@ -632,6 +631,10 @@ export async function enhanceGalleryImageCore(
         resizeFilter: 'none',
         wasEnhanced: false,
       };
+    }
+
+    if (!outputCanvas) {
+      throw new Error('Failed to render the enhanced image');
     }
 
     const isPngInput =

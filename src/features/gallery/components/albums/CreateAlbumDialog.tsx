@@ -9,7 +9,7 @@ import {
 } from '@/features/gallery/schemas';
 import { useGalleryStore } from '@/features/gallery/stores/gallery-store';
 import { useAuthStore } from '@/stores/auth-store';
-import { GalleryFormDialog } from './gallery-form-dialog';
+import { GalleryFormDialog } from '../GalleryFormDialog';
 
 interface CreateAlbumDialogProps {
   groupId: string;

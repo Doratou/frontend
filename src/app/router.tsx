@@ -46,18 +46,6 @@ export const routes: RouteObject[] = [
       { path: '*', lazy: () => import('@/app/pages/not-found') },
     ],
   },
-  ...(import.meta.env.DEV
-    ? [
-        {
-          path: '/dev/gallery',
-          lazy: () => import('@/app/pages/dev/gallery-preview'),
-        },
-        {
-          path: '/dev/gallery/:albumId',
-          lazy: () => import('@/app/pages/dev/gallery-preview'),
-        },
-      ]
-    : []),
   {
     path: '/auth/callback',
     lazy: () => import('@/features/auth/components/auth-callback'),

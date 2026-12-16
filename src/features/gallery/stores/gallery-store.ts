@@ -42,7 +42,6 @@ interface PhotoMetadata {
 interface GalleryStoreState {
   albumsByGroup: Record<string, GalleryAlbum[]>;
   photoMetaByAttachmentId: Record<number, PhotoMetadata>;
-  ensureMockSeeded: (groupId: string, seed: GalleryAlbum[]) => void;
   createAlbum: (input: CreateAlbumInput) => GalleryAlbum;
   addPhoto: (input: AddPhotoToAlbumInput) => void;
   deletePhoto: (input: DeleteAlbumPhotoInput) => void;
@@ -58,19 +57,9 @@ function revokeIfBlob(url: string | null | undefined) {
 // ponytail: album metadata (title/description/photo grouping) stays local until backend adds album endpoints.
 export const useGalleryStore = create<GalleryStoreState>()(
   persist(
-    (set, get) => ({
+    (set) => ({
       albumsByGroup: {},
       photoMetaByAttachmentId: {},
-
-      ensureMockSeeded: (groupId, seed) => {
-        if (get().albumsByGroup[groupId]) return;
-        set((state) => ({
-          albumsByGroup: {
-            ...state.albumsByGroup,
-            [groupId]: seed,
-          },
-        }));
-      },
 
       createAlbum: ({
         groupId,

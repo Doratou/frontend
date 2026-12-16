@@ -1,5 +1,6 @@
+import { ROOT_QUERY_KEYS } from '@/lib/query-keys';
+
 export const galleryKeys = {
-  all: ['gallery'] as const,
-  attachments: (groupId: string) =>
-    [...galleryKeys.all, 'attachments', groupId] as const,
+  all: ROOT_QUERY_KEYS.gallery,
+  attachments: ROOT_QUERY_KEYS.galleryAttachments,
 };

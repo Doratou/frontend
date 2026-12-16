@@ -146,9 +146,3 @@ export function enhanceGalleryImage(file: File): Promise<EnhancedImageResult> {
     runNextQueuedJob();
   });
 }
-
-export async function enhanceGalleryImages(
-  files: File[],
-): Promise<EnhancedImageResult[]> {
-  return Promise.all(files.map((file) => enhanceGalleryImage(file)));
-}

@@ -15,11 +15,6 @@ const COLUMN_GAP = 14;
 const MAX_COLUMNS = 6;
 const MIN_COLUMNS = 2;
 const COMPACT_MAX_COLUMN_WIDTH = 225;
-/**
- * Tolerance when comparing normalized column heights.
- * Prevents tiny aspect-ratio differences from scattering items across random
- * columns and leaving mid-row holes, while still packing under genuinely tall pins.
- */
 const HEIGHT_EPSILON = 0.08;
 const CARD_GAP_UNIT = 0.06;
 const MIN_CLAMPED_RATIO = 0.55;
@@ -64,10 +59,8 @@ export function PinterestMasonry({
     return () => observer.disconnect();
   }, []);
 
-  // Never create empty trailing columns when there are fewer photos than maxColumns.
   const columnCount = Math.max(1, Math.min(maxColumns, photos.length));
 
-  // Pinterest Gestalt shortest-column-first distribution with reading-order tie-breaking.
   const columns = useMemo(() => {
     const cols: Array<Array<{ photo: GalleryPhoto; index: number }>> =
       Array.from({ length: columnCount }, () => []);
@@ -113,7 +106,6 @@ export function PinterestMasonry({
     [],
   );
 
-  // When fewer photos exist than maxColumns, cap container width so cards stay compact instead of stretching huge.
   const constrainedMaxWidth =
     photos.length > 0 && photos.length < maxColumns
       ? columnCount * COMPACT_MAX_COLUMN_WIDTH + (columnCount - 1) * COLUMN_GAP

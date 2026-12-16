@@ -11,7 +11,7 @@ import {
 import { apiClient } from '@/lib/api/client';
 import { unwrapEnvelope } from '@/lib/api/envelope';
 import { ApiError } from '@/lib/api/error';
-import { fetchAllPages } from '@/lib/api/pagination';
+import { fetchAllPages, paginationSchema } from '@/lib/api/pagination';
 import { galleryKeys } from './query-keys';
 
 const attachmentItemSchema = z.object({
@@ -31,25 +31,11 @@ const attachmentItemSchema = z.object({
 
 const groupAttachmentsPageSchema = z.object({
   items: z.array(attachmentItemSchema),
+  // The attachments endpoint has been seen with a top-level total; the shared
+  // pagination block is accepted too so older/newer backends both work.
   total: z.number().int().nonnegative().nullable().optional(),
+  pagination: paginationSchema.nullable().optional(),
 });
-
-const batchUploadItemSchema = z.object({
-  id: z.coerce.number().int().positive(),
-  original_filename: z.string().nullable().optional(),
-  access_url: z.string().nullable().optional(),
-});
-
-const batchUploadResponseSchema = z.union([
-  z.object({
-    successes: z.array(batchUploadItemSchema),
-    failures: z.array(z.unknown()).nullable().optional(),
-  }),
-  z.object({
-    items: z.array(batchUploadItemSchema),
-  }),
-  z.array(batchUploadItemSchema),
-]);
 
 export interface ServerGalleryAttachment {
   id: number;
@@ -85,9 +71,17 @@ export async function getGroupGalleryAttachments(
       },
     );
     const data = parseGalleryPayload(response.data, groupAttachmentsPageSchema);
+    const reportedTotal = data.total ?? data.pagination?.total;
     return {
       items: data.items,
-      total: data.total ?? data.items.length,
+      // A full page without a reported total means there may be more pages; a
+      // short page is the last one. This avoids silently stopping at 100 photos.
+      total:
+        reportedTotal != null && reportedTotal >= data.items.length
+          ? reportedTotal
+          : data.items.length < limit
+            ? 0
+            : Number.POSITIVE_INFINITY,
     };
   });
 
@@ -176,67 +170,6 @@ export async function uploadSingleGalleryPhoto(
   };
 }
 
-/** Uploads multiple album photos via POST /attachments/batch/upload. */
-export async function uploadBatchGalleryPhotos(
-  {
-    files,
-    groupId,
-  }: {
-    files: File[];
-    groupId: string;
-  },
-  signal?: AbortSignal,
-): Promise<UploadedGalleryPhotoInput[]> {
-  if (files.length === 0) return [];
-
-  const formData = new FormData();
-  for (const file of files) {
-    formData.append('files', file);
-  }
-  formData.append('type', 'GALLERY_IMAGE');
-  formData.append('group_id', String(groupId));
-  formData.append('is_public', 'true');
-
-  const response = await apiClient.post<unknown>(
-    '/attachments/batch/upload',
-    formData,
-    { signal, timeout: 120_000 },
-  );
-  const parsed = parseGalleryPayload(response.data, batchUploadResponseSchema);
-  const items = Array.isArray(parsed)
-    ? parsed
-    : 'successes' in parsed
-      ? parsed.successes
-      : parsed.items;
-
-  const missingIds = items
-    .filter((item) => !item.access_url?.trim())
-    .map((item) => item.id);
-  const resolvedUrls =
-    missingIds.length > 0
-      ? await getBatchAttachmentUrls(missingIds, '1h', signal)
-      : new Map<number, string>();
-
-  const uploaded: UploadedGalleryPhotoInput[] = [];
-  for (const item of items) {
-    const url = item.access_url?.trim() || resolvedUrls.get(item.id);
-    if (!url) continue;
-    const filename = item.original_filename || 'photo.jpg';
-    uploaded.push({
-      attachmentId: item.id,
-      originalFilename: filename,
-      url,
-      title: stripFileExtension(filename),
-    });
-  }
-
-  if (uploaded.length === 0) {
-    throw new ApiError('بارگذاری فایل‌ها ناموفق بود.');
-  }
-
-  return uploaded;
-}
-
 /** Fetches an attachment binary via GET /attachments/:id/download with auth headers. */
 export async function fetchGalleryAttachmentBlob(
   attachmentId: number,
@@ -247,18 +180,6 @@ export async function fetchGalleryAttachmentBlob(
     { responseType: 'blob', signal },
   );
   return response.data;
-}
-
-export function useUploadAlbumPhotos(groupId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (files: File[]) => uploadBatchGalleryPhotos({ files, groupId }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: galleryKeys.attachments(groupId),
-      });
-    },
-  });
 }
 
 export function useUploadSinglePhoto(groupId: string) {

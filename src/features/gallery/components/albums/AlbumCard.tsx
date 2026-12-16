@@ -2,8 +2,8 @@ import { Image as ImageIcon } from 'lucide-react';
 import { formatCountLabel } from '@/features/gallery/format';
 import type { GalleryAlbum } from '@/features/gallery/types';
 import { cn } from '@/lib/utils';
-import { AlbumCoverCollage } from './album-cover-collage';
-import { GalleryCreatorAvatar } from './gallery-creator-avatar';
+import { GalleryCreatorAvatar } from '../GalleryCreatorAvatar';
+import { AlbumCoverCollage } from './AlbumCoverCollage';
 
 interface AlbumCardProps {
   album: GalleryAlbum;
@@ -20,7 +20,6 @@ export function AlbumCard({ album, onOpen }: AlbumCardProps) {
       aria-label={`باز کردن آلبوم ${album.title}`}
       className="group relative flex min-h-48 w-full shrink-0 cursor-pointer items-stretch overflow-hidden rounded-[20px] border border-primary-20/80 bg-card text-start shadow-xs transition-all duration-250 hover:-translate-y-0.5 hover:border-secondary-60/80 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-70 motion-reduce:transition-none sm:min-h-56"
     >
-      {/* Background cover collage (3-slot Pinterest board, 2-split, 1-photo, or empty mat) */}
       {hasCover ? (
         <div className="absolute inset-0 overflow-hidden bg-card">
           <AlbumCoverCollage
@@ -39,7 +38,6 @@ export function AlbumCard({ album, onOpen }: AlbumCardProps) {
         </div>
       )}
 
-      {/* Lightweight bottom scrim so photos stay bright & sharp while lower text remains readable */}
       {hasCover && (
         <div
           aria-hidden="true"
@@ -47,7 +45,6 @@ export function AlbumCard({ album, onOpen }: AlbumCardProps) {
         />
       )}
 
-      {/* Card Typography & Metadata */}
       <div
         className={cn(
           'relative z-10 flex w-full flex-col gap-2.5 p-4 transition-all duration-250 motion-reduce:transition-none sm:p-5',

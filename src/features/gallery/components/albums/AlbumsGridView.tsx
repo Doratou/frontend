@@ -3,7 +3,7 @@ import { EmptyState } from '@/components/custom/empty-state';
 import { Button } from '@/components/ui/button';
 import { formatCountLabel } from '@/features/gallery/format';
 import type { GalleryAlbum } from '@/features/gallery/types';
-import { AlbumCard } from './album-card';
+import { AlbumCard } from './AlbumCard';
 
 interface AlbumsGridViewProps {
   albums: GalleryAlbum[];
@@ -19,9 +19,7 @@ export function AlbumsGridView({
   if (albums.length === 0) {
     return (
       <EmptyState
-        icon={
-          <ImageIcon className="size-8 text-secondary-70" />
-        }
+        icon={<ImageIcon className="size-8 text-secondary-70" />}
         title="هنوز آلبومی ساخته نشده"
         description="با ساخت اولین آلبوم، عکس‌ها و خاطرات اکیپ را در یک جا جمع کنید."
         className="border-border/80 bg-muted/25"
