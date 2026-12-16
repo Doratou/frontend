@@ -1,5 +1,6 @@
 import { apiClient } from '@/lib/api/client';
 import { env } from '@/lib/api/env';
+import { isUnreachableInternalUrl } from '@/utils/url';
 
 const AVATAR_CACHE_NAME = 'dorato-avatar-thumbs-v1';
 const THUMB_MAX_PX = 96;
@@ -170,9 +171,10 @@ export function markAvatarUrlFailed(rawUrl: string): void {
   failedImageKeys.add(getAvatarCacheKey(rawUrl));
 }
 
-/** Returns true if this avatar URL previously failed to load as an image. */
+/** Returns true if this avatar URL previously failed or points to an internal cluster host. */
 export function isAvatarUrlFailed(rawUrl: string): boolean {
   if (isBypassUrl(rawUrl)) return false;
+  if (isUnreachableInternalUrl(rawUrl)) return true;
   return failedImageKeys.has(getAvatarCacheKey(rawUrl));
 }
 
@@ -402,6 +404,9 @@ export function resolveLightweightAvatarUrl(
 ): Promise<AvatarResolveResult> {
   if (isBypassUrl(rawUrl)) {
     return Promise.resolve({ status: 'ready', src: rawUrl });
+  }
+  if (isUnreachableInternalUrl(rawUrl)) {
+    return Promise.resolve({ status: 'error' });
   }
 
   const cacheKey = getAvatarCacheKey(rawUrl);

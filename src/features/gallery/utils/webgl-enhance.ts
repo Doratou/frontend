@@ -135,7 +135,7 @@ void main() {
 
   // Subtle shadow lift & CLAHE-Lite midtone clarity (centered at exact 128/255 neutral)
   float claheSample = texture(u_clahe, vec2(v_uv.x, 1.0 - v_uv.y)).r;
-  float localOffset = (claheSample - (128.0 / 255.0)) * 0.35;
+  float localOffset = (claheSample - (128.0 / 255.0)) * 0.55;
   float shadowMask = smoothstep(0.015, 0.06, targetY) * (1.0 - smoothstep(0.12, 0.58, targetY));
   float midtoneMask = smoothstep(0.08, 0.28, targetY) * (1.0 - smoothstep(0.55, 0.78, targetY));
 

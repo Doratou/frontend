@@ -38,7 +38,24 @@ export function formatFileSizeMb(bytes: number): string {
     return `${formatNumber(kb)} کیلوبایت`;
   }
   const mb = bytes / (1024 * 1024);
+  if (mb >= 1024) {
+    const gb = mb / 1024;
+    return `${fileSizeFormatter.format(gb)} گیگابایت`;
+  }
   return `${fileSizeFormatter.format(mb)} مگابایت`;
+}
+
+export function formatDurationMs(durationMs: number): string {
+  if (!Number.isFinite(durationMs) || durationMs <= 0) return '۰:۰۰';
+  const totalSeconds = Math.floor(durationMs / 1000);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  const pad = (n: number) => formatNumber(n).padStart(2, '۰');
+  if (hours > 0) {
+    return `${formatNumber(hours)}:${pad(minutes)}:${pad(seconds)}`;
+  }
+  return `${formatNumber(minutes)}:${pad(seconds)}`;
 }
 
 export function formatCountLabel(count: number, unit: string): string {

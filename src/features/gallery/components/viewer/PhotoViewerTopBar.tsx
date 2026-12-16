@@ -1,4 +1,12 @@
-import { Download, MoreHorizontal, RotateCw, Trash2, X } from 'lucide-react';
+import {
+  Download,
+  Image as ImageIcon,
+  MoreHorizontal,
+  Pencil,
+  RotateCw,
+  Trash2,
+  X,
+} from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,18 +19,32 @@ import { DARK_ICON_FOCUS_CLASS } from '../add-photo/photo-draft-types';
 
 interface PhotoViewerTopBarProps {
   currentIndex: number;
-  totalPhotos: number;
+  totalItems: number;
+  isVideo: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
+  canSetAsCover: boolean;
+  isRotating?: boolean;
   onDownload: () => void;
   onRotate: () => void;
+  onRequestEdit: () => void;
+  onSetAsCover: () => void;
   onRequestDelete: () => void;
   onClose: () => void;
 }
 
 export function PhotoViewerTopBar({
   currentIndex,
-  totalPhotos,
+  totalItems,
+  isVideo,
+  canEdit,
+  canDelete,
+  canSetAsCover,
+  isRotating = false,
   onDownload,
   onRotate,
+  onRequestEdit,
+  onSetAsCover,
   onRequestDelete,
   onClose,
 }: PhotoViewerTopBarProps) {
@@ -39,28 +61,46 @@ export function PhotoViewerTopBar({
           >
             <MoreHorizontal className="size-5" />
           </DropdownMenuTrigger>
-          <DropdownMenuContent className="w-52 rounded-2xl border-border p-2">
+          <DropdownMenuContent className="w-56 rounded-2xl border-border p-2">
             <DropdownMenuItem onClick={onDownload}>
               <Download className="size-4.5 text-primary" />
-              <span>دانلود عکس</span>
+              <span>{isVideo ? 'دانلود ویدیو' : 'دانلود عکس'}</span>
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={onRotate}>
+            <DropdownMenuItem disabled={isRotating} onClick={onRotate}>
               <RotateCw className="size-4.5 text-primary" />
-              <span>چرخش عکس</span>
+              <span>
+                {canEdit ? 'چرخش ۹۰ درجه (ذخیره)' : 'چرخش موقت نمایش'}
+              </span>
             </DropdownMenuItem>
-            <div className="my-1 h-px bg-border" />
-            <DropdownMenuItem
-              onClick={onRequestDelete}
-              className="text-danger-50 data-highlighted:bg-danger-10"
-            >
-              <Trash2 className="size-4.5" />
-              <span>حذف عکس</span>
-            </DropdownMenuItem>
+            {canEdit && (
+              <DropdownMenuItem onClick={onRequestEdit}>
+                <Pencil className="size-4.5 text-primary" />
+                <span>ویرایش عنوان و توضیحات</span>
+              </DropdownMenuItem>
+            )}
+            {canSetAsCover && (
+              <DropdownMenuItem onClick={onSetAsCover}>
+                <ImageIcon className="size-4.5 text-secondary-70" />
+                <span>انتخاب به عنوان کاور آلبوم</span>
+              </DropdownMenuItem>
+            )}
+            {canDelete && (
+              <>
+                <div className="my-1 h-px bg-border" />
+                <DropdownMenuItem
+                  onClick={onRequestDelete}
+                  className="text-danger-50 data-highlighted:bg-danger-10"
+                >
+                  <Trash2 className="size-4.5" />
+                  <span>{isVideo ? 'حذف ویدیو' : 'حذف عکس'}</span>
+                </DropdownMenuItem>
+              </>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
 
         <span className="rounded-xl border border-white/15 bg-neutral-80/85 px-3 py-1 text-caption text-white backdrop-blur-xs">
-          {formatNumber(currentIndex + 1)} از {formatNumber(totalPhotos)}
+          {formatNumber(currentIndex + 1)} از {formatNumber(totalItems)}
         </span>
       </div>
 

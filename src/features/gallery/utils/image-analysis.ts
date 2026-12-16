@@ -149,20 +149,26 @@ export function analyzeCanvasImage(
     }
   }
 
-  // Only stretch gently when both black and white ends are genuinely compressed
-  const isFlatLowContrast = lowBin > 24 && highBin < 228;
-  const lowNorm = isFlatLowContrast ? lowBin / 255 : 0;
-  const highNorm = isFlatLowContrast
-    ? Math.max(lowNorm + 0.14, highBin / 255)
+  // Stretch gently when black or white ends are compressed
+  const hasCompressedEnds =
+    (lowBin > 10 || highBin < 242) && highBin - lowBin > 40;
+  const lowNorm = hasCompressedEnds ? lowBin / 255 : 0;
+  const highNorm = hasCompressedEnds
+    ? Math.max(lowNorm + 0.16, highBin / 255)
     : 1;
-  const stretchBlend = isFlatLowContrast ? 0.1 : 0;
+  const compressionRatio = hasCompressedEnds
+    ? Math.max(0, 1 - (highBin - lowBin) / 255)
+    : 0;
+  const stretchBlend = hasCompressedEnds
+    ? Math.min(0.42, 0.22 + compressionRatio * 0.45)
+    : 0;
 
-  // Very gentle shadow lift for dark photos, skipped on low-key scenes with bright highlights
+  // Recover underexposed shadows while preserving intentional low-key silhouettes
   const medianNorm = medianBin / 255;
-  const isLowKeyScene = highBin > 240 && medianNorm < 0.2;
+  const isLowKeyScene = highBin > 244 && medianNorm < 0.16;
   const shadowLift =
-    !isLowKeyScene && medianNorm < 0.26
-      ? Math.min(0.05, (0.26 - medianNorm) * 0.22)
+    !isLowKeyScene && medianNorm < 0.38
+      ? Math.min(0.11, (0.38 - medianNorm) * 0.42)
       : 0;
 
   let denoiseAmount = 0;
@@ -252,9 +258,9 @@ export function analyzeCanvasImage(
       }
 
       const tileMean = tileCount > 0 ? tileSum / tileCount / 255 : neutralNorm;
-      // Pull tiles very slightly toward image's own median so exposure stays faithful
-      const delta = (medianNorm - tileMean) * 0.06;
-      const clampedDelta = Math.max(-0.03, Math.min(0.03, delta));
+      // Pull tiles gently toward image median for natural local clarity
+      const delta = (medianNorm - tileMean) * 0.18;
+      const clampedDelta = Math.max(-0.09, Math.min(0.09, delta));
       claheGrid[ty * CLAHE_GRID_SIZE + tx] = Math.min(
         255,
         Math.max(0, Math.round((neutralNorm + clampedDelta) * 255)),
@@ -273,8 +279,8 @@ export function analyzeCanvasImage(
     shadowLift,
     denoiseAmount,
     chromaDenoiseAmount,
-    contrastAmount: 0.016,
-    vibranceAmount: 0.05,
+    contrastAmount: 0.042,
+    vibranceAmount: 0.16,
     claheGrid,
     claheGridSize: CLAHE_GRID_SIZE,
   };

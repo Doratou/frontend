@@ -1,59 +1,143 @@
-import { Image as ImageIcon } from 'lucide-react';
+import {
+  Image as ImageIcon,
+  MoreVertical,
+  Pencil,
+  Play,
+  Trash2,
+} from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { formatCountLabel } from '@/features/gallery/format';
+import { useAlbumCoverSrc } from '@/features/gallery/hooks/use-gallery-media-src';
 import type { GalleryAlbum } from '@/features/gallery/types';
 import { cn } from '@/lib/utils';
 import { GalleryCreatorAvatar } from '../GalleryCreatorAvatar';
-import { AlbumCoverCollage } from './AlbumCoverCollage';
+import { GalleryThumbnail } from '../GalleryThumbnail';
 
 interface AlbumCardProps {
   album: GalleryAlbum;
   onOpen: (albumId: string) => void;
+  onEdit?: (album: GalleryAlbum) => void;
+  onDelete?: (album: GalleryAlbum) => void;
 }
 
-export function AlbumCard({ album, onOpen }: AlbumCardProps) {
-  const hasCover = Boolean(album.coverUrl ?? album.photos[0]?.url);
+export function AlbumCard({ album, onOpen, onEdit, onDelete }: AlbumCardProps) {
+  const {
+    src: coverSrc,
+    onError: handleCoverError,
+    isLoadingFallback,
+  } = useAlbumCoverSrc({
+    coverUrl: album.coverUrl,
+    coverKind: album.coverKind,
+    groupId: album.groupId,
+    albumId: album.id,
+    coverMediaId: album.coverMediaId,
+  });
+
+  const hasCover = Boolean(coverSrc);
+  const showActions =
+    (album.canEdit && onEdit) || (album.canDelete && onDelete);
+
+  const countLabel =
+    album.videoCount > 0 && album.imageCount > 0
+      ? `${formatCountLabel(album.imageCount, 'عکس')} · ${formatCountLabel(album.videoCount, 'ویدیو')}`
+      : album.videoCount > 0 && album.imageCount === 0
+        ? formatCountLabel(album.videoCount, 'ویدیو')
+        : formatCountLabel(album.mediaCount, 'مورد');
 
   return (
-    <button
-      type="button"
-      onClick={() => onOpen(album.id)}
-      aria-label={`باز کردن آلبوم ${album.title}`}
-      className="group relative flex min-h-48 w-full shrink-0 cursor-pointer items-stretch overflow-hidden rounded-[20px] border border-primary-20/80 bg-card text-start shadow-xs transition-all duration-250 hover:-translate-y-0.5 hover:border-secondary-60/80 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-70 motion-reduce:transition-none sm:min-h-56"
-    >
+    <div className="group relative flex min-h-48 w-full shrink-0 items-stretch overflow-hidden rounded-[20px] border border-primary-20/80 bg-card text-start shadow-xs transition-all duration-250 hover:-translate-y-0.5 hover:border-secondary-60/80 hover:shadow-md motion-reduce:transition-none sm:min-h-56">
+      <button
+        type="button"
+        onClick={() => onOpen(album.id)}
+        aria-label={`باز کردن آلبوم ${album.title}`}
+        className="absolute inset-0 z-10 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-70"
+      />
+
       {hasCover ? (
         <div className="absolute inset-0 overflow-hidden bg-card">
-          <AlbumCoverCollage
-            photos={album.photos}
-            fallbackCoverUrl={album.coverUrl}
-            albumTitle={album.title}
-            className="transition-transform duration-500 group-focus-within:scale-105 group-hover:scale-105 motion-reduce:transition-none"
+          <GalleryThumbnail
+            src={coverSrc}
+            alt={album.title}
+            kind={album.coverKind}
+            rotation={album.coverRotation}
+            onImageError={handleCoverError}
+            disableInternalFallback
+            showVideoBadge={false}
+            imgClassName="transition-transform duration-500 group-focus-within:scale-105 group-hover:scale-105 motion-reduce:transition-none"
           />
         </div>
       ) : (
         <div
           aria-hidden="true"
-          className="absolute inset-0 grid place-items-center bg-secondary-10/60 text-secondary-70/45"
+          className={cn(
+            'absolute inset-0 grid place-items-center bg-secondary-10/60 text-secondary-70/45',
+            isLoadingFallback && 'animate-pulse bg-muted',
+          )}
         >
-          <ImageIcon className="size-12" />
+          {isLoadingFallback ? null : album.coverKind === 'VIDEO' ? (
+            <Play className="size-12" />
+          ) : (
+            <ImageIcon className="size-12" />
+          )}
+        </div>
+      )}
+
+      {showActions && (
+        <div className="absolute end-3 top-3 z-20">
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              aria-label={`گزینه‌های آلبوم ${album.title}`}
+              className={cn(
+                'grid size-8.5 cursor-pointer place-items-center rounded-full border shadow-xs backdrop-blur-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-70',
+                hasCover
+                  ? 'border-white/25 bg-neutral-80/60 text-white hover:bg-neutral-80/85'
+                  : 'border-border/70 bg-card/90 text-foreground hover:bg-card',
+              )}
+            >
+              <MoreVertical className="size-4" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="w-44 rounded-2xl border-border p-1.5">
+              {album.canEdit && onEdit && (
+                <DropdownMenuItem onClick={() => onEdit(album)}>
+                  <Pencil className="size-4 text-primary" />
+                  <span>ویرایش آلبوم</span>
+                </DropdownMenuItem>
+              )}
+              {album.canDelete && onDelete && (
+                <DropdownMenuItem
+                  onClick={() => onDelete(album)}
+                  className="text-danger-50 data-highlighted:bg-danger-10"
+                >
+                  <Trash2 className="size-4" />
+                  <span>حذف آلبوم</span>
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       )}
 
       {hasCover && (
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-neutral-80/85 via-neutral-80/25 to-transparent transition-opacity duration-250 motion-reduce:transition-none [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:opacity-100"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-neutral-80/85 via-neutral-80/25 to-transparent transition-opacity duration-250 motion-reduce:transition-none [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:opacity-100"
         />
       )}
 
       <div
         className={cn(
-          'relative z-10 flex w-full flex-col gap-2.5 p-4 transition-all duration-250 motion-reduce:transition-none sm:p-5',
+          'pointer-events-none relative z-10 flex w-full flex-col gap-2.5 p-4 transition-all duration-250 motion-reduce:transition-none sm:p-5',
           hasCover
             ? 'justify-end [@media(hover:hover)]:translate-y-1.5 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-focus-within:translate-y-0 [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:translate-y-0 [@media(hover:hover)]:group-hover:opacity-100'
             : 'justify-between',
         )}
       >
-        <div className="flex flex-col gap-0.5">
+        <div className="flex flex-col gap-0.5 pe-8">
           <h3
             className={cn(
               'truncate text-heading-mobile-4 sm:text-heading-5',
@@ -107,10 +191,10 @@ export function AlbumCard({ album, onOpen }: AlbumCardProps) {
                 : 'bg-secondary-10 text-secondary-80',
             )}
           >
-            {formatCountLabel(album.photos.length, 'عکس')}
+            {countLabel}
           </span>
         </div>
       </div>
-    </button>
+    </div>
   );
 }

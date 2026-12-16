@@ -8,7 +8,10 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { usePhotoDrafts } from '@/features/gallery/hooks/use-photo-drafts';
-import { ACCEPTED_IMAGE_TYPES } from '@/features/gallery/schemas';
+import {
+  ACCEPTED_IMAGE_TYPES,
+  ACCEPTED_VIDEO_TYPES,
+} from '@/features/gallery/schemas';
 import { formatNumber } from '@/utils/format';
 import { PhotoDraftEditor } from './PhotoDraftEditor';
 import { PhotoDraftsRail } from './PhotoDraftsRail';
@@ -18,14 +21,30 @@ interface AddPhotoDialogProps {
   groupId: string;
   albumId: string;
   albumTitle: string;
+  availableBytes?: number;
+  maxImageBytes?: number;
+  maxVideoBytes?: number;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
+
+const FILE_INPUT_ACCEPT = [
+  ...ACCEPTED_IMAGE_TYPES,
+  ...ACCEPTED_VIDEO_TYPES,
+  '.jpg',
+  '.jpeg',
+  '.png',
+  '.webp',
+  '.mp4',
+].join(',');
 
 export function AddPhotoDialog({
   groupId,
   albumId,
   albumTitle,
+  availableBytes,
+  maxImageBytes,
+  maxVideoBytes,
   open,
   onOpenChange,
 }: AddPhotoDialogProps) {
@@ -44,8 +63,15 @@ export function AddPhotoDialog({
     updateActiveDraft,
     removeDraft,
     publishActiveDraft,
+    publishAllDrafts,
     resetDrafts,
-  } = usePhotoDrafts({ groupId, albumId });
+  } = usePhotoDrafts({
+    groupId,
+    albumId,
+    availableBytes,
+    maxImageBytes,
+    maxVideoBytes,
+  });
 
   const hasDrafts = drafts.length > 0;
   const allPublished = hasDrafts && remainingDraftsCount === 0;
@@ -61,11 +87,11 @@ export function AddPhotoDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="h-[min(90dvh,540px)] max-w-4xl border border-border">
+      <DialogContent className="h-[min(90dvh,560px)] max-w-4xl border border-border">
         <input
           ref={fileInputRef}
           type="file"
-          accept={`${ACCEPTED_IMAGE_TYPES.join(',')},.jpg,.jpeg,.png`}
+          accept={FILE_INPUT_ACCEPT}
           multiple
           disabled={isPublishing}
           className="sr-only"
@@ -86,7 +112,7 @@ export function AddPhotoDialog({
             <div className="flex min-w-0 flex-col">
               <div className="flex items-center gap-2">
                 <DialogTitle className="truncate text-heading-mobile-4 text-secondary-80 sm:text-heading-5">
-                  افزودن عکس
+                  افزودن عکس و ویدیو
                 </DialogTitle>
                 <span className="hidden rounded-md bg-secondary-20/70 px-2 py-0.5 text-[11px] font-medium text-secondary-80 sm:inline-block">
                   <bdi>{albumTitle}</bdi>
@@ -94,8 +120,8 @@ export function AddPhotoDialog({
               </div>
               <DialogDescription className="truncate text-caption text-muted-foreground">
                 {hasDrafts
-                  ? `${formatNumber(publishedCount)} از ${formatNumber(drafts.length)} عکس منتشر شده`
-                  : 'چند عکس انتخاب کنید و هر کدام را جداگانه منتشر کنید'}
+                  ? `${formatNumber(publishedCount)} از ${formatNumber(drafts.length)} فایل منتشر شده`
+                  : 'چند عکس یا ویدیو انتخاب کنید و عنوان هر کدام را مشخص کنید'}
               </DialogDescription>
             </div>
           </div>
@@ -119,9 +145,11 @@ export function AddPhotoDialog({
             drafts={drafts}
             activeDraftId={activeDraftId}
             isPublishing={isPublishing}
+            remainingDraftsCount={remainingDraftsCount}
             onAddMoreClick={() => fileInputRef.current?.click()}
             onSelectDraft={setActiveDraftId}
             onRemoveDraft={removeDraft}
+            onPublishAll={() => void publishAllDrafts()}
           />
 
           {!hasDrafts ? (
@@ -138,48 +166,46 @@ export function AddPhotoDialog({
                 <CheckCircle2 className="size-8" />
               </span>
               <div className="flex flex-col gap-1">
-                <h3 className="text-heading-mobile-3 text-foreground sm:text-heading-4">
-                  همهٔ عکس‌ها منتشر شدند
+                <h3 className="text-heading-mobile-3 text-foreground sm:text-heading-5">
+                  همه فایل‌ها منتشر شدند
                 </h3>
                 <p className="text-paragraph-sm text-muted-foreground">
-                  {formatNumber(publishedCount)} عکس با موفقیت به آلبوم «
-                  {albumTitle}» اضافه شد.
+                  {formatNumber(publishedCount)} فایل با موفقیت به آلبوم اضافه
+                  شد.
                 </p>
               </div>
-              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+              <div className="flex flex-wrap items-center justify-center gap-2.5">
                 <Button
                   type="button"
+                  variant="outline"
                   tone="secondary"
                   radius="md"
                   startIcon={<Plus className="size-4" />}
                   onClick={() => fileInputRef.current?.click()}
-                  className="bg-secondary-70 text-neutral-10 hover:bg-secondary-80"
                 >
-                  افزودن عکس‌های بیشتر
+                  افزودن فایل بیشتر
                 </Button>
                 <Button
                   type="button"
-                  variant="outline"
-                  tone="primary"
+                  tone="secondary"
                   radius="md"
                   onClick={() => handleClose(false)}
+                  className="bg-secondary-70 text-neutral-10 hover:bg-secondary-80"
                 >
-                  بستن
+                  بستن و مشاهده آلبوم
                 </Button>
               </div>
             </div>
-          ) : (
-            activeDraft && (
-              <PhotoDraftEditor
-                draft={activeDraft}
-                remainingDraftsCount={remainingDraftsCount}
-                isPublishing={isPublishing}
-                onUpdate={updateActiveDraft}
-                onRemove={removeDraft}
-                onPublish={() => void publishActiveDraft()}
-              />
-            )
-          )}
+          ) : activeDraft ? (
+            <PhotoDraftEditor
+              draft={activeDraft}
+              remainingDraftsCount={remainingDraftsCount}
+              isPublishing={isPublishing}
+              onUpdate={updateActiveDraft}
+              onRemove={removeDraft}
+              onPublish={() => void publishActiveDraft()}
+            />
+          ) : null}
         </div>
       </DialogContent>
     </Dialog>

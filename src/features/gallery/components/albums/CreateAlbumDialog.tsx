@@ -1,14 +1,14 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from '@/components/custom/toast';
+import { useCreateGalleryAlbum } from '@/features/gallery/api/albums';
+import { getGalleryErrorMessage } from '@/features/gallery/api/gallery-error';
 import {
   createAlbumSchema,
   MAX_ALBUM_DESCRIPTION_LENGTH,
   MAX_ALBUM_TITLE_LENGTH,
   type CreateAlbumFormValues,
 } from '@/features/gallery/schemas';
-import { useGalleryStore } from '@/features/gallery/stores/gallery-store';
-import { useAuthStore } from '@/stores/auth-store';
 import { GalleryFormDialog } from '../GalleryFormDialog';
 
 interface CreateAlbumDialogProps {
@@ -24,38 +24,42 @@ export function CreateAlbumDialog({
   onOpenChange,
   onCreated,
 }: CreateAlbumDialogProps) {
-  const createAlbum = useGalleryStore((s) => s.createAlbum);
-  const currentUser = useAuthStore((s) => s.user);
+  const createAlbum = useCreateGalleryAlbum(groupId);
 
   const {
     register,
     handleSubmit,
     reset,
-    formState: { errors, isSubmitting },
+    formState: { errors },
   } = useForm<CreateAlbumFormValues>({
     resolver: zodResolver(createAlbumSchema),
     defaultValues: { title: '', description: '' },
   });
 
+  const isSubmitting = createAlbum.isPending;
+
   const handleClose = (nextOpen: boolean) => {
+    if (isSubmitting) return;
     if (!nextOpen) {
       reset();
     }
     onOpenChange(nextOpen);
   };
 
-  const onSubmit = handleSubmit((values) => {
-    const created = createAlbum({
-      groupId,
-      title: values.title,
-      description: values.description,
-      creatorId: currentUser?.id,
-      creatorName: currentUser?.displayName?.trim() || 'شما',
-      photos: [],
-    });
-    toast.success(`آلبوم «${created.title}» ساخته شد.`);
-    handleClose(false);
-    onCreated?.(created.id);
+  const onSubmit = handleSubmit(async (values) => {
+    try {
+      const created = await createAlbum.mutateAsync({
+        title: values.title,
+        description: values.description ?? '',
+        items: [],
+      });
+      toast.success(`آلبوم «${created.title}» ساخته شد.`);
+      reset();
+      onOpenChange(false);
+      onCreated?.(created.id);
+    } catch (err) {
+      toast.error(getGalleryErrorMessage(err));
+    }
   });
 
   return (

@@ -1,51 +1,68 @@
 import { ChevronDown, ChevronUp } from 'lucide-react';
-import { formatGalleryDateTime } from '@/features/gallery/format';
+import {
+  formatDurationMs,
+  formatFileSizeMb,
+  formatGalleryDateTime,
+} from '@/features/gallery/format';
 import { GALLERY_OVERLAY_GRADIENT } from '@/features/gallery/styles';
-import type { GalleryPhoto } from '@/features/gallery/types';
+import type { GalleryMedia } from '@/features/gallery/types';
 import { cn } from '@/lib/utils';
 import { DARK_ICON_FOCUS_CLASS } from '../add-photo/photo-draft-types';
 import { GalleryCreatorAvatar } from '../GalleryCreatorAvatar';
 
 export function PhotoCreatorMeta({
-  photo,
+  media,
   textClassName,
 }: {
-  photo: GalleryPhoto;
+  media: GalleryMedia;
   textClassName?: string;
 }) {
   return (
     <div className="flex min-w-0 items-center gap-2">
-      <GalleryCreatorAvatar creator={photo.creator} size="md" />
+      <GalleryCreatorAvatar creator={media.creator} size="md" />
       <span className={cn('text-paragraph-sm text-neutral-20', textClassName)}>
-        <bdi>{photo.creator.name}</bdi> ·{' '}
-        {formatGalleryDateTime(photo.createdAt)}
+        <bdi>{media.creator.name}</bdi>
+        {media.creator.isFormerMember ? ' (عضو پیشین)' : ''} ·{' '}
+        {formatGalleryDateTime(media.createdAt)}
       </span>
     </div>
   );
 }
 
 export function PhotoViewerExpandedOverlay({
-  photo,
+  media,
   onCollapse,
 }: {
-  photo: GalleryPhoto;
+  media: GalleryMedia;
   onCollapse: () => void;
 }) {
   return (
     <div className="absolute inset-0 z-10 flex flex-col justify-between gap-4 bg-neutral-80/55 px-5 pt-16 pb-6 backdrop-blur-[5px] transition-opacity duration-200 motion-reduce:transition-none sm:px-16 sm:pt-28 sm:pb-8">
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto text-start [scrollbar-width:none] sm:gap-4 [&::-webkit-scrollbar]:hidden">
+      <div className="flex min-h-0 flex-1 [scrollbar-width:none] flex-col gap-3 overflow-y-auto text-start sm:gap-4 [&::-webkit-scrollbar]:hidden">
         <h3 className="text-heading-mobile-3 text-white sm:text-heading-2">
-          <bdi>{photo.title}</bdi>
+          <bdi>{media.title}</bdi>
         </h3>
-        {photo.description && (
+        {media.description && (
           <p className="max-w-190 text-paragraph-sm text-neutral-20 sm:text-paragraph-lg">
-            <bdi>{photo.description}</bdi>
+            <bdi>{media.description}</bdi>
           </p>
         )}
+        <div className="flex flex-wrap items-center gap-2 text-caption text-neutral-30">
+          {media.fileSizeBytes != null && (
+            <span className="rounded-md bg-white/10 px-2 py-0.5">
+              {formatFileSizeMb(media.fileSizeBytes)}
+            </span>
+          )}
+          {media.durationMs != null && (
+            <span className="rounded-md bg-white/10 px-2 py-0.5">
+              مدت: {formatDurationMs(media.durationMs)}
+            </span>
+          )}
+        </div>
       </div>
 
       <div className="hidden items-center justify-between gap-4 pt-4 sm:flex">
-        <PhotoCreatorMeta photo={photo} />
+        <PhotoCreatorMeta media={media} />
 
         <button
           type="button"
@@ -64,16 +81,23 @@ export function PhotoViewerExpandedOverlay({
 }
 
 export function PhotoViewerCollapsedOverlay({
-  photo,
+  media,
   mobileOverlayVisible,
   onExpand,
 }: {
-  photo: GalleryPhoto;
+  media: GalleryMedia;
   mobileOverlayVisible: boolean;
   onExpand: () => void;
 }) {
+  const isVideo = media.kind === 'VIDEO';
+
   return (
-    <div className="group/bottom pointer-events-none absolute inset-x-0 bottom-0 z-10 sm:pointer-events-auto sm:pt-12">
+    <div
+      className={cn(
+        'group/bottom pointer-events-none absolute inset-x-0 z-10 sm:pointer-events-auto sm:pt-12',
+        isVideo ? 'bottom-12 sm:bottom-14' : 'bottom-0',
+      )}
+    >
       <div
         className={cn(
           'pointer-events-none flex items-end justify-between gap-4 px-4 pt-16 pb-4 transition-opacity duration-200 motion-reduce:transition-none sm:p-8 sm:pt-24 sm:opacity-0 sm:group-focus-within/bottom:opacity-100 sm:group-hover/bottom:opacity-100',
@@ -83,17 +107,17 @@ export function PhotoViewerCollapsedOverlay({
       >
         <div className="flex min-w-0 flex-1 flex-col gap-1.5 text-start sm:gap-2">
           <h3 className="text-heading-mobile-4 text-white sm:text-heading-4">
-            <bdi>{photo.title}</bdi>
+            <bdi>{media.title}</bdi>
           </h3>
 
-          {photo.description && (
+          {media.description && (
             <p className="line-clamp-2 max-w-160 text-paragraph-sm text-neutral-20 sm:text-paragraph-md">
-              <bdi>{photo.description}</bdi>
+              <bdi>{media.description}</bdi>
             </p>
           )}
 
           <div className="hidden sm:flex">
-            <PhotoCreatorMeta photo={photo} />
+            <PhotoCreatorMeta media={media} />
           </div>
         </div>
 
@@ -114,12 +138,12 @@ export function PhotoViewerCollapsedOverlay({
 }
 
 export function PhotoViewerMobileFooter({
-  photo,
+  media,
   visible,
   detailsExpanded,
   onToggleDetails,
 }: {
-  photo: GalleryPhoto;
+  media: GalleryMedia;
   visible: boolean;
   detailsExpanded: boolean;
   onToggleDetails: () => void;
@@ -128,7 +152,7 @@ export function PhotoViewerMobileFooter({
     <div className="z-20 flex shrink-0 items-center justify-between gap-3 bg-neutral-80 px-4 py-3 sm:hidden">
       {visible || detailsExpanded ? (
         <>
-          <PhotoCreatorMeta photo={photo} textClassName="truncate" />
+          <PhotoCreatorMeta media={media} textClassName="truncate" />
           <button
             type="button"
             aria-label={detailsExpanded ? 'بستن جزئیات' : 'نمایش جزئیات کامل'}

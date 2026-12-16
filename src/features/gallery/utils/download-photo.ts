@@ -1,5 +1,5 @@
-import { fetchGalleryAttachmentBlob } from '@/features/gallery/api/gallery-attachments';
-import type { GalleryPhoto } from '@/features/gallery/types';
+import { fetchGalleryAttachmentBlob } from '@/features/gallery/api/media';
+import type { GalleryMedia } from '@/features/gallery/types';
 
 export function triggerAnchorDownload(
   url: string,
@@ -18,11 +18,16 @@ export function triggerAnchorDownload(
   anchor.remove();
 }
 
-/** Downloads a gallery photo via authenticated attachment stream or direct URL fallback. */
-export async function downloadPhotoFile(photo: GalleryPhoto): Promise<void> {
-  const filename = photo.originalFilename || `${photo.title}.jpg`;
-  if (photo.attachmentId) {
-    const blob = await fetchGalleryAttachmentBlob(photo.attachmentId);
+/** Downloads a gallery media original via authenticated download_path/attachment stream or signed URL fallback. */
+export async function downloadMediaFile(media: GalleryMedia): Promise<void> {
+  const fallbackExt = media.kind === 'VIDEO' ? 'mp4' : 'jpg';
+  const filename = media.originalFilename || `${media.title}.${fallbackExt}`;
+  if (media.attachmentId || media.downloadPath) {
+    const blob = await fetchGalleryAttachmentBlob(
+      media.attachmentId,
+      undefined,
+      media.downloadPath,
+    );
     const blobUrl = URL.createObjectURL(blob);
     triggerAnchorDownload(blobUrl, filename);
     // Keep the URL alive briefly: immediate revocation can abort the download
@@ -30,5 +35,5 @@ export async function downloadPhotoFile(photo: GalleryPhoto): Promise<void> {
     window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
     return;
   }
-  triggerAnchorDownload(photo.url, filename, true);
+  triggerAnchorDownload(media.accessUrl, filename, true);
 }

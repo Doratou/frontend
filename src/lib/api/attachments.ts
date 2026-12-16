@@ -21,6 +21,8 @@ export interface UploadAttachmentInput {
   type: AttachmentType;
   isPublic?: boolean;
   groupId?: number | string;
+  timeoutMs?: number;
+  onUploadProgress?: (percent: number) => void;
 }
 
 export interface UploadedAttachment {
@@ -61,7 +63,14 @@ export async function getAttachmentUrl(
  * Uses an extended timeout so 5 MiB uploads succeed on slower connections.
  */
 export async function uploadAttachment(
-  { file, type, isPublic, groupId }: UploadAttachmentInput,
+  {
+    file,
+    type,
+    isPublic,
+    groupId,
+    timeoutMs = 120_000,
+    onUploadProgress,
+  }: UploadAttachmentInput,
   signal?: AbortSignal,
 ): Promise<UploadedAttachment> {
   const formData = new FormData();
@@ -77,7 +86,20 @@ export async function uploadAttachment(
   const response = await apiClient.post<unknown>(
     '/attachments/upload',
     formData,
-    { signal, timeout: 120_000 },
+    {
+      signal,
+      timeout: timeoutMs,
+      onUploadProgress: onUploadProgress
+        ? (event) => {
+            if (!event.total || event.total <= 0) return;
+            const percent = Math.min(
+              100,
+              Math.max(0, Math.round((event.loaded / event.total) * 100)),
+            );
+            onUploadProgress(percent);
+          }
+        : undefined,
+    },
   );
 
   const envelope = successEnvelopeSchema.safeParse(response.data);

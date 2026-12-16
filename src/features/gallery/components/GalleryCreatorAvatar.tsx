@@ -1,4 +1,7 @@
-import { UserAvatar, type UserAvatarProps } from '@/components/custom/user-avatar';
+import {
+  UserAvatar,
+  type UserAvatarProps,
+} from '@/components/custom/user-avatar';
 import type { GalleryCreator } from '@/features/gallery/types';
 import { useAttachmentUrl } from '@/hooks/use-attachment-url';
 import { getAttachmentDownloadUrl } from '@/lib/api/attachments';

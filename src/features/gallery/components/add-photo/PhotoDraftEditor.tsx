@@ -4,8 +4,8 @@ import { TextField } from '@/components/custom/text-field';
 import { TextareaField } from '@/components/custom/textarea-field';
 import { formatFileSizeMb } from '@/features/gallery/format';
 import {
-  MAX_PHOTO_DESCRIPTION_LENGTH,
-  MAX_PHOTO_TITLE_LENGTH,
+  MAX_MEDIA_DESCRIPTION_LENGTH,
+  MAX_MEDIA_TITLE_LENGTH,
 } from '@/features/gallery/schemas';
 import { formatNumber } from '@/utils/format';
 import type { PhotoDraft } from './photo-draft-types';
@@ -35,6 +35,8 @@ export function PhotoDraftEditor({
   onPublish,
 }: PhotoDraftEditorProps) {
   const canPublish = draft.status === 'draft' && !isPublishing;
+  const isVideo = draft.kind === 'VIDEO';
+  const isBusy = draft.status === 'publishing';
 
   return (
     <form
@@ -49,11 +51,21 @@ export function PhotoDraftEditor({
       <div className="grid flex-1 grid-cols-1 items-center gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
         <div className="overflow-hidden rounded-2xl border border-border/85 bg-neutral-10/60">
           <div className="relative flex aspect-[4/3] w-full items-center justify-center bg-neutral-10/80">
-            <img
-              src={draft.previewUrl}
-              alt={draft.title || draft.file.name}
-              className="size-full object-contain"
-            />
+            {isVideo ? (
+              <video
+                src={draft.previewUrl}
+                controls
+                playsInline
+                preload="metadata"
+                className="size-full object-contain"
+              />
+            ) : (
+              <img
+                src={draft.previewUrl}
+                alt={draft.title || draft.file.name}
+                className="size-full object-contain"
+              />
+            )}
             <button
               type="button"
               disabled={isPublishing}
@@ -72,15 +84,25 @@ export function PhotoDraftEditor({
               {formatFileSizeMb(draft.file.size)}
             </span>
           </div>
+          {isBusy && draft.uploadProgress !== undefined && (
+            <div className="h-1 w-full bg-border/60">
+              <div
+                style={{ width: `${draft.uploadProgress}%` }}
+                className="h-full bg-secondary-70 transition-all duration-150"
+              />
+            </div>
+          )}
         </div>
 
         <div className="flex flex-col gap-4">
           <TextField
-            label="عنوان عکس *"
+            label={isVideo ? 'عنوان ویدیو *' : 'عنوان عکس *'}
             fieldSize="lg"
             autoComplete="off"
-            placeholder="مثلاً: غروب کنار دریاچه"
-            maxLength={MAX_PHOTO_TITLE_LENGTH}
+            placeholder={
+              isVideo ? 'مثلاً: لحظات سفر' : 'مثلاً: غروب کنار دریاچه'
+            }
+            maxLength={MAX_MEDIA_TITLE_LENGTH}
             disabled={isPublishing}
             value={draft.title}
             error={draft.titleError}
@@ -93,12 +115,12 @@ export function PhotoDraftEditor({
           />
 
           <TextareaField
-            label="توضیحات عکس"
+            label="توضیحات"
             fieldSize="lg"
             rows={4}
             dir="rtl"
-            placeholder="توضیح کوتاهی درباره این عکس بنویسید..."
-            maxLength={MAX_PHOTO_DESCRIPTION_LENGTH}
+            placeholder="توضیح کوتاهی بنویسید..."
+            maxLength={MAX_MEDIA_DESCRIPTION_LENGTH}
             disabled={isPublishing}
             value={draft.description}
             error={draft.descriptionError}
@@ -118,14 +140,20 @@ export function PhotoDraftEditor({
               size="lg"
               radius="md"
               isLoading={isPublishing}
-              loadingText="در حال انتشار..."
+              loadingText={
+                isBusy && draft.uploadProgress !== undefined
+                  ? `در حال آپلود (${formatNumber(draft.uploadProgress)}٪)...`
+                  : 'در حال انتشار...'
+              }
               disabled={!canPublish}
               endIcon={<Send className="size-4" />}
               className="flex-1 bg-secondary-70 text-neutral-10 hover:bg-secondary-80"
             >
               {remainingDraftsCount > 1
                 ? `انتشار و بعدی (${formatNumber(remainingDraftsCount - 1)} باقی‌مانده)`
-                : 'انتشار عکس'}
+                : isVideo
+                  ? 'انتشار ویدیو'
+                  : 'انتشار عکس'}
             </LoadingButton>
           </div>
         </div>

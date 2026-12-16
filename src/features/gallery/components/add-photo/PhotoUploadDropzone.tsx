@@ -47,11 +47,11 @@ export function PhotoUploadDropzone({
         </span>
         <div className="flex flex-col gap-1">
           <p className="text-button-md font-bold text-foreground">
-            عکس‌های خود را اینجا رها کنید
+            عکس‌ها و ویدیوهای خود را اینجا رها کنید
           </p>
           <p className="text-caption text-muted-foreground">
-            می‌توانید چند عکس را همزمان انتخاب کنید — JPG یا PNG، حداکثر ۱۰
-            مگابایت
+            امکان انتخاب چند فایل همزمان — تصویر JPG / PNG / WebP (تا ۱۰
+            مگابایت) یا ویدیو MP4 (تا ۵۰ مگابایت)
           </p>
         </div>
         <Button
@@ -63,7 +63,7 @@ export function PhotoUploadDropzone({
           onClick={onSelectClick}
           className="bg-secondary-70 text-neutral-10 hover:bg-secondary-80"
         >
-          انتخاب عکس‌ها
+          انتخاب فایل‌ها
         </Button>
       </div>
     </div>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAttachmentUrl } from '@/hooks/use-attachment-url';
+import { isUnreachableInternalUrl } from '@/utils/url';
 import { downloadGroupAttachment } from '../api/group-settings-api';
 import { groupKeys } from '../api/query-keys';
 
@@ -23,7 +24,11 @@ export function useGroupCoverPhoto(
   );
 
   const primaryUrl = photoSrc ?? accessUrl;
-  const primaryFailed = Boolean(primaryUrl && failedUrls[primaryUrl]);
+  const primaryUnreachable = Boolean(
+    primaryUrl && isUnreachableInternalUrl(primaryUrl) && attachmentId,
+  );
+  const primaryFailed =
+    primaryUnreachable || Boolean(primaryUrl && failedUrls[primaryUrl]);
   const needsBlobFallback =
     Boolean(attachmentId) && (isAccessUrlError || primaryFailed);
 

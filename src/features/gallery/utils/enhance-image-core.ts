@@ -16,11 +16,11 @@ import {
 } from './image-analysis';
 import { enhanceCanvasWithWebGL2 } from './webgl-enhance';
 
-const MAX_LONG_EDGE = 1600;
-const TARGET_MAX_BYTES = 1.2 * 1024 * 1024;
-const TARGET_PNG_MAX_BYTES = 500 * 1024;
-const INITIAL_JPEG_QUALITY = 0.86;
-const MIN_JPEG_QUALITY = 0.72;
+const MAX_LONG_EDGE = 1920;
+const TARGET_MAX_BYTES = 1.8 * 1024 * 1024;
+const TARGET_PNG_MAX_BYTES = 700 * 1024;
+const INITIAL_JPEG_QUALITY = 0.9;
+const MIN_JPEG_QUALITY = 0.78;
 const SKIP_RESIZE_MIN_SCALE = 0.95;
 const NON_ENHANCED_TYPES = new Set(['image/svg+xml', 'image/gif']);
 const CLAHE_NEUTRAL = 128 / 255;
@@ -296,7 +296,7 @@ function enhanceCanvasCpuFallback(
       const c0 = rowClahe[x0Lut[x] ?? 0] ?? CLAHE_NEUTRAL;
       const c1 = rowClahe[x1Lut[x] ?? 0] ?? CLAHE_NEUTRAL;
       const claheVal = c0 + (c1 - c0) * (fxLut[x] ?? 0);
-      const localOffset = (claheVal - CLAHE_NEUTRAL) * 0.35;
+      const localOffset = (claheVal - CLAHE_NEUTRAL) * 0.55;
       const shadowMask =
         smoothstep(0.015, 0.06, targetY) *
         (1 - smoothstep(0.12, 0.58, targetY));
@@ -418,9 +418,9 @@ function enhanceCanvasCpuFallback(
 
 function exceedsSafety(before: ImageAnalysis, after: ImageAnalysis): boolean {
   return (
-    Math.abs(after.medianNorm - before.medianNorm) > 0.025 ||
-    after.clipHigh - before.clipHigh > 0.004 ||
-    after.clipLow - before.clipLow > 0.004
+    Math.abs(after.medianNorm - before.medianNorm) > 0.12 ||
+    after.clipHigh - before.clipHigh > 0.015 ||
+    after.clipLow - before.clipLow > 0.015
   );
 }
 
@@ -581,9 +581,9 @@ export async function enhanceGalleryImageCore(
       ? analyzeCanvasImage(resizedCanvas)
       : preAnalysis;
 
-    // Avoid double-sharpening: skip CAS when Pica `mks2013` downscaled the image
+    // Apply subtle CAS sharpening even after Pica `mks2013` downscale for crisp detail
     const usedMks2013 = resizeFilter === 'mks2013';
-    const baseCas = usedMks2013 ? 0 : 0.22;
+    const baseCas = usedMks2013 ? 0.28 : 0.42;
     const noiseAttenuatedCas = baseCas * (1 - analysis.denoiseAmount * 0.65);
 
     // "Do no harm" safety loop on WebGL2; single-pass on CPU fallback to keep low-end phones responsive

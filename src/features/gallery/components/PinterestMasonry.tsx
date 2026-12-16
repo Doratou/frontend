@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Download } from 'lucide-react';
 import { GALLERY_OVERLAY_GRADIENT } from '@/features/gallery/styles';
-import type { GalleryPhoto } from '@/features/gallery/types';
+import type { GalleryMedia } from '@/features/gallery/types';
 import { cn } from '@/lib/utils';
+import { GalleryThumbnail } from './GalleryThumbnail';
 
 interface PinterestMasonryProps {
-  photos: GalleryPhoto[];
-  onSelectPhoto: (index: number) => void;
-  onDownloadPhoto: (photo: GalleryPhoto) => void;
+  media: GalleryMedia[];
+  onSelectMedia: (index: number) => void;
+  onDownloadMedia: (media: GalleryMedia) => void;
 }
 
 const IDEAL_COLUMN_WIDTH = 200;
@@ -28,10 +29,22 @@ function getMaxColumnCount(width: number): number {
   return Math.max(MIN_COLUMNS, Math.min(MAX_COLUMNS, computed));
 }
 
+function clampRatio(ratio: number): number {
+  return Math.max(MIN_CLAMPED_RATIO, Math.min(MAX_CLAMPED_RATIO, ratio));
+}
+
+function getKnownDisplayRatio(item: GalleryMedia): number | null {
+  if (!item.width || !item.height) return null;
+  const isQuarterTurn = item.rotation === 90 || item.rotation === 270;
+  const effectiveW = isQuarterTurn ? item.height : item.width;
+  const effectiveH = isQuarterTurn ? item.width : item.height;
+  return effectiveW / effectiveH;
+}
+
 export function PinterestMasonry({
-  photos,
-  onSelectPhoto,
-  onDownloadPhoto,
+  media,
+  onSelectMedia,
+  onDownloadMedia,
 }: PinterestMasonryProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [maxColumns, setMaxColumns] = useState(() =>
@@ -39,7 +52,7 @@ export function PinterestMasonry({
       ? getMaxColumnCount(window.innerWidth * 0.8)
       : 4,
   );
-  const [aspectRatios, setAspectRatios] = useState<Record<string, number>>({});
+  const [loadedRatios, setLoadedRatios] = useState<Record<string, number>>({});
 
   useEffect(() => {
     const node = containerRef.current;
@@ -59,14 +72,15 @@ export function PinterestMasonry({
     return () => observer.disconnect();
   }, []);
 
-  const columnCount = Math.max(1, Math.min(maxColumns, photos.length));
+  const columnCount = Math.max(1, Math.min(maxColumns, media.length));
 
   const columns = useMemo(() => {
-    const cols: Array<Array<{ photo: GalleryPhoto; index: number }>> =
-      Array.from({ length: columnCount }, () => []);
+    const cols: Array<
+      Array<{ item: GalleryMedia; index: number; ratio: number }>
+    > = Array.from({ length: columnCount }, () => []);
     const heights = new Array<number>(columnCount).fill(0);
 
-    photos.forEach((photo, index) => {
+    media.forEach((item, index) => {
       let shortestIdx = 0;
       let shortestHeight = heights[0] ?? 0;
 
@@ -78,41 +92,43 @@ export function PinterestMasonry({
         }
       }
 
-      cols[shortestIdx]?.push({ photo, index });
-      const rawRatio = aspectRatios[photo.id] ?? 1.25;
-      const clampedRatio = Math.max(
-        MIN_CLAMPED_RATIO,
-        Math.min(MAX_CLAMPED_RATIO, rawRatio),
-      );
+      const rawRatio =
+        getKnownDisplayRatio(item) ?? loadedRatios[item.id] ?? 1.25;
+      const ratio = clampRatio(rawRatio);
+
+      cols[shortestIdx]?.push({ item, index, ratio });
       heights[shortestIdx] =
-        (heights[shortestIdx] ?? 0) + 1 / clampedRatio + CARD_GAP_UNIT;
+        (heights[shortestIdx] ?? 0) + 1 / ratio + CARD_GAP_UNIT;
     });
 
     return cols;
-  }, [aspectRatios, columnCount, photos]);
+  }, [columnCount, loadedRatios, media]);
 
   const handleImageLoad = useCallback(
-    (photoId: string, naturalWidth: number, naturalHeight: number) => {
-      if (!naturalWidth || !naturalHeight) return;
-      const ratio = naturalWidth / naturalHeight;
-      setAspectRatios((prev) => {
-        const current = prev[photoId];
+    (item: GalleryMedia, naturalWidth: number, naturalHeight: number) => {
+      if (!naturalWidth || !naturalHeight || getKnownDisplayRatio(item)) return;
+      const isQuarterTurn = item.rotation === 90 || item.rotation === 270;
+      const effectiveW = isQuarterTurn ? naturalHeight : naturalWidth;
+      const effectiveH = isQuarterTurn ? naturalWidth : naturalHeight;
+      const ratio = effectiveW / effectiveH;
+      setLoadedRatios((prev) => {
+        const current = prev[item.id];
         if (current !== undefined && Math.abs(current - ratio) < 0.01) {
           return prev;
         }
-        return { ...prev, [photoId]: ratio };
+        return { ...prev, [item.id]: ratio };
       });
     },
     [],
   );
 
   const constrainedMaxWidth =
-    photos.length > 0 && photos.length < maxColumns
+    media.length > 0 && media.length < maxColumns
       ? columnCount * COMPACT_MAX_COLUMN_WIDTH + (columnCount - 1) * COLUMN_GAP
       : undefined;
 
   return (
-    <div ref={containerRef} dir="ltr" className="w-full">
+    <div ref={containerRef} className="w-full">
       <div
         className="flex items-start gap-3 sm:gap-4"
         style={
@@ -124,36 +140,37 @@ export function PinterestMasonry({
             key={colIndex}
             className="flex min-w-0 flex-1 flex-col gap-3 sm:gap-4"
           >
-            {column.map(({ photo, index }) => {
-              const loaded = aspectRatios[photo.id] !== undefined;
+            {column.map(({ item, index, ratio }) => {
+              const thumbSrc =
+                item.previewUrl ??
+                (item.kind === 'IMAGE' ? item.accessUrl : null);
+              const fallbackIds = [
+                item.previewAttachmentId,
+                item.kind === 'IMAGE' ? item.attachmentId : null,
+              ];
+
               return (
                 <div
-                  key={photo.id}
-                  dir="rtl"
+                  key={item.id}
                   className="group relative overflow-hidden rounded-2xl bg-muted/40 shadow-2xs transition-shadow duration-200 hover:shadow-md"
                 >
                   <button
                     type="button"
-                    aria-label={`نمایش ${photo.title}`}
-                    onClick={() => onSelectPhoto(index)}
-                    className="block w-full cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-70"
+                    aria-label={`نمایش ${item.title}`}
+                    onClick={() => onSelectMedia(index)}
+                    style={{ aspectRatio: String(ratio) }}
+                    className="relative block w-full cursor-pointer overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-70"
                   >
-                    <img
-                      src={photo.url}
-                      alt={photo.title}
-                      loading="lazy"
-                      decoding="async"
-                      onLoad={(event) =>
-                        handleImageLoad(
-                          photo.id,
-                          event.currentTarget.naturalWidth,
-                          event.currentTarget.naturalHeight,
-                        )
-                      }
-                      className={cn(
-                        'block h-auto w-full object-cover transition-transform duration-300 group-hover:scale-[1.02] motion-reduce:transition-none',
-                        !loaded && 'min-h-36',
-                      )}
+                    <GalleryThumbnail
+                      src={thumbSrc}
+                      fallbackAttachmentIds={fallbackIds}
+                      alt={item.title}
+                      kind={item.kind}
+                      rotation={item.rotation}
+                      durationMs={item.durationMs}
+                      onImageLoad={(w, h) => handleImageLoad(item, w, h)}
+                      className="absolute inset-0"
+                      imgClassName="transition-transform duration-300 group-hover:scale-[1.02] motion-reduce:transition-none"
                     />
                   </button>
 
@@ -162,17 +179,17 @@ export function PinterestMasonry({
                     style={{ backgroundImage: GALLERY_OVERLAY_GRADIENT }}
                   >
                     <span className="w-full truncate pe-12 text-caption font-medium text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
-                      <bdi>{photo.title}</bdi>
+                      <bdi>{item.title}</bdi>
                     </span>
                   </div>
 
                   <button
                     type="button"
-                    aria-label={`دانلود ${photo.title}`}
-                    onClick={() => onDownloadPhoto(photo)}
+                    aria-label={`دانلود ${item.title}`}
+                    onClick={() => onDownloadMedia(item)}
                     className={cn(
                       'absolute end-2.5 bottom-2.5 z-10 grid size-9 cursor-pointer place-items-center rounded-full bg-card/95 text-foreground shadow-sm transition-all duration-200 hover:scale-105 hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-70',
-                      'opacity-100 sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100 motion-reduce:transition-none',
+                      'opacity-100 motion-reduce:transition-none sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100',
                     )}
                   >
                     <Download className="size-4" />
