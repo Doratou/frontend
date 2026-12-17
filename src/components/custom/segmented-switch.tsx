@@ -119,6 +119,7 @@ export function SegmentedSwitch<T extends string>({
   const isCompact = size === 'sm';
   const itemRole = role === 'radiogroup' ? 'radio' : 'tab';
   const activeIndex = options.findIndex((opt) => opt.id === value);
+  const optionsKey = options.map((opt) => `${opt.id}:${opt.label}`).join('|');
 
   useLayoutEffect(() => {
     itemRefs.current.length = options.length;
@@ -140,35 +141,61 @@ export function SegmentedSwitch<T extends string>({
       scroller &&
       scroller.scrollWidth > scroller.clientWidth + 1
     ) {
-      target.scrollIntoView({
-        block: 'nearest',
-        inline: 'nearest',
-        behavior: 'smooth',
-      });
+      const targetRect = target.getBoundingClientRect();
+      const scrollerRect = scroller.getBoundingClientRect();
+      const deltaLeft = targetRect.left - scrollerRect.left;
+      const deltaRight = targetRect.right - scrollerRect.right;
+      const reducedMotion =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const behavior: ScrollBehavior = reducedMotion ? 'auto' : 'smooth';
+
+      if (deltaLeft < 0) {
+        scroller.scrollBy({ left: deltaLeft - 8, behavior });
+      } else if (deltaRight > 0) {
+        scroller.scrollBy({ left: deltaRight + 8, behavior });
+      }
     }
-  }, [value, activeIndex, options, size, mobileLayout, equalGrid, fullWidth]);
+    // `options` is tracked via `optionsKey` so inline option arrays don't re-run layout on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    value,
+    activeIndex,
+    optionsKey,
+    size,
+    mobileLayout,
+    equalGrid,
+    fullWidth,
+  ]);
 
   useLayoutEffect(() => {
     const track = trackRef.current;
     if (!track || typeof ResizeObserver === 'undefined') return;
 
+    let rafId = 0;
     const observer = new ResizeObserver(() => {
-      const target = activeIndex >= 0 ? itemRefs.current[activeIndex] : null;
-      positionSegmentedIndicator(
-        trackRef.current,
-        indicatorRef.current,
-        target,
-        false,
-        hasPositionedRef,
-      );
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        const target = activeIndex >= 0 ? itemRefs.current[activeIndex] : null;
+        positionSegmentedIndicator(
+          trackRef.current,
+          indicatorRef.current,
+          target,
+          false,
+          hasPositionedRef,
+        );
+      });
     });
     observer.observe(track);
-    for (const item of itemRefs.current) {
-      if (item) observer.observe(item);
-    }
+    const activeTarget =
+      activeIndex >= 0 ? itemRefs.current[activeIndex] : null;
+    if (activeTarget) observer.observe(activeTarget);
 
-    return () => observer.disconnect();
-  }, [options, activeIndex]);
+    return () => {
+      cancelAnimationFrame(rafId);
+      observer.disconnect();
+    };
+  }, [optionsKey, activeIndex]);
 
   const handleKeyDown = (
     e: React.KeyboardEvent<HTMLButtonElement>,
@@ -176,7 +203,11 @@ export function SegmentedSwitch<T extends string>({
   ) => {
     if (options.length === 0) return;
     let nextIndex: number | null = null;
-    const isRtl = getComputedStyle(e.currentTarget).direction === 'rtl';
+    const dirAttr = e.currentTarget.closest('[dir]')?.getAttribute('dir');
+    const isRtl =
+      dirAttr !== undefined && dirAttr !== null
+        ? dirAttr === 'rtl'
+        : document.documentElement.dir === 'rtl';
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       const step = (e.key === 'ArrowLeft') === isRtl ? 1 : -1;
       nextIndex = (index + step + options.length) % options.length;
@@ -216,6 +247,7 @@ export function SegmentedSwitch<T extends string>({
       <div
         ref={trackRef}
         role={role}
+        aria-orientation="horizontal"
         aria-label={ariaLabel}
         style={
           equalGrid
@@ -272,14 +304,18 @@ export function SegmentedSwitch<T extends string>({
               aria-selected={itemRole === 'tab' ? isActive : undefined}
               aria-checked={itemRole === 'radio' ? isActive : undefined}
               aria-controls={opt.controls}
-              tabIndex={isActive ? 0 : -1}
-              onClick={() => onChange(opt.id)}
+              tabIndex={
+                isActive || (activeIndex === -1 && index === 0) ? 0 : -1
+              }
+              onClick={() => {
+                if (!isActive) onChange(opt.id);
+              }}
               onKeyDown={(e) => handleKeyDown(e, index)}
               className={cn(
-                'relative z-10 inline-flex cursor-pointer items-center justify-center gap-1.5 leading-none font-bold whitespace-nowrap transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring active:scale-[0.98] disabled:cursor-not-allowed',
+                'relative z-10 inline-flex cursor-pointer items-center justify-center gap-1.5 leading-none font-bold whitespace-nowrap transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring disabled:cursor-not-allowed',
                 isCompact
-                  ? 'min-h-8 rounded-[7px] px-2.5 py-1.5 text-[11px] sm:min-h-0'
-                  : 'min-h-9 rounded-sm px-2.5 py-1.5 text-[11px] sm:min-h-0 sm:px-3.5 sm:py-2 sm:text-button-sm',
+                  ? 'min-h-10 rounded-[7px] px-2.5 py-1.5 text-xs sm:min-h-0 sm:text-[11px]'
+                  : 'min-h-11 rounded-sm px-3 py-1.5 text-xs sm:min-h-0 sm:px-3.5 sm:py-2 sm:text-button-sm',
                 mobileLayout !== 'scroll' && 'flex-1',
                 !fullWidth && mobileLayout !== 'scroll' && 'sm:flex-none',
                 fullWidth && 'sm:flex-1',

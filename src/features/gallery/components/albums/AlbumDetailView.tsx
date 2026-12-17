@@ -12,7 +12,6 @@ import {
 import { EmptyState } from '@/components/custom/empty-state';
 import { SegmentedSwitch } from '@/components/custom/segmented-switch';
 import { TextField } from '@/components/custom/text-field';
-import { toast } from '@/components/custom/toast';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatCountLabel } from '@/features/gallery/format';
@@ -22,7 +21,6 @@ import type {
   GalleryMediaFilter,
 } from '@/features/gallery/types';
 import type { Pagination } from '@/lib/api/pagination';
-import { copyToClipboard } from '@/utils/clipboard';
 import { formatNumber } from '@/utils/format';
 import { PinterestMasonry } from '../PinterestMasonry';
 import { AlbumShowcaseHeader } from './AlbumShowcaseHeader';
@@ -70,15 +68,6 @@ export function AlbumDetailView({
 }: AlbumDetailViewProps) {
   const [isHeaderHidden, setIsHeaderHidden] = useState(false);
 
-  const handleShareAlbum = async () => {
-    const copied = await copyToClipboard(window.location.href);
-    if (copied) {
-      toast.success('لینک آلبوم در حافظه کپی شد.');
-    } else {
-      toast.error('امکان کپی خودکار لینک وجود ندارد.');
-    }
-  };
-
   const hasFilters = search.trim().length > 0 || kindFilter !== 'ALL';
   const totalPages = pagination
     ? Math.max(1, Math.ceil(pagination.total / pagination.limit))
@@ -98,18 +87,6 @@ export function AlbumDetailView({
             دانلود کنید، اما افزودن یا ویرایش امکان‌پذیر نیست.
           </span>
         </div>
-      )}
-
-      {!isHeaderHidden && (
-        <AlbumShowcaseHeader
-          album={album}
-          media={media}
-          onShare={() => void handleShareAlbum()}
-          onHide={() => setIsHeaderHidden(true)}
-          onEdit={album.canEdit ? onEditAlbum : undefined}
-          onDelete={album.canDelete ? onDeleteAlbum : undefined}
-          onSelectMedia={onSelectMedia}
-        />
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -153,8 +130,19 @@ export function AlbumDetailView({
         </Button>
       </div>
 
+      {!isHeaderHidden && (
+        <AlbumShowcaseHeader
+          album={album}
+          media={media}
+          onHide={() => setIsHeaderHidden(true)}
+          onEdit={album.canEdit ? onEditAlbum : undefined}
+          onDelete={album.canDelete ? onDeleteAlbum : undefined}
+          onSelectMedia={onSelectMedia}
+        />
+      )}
+
       {(album.mediaCount > 0 || hasFilters) && (
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <TextField
             label="جستجو در آلبوم"
             placeholder="عنوان عکس یا ویدیو..."
@@ -179,15 +167,17 @@ export function AlbumDetailView({
               ) : undefined
             }
             fieldSize="md"
-            containerClassName="w-full lg:max-w-xs"
+            containerClassName="w-full sm:max-w-xs"
           />
 
           <SegmentedSwitch
             options={KIND_OPTIONS}
             value={kindFilter}
             onChange={onKindFilterChange}
-            size="sm"
+            size="md"
+            role="radiogroup"
             ariaLabel="فیلتر نوع فایل"
+            className="self-start sm:self-center"
           />
         </div>
       )}

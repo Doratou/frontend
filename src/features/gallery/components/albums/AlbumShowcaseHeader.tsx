@@ -3,10 +3,16 @@ import {
   ChevronUp,
   Film,
   Image as ImageIcon,
+  MoreVertical,
   Pencil,
-  Share2,
   Trash2,
 } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { formatCountLabel, formatGalleryDate } from '@/features/gallery/format';
 import type { GalleryAlbum, GalleryMedia } from '@/features/gallery/types';
 import { GalleryCreatorAvatar } from '../GalleryCreatorAvatar';
@@ -15,7 +21,6 @@ import { AlbumCoverCollage } from './AlbumCoverCollage';
 interface AlbumShowcaseHeaderProps {
   album: GalleryAlbum;
   media: GalleryMedia[];
-  onShare: () => void;
   onHide: () => void;
   onEdit?: () => void;
   onDelete?: () => void;
@@ -25,7 +30,6 @@ interface AlbumShowcaseHeaderProps {
 export function AlbumShowcaseHeader({
   album,
   media,
-  onShare,
   onHide,
   onEdit,
   onDelete,
@@ -61,7 +65,7 @@ export function AlbumShowcaseHeader({
             </h2>
 
             {(album.canEdit || album.canDelete) && (
-              <div className="flex items-center gap-1.5">
+              <div className="hidden items-center gap-1.5 sm:flex">
                 {album.canEdit && onEdit && (
                   <button
                     type="button"
@@ -182,15 +186,34 @@ export function AlbumShowcaseHeader({
         )}
 
         <div className="absolute end-2.5 top-2.5 z-10 flex items-center gap-1.5">
-          <button
-            type="button"
-            aria-label="اشتراک‌گذاری آلبوم"
-            onClick={onShare}
-            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-border/50 bg-card/90 px-3 text-caption font-medium text-foreground shadow-xs backdrop-blur-xs transition-colors hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-70"
-          >
-            <Share2 className="size-3.5" />
-            <span>اشتراک</span>
-          </button>
+          {((album.canEdit && onEdit) || (album.canDelete && onDelete)) && (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                type="button"
+                aria-label="گزینه‌های آلبوم"
+                className="grid size-8.5 cursor-pointer place-items-center rounded-full border border-border/50 bg-card/90 text-foreground shadow-xs backdrop-blur-xs transition-colors hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-70 sm:hidden"
+              >
+                <MoreVertical className="size-4" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                {album.canEdit && onEdit && (
+                  <DropdownMenuItem onClick={onEdit}>
+                    <Pencil className="size-3.5 text-secondary-70" />
+                    <span>ویرایش</span>
+                  </DropdownMenuItem>
+                )}
+                {album.canDelete && onDelete && (
+                  <DropdownMenuItem
+                    onClick={onDelete}
+                    className="text-danger-50 data-highlighted:bg-danger-10/70"
+                  >
+                    <Trash2 className="size-3.5" />
+                    <span>حذف</span>
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
           <button
             type="button"
             aria-label="بستن معرفی آلبوم"
