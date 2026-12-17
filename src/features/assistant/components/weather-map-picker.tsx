@@ -268,8 +268,10 @@ export function WeatherMapPicker({
 
       {/* Interactive Leaflet Map of Iran */}
       <div className="relative h-64 w-full overflow-hidden rounded-xl border border-secondary-60/25 md:h-70">
+        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Interactive map container supports Enter/Space center selection. */}
         <div
           ref={containerRef}
+          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Interactive map container must be keyboard-focusable.
           tabIndex={0}
           role="application"
           aria-label="نقشه ایران برای انتخاب موقعیت (برای انتخاب مرکز نقشه Enter بزنید)"

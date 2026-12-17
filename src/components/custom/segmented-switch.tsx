@@ -39,6 +39,18 @@ const TONE_FALLBACK_CLASSES = {
 const PILL_TRANSITION =
   'transform 240ms cubic-bezier(0.22, 1, 0.36, 1), width 240ms cubic-bezier(0.22, 1, 0.36, 1), height 240ms cubic-bezier(0.22, 1, 0.36, 1)';
 
+function hideSegmentedIndicator(
+  track: HTMLDivElement | null,
+  indicator: HTMLSpanElement | null,
+) {
+  if (indicator) {
+    indicator.style.opacity = '0';
+  }
+  if (track) {
+    delete track.dataset.indicatorReady;
+  }
+}
+
 function positionSegmentedIndicator(
   track: HTMLDivElement | null,
   indicator: HTMLSpanElement | null,
@@ -46,13 +58,16 @@ function positionSegmentedIndicator(
   animate: boolean,
   hasPositionedRef: React.RefObject<boolean>,
 ) {
-  if (!track || !indicator || !target) return;
+  if (!track || !indicator) return;
+  if (!target) {
+    hideSegmentedIndicator(track, indicator);
+    return;
+  }
 
   const width = target.offsetWidth;
   const height = target.offsetHeight;
   if (width === 0 || height === 0) {
-    indicator.style.opacity = '0';
-    delete track.dataset.indicatorReady;
+    hideSegmentedIndicator(track, indicator);
     return;
   }
 
@@ -94,6 +109,7 @@ export function SegmentedSwitch<T extends string>({
   ariaLabel,
   className,
 }: SegmentedSwitchProps<T>) {
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const indicatorRef = useRef<HTMLSpanElement>(null);
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -103,6 +119,7 @@ export function SegmentedSwitch<T extends string>({
   const isCompact = size === 'sm';
   const itemRole = role === 'radiogroup' ? 'radio' : 'tab';
   const activeIndex = options.findIndex((opt) => opt.id === value);
+  const optionsKey = options.map((opt) => `${opt.id}:${opt.label}`).join('|');
 
   useLayoutEffect(() => {
     itemRefs.current.length = options.length;
@@ -116,29 +133,69 @@ export function SegmentedSwitch<T extends string>({
       valueChanged,
       hasPositionedRef,
     );
-  }, [value, activeIndex, options, size, mobileLayout, equalGrid, fullWidth]);
+
+    const scroller = scrollContainerRef.current;
+    if (
+      valueChanged &&
+      target &&
+      scroller &&
+      scroller.scrollWidth > scroller.clientWidth + 1
+    ) {
+      const targetRect = target.getBoundingClientRect();
+      const scrollerRect = scroller.getBoundingClientRect();
+      const deltaLeft = targetRect.left - scrollerRect.left;
+      const deltaRight = targetRect.right - scrollerRect.right;
+      const reducedMotion =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const behavior: ScrollBehavior = reducedMotion ? 'auto' : 'smooth';
+
+      if (deltaLeft < 0) {
+        scroller.scrollBy({ left: deltaLeft - 8, behavior });
+      } else if (deltaRight > 0) {
+        scroller.scrollBy({ left: deltaRight + 8, behavior });
+      }
+    }
+    // `options` is tracked via `optionsKey` so inline option arrays don't re-run layout on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    value,
+    activeIndex,
+    optionsKey,
+    size,
+    mobileLayout,
+    equalGrid,
+    fullWidth,
+  ]);
 
   useLayoutEffect(() => {
     const track = trackRef.current;
     if (!track || typeof ResizeObserver === 'undefined') return;
 
+    let rafId = 0;
     const observer = new ResizeObserver(() => {
-      const target = activeIndex >= 0 ? itemRefs.current[activeIndex] : null;
-      positionSegmentedIndicator(
-        trackRef.current,
-        indicatorRef.current,
-        target,
-        false,
-        hasPositionedRef,
-      );
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        const target = activeIndex >= 0 ? itemRefs.current[activeIndex] : null;
+        positionSegmentedIndicator(
+          trackRef.current,
+          indicatorRef.current,
+          target,
+          false,
+          hasPositionedRef,
+        );
+      });
     });
     observer.observe(track);
-    for (const item of itemRefs.current) {
-      if (item) observer.observe(item);
-    }
+    const activeTarget =
+      activeIndex >= 0 ? itemRefs.current[activeIndex] : null;
+    if (activeTarget) observer.observe(activeTarget);
 
-    return () => observer.disconnect();
-  }, [options.length, activeIndex]);
+    return () => {
+      cancelAnimationFrame(rafId);
+      observer.disconnect();
+    };
+  }, [optionsKey, activeIndex]);
 
   const handleKeyDown = (
     e: React.KeyboardEvent<HTMLButtonElement>,
@@ -146,7 +203,11 @@ export function SegmentedSwitch<T extends string>({
   ) => {
     if (options.length === 0) return;
     let nextIndex: number | null = null;
-    const isRtl = getComputedStyle(e.currentTarget).direction === 'rtl';
+    const dirAttr = e.currentTarget.closest('[dir]')?.getAttribute('dir');
+    const isRtl =
+      dirAttr !== undefined && dirAttr !== null
+        ? dirAttr === 'rtl'
+        : document.documentElement.dir === 'rtl';
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       const step = (e.key === 'ArrowLeft') === isRtl ? 1 : -1;
       nextIndex = (index + step + options.length) % options.length;
@@ -164,16 +225,21 @@ export function SegmentedSwitch<T extends string>({
     }
   };
 
+  const stretchFull = equalGrid || fullWidth;
+  const mobileFullOnly =
+    !stretchFull && (mobileLayout === 'wrap' || mobileLayout === 'fill');
+
   return (
     <div
+      ref={scrollContainerRef}
       className={cn(
-        'border border-neutral-20/90 bg-neutral-10/95 shadow-[inset_0_1px_2px_rgba(35,31,94,0.04)]',
+        'flex items-center border border-neutral-20/90 bg-neutral-10/95 shadow-[inset_0_1px_2px_rgba(35,31,94,0.04)]',
         isCompact ? 'rounded-md p-1' : 'rounded-lg p-1 sm:p-1.5',
-        equalGrid || fullWidth
+        stretchFull
           ? 'w-full'
-          : mobileLayout === 'wrap' || mobileLayout === 'fill'
-            ? 'w-full sm:inline-block sm:w-auto'
-            : 'inline-block max-w-full overflow-x-auto',
+          : mobileFullOnly
+            ? 'w-full sm:w-fit sm:max-w-full sm:self-auto'
+            : 'w-fit max-w-full [scrollbar-width:none] self-start overflow-x-auto [&::-webkit-scrollbar]:hidden',
         disabled && 'pointer-events-none opacity-60',
         className,
       )}
@@ -181,6 +247,7 @@ export function SegmentedSwitch<T extends string>({
       <div
         ref={trackRef}
         role={role}
+        aria-orientation="horizontal"
         aria-label={ariaLabel}
         style={
           equalGrid
@@ -237,14 +304,18 @@ export function SegmentedSwitch<T extends string>({
               aria-selected={itemRole === 'tab' ? isActive : undefined}
               aria-checked={itemRole === 'radio' ? isActive : undefined}
               aria-controls={opt.controls}
-              tabIndex={isActive ? 0 : -1}
-              onClick={() => onChange(opt.id)}
+              tabIndex={
+                isActive || (activeIndex === -1 && index === 0) ? 0 : -1
+              }
+              onClick={() => {
+                if (!isActive) onChange(opt.id);
+              }}
               onKeyDown={(e) => handleKeyDown(e, index)}
               className={cn(
-                'relative z-10 inline-flex cursor-pointer items-center justify-center gap-1.5 font-bold whitespace-nowrap transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring active:scale-[0.98] disabled:cursor-not-allowed',
+                'relative z-10 inline-flex cursor-pointer items-center justify-center gap-1.5 leading-none font-bold whitespace-nowrap transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring disabled:cursor-not-allowed',
                 isCompact
-                  ? 'min-h-8 rounded-[7px] px-2 py-1 text-[11px] sm:min-h-0 sm:px-2.5'
-                  : 'min-h-9 rounded-sm px-2 py-1.5 text-[11px] sm:min-h-0 sm:px-3.5 sm:py-2 sm:text-button-sm',
+                  ? 'min-h-10 rounded-[7px] px-2.5 py-1.5 text-xs sm:min-h-0 sm:text-[11px]'
+                  : 'min-h-11 rounded-sm px-3 py-1.5 text-xs sm:min-h-0 sm:px-3.5 sm:py-2 sm:text-button-sm',
                 mobileLayout !== 'scroll' && 'flex-1',
                 !fullWidth && mobileLayout !== 'scroll' && 'sm:flex-none',
                 fullWidth && 'sm:flex-1',

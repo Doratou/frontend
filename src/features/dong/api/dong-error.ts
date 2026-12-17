@@ -1,4 +1,4 @@
-import { ApiError, extractApiErrorCode } from '@/lib/api/error';
+import { CodedApiError, createApiErrorNormalizer } from '@/lib/api/error';
 
 const messages: Readonly<Record<string, string>> = {
   // Expenses
@@ -40,33 +40,15 @@ const messages: Readonly<Record<string, string>> = {
   FINANCIAL_AMOUNT_OUT_OF_RANGE:
     'مبالغ محاسبه‌شده از محدوده‌ی مجاز سیستم فراتر رفته است.',
 
-  // Attachments & Storage
-  ATTACHMENT_FORBIDDEN: 'اجازه‌ی استفاده یا تغییر این فایل پیوست را ندارید.',
-  ATTACHMENT_NOT_FOUND: 'فایل پیوست پیدا نشد یا حذف شده است.',
-  INVALID_FILE_TYPE: 'فرمت این فایل پشتیبانی نمی‌شود.',
+  // Feature-specific overrides
   FILE_TOO_LARGE: 'حجم فایل بیشتر از سقف مجاز (۵ مگابایت) است.',
-  GROUP_STORAGE_CAPACITY:
-    'فضای ذخیره‌سازی این اکیپ پر شده است و امکان پیوست فایل جدید نیست.',
-  STORAGE_UNAVAILABLE:
-    'سرویس ذخیره‌سازی فایل موقتاً در دسترس نیست. کمی بعد دوباره تلاش کنید.',
-
-  // Group & Account
   GROUP_INACTIVE: 'اکیپ در وضعیت فعلی امکان پذیرش فایل جدید را ندارد.',
-  GROUP_INVALID_STATUS: 'وضعیت فعلی اکیپ اجازه‌ی این عملیات را نمی‌دهد.',
-  GROUP_FORBIDDEN: 'اجازه‌ی دسترسی به این اکیپ را ندارید.',
-  GROUP_NOT_FOUND: 'این اکیپ پیدا نشد.',
-  USER_INACTIVE: 'حساب کاربری شما غیرفعال است.',
-  USER_NOT_FOUND: 'حساب کاربری پیدا نشد.',
-  BAD_REQUEST: 'اطلاعات واردشده معتبر نیست. مقادیر را بررسی کنید.',
 };
 
-export class DongError extends ApiError {
-  readonly code: string;
-
+export class DongError extends CodedApiError {
   constructor(code: string, message: string, status?: number, cause?: unknown) {
-    super(message, status, cause);
+    super(code, message, status, cause);
     this.name = 'DongError';
-    this.code = code;
   }
 }
 
@@ -74,14 +56,7 @@ export class DongError extends ApiError {
  * Converts a known Dong / Attachment backend error code into a DongError with
  * a Persian message. Other errors pass through unchanged.
  */
-export function toDongError(error: unknown): Error {
-  if (error instanceof DongError) return error;
-  if (!(error instanceof ApiError)) {
-    return error instanceof Error ? error : new Error(String(error));
-  }
-  const code = extractApiErrorCode(error);
-  const message = code ? messages[code] : undefined;
-  return code && message !== undefined
-    ? new DongError(code, message, error.status, error.cause)
-    : error;
-}
+export const toDongError = createApiErrorNormalizer({
+  ErrorClass: DongError,
+  messages,
+});

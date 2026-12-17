@@ -1,6 +1,6 @@
-import { ApiError, extractApiErrorCode } from '@/lib/api/error';
+import { CodedApiError, createApiErrorNormalizer } from '@/lib/api/error';
 
-// Messages for the backend error codes of the polls endpoints.
+// Domain-specific backend error codes of the polls endpoints (common codes come from @/lib/api/error).
 const messages: Readonly<Record<string, string>> = {
   POLL_FORBIDDEN: 'فقط اعضای فعال اکیپ به نظرسنجی‌ها دسترسی دارند.',
   POLL_CREATOR_REQUIRED: 'فقط سازنده‌ی نظرسنجی می‌تواند این کار را انجام دهد.',
@@ -15,18 +15,12 @@ const messages: Readonly<Record<string, string>> = {
   POLL_INVALID_OPTIONS:
     'حداقل دو گزینه‌ی معتبر لازم است و هر گزینه حداکثر ۲۵۵ کاراکتر دارد.',
   POLL_DUPLICATE_OPTIONS: 'گزینه‌ها نباید تکراری باشند.',
-  GROUP_NOT_FOUND: 'این اکیپ پیدا نشد.',
-  USER_INACTIVE: 'حساب شما غیرفعال است.',
-  BAD_REQUEST: 'اطلاعات واردشده را بررسی کنید.',
 };
 
-export class PollError extends ApiError {
-  readonly code: string;
-
+export class PollError extends CodedApiError {
   constructor(code: string, message: string, status?: number, cause?: unknown) {
-    super(message, status, cause);
+    super(code, message, status, cause);
     this.name = 'PollError';
-    this.code = code;
   }
 }
 
@@ -34,14 +28,7 @@ export class PollError extends ApiError {
  * Turns a known backend error code into a PollError with a Persian message.
  * Other errors, including request cancellation, pass through unchanged.
  */
-export function toPollError(error: unknown): Error {
-  if (error instanceof PollError) return error;
-  if (!(error instanceof ApiError)) {
-    return error instanceof Error ? error : new Error(String(error));
-  }
-  const code = extractApiErrorCode(error);
-  const message = code ? messages[code] : undefined;
-  return code && message !== undefined
-    ? new PollError(code, message, error.status, error.cause)
-    : error;
-}
+export const toPollError = createApiErrorNormalizer({
+  ErrorClass: PollError,
+  messages,
+});

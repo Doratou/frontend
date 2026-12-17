@@ -455,9 +455,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
         }`}
       >
         {/* Backdrop */}
-        <div
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label="بستن منو"
           onClick={closeMobile}
-          className={`absolute inset-0 bg-black/45 backdrop-blur-[2px] transition-opacity duration-320 ${SIDEBAR_EASE} motion-reduce:transition-none ${
+          className={`absolute inset-0 border-0 bg-black/45 p-0 backdrop-blur-[2px] transition-opacity duration-320 ${SIDEBAR_EASE} motion-reduce:transition-none ${
             isMobileOpen ? 'opacity-100' : 'opacity-0'
           }`}
         />

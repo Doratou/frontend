@@ -9,6 +9,7 @@ type SectionLinkProps = Omit<ComponentProps<'a'>, 'href'> & {
 export function SectionLink({
   sectionId,
   onClick,
+  children,
   ...props
 }: SectionLinkProps) {
   return (
@@ -21,6 +22,8 @@ export function SectionLink({
         event.preventDefault();
         scrollToSection(sectionId);
       }}
-    />
+    >
+      {children}
+    </a>
   );
 }

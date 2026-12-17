@@ -2,8 +2,11 @@ import { memo, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { User } from 'lucide-react';
 import {
   getCachedAvatarMemorySrc,
+  isAvatarUrlFailed,
+  markAvatarUrlFailed,
   observeAvatarVisibility,
   resolveLightweightAvatarUrl,
+  retainAvatarBlobUrl,
 } from '@/lib/avatar-cache';
 import { cn } from '@/lib/utils';
 
@@ -50,9 +53,13 @@ export const UserAvatar = memo(function UserAvatar({
   const initial = Array.from(trimmedName)[0];
   const px = AVATAR_PIXEL_SIZES[size];
   const activeCandidate =
-    avatarUrl && !failedUrls.includes(avatarUrl)
+    avatarUrl &&
+    !failedUrls.includes(avatarUrl) &&
+    !isAvatarUrlFailed(avatarUrl)
       ? avatarUrl
-      : fallbackAvatarUrl && !failedUrls.includes(fallbackAvatarUrl)
+      : fallbackAvatarUrl &&
+          !failedUrls.includes(fallbackAvatarUrl) &&
+          !isAvatarUrlFailed(fallbackAvatarUrl)
         ? fallbackAvatarUrl
         : null;
 
@@ -74,6 +81,7 @@ export const UserAvatar = memo(function UserAvatar({
     void resolveLightweightAvatarUrl(activeCandidate, 'high').then((result) => {
       if (cancelled) return;
       if (result.status === 'error') {
+        markAvatarUrlFailed(activeCandidate);
         setFailedUrls((prev) =>
           prev.includes(activeCandidate) ? prev : [...prev, activeCandidate],
         );
@@ -94,6 +102,11 @@ export const UserAvatar = memo(function UserAvatar({
       ? resolvedEntry.src
       : null);
 
+  useEffect(() => {
+    if (!activeUrl?.startsWith('blob:')) return;
+    return retainAvatarBlobUrl(activeUrl);
+  }, [activeUrl]);
+
   return (
     <span
       ref={rootRef}
@@ -113,13 +126,14 @@ export const UserAvatar = memo(function UserAvatar({
           loading="lazy"
           decoding="async"
           draggable={false}
-          onError={() =>
+          onError={() => {
+            markAvatarUrlFailed(activeCandidate);
             setFailedUrls((prev) =>
               prev.includes(activeCandidate)
                 ? prev
                 : [...prev, activeCandidate],
-            )
-          }
+            );
+          }}
           className="size-full object-cover"
         />
       ) : initial ? (

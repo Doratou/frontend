@@ -1,10 +1,15 @@
 import { useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { getAttachmentDownloadUrl } from '@/lib/api/attachments';
 import {
   sharedGroupMembersQueryOptions,
   type SharedGroupMember,
 } from '@/lib/api/group-members';
-import { resolveLightweightAvatarUrl } from '@/lib/avatar-cache';
+import {
+  isAvatarUrlFailed,
+  resolveLightweightAvatarUrl,
+} from '@/lib/avatar-cache';
+import { useAuthStore } from '@/stores/auth-store';
 import { sanitizeExternalUrl } from '@/utils/url';
 import { useBatchAttachmentUrls } from './use-batch-attachment-urls';
 
@@ -25,25 +30,52 @@ export function useGroupMembersCache(
 ) {
   const membersQuery = useQuery(sharedGroupMembersQueryOptions(groupId));
   const rawMembers = membersQuery.data ?? EMPTY_MEMBERS;
+  const authUserId = useAuthStore((state) => state.user?.id);
+  const authAvatarAttachmentId = useAuthStore((state) =>
+    state.user?.avatarAttachmentId != null
+      ? String(state.user.avatarAttachmentId)
+      : undefined,
+  );
+
+  const enrichedRawMembers = useMemo<SharedGroupMember[]>(() => {
+    if (rawMembers.length === 0 || !authUserId || !authAvatarAttachmentId) {
+      return rawMembers;
+    }
+    let changed = false;
+    const next = rawMembers.map((member) => {
+      if (member.userId !== authUserId || member.avatarAttachmentId) {
+        return member;
+      }
+      changed = true;
+      return {
+        ...member,
+        avatarAttachmentId: authAvatarAttachmentId,
+        fallbackAvatarUrl:
+          member.fallbackAvatarUrl ??
+          getAttachmentDownloadUrl(authAvatarAttachmentId),
+      };
+    });
+    return changed ? next : rawMembers;
+  }, [authAvatarAttachmentId, authUserId, rawMembers]);
 
   const missingAvatarAttachmentIds = useMemo(() => {
     const ids: number[] = [];
-    for (const member of rawMembers) {
+    for (const member of enrichedRawMembers) {
       if (!member.avatarUrl && member.avatarAttachmentId) {
         const parsedId = Number(member.avatarAttachmentId);
         if (Number.isInteger(parsedId) && parsedId > 0) ids.push(parsedId);
       }
     }
     return ids;
-  }, [rawMembers]);
+  }, [enrichedRawMembers]);
 
   const batchAvatarUrls = useBatchAttachmentUrls(missingAvatarAttachmentIds);
 
   const members = useMemo<SharedGroupMember[]>(() => {
-    if (rawMembers.length === 0) return EMPTY_MEMBERS;
-    if (batchAvatarUrls.size === 0) return rawMembers;
+    if (enrichedRawMembers.length === 0) return EMPTY_MEMBERS;
+    if (batchAvatarUrls.size === 0) return enrichedRawMembers;
 
-    return rawMembers.map((member) => {
+    return enrichedRawMembers.map((member) => {
       if (member.avatarUrl || !member.avatarAttachmentId) {
         return member;
       }
@@ -56,7 +88,7 @@ export function useGroupMembersCache(
         avatarUrl: resolvedUrl,
       };
     });
-  }, [rawMembers, batchAvatarUrls]);
+  }, [enrichedRawMembers, batchAvatarUrls]);
 
   const byUserId = useMemo(
     () => new Map(members.map((m) => [m.userId, m] as const)),
@@ -71,7 +103,11 @@ export function useGroupMembersCache(
     if (!prewarmAvatars || members.length === 0) return;
     const targets = members
       .slice(0, 20)
-      .map((m) => m.avatarUrl ?? m.fallbackAvatarUrl)
+      .map((m) =>
+        m.avatarUrl && !isAvatarUrlFailed(m.avatarUrl)
+          ? m.avatarUrl
+          : m.fallbackAvatarUrl,
+      )
       .filter((url): url is string => Boolean(url));
     if (targets.length === 0) return;
 

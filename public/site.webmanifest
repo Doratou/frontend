@@ -1,0 +1,29 @@
+{
+  "name": "دوراتو | مدیریت اکیپ، دنگ و برنامه‌های دوستانه",
+  "short_name": "دوراتو",
+  "description": "وب‌اپ رایگان برای مدیریت اکیپ، محاسبه و تسویه دنگ، نظرسنجی، چک‌لیست و گالری گروهی.",
+  "lang": "fa-IR",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#f5f4ff",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

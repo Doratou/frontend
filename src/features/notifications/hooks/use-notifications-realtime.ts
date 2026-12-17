@@ -38,7 +38,6 @@ export function useNotificationsRealtime({
 }: {
   enabled?: boolean;
   getAccessToken?: () => Promise<string | null>;
-  onNavigate?: (to: string) => void;
 } = {}) {
   const queryClient = useQueryClient();
   const sessionKey = useAuthStore((state) =>

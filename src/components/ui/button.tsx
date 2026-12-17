@@ -1,11 +1,10 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { Slot, Slottable } from '@radix-ui/react-slot';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { motion, useReducedMotion } from 'motion/react';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-  'dorato-button relative inline-flex shrink-0 items-center justify-center border-0 whitespace-nowrap outline-hidden transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid disabled:pointer-events-none disabled:cursor-not-allowed data-disabled:pointer-events-none motion-reduce:transition-none [&_svg]:pointer-events-none [&_svg]:shrink-0',
+  'dorato-button relative inline-flex shrink-0 items-center justify-center border-0 whitespace-nowrap outline-hidden transition-[color,background-color,border-color,transform] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid disabled:pointer-events-none disabled:cursor-not-allowed disabled:active:scale-100 data-disabled:pointer-events-none data-disabled:active:scale-100 motion-reduce:transition-none motion-reduce:active:scale-100 [&_svg]:pointer-events-none [&_svg]:shrink-0',
   {
     variants: {
       variant: {
@@ -82,7 +81,7 @@ const buttonVariants = cva(
   },
 );
 
-function ButtonBase({
+export function Button({
   className,
   variant,
   tone,
@@ -95,14 +94,21 @@ function ButtonBase({
   onClickCapture,
   asChild = false,
   type,
+  hoverScale,
+  pressScale = 0.97,
   ...props
 }: ComponentProps<'button'> &
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean;
     startIcon?: ReactNode;
     endIcon?: ReactNode;
+    hoverScale?: number;
+    pressScale?: number;
   }) {
   const Component = asChild ? Slot : 'button';
+  void hoverScale;
+  const interactiveScaleClass = pressScale !== 1 ? 'active:scale-[0.97]' : '';
+
   return (
     <Component
       {...props}
@@ -122,7 +128,11 @@ function ButtonBase({
         }
         onClickCapture?.(event);
       }}
-      className={cn(buttonVariants({ variant, tone, size, radius, className }))}
+      className={cn(
+        buttonVariants({ variant, tone, size, radius }),
+        interactiveScaleClass,
+        className,
+      )}
     >
       {startIcon && (
         <span aria-hidden="true" className="inline-flex">
@@ -136,39 +146,5 @@ function ButtonBase({
         </span>
       )}
     </Component>
-  );
-}
-
-const MotionButton = motion.create(ButtonBase);
-
-export function Button({
-  variant,
-  disabled,
-  hoverScale = variant === 'ghost' || variant === 'link' ? 1 : 1.02,
-  pressScale = 0.97,
-  whileHover,
-  whileTap,
-  transition,
-  initial = false,
-  ...props
-}: ComponentProps<typeof MotionButton> & {
-  hoverScale?: number;
-  pressScale?: number;
-}) {
-  const reducedMotion = useReducedMotion();
-  const interactive = !disabled && !reducedMotion;
-
-  return (
-    <MotionButton
-      {...props}
-      variant={variant}
-      disabled={disabled}
-      initial={initial}
-      whileHover={
-        interactive ? (whileHover ?? { scale: hoverScale }) : undefined
-      }
-      whileTap={interactive ? (whileTap ?? { scale: pressScale }) : undefined}
-      transition={transition ?? { type: 'spring', stiffness: 450, damping: 30 }}
-    />
   );
 }

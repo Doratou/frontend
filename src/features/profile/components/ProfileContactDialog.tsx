@@ -322,7 +322,6 @@ function ProfileContactDialogBody({
                 if (serverError) setServerError(null);
               }}
               disabled={isBusy}
-              autoFocus
               error={serverError ?? undefined}
               status={serverError ? 'error' : 'default'}
               remainingSeconds={remainingSeconds}

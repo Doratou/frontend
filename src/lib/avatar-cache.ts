@@ -1,5 +1,6 @@
 import { apiClient } from '@/lib/api/client';
 import { env } from '@/lib/api/env';
+import { isUnreachableInternalUrl } from '@/utils/url';
 
 const AVATAR_CACHE_NAME = 'dorato-avatar-thumbs-v1';
 const THUMB_MAX_PX = 96;
@@ -20,8 +21,11 @@ export type AvatarResolveResult =
 const CORS_BLOCKED_STORAGE_KEY = 'dorato:avatar-cors-blocked-origins';
 
 const memoryUrlByKey = new Map<string, string>();
+const activeBlobRefs = new Map<string, number>();
+const pendingRevokeUrls = new Set<string>();
 const directFallbackKeys = new Set<string>();
 const corsBlockedOrigins = new Set<string>(loadCorsBlockedOrigins());
+const failedImageKeys = new Set<string>();
 const inFlightByKey = new Map<string, Promise<AvatarResolveResult>>();
 
 function loadCorsBlockedOrigins(): string[] {
@@ -171,25 +175,79 @@ function isBypassUrl(rawUrl: string): boolean {
   return rawUrl.startsWith('blob:') || rawUrl.startsWith('data:');
 }
 
+function safeRevokeBlobUrl(url: string | undefined): void {
+  if (!url || !url.startsWith('blob:')) return;
+  if ((activeBlobRefs.get(url) ?? 0) > 0) {
+    pendingRevokeUrls.add(url);
+    return;
+  }
+  pendingRevokeUrls.delete(url);
+  URL.revokeObjectURL(url);
+}
+
+/** Retains a blob avatar URL while mounted so LRU eviction defers revocation until unmount. */
+export function retainAvatarBlobUrl(url: string): () => void {
+  if (!url.startsWith('blob:')) return () => {};
+  activeBlobRefs.set(url, (activeBlobRefs.get(url) ?? 0) + 1);
+  pendingRevokeUrls.delete(url);
+
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    const next = (activeBlobRefs.get(url) ?? 0) - 1;
+    if (next > 0) {
+      activeBlobRefs.set(url, next);
+      return;
+    }
+    activeBlobRefs.delete(url);
+    if (pendingRevokeUrls.has(url)) {
+      pendingRevokeUrls.delete(url);
+      URL.revokeObjectURL(url);
+    }
+  };
+}
+
 function rememberMemoryUrl(cacheKey: string, objectUrl: string): string {
   const existing = memoryUrlByKey.get(cacheKey);
   if (existing !== undefined) {
     memoryUrlByKey.delete(cacheKey);
-    if (existing !== objectUrl && existing.startsWith('blob:')) {
-      URL.revokeObjectURL(existing);
+    if (existing !== objectUrl) {
+      safeRevokeBlobUrl(existing);
     }
   } else if (memoryUrlByKey.size >= MAX_MEMORY_ENTRIES) {
-    const oldestKey = memoryUrlByKey.keys().next().value;
-    if (oldestKey !== undefined) {
-      const oldestUrl = memoryUrlByKey.get(oldestKey);
-      memoryUrlByKey.delete(oldestKey);
-      if (oldestUrl?.startsWith('blob:')) {
-        URL.revokeObjectURL(oldestUrl);
+    let evictKey: string | undefined;
+    for (const [key, url] of memoryUrlByKey) {
+      if ((activeBlobRefs.get(url) ?? 0) === 0) {
+        evictKey = key;
+        break;
       }
+    }
+    if (evictKey === undefined) {
+      evictKey = memoryUrlByKey.keys().next().value;
+    }
+    if (evictKey !== undefined) {
+      const oldestUrl = memoryUrlByKey.get(evictKey);
+      memoryUrlByKey.delete(evictKey);
+      safeRevokeBlobUrl(oldestUrl);
     }
   }
   memoryUrlByKey.set(cacheKey, objectUrl);
   return objectUrl;
+}
+
+/** Records an avatar URL whose <img> load failed so other instances skip straight to fallback. */
+export function markAvatarUrlFailed(rawUrl: string): void {
+  if (isBypassUrl(rawUrl)) return;
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+  failedImageKeys.add(getAvatarCacheKey(rawUrl));
+}
+
+/** Returns true if this avatar URL previously failed or points to an internal cluster host. */
+export function isAvatarUrlFailed(rawUrl: string): boolean {
+  if (isBypassUrl(rawUrl)) return false;
+  if (isUnreachableInternalUrl(rawUrl)) return true;
+  return failedImageKeys.has(getAvatarCacheKey(rawUrl));
 }
 
 /** Synchronous Tier-1 lookup for instant zero-flicker renders. */
@@ -419,6 +477,9 @@ export function resolveLightweightAvatarUrl(
 ): Promise<AvatarResolveResult> {
   if (isBypassUrl(rawUrl)) {
     return Promise.resolve({ status: 'ready', src: rawUrl });
+  }
+  if (isUnreachableInternalUrl(rawUrl)) {
+    return Promise.resolve({ status: 'error' });
   }
 
   const cacheKey = getAvatarCacheKey(rawUrl);

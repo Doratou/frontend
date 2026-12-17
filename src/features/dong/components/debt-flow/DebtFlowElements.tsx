@@ -227,7 +227,8 @@ export const DebtEdge: React.FC<EdgeProps<DebtFlowEdgeType>> = ({
       />
       {showPill && (
         <EdgeLabelRenderer>
-          <div
+          <button
+            type="button"
             dir="rtl"
             title={fullTooltip}
             onMouseEnter={() => setHovered(true)}
@@ -262,7 +263,7 @@ export const DebtEdge: React.FC<EdgeProps<DebtFlowEdgeType>> = ({
                 {toPersianDigits(txCount)}×
               </span>
             )}
-          </div>
+          </button>
         </EdgeLabelRenderer>
       )}
     </>

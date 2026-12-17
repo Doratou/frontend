@@ -1,6 +1,6 @@
-import { ApiError, extractApiErrorCode } from '@/lib/api/error';
+import { CodedApiError, createApiErrorNormalizer } from '@/lib/api/error';
 
-// Messages for the backend error codes of the checklist endpoints.
+// Domain-specific backend error codes of the checklist endpoints (common codes come from @/lib/api/error).
 const messages: Readonly<Record<string, string>> = {
   CHECKLIST_FORBIDDEN: 'فقط اعضای فعال اکیپ به چک‌لیست دسترسی دارند.',
   CHECKLIST_GROUP_INACTIVE: 'اکیپ غیرفعال است و چک‌لیست قابل تغییر نیست.',
@@ -12,19 +12,12 @@ const messages: Readonly<Record<string, string>> = {
     'فقط کسی که آیتم را برداشته می‌تواند آن را رها کند.',
   CHECKLIST_OWNER_REQUIRED:
     'حذف آیتم برداشته‌شده فقط با سازنده‌ی اکیپ ممکن است.',
-  GROUP_NOT_FOUND: 'این اکیپ پیدا نشد.',
-  USER_NOT_FOUND: 'کاربر پیدا نشد.',
-  USER_INACTIVE: 'حساب شما غیرفعال است.',
-  BAD_REQUEST: 'اطلاعات واردشده را بررسی کنید.',
 };
 
-export class ChecklistError extends ApiError {
-  readonly code: string;
-
+export class ChecklistError extends CodedApiError {
   constructor(code: string, message: string, status?: number, cause?: unknown) {
-    super(message, status, cause);
+    super(code, message, status, cause);
     this.name = 'ChecklistError';
-    this.code = code;
   }
 }
 
@@ -32,14 +25,7 @@ export class ChecklistError extends ApiError {
  * Turns a known backend error code into a ChecklistError with a Persian message.
  * Other errors, including request cancellation, pass through unchanged.
  */
-export function toChecklistError(error: unknown): Error {
-  if (error instanceof ChecklistError) return error;
-  if (!(error instanceof ApiError)) {
-    return error instanceof Error ? error : new Error(String(error));
-  }
-  const code = extractApiErrorCode(error);
-  const message = code ? messages[code] : undefined;
-  return code && message !== undefined
-    ? new ChecklistError(code, message, error.status, error.cause)
-    : error;
-}
+export const toChecklistError = createApiErrorNormalizer({
+  ErrorClass: ChecklistError,
+  messages,
+});

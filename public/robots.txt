@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+Disallow: /home
+Disallow: /group
+Disallow: /auth/
+Disallow: /dev
+Disallow: /change-password
+Disallow: /reset-password
+Disallow: /login/verify
+Disallow: /signup/verify
+Disallow: /forgot-password/verify
+
+Sitemap: https://dorato.fpna.ir/sitemap.xml

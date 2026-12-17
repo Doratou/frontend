@@ -1,4 +1,4 @@
-import { useId, type ComponentProps, type Ref } from 'react';
+import { useEffect, useId, useRef, type ComponentProps, type Ref } from 'react';
 import { OTPField } from '@base-ui/react/otp-field';
 import { DirectionProvider } from '@base-ui/react/direction-provider';
 import { FormField } from '@/components/custom/form-field';
@@ -60,6 +60,22 @@ export function OtpInput({
 }: OtpInputProps) {
   const generatedId = useId();
   const controlId = id ?? generatedId;
+  const firstInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (autoFocus) {
+      firstInputRef.current?.focus();
+    }
+  }, [autoFocus]);
+
+  const setFirstInputRef = (node: HTMLInputElement | null) => {
+    firstInputRef.current = node;
+    if (typeof ref === 'function') {
+      ref(node);
+    } else if (ref) {
+      ref.current = node;
+    }
+  };
   if (!Number.isInteger(length) || length < 1)
     throw new RangeError('OTP length must be a positive integer.');
   const seconds = Math.max(0, Math.ceil(remainingSeconds ?? 0));
@@ -94,8 +110,7 @@ export function OtpInput({
           {Array.from({ length }, (_, index) => (
             <OTPField.Input
               key={index}
-              ref={index === 0 ? ref : undefined}
-              autoFocus={index === 0 && autoFocus}
+              ref={index === 0 ? setFirstInputRef : undefined}
               aria-label={
                 index === 0
                   ? undefined
