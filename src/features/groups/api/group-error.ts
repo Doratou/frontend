@@ -1,5 +1,8 @@
-import axios from 'axios';
-import { ApiError, extractApiErrorCode } from '@/lib/api/error';
+import {
+  COMMON_API_ERROR_MESSAGES,
+  CodedApiError,
+  createApiErrorNormalizer,
+} from '@/lib/api/error';
 
 const messages: Readonly<Record<string, string>> = {
   GROUP_INVALID_ID: 'شناسه اکیپ معتبر نیست.',
@@ -8,8 +11,6 @@ const messages: Readonly<Record<string, string>> = {
   GROUP_INVALID_UPDATE_PAYLOAD: 'نام یا توضیحات واردشده معتبر نیست.',
   GROUP_NO_FIELDS_TO_UPDATE: 'تغییری برای ذخیره وجود ندارد.',
   GROUP_FORBIDDEN: 'اجازه دسترسی یا انجام این عملیات در این اکیپ را ندارید.',
-  GROUP_OWNER_REQUIRED: 'فقط مالک اکیپ می‌تواند این عملیات را انجام دهد.',
-  GROUP_NOT_FOUND: 'این اکیپ پیدا نشد یا حذف شده است.',
   GROUP_MEMBER_NOT_FOUND: 'این عضو در اکیپ فعال نیست.',
   GROUP_OWNER_CANNOT_BE_REMOVED: 'مالک اکیپ را نمی‌توان حذف کرد.',
   GROUP_OWNER_CANNOT_LEAVE:
@@ -39,9 +40,6 @@ const messages: Readonly<Record<string, string>> = {
   DIRECT_INVITE_COOLDOWN: 'برای ارسال مجدد دعوتنامه به این کاربر کمی صبر کنید.',
   ALREADY_GROUP_MEMBER: 'این کاربر هم‌اکنون عضو اکیپ است.',
   DUPLICATE_RECIPIENT: 'کاربر تکراری در فهرست دعوت وجود دارد.',
-  USER_INACTIVE: 'حساب کاربری غیرفعال است.',
-  USER_NOT_FOUND: 'کاربر موردنظر پیدا نشد.',
-  BAD_REQUEST: 'اطلاعات واردشده را بررسی کنید.',
 };
 
 const statusFallbacks: Readonly<Partial<Record<number, string>>> = {
@@ -49,39 +47,23 @@ const statusFallbacks: Readonly<Partial<Record<number, string>>> = {
   415: 'فرمت فایل انتخاب‌شده پشتیبانی نمی‌شود.',
 };
 
-export class GroupError extends ApiError {
-  readonly code: string;
-
+export class GroupError extends CodedApiError {
   constructor(code: string, message: string, status?: number, cause?: unknown) {
-    super(message, status, cause);
+    super(code, message, status, cause);
     this.name = 'GroupError';
-    this.code = code;
   }
 }
 
 export function getDirectInviteRecipientErrorMessage(code: string): string {
-  return messages[code] ?? 'ارسال دعوتنامه برای این کاربر انجام نشد.';
+  return (
+    messages[code] ??
+    COMMON_API_ERROR_MESSAGES[code] ??
+    'ارسال دعوتنامه برای این کاربر انجام نشد.'
+  );
 }
 
-export function toGroupError(error: unknown): Error {
-  if (error instanceof GroupError || axios.isCancel(error)) return error;
-  if (!(error instanceof ApiError)) {
-    return error instanceof Error ? error : new Error(String(error));
-  }
-  const code = extractApiErrorCode(error);
-  const mapped = code ? messages[code] : undefined;
-  if (code && mapped !== undefined) {
-    return new GroupError(code, mapped, error.status, error.cause);
-  }
-  const statusFallback =
-    error.status !== undefined ? statusFallbacks[error.status] : undefined;
-  if (statusFallback !== undefined) {
-    return new GroupError(
-      `HTTP_${error.status}`,
-      statusFallback,
-      error.status,
-      error.cause,
-    );
-  }
-  return error;
-}
+export const toGroupError = createApiErrorNormalizer({
+  ErrorClass: GroupError,
+  messages,
+  statusFallbacks,
+});

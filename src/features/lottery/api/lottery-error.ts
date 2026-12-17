@@ -1,8 +1,7 @@
-import { ZodError } from 'zod';
-import { extractApiErrorCode, getApiErrorMessage } from '@/lib/api/error';
+import { extractApiErrorCode, resolveApiErrorMessage } from '@/lib/api/error';
 
-// Backend error codes of the Lucky Draws and Groups endpoints (Bruno docs).
-const MESSAGES: Record<string, string> = {
+// Domain-specific backend error codes of the Lucky Draws endpoints (common codes come from @/lib/api/error).
+const MESSAGES: Readonly<Record<string, string>> = {
   DRAW_FORBIDDEN: 'فقط اعضای فعال اکیپ به قرعه‌کشی دسترسی دارند.',
   DRAW_CREATOR_REQUIRED: 'فقط سازنده‌ی قرعه‌کشی می‌تواند آن را ویرایش کند.',
   DRAW_DRAFT_EXISTS:
@@ -18,9 +17,6 @@ const MESSAGES: Record<string, string> = {
   DRAW_COMPLETED: 'این قرعه‌کشی قبلاً اجرا شده است.',
   DRAW_NOT_FOUND: 'قرعه‌کشی پیدا نشد.',
   GROUP_FORBIDDEN: 'فقط اعضای فعال اکیپ به این بخش دسترسی دارند.',
-  GROUP_NOT_FOUND: 'اکیپ پیدا نشد.',
-  USER_NOT_FOUND: 'کاربر پیدا نشد.',
-  USER_INACTIVE: 'حساب کاربری شما غیرفعال است.',
 };
 
 export function getLotteryErrorCode(error: unknown): string | null {
@@ -28,7 +24,8 @@ export function getLotteryErrorCode(error: unknown): string | null {
 }
 
 export function getLotteryErrorMessage(error: unknown): string {
-  if (error instanceof ZodError) return 'پاسخ سرور قابل پردازش نبود.';
-  const code = getLotteryErrorCode(error);
-  return (code ? MESSAGES[code] : undefined) ?? getApiErrorMessage(error);
+  return resolveApiErrorMessage(error, {
+    messages: MESSAGES,
+    zodMessage: 'پاسخ سرور قابل پردازش نبود.',
+  });
 }

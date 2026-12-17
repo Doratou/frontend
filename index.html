@@ -8,13 +8,21 @@
     />
     <meta name="theme-color" content="#f5f4ff" />
     <meta
+      name="robots"
+      content="index, follow, max-image-preview:large, max-snippet:-1"
+    />
+    <meta
       name="description"
       content="دوراتو؛ وب‌اپ رایگان برای مدیریت اکیپ، محاسبه و تسویه دنگ، نظرسنجی، چک‌لیست و برنامه‌های دوستانه بدون نیاز به نصب."
     />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <link rel="canonical" href="https://dorato.fpna.ir/" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="fa_IR" />
+    <meta property="og:site_name" content="دوراتو" />
     <meta
       property="og:title"
       content="دوراتو | مدیریت اکیپ، دنگ و برنامه‌های دوستانه"
@@ -24,6 +32,14 @@
       content="هماهنگی سفر و دورهمی، تقسیم هزینه‌ها (دنگ)، نظرسنجی و چک‌لیست گروهی؛ سریع، رایگان و تحت وب."
     />
     <meta property="og:url" content="https://dorato.fpna.ir/" />
+    <meta property="og:image" content="https://dorato.fpna.ir/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="دوراتو | مدیریت اکیپ، دنگ و برنامه‌های دوستانه"
+    />
     <meta name="twitter:card" content="summary_large_image" />
     <meta
       name="twitter:title"
@@ -33,10 +49,146 @@
       name="twitter:description"
       content="هماهنگی سفر و دورهمی، تقسیم هزینه‌ها (دنگ)، نظرسنجی و چک‌لیست گروهی؛ سریع، رایگان و تحت وب."
     />
+    <meta name="twitter:image" content="https://dorato.fpna.ir/og-image.png" />
+    <meta
+      name="twitter:image:alt"
+      content="دوراتو | مدیریت اکیپ، دنگ و برنامه‌های دوستانه"
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://dorato.fpna.ir/#organization",
+            "name": "دوراتو",
+            "alternateName": "Dorato",
+            "url": "https://dorato.fpna.ir/",
+            "logo": "https://dorato.fpna.ir/icon-512.png",
+            "sameAs": ["https://t.me/dorato_app_bot"]
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://dorato.fpna.ir/#website",
+            "url": "https://dorato.fpna.ir/",
+            "name": "دوراتو",
+            "inLanguage": "fa-IR",
+            "publisher": { "@id": "https://dorato.fpna.ir/#organization" }
+          },
+          {
+            "@type": "WebApplication",
+            "@id": "https://dorato.fpna.ir/#app",
+            "name": "دوراتو",
+            "url": "https://dorato.fpna.ir/",
+            "applicationCategory": "UtilitiesApplication",
+            "operatingSystem": "Web",
+            "inLanguage": "fa-IR",
+            "description": "وب‌اپ رایگان برای مدیریت اکیپ، محاسبه و تسویه دنگ، نظرسنجی، چک‌لیست، گالری گروهی و قرعه‌کشی بدون نیاز به نصب.",
+            "image": "https://dorato.fpna.ir/og-image.png",
+            "publisher": { "@id": "https://dorato.fpna.ir/#organization" },
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "IRR"
+            }
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "برای استفاده از دوراتو باید برنامه نصب کنم؟",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "نه. دوراتو یک وب‌اپ است و روی مرورگر هر گوشی یا کامپیوتر باز می‌شود و نیازی به نصب نیست."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "مهمان‌ها چطور وارد اکیپ می‌شوند؟",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "با لینک دعوت یا اضافه شدن توسط دوستان عضو اکیپ می‌شوند. برای استفاده از تمام امکانات حساب شخصی، مثل کیف پول و دوستان، داشتن حساب کاربری لازم است."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "ثبت‌نام و ورود چطور انجام می‌شود؟",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "با ایمیل یا شماره و رمز عبور، با کد تأیید یکبارمصرف یا با حساب گوگل می‌توانید ثبت‌نام کنید و وارد شوید."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "دوراتو رایگان است؟",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "بله. ابزارهای اصلی (دنگ، چک‌لیست، نظرسنجی) همیشه رایگان‌اند. هر وقت اکیپ‌تان امکانات بیشتری خواست، می‌توانید پرمیومش کنید."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "بعد از تسویه چه اتفاقی برای اکیپ می‌افتد؟",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "اکیپ بسته می‌شود و به‌عنوان آرشیو می‌ماند؛ هزینه‌ها، چک‌لیست‌ها و عکس‌ها هر وقت خواستید در دسترس‌اند."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "ربات تلگرام چه کاری انجام می‌دهد؟",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "حسابتان را به ربات وصل می‌کنید تا اعلان‌ها را در تلگرام بگیرید. در اکیپ عادی فقط اعلان‌های دنگ و در پرمیوم اعلان‌های دنگ و سامانه ارسال می‌شود."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
     <title>دوراتو | مدیریت اکیپ، دنگ و برنامه‌های دوستانه</title>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <main dir="rtl" lang="fa-IR">
+        <h1>دوراتو با ما بزن!</h1>
+        <p>
+          دورهمی، سفر و برنامه‌های دوستانه؛ بدون دردسر. برای هر برنامه یک اکیپ
+          بساز، دوستانت را دعوت کن و تمام نیازهای گروهی را یک‌جا مدیریت کن؛
+          سریع، رایگان و تحت وب.
+        </p>
+        <section>
+          <h2>امکانات دوراتو</h2>
+          <ul>
+            <li>محاسبه و تسویه دنگ و هزینه‌های گروهی</li>
+            <li>نظرسنجی دوستانه برای انتخاب تاریخ، مقصد و برنامه</li>
+            <li>چک‌لیست وسایل و کارهای سفر</li>
+            <li>گالری عکس و ویدیوی اکیپ، قرعه‌کشی و دستیار سفر</li>
+          </ul>
+        </section>
+        <section>
+          <h2>سوالات متداول</h2>
+          <dl>
+            <dt>برای استفاده از دوراتو باید برنامه نصب کنم؟</dt>
+            <dd>
+              نه. دوراتو یک وب‌اپ است و روی مرورگر هر گوشی یا کامپیوتر باز
+              می‌شود و نیازی به نصب نیست.
+            </dd>
+            <dt>دوراتو رایگان است؟</dt>
+            <dd>
+              بله. ابزارهای اصلی (دنگ، چک‌لیست، نظرسنجی) همیشه رایگان‌اند.
+            </dd>
+          </dl>
+        </section>
+        <p>
+          <a href="/signup">شروع رایگان</a> | <a href="/login">ورود</a> |
+          <a href="https://t.me/dorato_app_bot">ربات تلگرام</a>
+        </p>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

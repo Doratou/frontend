@@ -22,6 +22,7 @@ export const routes: RouteObject[] = [
     : []),
   {
     path: '/',
+    handle: { title: 'دوراتو | مدیریت اکیپ، دنگ و برنامه‌های دوستانه' },
     lazy: () => {
       preload(heroPhoneImage, { as: 'image', fetchPriority: 'high' });
       return import('@/app/pages/landing');
@@ -43,7 +44,11 @@ export const routes: RouteObject[] = [
             },
           ]
         : []),
-      { path: '*', lazy: () => import('@/app/pages/not-found') },
+      {
+        path: '*',
+        handle: { title: 'صفحه پیدا نشد | دوراتو' },
+        lazy: () => import('@/app/pages/not-found'),
+      },
     ],
   },
   {
@@ -87,30 +92,37 @@ export const routes: RouteObject[] = [
       },
       {
         path: 'groups',
+        handle: { title: 'اکیپ‌ها | دوراتو' },
         lazy: () => import('@/app/pages/home/groups'),
       },
       {
         path: 'memories',
+        handle: { title: 'خاطرات | دوراتو' },
         element: <ComingSoonPage title="خاطرات" />,
       },
       {
         path: 'friends',
+        handle: { title: 'دوستان | دوراتو' },
         lazy: () => import('@/app/pages/home/friends'),
       },
       {
         path: 'notification',
+        handle: { title: 'اعلان‌ها | دوراتو' },
         lazy: () => import('@/app/pages/notifications'),
       },
       {
         path: 'wallet',
+        handle: { title: 'کیف پول | دوراتو' },
         lazy: () => import('@/app/pages/home/wallet'),
       },
       {
         path: 'profile',
+        handle: { title: 'پروفایل | دوراتو' },
         lazy: () => import('@/app/pages/profile'),
       },
       {
         path: '*',
+        handle: { title: 'صفحه پیدا نشد | دوراتو' },
         lazy: () => import('@/app/pages/not-found'),
       },
     ],
@@ -126,10 +138,12 @@ export const routes: RouteObject[] = [
     children: [
       {
         index: true,
+        handle: { title: 'داشبورد اکیپ | دوراتو' },
         lazy: () => import('@/app/pages/group/dashboard'),
       },
       {
         path: 'coins',
+        handle: { title: 'دنگ و حساب‌ها | دوراتو' },
         lazy: () => import('@/app/pages/group/dong'),
       },
       {
@@ -138,42 +152,111 @@ export const routes: RouteObject[] = [
       },
       {
         path: 'poll',
+        handle: { title: 'نظرسنجی | دوراتو' },
         lazy: () => import('@/app/pages/poll'),
       },
       {
         path: 'checklist',
+        handle: { title: 'چک‌لیست | دوراتو' },
         lazy: () => import('@/app/pages/checklist'),
       },
       {
         path: 'notification',
+        handle: { title: 'اعلان‌ها | دوراتو' },
         lazy: () => import('@/app/pages/notifications'),
       },
       {
         path: 'lottery',
+        handle: { title: 'قرعه‌کشی | دوراتو' },
         lazy: () => import('@/app/pages/group/lottery'),
       },
       {
         path: 'gallery',
+        handle: { title: 'گالری اکیپ | دوراتو' },
         lazy: () => import('@/app/pages/group/gallery'),
       },
       {
         path: 'gallery/:albumId',
+        handle: { title: 'آلبوم گالری | دوراتو' },
         lazy: () => import('@/app/pages/group/gallery'),
       },
       {
         path: 'assistant',
+        handle: { title: 'دستیار هوشمند | دوراتو' },
         lazy: () => import('@/app/pages/group/assistant'),
       },
       {
         path: 'premium',
+        handle: { title: 'اشتراک ویژه | دوراتو' },
         lazy: () => import('@/app/pages/group/premium'),
       },
       {
         path: '*',
+        handle: { title: 'صفحه پیدا نشد | دوراتو' },
         lazy: () => import('@/app/pages/not-found'),
       },
     ],
   },
 ];
 
+const DEFAULT_DOCUMENT_TITLE = 'دوراتو | مدیریت اکیپ، دنگ و برنامه‌های دوستانه';
+
+function getHandleTitle(handle: unknown): string | null {
+  if (
+    typeof handle === 'object' &&
+    handle !== null &&
+    'title' in handle &&
+    typeof (handle as { title?: unknown }).title === 'string'
+  ) {
+    return (handle as { title: string }).title;
+  }
+  return null;
+}
+
 export const router = createBrowserRouter(routes);
+
+const SITE_ORIGIN = 'https://dorato.fpna.ir';
+const INDEXABLE_PATHS = new Set(['/', '/login', '/signup']);
+
+function syncRouteSeoMeta(pathname: string): void {
+  if (typeof document === 'undefined') return;
+  const isIndexable = INDEXABLE_PATHS.has(pathname);
+  const robotsMeta = document.querySelector<HTMLMetaElement>(
+    'meta[name="robots"]',
+  );
+  if (robotsMeta) {
+    robotsMeta.content = isIndexable
+      ? 'index, follow, max-image-preview:large, max-snippet:-1'
+      : 'noindex, nofollow';
+  }
+  const canonicalLink = document.querySelector<HTMLLinkElement>(
+    'link[rel="canonical"]',
+  );
+  if (canonicalLink && isIndexable) {
+    canonicalLink.href = `${SITE_ORIGIN}${pathname}`;
+  }
+}
+
+function syncRouteDocumentTitle(
+  matches: ReadonlyArray<{ route: RouteObject }>,
+  pathname: string,
+): void {
+  if (typeof document === 'undefined') return;
+  syncRouteSeoMeta(pathname);
+  for (let i = matches.length - 1; i >= 0; i--) {
+    const handle: unknown = matches[i]?.route.handle;
+    // Auth routes manage document.title inside AuthScreen via string view handle.
+    if (typeof handle === 'string') return;
+    const title = getHandleTitle(handle);
+    if (title) {
+      document.title = title;
+      return;
+    }
+  }
+  document.title = DEFAULT_DOCUMENT_TITLE;
+}
+
+syncRouteDocumentTitle(router.state.matches, router.state.location.pathname);
+router.subscribe((state) => {
+  syncRouteDocumentTitle(state.matches, state.location.pathname);
+});
