@@ -7,6 +7,7 @@ import reactRefresh from 'eslint-plugin-react-refresh';
 import { importX } from 'eslint-plugin-import-x';
 import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescript';
 import prettier from 'eslint-config-prettier';
+import jsxA11y from 'eslint-plugin-jsx-a11y';
 import tseslint from 'typescript-eslint';
 import { defineConfig, globalIgnores } from 'eslint/config';
 
@@ -46,7 +47,11 @@ export default defineConfig([
   {
     files: ['src/**/*.{ts,tsx}'],
     languageOptions: { globals: globals.browser },
-    extends: [reactHooks.configs.flat.recommended, reactRefresh.configs.vite],
+    extends: [
+      reactHooks.configs.flat.recommended,
+      reactRefresh.configs.vite,
+      jsxA11y.flatConfigs.recommended,
+    ],
     plugins: { 'import-x': importX },
     settings: {
       'import-x/resolver-next': [
@@ -54,6 +59,10 @@ export default defineConfig([
       ],
     },
     rules: {
+      'jsx-a11y/label-has-associated-control': [
+        'error',
+        { controlComponents: ['Switch'], depth: 3 },
+      ],
       'import-x/no-restricted-paths': [
         'error',
         {

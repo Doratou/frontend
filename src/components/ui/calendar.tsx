@@ -219,6 +219,7 @@ export function Calendar({
             startMonth={props.startMonth ?? firstMonth}
             endMonth={props.endMonth ?? lastMonth}
             dateLib={persianCalendarLib}
+            // eslint-disable-next-line jsx-a11y/no-autofocus -- DayPicker manages keyboard grid focus inside date popovers.
             autoFocus={props.autoFocus ?? true}
             formatters={mergedFormatters}
             labels={mergedLabels}

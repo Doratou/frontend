@@ -142,6 +142,7 @@ export function LotteryHistory({
         <div
           role="region"
           aria-label="فهرست قرعه‌کشی‌های انجام‌شده"
+          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Scrollable region must be keyboard-focusable.
           tabIndex={0}
           onScroll={handleScroll}
           className="max-h-[28rem] [scrollbar-width:thin] overflow-y-auto pe-1 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:max-h-[32rem]"

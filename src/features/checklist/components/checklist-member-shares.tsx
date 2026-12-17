@@ -44,6 +44,7 @@ export function ChecklistMemberShares({
       </header>
 
       <ul
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Scrollable region must be keyboard-focusable.
         tabIndex={0}
         aria-label="سهم اعضا"
         className="flex max-h-64 [scrollbar-width:thin] [scrollbar-color:var(--color-neutral-30)_transparent] flex-col gap-3 overflow-y-auto overscroll-contain pe-2.5 outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-60 lg:grid lg:max-h-none lg:min-h-0 lg:flex-1 lg:snap-y lg:snap-proximity lg:auto-rows-[minmax(max-content,25%)] lg:gap-0"

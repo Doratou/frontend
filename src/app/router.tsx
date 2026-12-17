@@ -102,10 +102,6 @@ export const routes: RouteObject[] = [
         lazy: () => import('@/app/pages/notifications'),
       },
       {
-        path: 'friends',
-        lazy: () => import('@/app/pages/home/friends'),
-      },
-      {
         path: 'wallet',
         lazy: () => import('@/app/pages/home/wallet'),
       },
