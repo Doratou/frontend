@@ -9,6 +9,15 @@ export default defineConfig({
   server: { port: 3001, strictPort: true },
   build: {
     rolldownOptions: {
+      onwarn(warning, defaultHandler) {
+        if (
+          warning.code === 'MODULE_LEVEL_DIRECTIVE' &&
+          warning.id?.includes('react-compiler-runtime')
+        ) {
+          return;
+        }
+        defaultHandler(warning);
+      },
       output: {
         manualChunks(id: string) {
           if (!id.includes('node_modules')) return undefined;
@@ -28,6 +37,9 @@ export default defineConfig({
           }
           if (/[\\/]node_modules[\\/](zod|axios|zustand)[\\/]/.test(id)) {
             return 'data-vendor';
+          }
+          if (/[\\/]node_modules[\\/]zrender[\\/]/.test(id)) {
+            return 'zrender';
           }
           return undefined;
         },
