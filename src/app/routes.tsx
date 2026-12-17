@@ -1,0 +1,216 @@
+import { Navigate, type RouteObject } from 'react-router';
+import desktopAuthBackground from '@/assets/auth/desktop-background.webp';
+import mobileAuthBackground from '@/assets/auth/mobile-background.webp';
+import { ComingSoonPage } from '@/app/pages/coming-soon';
+import { Component as LandingPage } from '@/app/pages/landing';
+import { Component as PrivacyPage } from '@/app/pages/privacy';
+import { Component as TermsPage } from '@/app/pages/terms';
+import { PublicLayout } from '@/app/layouts/public-layout';
+import { RouteError } from '@/app/pages/route-error';
+import { PageLoading } from '@/components/custom/page-loading';
+import { authViews } from '@/features/auth/config';
+import { legalDocs } from '@/features/landing/data/legal';
+
+export const routes: RouteObject[] = [
+  ...(import.meta.env.DEV
+    ? [
+        {
+          path: '/dev',
+          ErrorBoundary: RouteError,
+          HydrateFallback: PageLoading,
+          lazy: () => import('@/app/pages/dev/dong-preview'),
+        },
+      ]
+    : []),
+  {
+    path: '/',
+    handle: { title: 'دوراتو | مدیریت اکیپ، دنگ و برنامه‌های دوستانه' },
+    Component: LandingPage,
+    ErrorBoundary: RouteError,
+    HydrateFallback: PageLoading,
+  },
+  {
+    // Pathless layout keeps legal pages, dev preview, and the 404 page inside PublicLayout.
+    Component: PublicLayout,
+    ErrorBoundary: RouteError,
+    HydrateFallback: PageLoading,
+    children: [
+      {
+        path: '/privacy',
+        handle: {
+          title: legalDocs.privacy.pageTitle,
+          description: legalDocs.privacy.description,
+        },
+        Component: PrivacyPage,
+      },
+      {
+        path: '/terms',
+        handle: {
+          title: legalDocs.terms.pageTitle,
+          description: legalDocs.terms.description,
+        },
+        Component: TermsPage,
+      },
+      ...(import.meta.env.DEV
+        ? [
+            {
+              path: '/dev/components',
+              lazy: () => import('@/app/pages/dev/component-preview'),
+            },
+          ]
+        : []),
+      {
+        path: '*',
+        handle: { title: 'صفحه پیدا نشد | دوراتو' },
+        lazy: () => import('@/app/pages/not-found'),
+      },
+    ],
+  },
+  {
+    path: '/auth/callback',
+    lazy: () => import('@/features/auth/components/auth-callback'),
+  },
+  {
+    path: '/auth/google/callback',
+    lazy: () => import('@/features/auth/components/auth-callback'),
+  },
+  {
+    lazy: async () => {
+      const { preload } = await import('react-dom');
+      preload(
+        window.matchMedia('(min-width: 64rem)').matches
+          ? desktopAuthBackground
+          : mobileAuthBackground,
+        { as: 'image', fetchPriority: 'high' },
+      );
+      return import('@/features/auth/components/auth-layout');
+    },
+    ErrorBoundary: RouteError,
+    HydrateFallback: PageLoading,
+    children: authViews.map(({ path, view }) => ({
+      path,
+      handle: view,
+      lazy: () => import('@/features/auth/components/auth-screen'),
+    })),
+  },
+  {
+    path: '/home',
+    ErrorBoundary: RouteError,
+    HydrateFallback: PageLoading,
+    lazy: () =>
+      import('./layouts/AppLayout').then((m) => ({
+        Component: m.AppLayout,
+      })),
+    children: [
+      {
+        index: true,
+        element: <Navigate to="groups" replace />,
+      },
+      {
+        path: 'groups',
+        handle: { title: 'اکیپ‌ها | دوراتو' },
+        lazy: () => import('@/app/pages/home/groups'),
+      },
+      {
+        path: 'memories',
+        handle: { title: 'خاطرات | دوراتو' },
+        element: <ComingSoonPage title="خاطرات" />,
+      },
+      {
+        path: 'friends',
+        handle: { title: 'دوستان | دوراتو' },
+        lazy: () => import('@/app/pages/home/friends'),
+      },
+      {
+        path: 'notification',
+        handle: { title: 'اعلان‌ها | دوراتو' },
+        lazy: () => import('@/app/pages/notifications'),
+      },
+      {
+        path: 'wallet',
+        handle: { title: 'کیف پول | دوراتو' },
+        lazy: () => import('@/app/pages/home/wallet'),
+      },
+      {
+        path: 'profile',
+        handle: { title: 'پروفایل | دوراتو' },
+        lazy: () => import('@/app/pages/profile'),
+      },
+      {
+        path: '*',
+        handle: { title: 'صفحه پیدا نشد | دوراتو' },
+        lazy: () => import('@/app/pages/not-found'),
+      },
+    ],
+  },
+  {
+    path: '/group/:groupId',
+    ErrorBoundary: RouteError,
+    HydrateFallback: PageLoading,
+    lazy: () =>
+      import('./layouts/GroupLayout').then((m) => ({
+        Component: m.default,
+      })),
+    children: [
+      {
+        index: true,
+        handle: { title: 'داشبورد اکیپ | دوراتو' },
+        lazy: () => import('@/app/pages/group/dashboard'),
+      },
+      {
+        path: 'coins',
+        handle: { title: 'دنگ و حساب‌ها | دوراتو' },
+        lazy: () => import('@/app/pages/group/dong'),
+      },
+      {
+        path: 'dong',
+        element: <Navigate to="../coins" replace />,
+      },
+      {
+        path: 'poll',
+        handle: { title: 'نظرسنجی | دوراتو' },
+        lazy: () => import('@/app/pages/poll'),
+      },
+      {
+        path: 'checklist',
+        handle: { title: 'چک‌لیست | دوراتو' },
+        lazy: () => import('@/app/pages/checklist'),
+      },
+      {
+        path: 'notification',
+        handle: { title: 'اعلان‌ها | دوراتو' },
+        lazy: () => import('@/app/pages/notifications'),
+      },
+      {
+        path: 'lottery',
+        handle: { title: 'قرعه‌کشی | دوراتو' },
+        lazy: () => import('@/app/pages/group/lottery'),
+      },
+      {
+        path: 'gallery',
+        handle: { title: 'گالری اکیپ | دوراتو' },
+        lazy: () => import('@/app/pages/group/gallery'),
+      },
+      {
+        path: 'gallery/:albumId',
+        handle: { title: 'آلبوم گالری | دوراتو' },
+        lazy: () => import('@/app/pages/group/gallery'),
+      },
+      {
+        path: 'assistant',
+        handle: { title: 'دستیار هوشمند | دوراتو' },
+        lazy: () => import('@/app/pages/group/assistant'),
+      },
+      {
+        path: 'premium',
+        handle: { title: 'اشتراک ویژه | دوراتو' },
+        lazy: () => import('@/app/pages/group/premium'),
+      },
+      {
+        path: '*',
+        handle: { title: 'صفحه پیدا نشد | دوراتو' },
+        lazy: () => import('@/app/pages/not-found'),
+      },
+    ],
+  },
+];

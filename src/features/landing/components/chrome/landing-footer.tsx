@@ -1,10 +1,7 @@
-import { useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import doratoMark from '@/assets/auth/dorato-mark.png';
 import { footerGroups } from '@/features/landing/data/navigation';
-import type { LegalDocKey } from '@/features/landing/data/types';
 import { SectionLink } from '../shared/section-link';
-import { LegalDialog } from './legal-dialog';
 
 const linkClassName =
   'text-paragraph-sm text-primary-20 no-underline transition-colors hover:text-white motion-reduce:transition-none';
@@ -12,7 +9,6 @@ const linkClassName =
 export function LandingFooter() {
   const { pathname } = useLocation();
   const isLanding = pathname === '/';
-  const [legalKey, setLegalKey] = useState<LegalDocKey | null>(null);
 
   return (
     <footer className="bg-primary-80 text-white">
@@ -71,14 +67,10 @@ export function LandingFooter() {
                       >
                         {link.label}
                       </a>
-                    ) : link.legalKey ? (
-                      <button
-                        type="button"
-                        onClick={() => setLegalKey(link.legalKey ?? null)}
-                        className={`${linkClassName} cursor-pointer`}
-                      >
+                    ) : link.to ? (
+                      <Link to={link.to} className={linkClassName}>
                         {link.label}
-                      </button>
+                      </Link>
                     ) : null}
                   </li>
                 ))}
@@ -91,13 +83,6 @@ export function LandingFooter() {
           © ۱۴۰۵ دوراتو — مدیریت اکیپ، دنگ و برنامه‌های دوستانه
         </p>
       </div>
-
-      <LegalDialog
-        docKey={legalKey}
-        onOpenChange={(open) => {
-          if (!open) setLegalKey(null);
-        }}
-      />
     </footer>
   );
 }

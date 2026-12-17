@@ -1,18 +1,33 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+  type CSSProperties,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { CircleAlert, CircleCheck, Info, TriangleAlert } from 'lucide-react';
 import type { ExternalToast } from 'sonner';
 import { Toaster } from '@/components/ui/sonner';
 import './custom-toast.css';
 
+const emptySubscribe = () => () => {};
+
 export function CustomToast() {
-  const [host] = useState(() =>
-    typeof document === 'undefined' ? null : document.createElement('div'),
+  const isClient = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
+  const host = useMemo(
+    () => (isClient ? document.createElement('div') : null),
+    [isClient],
   );
 
   useEffect(() => {
     if (!host) return;
     host.setAttribute('data-dorato-toast-host', '');
+
     let dialogs = Array.from(
       document.querySelectorAll<HTMLDialogElement>('dialog:modal'),
     );
