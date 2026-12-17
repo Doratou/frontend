@@ -15,6 +15,7 @@ import {
 } from '@/features/checklist/utils';
 import { useGroupId } from '@/hooks/use-group-id';
 import { useGroupMembersCache } from '@/hooks/use-group-members-cache';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { useAuthStore } from '@/stores/auth-store';
 import { ChecklistAddForm } from './checklist-add-form';
 import { ChecklistMemberShares } from './checklist-member-shares';
@@ -31,6 +32,11 @@ const ALL_TAB_SECTIONS: ChecklistSectionKey[] = [
   'unclaimed',
   'claimed',
   'personal',
+];
+
+const MOBILE_GROUP_ALL_SECTIONS: ChecklistSectionKey[] = [
+  'unclaimed',
+  'claimed',
 ];
 
 function ChecklistSkeleton() {
@@ -60,6 +66,7 @@ export function ChecklistView() {
   const { data, isPending, isError, error, refetch, isRefetching } =
     useChecklist(groupId, viewerUserId);
   const remove = useDeleteChecklistItem(groupId, viewerUserId);
+  const isDesktop = useMediaQuery('(min-width: 40rem)');
   const [tab, setTab] = useState<ChecklistTab>('all');
   const [showCreator, setShowCreator] = useState(false);
   const [itemToDeleteId, setItemToDeleteId] = useState<string | null>(null);
@@ -92,7 +99,11 @@ export function ChecklistView() {
 
     const groups = groupChecklistItems(data.items, data.viewerMemberId);
     const sectionKeys: ChecklistSectionKey[] =
-      tab === 'all' ? ALL_TAB_SECTIONS : [tab];
+      tab === 'all'
+        ? isDesktop
+          ? ALL_TAB_SECTIONS
+          : MOBILE_GROUP_ALL_SECTIONS
+        : [tab];
 
     return (
       <>
@@ -105,10 +116,11 @@ export function ChecklistView() {
           </p>
         )}
 
-        <div className="grid gap-3 lg:grid-cols-2">
+        <div className="grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-2">
           <ChecklistStatusCard summary={data.summary} />
           <ChecklistMemberShares
             members={data.memberClaims}
+            items={data.items}
             viewerMemberId={data.viewerMemberId}
             claimedTotal={data.summary.claimedItemCount}
           />
@@ -119,6 +131,7 @@ export function ChecklistView() {
             <ChecklistTabs
               value={tab}
               counts={getTabCounts(data.summary)}
+              groupItemCount={data.summary.groupItemCount}
               onChange={setTab}
               panelId={panelId}
             />
@@ -148,7 +161,8 @@ export function ChecklistView() {
             const meta = CHECKLIST_SECTIONS[key];
             return (
               <ChecklistSection
-                key={key}
+                key={`${tab}-${key}`}
+                sectionKey={key}
                 title={meta.title}
                 dotClass={meta.dotClass}
                 description={meta.description}
@@ -156,6 +170,8 @@ export function ChecklistView() {
                 items={groups[key]}
                 viewerMemberId={data.viewerMemberId}
                 showCreator={showCreator}
+                groupItemCount={data.summary.groupItemCount}
+                defaultOpen={tab !== 'all' || key === 'unclaimed'}
                 canDeleteItem={canDeleteItem}
                 onDeleteItem={setItemToDeleteId}
                 form={

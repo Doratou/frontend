@@ -4,11 +4,13 @@ import type { ApiGroupStatus } from '../api/dong-api';
 import type {
   DongMember,
   Expense,
+  ExpenseFilter,
   Receipt,
   SettlementSuggestion,
 } from '../types';
 import { DesktopOverviewActivity } from './overview/DesktopOverviewActivity';
 import { DesktopOverviewHero } from './overview/DesktopOverviewHero';
+import type { MobileFullscreenSection } from './overview/MobileOverviewFullscreen';
 import { MobileOverviewSection } from './overview/MobileOverviewSection';
 
 interface DongOverviewTabProps {
@@ -34,8 +36,12 @@ interface DongOverviewTabProps {
   onOpenReceiptDetails?: (receipt: Receipt) => void;
   onViewReports: () => void;
   onViewAllExpenses: () => void;
+  onOpenExpenses?: (filter: ExpenseFilter) => void;
+  onOpenPendingReceipts?: () => void;
   onApproveReceipt: (receipt: Receipt) => void;
   onRejectReceipt: (receipt: Receipt) => void;
+  mobileDetailSection?: MobileFullscreenSection;
+  onMobileDetailSectionChange?: (section: MobileFullscreenSection) => void;
 }
 
 export const DongOverviewTab: React.FC<DongOverviewTabProps> = ({
@@ -61,8 +67,12 @@ export const DongOverviewTab: React.FC<DongOverviewTabProps> = ({
   onOpenReceiptDetails,
   onViewReports,
   onViewAllExpenses,
+  onOpenExpenses,
+  onOpenPendingReceipts,
   onApproveReceipt,
   onRejectReceipt,
+  mobileDetailSection,
+  onMobileDetailSectionChange,
 }) => {
   const absNet = Math.abs(myNetBalance);
   const isDebtor = myNetBalance < 0;
@@ -110,8 +120,12 @@ export const DongOverviewTab: React.FC<DongOverviewTabProps> = ({
         onOpenReceiptDetails={onOpenReceiptDetails}
         onViewReports={onViewReports}
         onViewAllExpenses={onViewAllExpenses}
+        onOpenExpenses={onOpenExpenses}
+        onOpenPendingReceipts={onOpenPendingReceipts}
         onApproveReceipt={onApproveReceipt}
         onRejectReceipt={onRejectReceipt}
+        mobileDetailSection={mobileDetailSection}
+        onMobileDetailSectionChange={onMobileDetailSectionChange}
       />
 
       <DesktopOverviewHero
