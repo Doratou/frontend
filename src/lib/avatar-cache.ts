@@ -19,6 +19,8 @@ export type AvatarResolveResult =
   | { status: 'error' };
 
 const memoryUrlByKey = new Map<string, string>();
+const activeBlobRefs = new Map<string, number>();
+const pendingRevokeUrls = new Set<string>();
 const directFallbackKeys = new Set<string>();
 const corsBlockedOrigins = new Set<string>();
 const failedImageKeys = new Set<string>();
@@ -143,21 +145,61 @@ function isBypassUrl(rawUrl: string): boolean {
   return rawUrl.startsWith('blob:') || rawUrl.startsWith('data:');
 }
 
+function safeRevokeBlobUrl(url: string | undefined): void {
+  if (!url || !url.startsWith('blob:')) return;
+  if ((activeBlobRefs.get(url) ?? 0) > 0) {
+    pendingRevokeUrls.add(url);
+    return;
+  }
+  pendingRevokeUrls.delete(url);
+  URL.revokeObjectURL(url);
+}
+
+/** Retains a blob avatar URL while mounted so LRU eviction defers revocation until unmount. */
+export function retainAvatarBlobUrl(url: string): () => void {
+  if (!url.startsWith('blob:')) return () => {};
+  activeBlobRefs.set(url, (activeBlobRefs.get(url) ?? 0) + 1);
+  pendingRevokeUrls.delete(url);
+
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    const next = (activeBlobRefs.get(url) ?? 0) - 1;
+    if (next > 0) {
+      activeBlobRefs.set(url, next);
+      return;
+    }
+    activeBlobRefs.delete(url);
+    if (pendingRevokeUrls.has(url)) {
+      pendingRevokeUrls.delete(url);
+      URL.revokeObjectURL(url);
+    }
+  };
+}
+
 function rememberMemoryUrl(cacheKey: string, objectUrl: string): string {
   const existing = memoryUrlByKey.get(cacheKey);
   if (existing !== undefined) {
     memoryUrlByKey.delete(cacheKey);
-    if (existing !== objectUrl && existing.startsWith('blob:')) {
-      URL.revokeObjectURL(existing);
+    if (existing !== objectUrl) {
+      safeRevokeBlobUrl(existing);
     }
   } else if (memoryUrlByKey.size >= MAX_MEMORY_ENTRIES) {
-    const oldestKey = memoryUrlByKey.keys().next().value;
-    if (oldestKey !== undefined) {
-      const oldestUrl = memoryUrlByKey.get(oldestKey);
-      memoryUrlByKey.delete(oldestKey);
-      if (oldestUrl?.startsWith('blob:')) {
-        URL.revokeObjectURL(oldestUrl);
+    let evictKey: string | undefined;
+    for (const [key, url] of memoryUrlByKey) {
+      if ((activeBlobRefs.get(url) ?? 0) === 0) {
+        evictKey = key;
+        break;
       }
+    }
+    if (evictKey === undefined) {
+      evictKey = memoryUrlByKey.keys().next().value;
+    }
+    if (evictKey !== undefined) {
+      const oldestUrl = memoryUrlByKey.get(evictKey);
+      memoryUrlByKey.delete(evictKey);
+      safeRevokeBlobUrl(oldestUrl);
     }
   }
   memoryUrlByKey.set(cacheKey, objectUrl);

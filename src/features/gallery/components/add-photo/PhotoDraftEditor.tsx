@@ -58,7 +58,9 @@ export function PhotoDraftEditor({
                 playsInline
                 preload="metadata"
                 className="size-full object-contain"
-              />
+              >
+                <track kind="captions" />
+              </video>
             ) : (
               <img
                 src={draft.previewUrl}

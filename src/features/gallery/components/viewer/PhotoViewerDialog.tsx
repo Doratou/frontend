@@ -369,27 +369,36 @@ export function PhotoViewerDialog({
                             : '100%',
                       }}
                       className="relative z-1 max-h-full max-w-full object-contain transition-transform duration-200 motion-reduce:transition-none"
-                    />
+                    >
+                      <track kind="captions" />
+                    </video>
                   ) : null
                 ) : resolvedMediaSrc ? (
-                  <img
-                    src={resolvedMediaSrc}
-                    alt={activeMedia.title}
-                    onError={handleMediaSrcError}
-                    onClick={() => setMobileOverlayVisible((prev) => !prev)}
-                    style={{
-                      transform: `rotate(${rotation}deg)`,
-                      width:
-                        isQuarterTurn && stageSize.height > 0
-                          ? `${stageSize.height}px`
-                          : '100%',
-                      height:
-                        isQuarterTurn && stageSize.width > 0
-                          ? `${stageSize.width}px`
-                          : '100%',
-                    }}
-                    className="relative z-1 cursor-pointer object-contain transition-transform duration-200 motion-reduce:transition-none"
-                  />
+                  <>
+                    <img
+                      src={resolvedMediaSrc}
+                      alt={activeMedia.title}
+                      onError={handleMediaSrcError}
+                      style={{
+                        transform: `rotate(${rotation}deg)`,
+                        width:
+                          isQuarterTurn && stageSize.height > 0
+                            ? `${stageSize.height}px`
+                            : '100%',
+                        height:
+                          isQuarterTurn && stageSize.width > 0
+                            ? `${stageSize.width}px`
+                            : '100%',
+                      }}
+                      className="relative z-1 object-contain transition-transform duration-200 motion-reduce:transition-none"
+                    />
+                    <button
+                      type="button"
+                      aria-label="نمایش یا مخفی‌کردن جزئیات"
+                      onClick={() => setMobileOverlayVisible((prev) => !prev)}
+                      className="absolute inset-0 z-1 cursor-pointer bg-transparent sm:hidden"
+                    />
+                  </>
                 ) : null}
 
                 {detailsExpanded ? (

@@ -6,6 +6,7 @@ import {
   markAvatarUrlFailed,
   observeAvatarVisibility,
   resolveLightweightAvatarUrl,
+  retainAvatarBlobUrl,
 } from '@/lib/avatar-cache';
 import { cn } from '@/lib/utils';
 
@@ -100,6 +101,11 @@ export const UserAvatar = memo(function UserAvatar({
     (activeCandidate && resolvedEntry?.candidate === activeCandidate
       ? resolvedEntry.src
       : null);
+
+  useEffect(() => {
+    if (!activeUrl?.startsWith('blob:')) return;
+    return retainAvatarBlobUrl(activeUrl);
+  }, [activeUrl]);
 
   return (
     <span

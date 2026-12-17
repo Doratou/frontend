@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Download } from 'lucide-react';
 import { GALLERY_OVERLAY_GRADIENT } from '@/features/gallery/styles';
 import type { GalleryMedia } from '@/features/gallery/types';
@@ -140,66 +140,99 @@ export function PinterestMasonry({
             key={colIndex}
             className="flex min-w-0 flex-1 flex-col gap-3 sm:gap-4"
           >
-            {column.map(({ item, index, ratio }) => {
-              const thumbSrc =
-                item.previewUrl ??
-                (item.kind === 'IMAGE' ? item.accessUrl : null);
-              const fallbackIds = [
-                item.previewAttachmentId,
-                item.kind === 'IMAGE' ? item.attachmentId : null,
-              ];
-
-              return (
-                <div
-                  key={item.id}
-                  className="group relative overflow-hidden rounded-2xl bg-muted/40 shadow-2xs transition-shadow duration-200 hover:shadow-md"
-                >
-                  <button
-                    type="button"
-                    aria-label={`نمایش ${item.title}`}
-                    onClick={() => onSelectMedia(index)}
-                    style={{ aspectRatio: String(ratio) }}
-                    className="relative block w-full cursor-pointer overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-70"
-                  >
-                    <GalleryThumbnail
-                      src={thumbSrc}
-                      fallbackAttachmentIds={fallbackIds}
-                      alt={item.title}
-                      kind={item.kind}
-                      rotation={item.rotation}
-                      durationMs={item.durationMs}
-                      onImageLoad={(w, h) => handleImageLoad(item, w, h)}
-                      className="absolute inset-0"
-                      imgClassName="transition-transform duration-300 group-hover:scale-[1.02] motion-reduce:transition-none"
-                    />
-                  </button>
-
-                  <div
-                    className="pointer-events-none absolute inset-0 flex items-end p-3 opacity-0 transition-opacity duration-200 group-focus-within:opacity-100 group-hover:opacity-100 motion-reduce:transition-none"
-                    style={{ backgroundImage: GALLERY_OVERLAY_GRADIENT }}
-                  >
-                    <span className="w-full truncate pe-12 text-caption font-medium text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
-                      <bdi>{item.title}</bdi>
-                    </span>
-                  </div>
-
-                  <button
-                    type="button"
-                    aria-label={`دانلود ${item.title}`}
-                    onClick={() => onDownloadMedia(item)}
-                    className={cn(
-                      'absolute end-2.5 bottom-2.5 z-10 grid size-9 cursor-pointer place-items-center rounded-full bg-card/95 text-foreground shadow-sm transition-all duration-200 hover:scale-105 hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-70',
-                      'opacity-100 motion-reduce:transition-none sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100',
-                    )}
-                  >
-                    <Download className="size-4" />
-                  </button>
-                </div>
-              );
-            })}
+            {column.map(({ item, index, ratio }) => (
+              <MasonryCard
+                key={item.id}
+                item={item}
+                index={index}
+                ratio={ratio}
+                onSelectMedia={onSelectMedia}
+                onDownloadMedia={onDownloadMedia}
+                onImageLoad={handleImageLoad}
+              />
+            ))}
           </div>
         ))}
       </div>
     </div>
   );
 }
+
+interface MasonryCardProps {
+  item: GalleryMedia;
+  index: number;
+  ratio: number;
+  onSelectMedia: (index: number) => void;
+  onDownloadMedia: (media: GalleryMedia) => void;
+  onImageLoad: (item: GalleryMedia, width: number, height: number) => void;
+}
+
+const MasonryCard = memo(function MasonryCard({
+  item,
+  index,
+  ratio,
+  onSelectMedia,
+  onDownloadMedia,
+  onImageLoad,
+}: MasonryCardProps) {
+  const thumbSrc =
+    item.previewUrl ?? (item.kind === 'IMAGE' ? item.accessUrl : null);
+
+  const fallbackIds = useMemo(
+    () => [
+      item.previewAttachmentId,
+      item.kind === 'IMAGE' ? item.attachmentId : null,
+    ],
+    [item.previewAttachmentId, item.kind, item.attachmentId],
+  );
+
+  const handleLoad = useCallback(
+    (w: number, h: number) => onImageLoad(item, w, h),
+    [item, onImageLoad],
+  );
+
+  return (
+    <div className="group relative overflow-hidden rounded-2xl bg-muted/40 shadow-2xs transition-shadow duration-200 hover:shadow-md">
+      <button
+        type="button"
+        aria-label={`نمایش ${item.title}`}
+        onClick={() => onSelectMedia(index)}
+        style={{ aspectRatio: String(ratio) }}
+        className="relative block w-full cursor-pointer overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-70"
+      >
+        <GalleryThumbnail
+          src={thumbSrc}
+          fallbackAttachmentIds={fallbackIds}
+          alt={item.title}
+          kind={item.kind}
+          rotation={item.rotation}
+          durationMs={item.durationMs}
+          onImageLoad={handleLoad}
+          className="absolute inset-0"
+          imgClassName="transition-transform duration-300 group-hover:scale-[1.02] motion-reduce:transition-none"
+        />
+      </button>
+
+      <div
+        className="pointer-events-none absolute inset-0 flex items-end p-3 opacity-0 transition-opacity duration-200 group-focus-within:opacity-100 group-hover:opacity-100 motion-reduce:transition-none"
+        style={{ backgroundImage: GALLERY_OVERLAY_GRADIENT }}
+      >
+        <span className="w-full truncate pe-12 text-caption font-medium text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
+          <bdi>{item.title}</bdi>
+        </span>
+      </div>
+
+      <button
+        type="button"
+        aria-label={`دانلود ${item.title}`}
+        onClick={() => onDownloadMedia(item)}
+        className={cn(
+          'absolute end-2.5 bottom-2.5 z-10 grid size-9 cursor-pointer place-items-center rounded-full bg-card/95 text-foreground shadow-sm transition-all duration-200 hover:scale-105 hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-70',
+          'opacity-100 motion-reduce:transition-none sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100',
+        )}
+      >
+        <Download className="size-4" />
+      </button>
+    </div>
+  );
+});

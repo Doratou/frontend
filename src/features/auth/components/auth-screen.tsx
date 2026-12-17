@@ -55,7 +55,7 @@ function AuthScreen({ view }: { view: AuthView }) {
     view === 'password-login' || view === 'code-login' || view === 'signup';
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = `${titles[view]} | Dorato`;
+    document.title = `${titles[view]} | دوراتو`;
     heading.current?.focus({ preventScroll: true });
     return () => {
       document.title = previousTitle;

@@ -1,5 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { Check, Copy, Link as LinkIcon, Trash2 } from 'lucide-react';
+import { Controller, useForm } from 'react-hook-form';
+import { z } from 'zod';
 import { LoadingButton } from '@/components/custom/loading-button';
 import { NumberField } from '@/components/custom/number-field';
 import { PasswordField } from '@/components/custom/password-field';
@@ -25,15 +28,34 @@ import type { GroupInviteLink, GroupSettingsData } from '../../types';
 import { useGroupSettingsContext } from './group-settings-context';
 import { InlineConfirm } from './GroupSettingsShared';
 
-function validateInvitePassword(value: string): string | null {
-  if (value.length < INVITE_PASSWORD_MIN_BYTES) {
-    return 'رمز عبور باید حداقل ۸ کاراکتر باشد.';
-  }
-  if (getUtf8ByteLength(value) > INVITE_PASSWORD_MAX_BYTES) {
-    return 'رمز عبور بیش از حد مجاز طولانی است.';
-  }
-  return null;
+function createInviteLinkSchema(hasActiveLink: boolean, minUses: number) {
+  return z.object({
+    password: z
+      .string()
+      .refine(
+        (val) => hasActiveLink || val.length >= INVITE_PASSWORD_MIN_BYTES,
+        { message: 'رمز عبور باید حداقل ۸ کاراکتر باشد.' },
+      )
+      .refine(
+        (val) =>
+          !hasActiveLink ||
+          val.length === 0 ||
+          val.length >= INVITE_PASSWORD_MIN_BYTES,
+        { message: 'رمز عبور باید حداقل ۸ کاراکتر باشد.' },
+      )
+      .refine((val) => getUtf8ByteLength(val) <= INVITE_PASSWORD_MAX_BYTES, {
+        message: 'رمز عبور بیش از حد مجاز طولانی است.',
+      }),
+    maxUses: z
+      .number()
+      .int('تعداد استفاده باید عدد صحیح باشد.')
+      .min(minUses, 'حداکثر استفاده نمی‌تواند کمتر از تعداد استفاده فعلی باشد.')
+      .nullable(),
+    expiryDate: z.string().nullable(),
+  });
 }
+
+type InviteLinkFormValues = z.infer<ReturnType<typeof createInviteLinkSchema>>;
 
 function LinkForm({
   group,
@@ -47,13 +69,27 @@ function LinkForm({
   const saveLinkMutation = useSaveGroupInviteLink(group.id);
   const deactivateLinkMutation = useDeactivateGroupInviteLink(group.id);
 
-  const [password, setPassword] = useState('');
-  const [maxUses, setMaxUses] = useState<number | null>(
-    activeLink?.maxUses ?? null,
+  const minUses = Math.max(1, activeLink?.usedCount ?? 1);
+  const schema = useMemo(
+    () => createInviteLinkSchema(Boolean(activeLink), minUses),
+    [activeLink, minUses],
   );
-  const [expiryDate, setExpiryDate] = useState<string | null>(
-    activeLink?.expiryDate ?? null,
-  );
+
+  const {
+    register,
+    control,
+    handleSubmit,
+    resetField,
+    formState: { errors },
+  } = useForm<InviteLinkFormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      password: '',
+      maxUses: activeLink?.maxUses ?? null,
+      expiryDate: activeLink?.expiryDate ?? null,
+    },
+  });
+
   const [copiedLink, setCopiedLink] = useState(false);
   const [confirmDeactivate, setConfirmDeactivate] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
@@ -88,26 +124,13 @@ function LinkForm({
     }
   };
 
-  const handleSave = () => {
+  const handleSave = handleSubmit(({ password, maxUses, expiryDate }) => {
     if (!activeLink) {
-      const passwordError = validateInvitePassword(password);
-      if (passwordError) {
-        toast.error(passwordError);
-        return;
-      }
       saveLinkMutation.mutate(
         { password, maxUses, expiryDate },
-        { onSuccess: () => setPassword('') },
+        { onSuccess: () => resetField('password') },
       );
       return;
-    }
-
-    if (password.length > 0) {
-      const passwordError = validateInvitePassword(password);
-      if (passwordError) {
-        toast.error(passwordError);
-        return;
-      }
     }
 
     const maxUsesChanged = maxUses !== activeLink.maxUses;
@@ -136,9 +159,9 @@ function LinkForm({
         maxUses: nextMaxUses,
         expiryDate: nextExpiryDate,
       },
-      { onSuccess: () => setPassword('') },
+      { onSuccess: () => resetField('password') },
     );
-  };
+  });
 
   return (
     <div className="flex flex-col gap-3">
@@ -252,57 +275,69 @@ function LinkForm({
       )}
 
       {isOwner && (
-        <div className="flex flex-col gap-5 rounded-2xl border border-neutral-20 bg-neutral-10/40 p-4">
+        <form
+          noValidate
+          onSubmit={handleSave}
+          className="flex flex-col gap-5 rounded-2xl border border-neutral-20 bg-neutral-10/40 p-4"
+        >
           <PasswordField
             label={activeLink ? 'رمز عبور جدید (اختیاری)' : 'رمز عبور لینک'}
             placeholder="••••••••"
             description="حداقل ۸ کاراکتر"
-            error={
-              getUtf8ByteLength(password) > INVITE_PASSWORD_MAX_BYTES
-                ? 'رمز عبور بیش از حد مجاز طولانی است.'
-                : undefined
-            }
+            error={errors.password?.message}
             fieldSize="lg"
-            value={password}
             disabled={!canEdit}
-            onChange={(e) => setPassword(e.target.value)}
+            {...register('password')}
           />
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-            <NumberField
-              label="حداکثر استفاده"
-              fieldSize="lg"
-              value={maxUses ?? undefined}
-              disabled={!canEdit}
-              onValueChange={(val: number | null) => setMaxUses(val)}
-              min={Math.max(1, activeLink?.usedCount ?? 1)}
-              step={1}
+            <Controller
+              control={control}
+              name="maxUses"
+              render={({ field }) => (
+                <NumberField
+                  label="حداکثر استفاده"
+                  fieldSize="lg"
+                  value={field.value ?? undefined}
+                  error={errors.maxUses?.message}
+                  disabled={!canEdit}
+                  onValueChange={(val: number | null) => field.onChange(val)}
+                  min={minUses}
+                  step={1}
+                />
+              )}
             />
-            <PersianDatePicker
-              label="تاریخ ابطال"
-              fieldSize="lg"
-              value={expiryDate}
-              min={minExpiryDate}
-              disabled={!canEdit}
-              onValueChange={(val: string | null) => setExpiryDate(val)}
+            <Controller
+              control={control}
+              name="expiryDate"
+              render={({ field }) => (
+                <PersianDatePicker
+                  label="تاریخ ابطال"
+                  fieldSize="lg"
+                  value={field.value}
+                  error={errors.expiryDate?.message}
+                  min={minExpiryDate}
+                  disabled={!canEdit}
+                  onValueChange={(val: string | null) => field.onChange(val)}
+                />
+              )}
             />
           </div>
 
           <div className="flex justify-end pt-1">
             <LoadingButton
-              type="button"
+              type="submit"
               tone="secondary"
               size="md"
               radius="md"
               disabled={!canEdit}
               isLoading={saveLinkMutation.isPending}
               loadingText="در حال ذخیره…"
-              onClick={handleSave}
               className="h-9 rounded-xl px-4 text-xs font-bold"
             >
               {activeLink ? 'ذخیره تغییرات لینک' : 'ساخت لینک دعوت'}
             </LoadingButton>
           </div>
-        </div>
+        </form>
       )}
     </div>
   );

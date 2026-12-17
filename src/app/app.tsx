@@ -37,9 +37,6 @@ function NotificationsRealtimeBridge() {
   useNotificationsRealtime({
     enabled: !isAuthPreview,
     getAccessToken: getValidAccessToken,
-    onNavigate: (to) => {
-      void router.navigate(to);
-    },
   });
   return null;
 }
