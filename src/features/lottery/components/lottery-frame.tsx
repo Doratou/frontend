@@ -12,7 +12,7 @@ export function LotteryFrame({
   return (
     <div
       className={cn(
-        'flex flex-col gap-8 rounded-3xl border border-secondary-60 p-3 sm:p-6',
+        'flex flex-col gap-4 md:gap-8 md:rounded-3xl md:border md:border-secondary-60 md:p-6',
         className,
       )}
     >

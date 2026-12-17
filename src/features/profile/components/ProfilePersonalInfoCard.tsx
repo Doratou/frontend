@@ -206,8 +206,7 @@ export function ProfilePersonalInfoCard({
         ? formatCardNumber(cardNumber)
         : '';
   const isCardDirty =
-    cardDraft !== null &&
-    normalizeCardNumber(cardDraft) !== (cardNumber ?? '');
+    cardDraft !== null && normalizeCardNumber(cardDraft) !== (cardNumber ?? '');
 
   const commitCardNumber = async () => {
     if (isSavingCard || isCommittingCardRef.current) return;
@@ -281,7 +280,7 @@ export function ProfilePersonalInfoCard({
   return (
     <section
       aria-label="اطلاعات شخصی"
-      className="flex h-full flex-col gap-4 rounded-[20px] border border-white bg-white p-[17px] shadow-[0_4px_18px_rgba(58,53,135,0.05)] transition-shadow duration-200 hover:shadow-[0_8px_24px_rgba(58,53,135,0.08)] sm:p-5"
+      className="flex h-full flex-col gap-4 rounded-[20px] border border-primary-20/80 bg-white p-[17px] shadow-[0_4px_18px_rgba(58,53,135,0.05)] transition-shadow duration-200 hover:shadow-[0_8px_24px_rgba(58,53,135,0.08)] sm:p-5 md:border-white"
     >
       <div className="relative flex items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-0.5">
@@ -584,7 +583,10 @@ export function ProfilePersonalInfoCard({
                         : 'border-neutral-20 bg-white text-neutral-70 hover:border-primary-20 hover:bg-primary-10/40',
                     )}
                   >
-                    <OptionIcon aria-hidden="true" className="size-3.5 shrink-0" />
+                    <OptionIcon
+                      aria-hidden="true"
+                      className="size-3.5 shrink-0"
+                    />
                     <span className="truncate">{option.label}</span>
                   </button>
                 );

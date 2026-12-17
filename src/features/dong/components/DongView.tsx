@@ -75,10 +75,10 @@ export const DongView: React.FC<DongViewProps> = ({ groupName = 'اکیپ' }) =>
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="flex flex-col gap-3 p-2.5 sm:p-4 md:p-0">
+      <div className="flex flex-col gap-3 p-4 md:p-0">
         <DongHeader />
 
-        <div className="flex flex-col gap-4 rounded-2xl border border-secondary-60/75 p-2.5 sm:gap-6 sm:rounded-3xl sm:border-secondary-60 sm:p-6">
+        <div className="flex flex-col gap-4 md:gap-6 md:rounded-3xl md:border md:border-secondary-60 md:p-6">
           {ws.isRegisteringExpense ? (
             <Suspense fallback={<PageLoading />}>
               <DongRegisterExpenseView

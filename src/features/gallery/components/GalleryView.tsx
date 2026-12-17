@@ -177,7 +177,7 @@ export function GalleryView() {
     : albumsQuery.canCreateAlbum && !albumsQuery.isFrozen;
 
   return (
-    <div className="flex flex-col gap-3 px-3 py-2.5 md:p-0">
+    <div className="flex flex-col gap-3 p-4 md:p-0">
       <GroupPageHeader
         title="گالری"
         logo={<ImageIcon className="size-6" />}
@@ -202,7 +202,7 @@ export function GalleryView() {
         }
       />
 
-      <div className="flex flex-col gap-6 rounded-2xl border border-secondary-60/70 bg-card p-3 sm:p-5">
+      <div className="flex flex-col gap-4 md:gap-6 md:rounded-2xl md:border md:border-secondary-60/70 md:bg-card md:p-5">
         {albumId ? (
           showDetailLoading ? (
             <GallerySkeleton />

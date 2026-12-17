@@ -198,7 +198,7 @@ export function ChecklistView() {
         logo={<CheckSquare className="size-5" />}
       />
 
-      <div className="flex flex-col gap-4 rounded-3xl border border-secondary-60 p-3 sm:p-6">
+      <div className="flex flex-col gap-4 md:rounded-3xl md:border md:border-secondary-60 md:p-6">
         {renderBody()}
       </div>
 

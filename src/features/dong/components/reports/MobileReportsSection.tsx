@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   ArrowLeft,
   BarChart3,
+  ChevronLeft,
   Coins,
   FileText,
   GitGraph,
@@ -107,6 +108,8 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
     if (a.isCurrentUser !== b.isCurrentUser) return a.isCurrentUser ? -1 : 1;
     return b.balance - a.balance;
   });
+  const creditorCount = rankedMobileNodes.filter((n) => n.balance > 0).length;
+  const debtorCount = rankedMobileNodes.filter((n) => n.balance < 0).length;
   const filteredMobileNodes = rankedMobileNodes.filter((node) => {
     if (balanceFilter === 'creditor') return node.balance > 0;
     if (balanceFilter === 'debtor') return node.balance < 0;
@@ -237,54 +240,76 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
           aria-label="تراز مالی اعضا"
           className="rounded-2xl border border-secondary-20/70 bg-white p-3.5 shadow-2xs"
         >
-          <div className="mb-2 flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <h2 className="text-sm font-bold text-primary-80">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <h2 className="truncate text-sm font-bold text-primary-80">
                 تراز مالی اعضا
               </h2>
-              <div
-                role="group"
-                aria-label="فیلتر وضعیت تراز اعضا"
-                className="mt-1.5 flex items-center gap-3 text-xs"
-              >
-                {(
-                  [
-                    { id: 'all', label: 'همه' },
-                    { id: 'creditor', label: 'طلبکار (+)' },
-                    { id: 'debtor', label: 'بدهکار (-)' },
-                  ] as const
-                ).map((tab) => {
-                  const isActive = balanceFilter === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      aria-pressed={isActive}
-                      onClick={() => {
-                        setBalanceFilter(tab.id);
-                        setShowAllMembers(false);
-                      }}
-                      className={`cursor-pointer rounded-md px-1 py-0.5 transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
-                        isActive
-                          ? 'font-bold text-secondary-70'
-                          : 'font-medium text-neutral-60 hover:text-primary-80'
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  );
-                })}
-              </div>
+              <span className="shrink-0 rounded-md bg-neutral-20/55 px-2 py-0.5 text-[11px] font-medium text-neutral-70 tabular-nums">
+                {toPersianDigits(rankedMobileNodes.length)} عضو
+              </span>
             </div>
 
             <button
               type="button"
               onClick={() => onMobileGraphOpenChange(true)}
-              className="flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-secondary-70 px-3 text-xs font-bold text-white shadow-2xs transition-colors hover:bg-secondary-80 focus-visible:outline-2 focus-visible:outline-ring active:scale-97"
+              className="flex min-h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-secondary-60/80 bg-white px-3 text-xs font-bold text-secondary-70 transition-colors hover:bg-secondary-10/40 focus-visible:outline-2 focus-visible:outline-ring active:scale-97"
             >
               <BarChart3 className="size-3.5" aria-hidden="true" />
               <span>نمایش گراف</span>
             </button>
+          </div>
+
+          <div
+            role="group"
+            aria-label="فیلتر وضعیت تراز اعضا"
+            className="mb-3 flex [scrollbar-width:none] items-center gap-1.5 overflow-x-auto pb-0.5 [&::-webkit-scrollbar]:hidden"
+          >
+            {(
+              [
+                {
+                  id: 'all',
+                  label: `همه (${toPersianDigits(rankedMobileNodes.length)})`,
+                  activeClass: 'bg-secondary-70 text-white shadow-2xs',
+                  idleClass:
+                    'bg-neutral-20/50 text-primary-80 hover:bg-neutral-20/80',
+                },
+                {
+                  id: 'creditor',
+                  label: `+ طلبکاران (${toPersianDigits(creditorCount)})`,
+                  activeClass:
+                    'bg-secondary-70 text-white ring-1 ring-secondary-70 shadow-2xs',
+                  idleClass:
+                    'bg-secondary-10/75 text-secondary-80 hover:bg-secondary-10',
+                },
+                {
+                  id: 'debtor',
+                  label: `- بدهکاران (${toPersianDigits(debtorCount)})`,
+                  activeClass:
+                    'bg-danger-50 text-white ring-1 ring-danger-50 shadow-2xs',
+                  idleClass:
+                    'bg-danger-10/75 text-danger-50 hover:bg-danger-10',
+                },
+              ] as const
+            ).map((tab) => {
+              const isActive = balanceFilter === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  aria-pressed={isActive}
+                  onClick={() => {
+                    setBalanceFilter(tab.id);
+                    setShowAllMembers(false);
+                  }}
+                  className={`min-h-8 shrink-0 cursor-pointer rounded-full px-3 py-1 text-[11px] font-bold whitespace-nowrap tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
+                    isActive ? tab.activeClass : tab.idleClass
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
           </div>
 
           {visibleMobileNodes.length === 0 ? (
@@ -327,14 +352,14 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
                         : 'hover:bg-neutral-10/40'
                     }`}
                   >
-                    <div className="flex w-full items-center gap-2">
-                      <div className="flex min-w-0 flex-1 items-center gap-2">
+                    <div className="grid w-full grid-cols-[minmax(0,1fr)_4.75rem_5.5rem] items-center gap-2.5">
+                      <div className="flex min-w-0 items-center gap-2">
                         <UserAvatar
                           name={node.name}
                           avatarUrl={node.avatarUrl}
                           fallbackAvatarUrl={node.fallbackAvatarUrl}
-                          size="xs"
-                          className={`size-7 shrink-0 ring-1 ${
+                          size="sm"
+                          className={`size-8 shrink-0 ring-1 ${
                             isFormer
                               ? 'ring-neutral-30/80'
                               : node.isCurrentUser
@@ -361,11 +386,15 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
                       {/* Center Vertical Zero-Line Diverging Bar */}
                       <div
                         aria-hidden="true"
-                        className="relative flex h-6 w-16 shrink-0 items-center"
+                        className="relative flex h-6 w-full items-center"
                       >
                         <span className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-neutral-20" />
-                        <div className="flex h-2 w-full items-center">
-                          <div className="flex h-full flex-1 justify-end overflow-hidden">
+                        <div className="flex h-2 w-full overflow-hidden rounded-full bg-neutral-10">
+                          <div
+                            className={`flex h-full flex-1 justify-end overflow-hidden ${
+                              isPos && !isFormer ? 'bg-secondary-10/65' : ''
+                            }`}
+                          >
                             {isPos && (
                               <span
                                 style={{ width: `${pct}%` }}
@@ -375,7 +404,11 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
                               />
                             )}
                           </div>
-                          <div className="flex h-full flex-1 justify-start overflow-hidden">
+                          <div
+                            className={`flex h-full flex-1 justify-start overflow-hidden ${
+                              isNeg && !isFormer ? 'bg-danger-10/65' : ''
+                            }`}
+                          >
                             {isNeg && (
                               <span
                                 style={{ width: `${pct}%` }}
@@ -388,10 +421,10 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
                         </div>
                       </div>
 
-                      <div className="shrink-0 text-end">
+                      <div className="flex min-w-0 flex-col items-end gap-1 text-end">
                         <span
                           dir="ltr"
-                          className={`inline-block text-[11px] font-extrabold tabular-nums ${
+                          className={`inline-block text-[11px] font-extrabold whitespace-nowrap tabular-nums ${
                             isFormer
                               ? 'text-[#6b7280]'
                               : isPos
@@ -402,8 +435,26 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
                           }`}
                         >
                           {node.balance === 0
-                            ? 'تسویه'
+                            ? '۰ تومان'
                             : `${isPos ? '+' : '-'}${formatNumber(Math.abs(node.balance))} ت`}
+                        </span>
+
+                        <span
+                          className={`inline-flex rounded-md px-1.5 py-0.5 text-[9px] leading-none font-bold ${
+                            isFormer
+                              ? 'bg-neutral-20/70 text-[#6b7280]'
+                              : isPos
+                                ? 'bg-secondary-10 text-secondary-70'
+                                : isNeg
+                                  ? 'bg-danger-10 text-danger-50'
+                                  : 'bg-neutral-20/70 text-neutral-60'
+                          }`}
+                        >
+                          {node.balance === 0
+                            ? 'تسویه'
+                            : isPos
+                              ? 'طلبکار'
+                              : 'بدهکار'}
                         </span>
                       </div>
                     </div>
@@ -428,9 +479,19 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
             <button
               type="button"
               onClick={() => setShowAllMembers((prev) => !prev)}
-              className="mt-1 flex min-h-10 w-full cursor-pointer items-center justify-center border-t border-neutral-20/70 pt-2.5 text-xs font-bold text-primary-80 transition-colors hover:text-secondary-70 focus-visible:outline-2 focus-visible:outline-ring"
+              className="mt-1 flex min-h-10 w-full cursor-pointer items-center justify-center gap-1 border-t border-neutral-20/70 pt-2.5 text-xs font-bold text-primary-80 transition-colors hover:text-secondary-70 focus-visible:outline-2 focus-visible:outline-ring"
             >
-              {showAllMembers ? 'نمایش کمتر' : 'مشاهده همه اعضا'}
+              <span>
+                {showAllMembers
+                  ? 'نمایش کمتر'
+                  : `مشاهده همه ${toPersianDigits(filteredMobileNodes.length)} عضو`}
+              </span>
+              <ChevronLeft
+                aria-hidden="true"
+                className={`size-3.5 transition-transform ${
+                  showAllMembers ? '-rotate-90' : ''
+                }`}
+              />
             </button>
           )}
         </section>

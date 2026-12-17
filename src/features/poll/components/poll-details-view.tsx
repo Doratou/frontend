@@ -112,19 +112,26 @@ function ChoiceRow({ option, poll, maxVotes, isBusy, onVote }: ChoiceRowProps) {
   const isSelected = poll.votedOptionIds.includes(option.id);
 
   return (
-    <PollOptionBar
-      label={option.label}
-      percent={getOptionPercent(option, poll.totalVoters)}
-      isLeading={maxVotes > 0 && option.votes === maxVotes}
-      isClosed={poll.status === 'closed'}
-      isSelected={isSelected}
-      showIndicator={isVotable || poll.votedOptionIds.length > 0}
-      multiple={poll.allowMultiple}
-      onSelect={
-        isVotable ? () => onVote(toggleSelection(poll, option.id)) : undefined
-      }
-      disabled={isBusy}
-    />
+    <div
+      className={cn(
+        'rounded-lg border bg-background p-1 transition-colors motion-reduce:transition-none',
+        isSelected ? 'border-primary-60' : 'border-neutral-20',
+      )}
+    >
+      <PollOptionBar
+        label={option.label}
+        percent={getOptionPercent(option, poll.totalVoters)}
+        isLeading={maxVotes > 0 && option.votes === maxVotes}
+        isClosed={poll.status === 'closed'}
+        isSelected={isSelected}
+        showIndicator={isVotable || poll.votedOptionIds.length > 0}
+        multiple={poll.allowMultiple}
+        onSelect={
+          isVotable ? () => onVote(toggleSelection(poll, option.id)) : undefined
+        }
+        disabled={isBusy}
+      />
+    </div>
   );
 }
 

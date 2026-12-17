@@ -7,6 +7,7 @@ import {
   SegmentedSwitch,
   type SegmentedOption,
 } from '@/components/custom/segmented-switch';
+import { UnderlineTabs } from '@/components/custom/underline-tabs';
 import { useGroupId } from '@/hooks/use-group-id';
 import { useGroupMembersCache } from '@/hooks/use-group-members-cache';
 import { ApiError } from '@/lib/api/error';
@@ -283,12 +284,19 @@ export function AssistantView() {
   };
 
   return (
-    <div className="flex flex-col gap-4 px-3 py-2.5 sm:px-4 sm:py-3 xl:p-0">
+    <div className="flex flex-col gap-3 p-4 md:gap-4 md:p-4 xl:p-0">
       <GroupPageHeader title="همیار" logo={<Sparkles className="size-6" />} />
 
-      <div className="flex flex-col gap-4 rounded-2xl border border-secondary-60/30 bg-white p-4 md:p-5">
-        {/* Segmented Tab Switcher */}
-        <div className="flex items-center">
+      <div className="flex flex-col gap-4 md:rounded-2xl md:border md:border-secondary-60/30 md:bg-white md:p-5">
+        {/* Tab Switcher */}
+        <UnderlineTabs
+          options={ASSISTANT_TABS}
+          value={activeTab}
+          onChange={handleTabChange}
+          ariaLabel="بخش‌های همیار"
+          className="sm:hidden"
+        />
+        <div className="hidden items-center sm:flex">
           <SegmentedSwitch
             options={ASSISTANT_TABS}
             value={activeTab}

@@ -1,4 +1,4 @@
-import { Plus, Tag } from 'lucide-react';
+import { Check, Plus, Tag } from 'lucide-react';
 import { SegmentedSwitch } from '@/components/custom/segmented-switch';
 import { UserAvatar } from '@/components/custom/user-avatar';
 import { formatNumber, toPersianDigits } from '@/utils/format';
@@ -27,6 +27,12 @@ interface DongExpensesTabProps {
 const FILTER_OPTIONS: { id: ExpenseFilter; label: string }[] = [
   { id: 'all', label: 'همه‌ی هزینه‌ها' },
   { id: 'my_presence', label: 'حضور من در هزینه‌ها' },
+  { id: 'created_by_me', label: 'ثبت‌شده توسط من' },
+];
+
+const MOBILE_FILTER_OPTIONS: { id: ExpenseFilter; label: string }[] = [
+  { id: 'all', label: 'همه‌ی هزینه‌ها' },
+  { id: 'my_presence', label: 'سهم من' },
   { id: 'created_by_me', label: 'ثبت‌شده توسط من' },
 ];
 
@@ -144,15 +150,51 @@ export function DongExpensesTab({
             </span>
           </div>
 
-          {/* Filter Pills (RTL End / Left) */}
-          <SegmentedSwitch
-            options={FILTER_OPTIONS}
-            value={filter}
-            onChange={onFilterChange}
-            size="sm"
-            mobileLayout="wrap"
-            ariaLabel="فیلتر هزینه‌ها"
-          />
+          {/* Mobile Compact Pill Filters (< sm) */}
+          <div
+            role="radiogroup"
+            aria-label="فیلتر هزینه‌ها"
+            className="flex w-full flex-nowrap items-center gap-1.5 sm:hidden"
+          >
+            {MOBILE_FILTER_OPTIONS.map((option) => {
+              const isSelected = filter === option.id;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={isSelected}
+                  onClick={() => onFilterChange(option.id)}
+                  className={`inline-flex min-h-10 min-w-0 flex-auto cursor-pointer items-center justify-center gap-1 rounded-full border px-2 py-1.5 text-[11px] whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
+                    isSelected
+                      ? 'border-secondary-70 bg-secondary-70 font-bold text-white shadow-2xs'
+                      : 'border-neutral-20 bg-white font-medium text-primary-80 hover:bg-neutral-10/60'
+                  }`}
+                >
+                  {isSelected && (
+                    <Check
+                      className="size-3 shrink-0"
+                      strokeWidth={2.5}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span>{option.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Desktop Filter Pills (>= sm) */}
+          <div className="hidden sm:block">
+            <SegmentedSwitch
+              options={FILTER_OPTIONS}
+              value={filter}
+              onChange={onFilterChange}
+              size="sm"
+              mobileLayout="wrap"
+              ariaLabel="فیلتر هزینه‌ها"
+            />
+          </div>
         </div>
 
         {/* Expenses Table */}
@@ -164,7 +206,7 @@ export function DongExpensesTab({
           ) : (
             <>
               {/* Mobile 2-Line Touch Cards (< sm, Zero Horizontal Scroll) */}
-              <div className="divide-y divide-neutral-20/70 sm:hidden">
+              <div className="flex flex-col gap-2.5 sm:hidden">
                 {expenses.map((expense, idx) => {
                   const rowNumber = startIndex + idx + 1;
                   return (
@@ -172,27 +214,39 @@ export function DongExpensesTab({
                       key={expense.id}
                       type="button"
                       onClick={() => onOpenExpenseDetails(expense)}
-                      className="flex min-h-16 w-full cursor-pointer flex-col gap-1.5 rounded-lg py-3 text-start transition-colors focus-visible:outline-2 focus-visible:outline-ring active:bg-secondary-10/30"
+                      className="flex min-h-16 w-full cursor-pointer flex-col gap-2.5 rounded-2xl border border-neutral-20/75 bg-neutral-10/25 p-3 text-start transition-colors hover:border-secondary-30 hover:bg-secondary-10/15 focus-visible:outline-2 focus-visible:outline-ring active:scale-[0.99]"
                     >
                       <div className="flex w-full items-center justify-between gap-2">
                         <div className="flex min-w-0 items-center gap-2">
                           <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-lg bg-secondary-10 text-[11px] font-extrabold text-secondary-80 tabular-nums">
                             {toPersianDigits(rowNumber)}
                           </span>
-                          <span className="truncate text-caption font-bold text-primary-80">
+                          <span className="truncate text-xs font-bold text-primary-80">
                             {expense.title}
                           </span>
                         </div>
                         <span className="shrink-0 text-xs font-extrabold text-primary-80 tabular-nums">
-                          {formatNumber(expense.amount)} تومان
+                          {formatNumber(expense.amount)}{' '}
+                          <span className="text-[11px] font-bold text-neutral-70">
+                            تومان
+                          </span>
                         </span>
                       </div>
 
-                      <div className="flex w-full items-center justify-between gap-2 ps-8">
-                        <span className="truncate text-[11px] text-neutral-60">
-                          پرداخت: {expense.payer.name} •{' '}
-                          {toPersianDigits(expense.date)}
-                        </span>
+                      <div className="flex w-full items-center justify-between gap-2 border-t border-neutral-20/60 pt-2">
+                        <div className="flex min-w-0 items-center gap-1.5">
+                          <UserAvatar
+                            name={expense.payer.name}
+                            avatarUrl={expense.payer.avatarUrl}
+                            fallbackAvatarUrl={expense.payer.fallbackAvatarUrl}
+                            size="xs"
+                            className="size-5 shrink-0 ring-1 ring-primary-20/70"
+                          />
+                          <span className="truncate text-[11px] font-medium text-neutral-70">
+                            {expense.payer.name}
+                          </span>
+                        </div>
+
                         <span className="shrink-0 rounded-full bg-secondary-10 px-2.5 py-0.5 text-[11px] font-bold text-secondary-80 tabular-nums">
                           سهم من: {formatNumber(expense.myShare)} ت
                         </span>

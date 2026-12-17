@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { BarChart2, Plus } from 'lucide-react';
 import { EmptyState } from '@/components/custom/empty-state';
 import { ErrorState } from '@/components/custom/error-state';
-import { SegmentedSwitch } from '@/components/custom/segmented-switch';
+import { UnderlineTabs } from '@/components/custom/underline-tabs';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { GroupPageHeader } from '@/components/custom/group-page-header';
@@ -91,7 +91,7 @@ export function PollListView() {
         }
       />
 
-      <div className="flex flex-col gap-8 rounded-3xl border border-secondary-60 p-3 sm:p-6">
+      <div className="flex flex-col gap-4 md:gap-8 md:rounded-3xl md:border md:border-secondary-60 md:p-6">
         {isPending ? (
           <PollListSkeleton />
         ) : isError ? (
@@ -114,7 +114,7 @@ export function PollListView() {
           <>
             {/* Mobile Switcher: Active vs Closed (< sm) */}
             <div className="flex flex-col gap-4 sm:hidden">
-              <SegmentedSwitch
+              <UnderlineTabs
                 options={[
                   {
                     id: 'active',
@@ -127,9 +127,6 @@ export function PollListView() {
                 ]}
                 value={mobileStatusTab}
                 onChange={setMobileStatusTab}
-                size="sm"
-                equalGrid
-                fullWidth
                 ariaLabel="وضعیت نظرسنجی‌ها"
               />
 

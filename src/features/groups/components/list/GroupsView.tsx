@@ -335,7 +335,7 @@ export function GroupsView() {
   }
 
   return (
-    <div className="@container flex w-full flex-col gap-5 rounded-2xl border border-primary-70 bg-white p-3.5 sm:gap-6 sm:rounded-3xl sm:p-6">
+    <div className="@container flex w-full flex-col gap-5 sm:gap-6 md:rounded-3xl md:border md:border-primary-70 md:bg-white md:p-6">
       {/* Top Action & Filter Tabs Bar */}
       <div className="flex items-center justify-between gap-2.5">
         <Button

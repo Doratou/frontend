@@ -37,7 +37,7 @@ function GroupWorldBackdrop({ groupId }: { groupId?: string }) {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-0 overflow-hidden bg-linear-to-b from-secondary-10/40 via-white to-white"
+      className="pointer-events-none absolute inset-0 z-0 hidden overflow-hidden bg-linear-to-b from-secondary-10/40 via-white to-white md:block"
     >
       <div
         className="absolute inset-x-0 top-0 h-56 overflow-hidden"

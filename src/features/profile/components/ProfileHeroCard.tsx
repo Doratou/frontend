@@ -10,6 +10,7 @@ import {
   User,
 } from 'lucide-react';
 import { differenceInMonths } from 'date-fns-jalali';
+import doratoCoinIcon from '@/assets/profile/dorato-coin.png';
 import friendInviteIcon from '@/assets/profile/friend-invite.webp';
 import { toast } from '@/components/custom/toast';
 import { Button } from '@/components/ui/button';
@@ -30,9 +31,11 @@ export interface ProfileHeroCardProps {
   friendCode: string | null;
   isUploadingAvatar?: boolean;
   isRegeneratingFriendCode?: boolean;
+  walletBalance?: number;
   avatarInputRef?: React.RefObject<HTMLInputElement | null>;
   onAvatarChange: (file: File) => void;
   onRefreshFriendCode: () => void;
+  onIncreaseTokens?: () => void;
 }
 
 const ROLE_ICONS: Record<ProfileRole, typeof User> = {
@@ -112,9 +115,11 @@ export function ProfileHeroCard({
   friendCode,
   isUploadingAvatar = false,
   isRegeneratingFriendCode = false,
+  walletBalance,
   avatarInputRef,
   onAvatarChange,
   onRefreshFriendCode,
+  onIncreaseTokens,
 }: ProfileHeroCardProps) {
   const internalInputRef = useRef<HTMLInputElement>(null);
   const inputRef = avatarInputRef ?? internalInputRef;
@@ -185,7 +190,7 @@ export function ProfileHeroCard({
   return (
     <section
       aria-label="اطلاعات اصلی پروفایل"
-      className="relative flex flex-col overflow-hidden rounded-[20px] border border-white bg-white shadow-[0_4px_18px_rgba(58,53,135,0.05)] transition-shadow duration-200 hover:shadow-[0_8px_24px_rgba(58,53,135,0.08)]"
+      className="relative flex flex-col overflow-hidden rounded-[20px] border border-primary-20/80 bg-white shadow-[0_4px_18px_rgba(58,53,135,0.05)] transition-shadow duration-200 hover:shadow-[0_8px_24px_rgba(58,53,135,0.08)] md:border-white"
     >
       <ProfileAuroraBanner />
 
@@ -230,31 +235,62 @@ export function ProfileHeroCard({
         disabled={isUploadingAvatar}
         onClick={() => inputRef.current?.click()}
         aria-label="تغییر تصویر پروفایل"
-        className="absolute start-[76px] top-[79px] z-20 flex size-[30px] cursor-pointer touch-manipulation items-center justify-center rounded-full border-[3px] border-white bg-primary-60 text-white shadow-sm transition-[background-color,transform] hover:scale-105 hover:bg-primary-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-95 disabled:cursor-not-allowed disabled:opacity-75 sm:start-[96px] sm:top-[111px] sm:size-[34px]"
+        className="absolute start-[76px] top-[79px] z-20 flex size-[30px] cursor-pointer touch-manipulation items-center justify-center rounded-full border border-primary-20 bg-white text-primary-60 shadow-sm transition-[background-color,transform] hover:scale-105 hover:bg-primary-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-95 disabled:cursor-not-allowed disabled:opacity-75 sm:start-[96px] sm:top-[111px] sm:size-[34px] sm:border-[3px] sm:border-white sm:bg-primary-60 sm:text-white sm:hover:bg-primary-70"
       >
         {isUploadingAvatar ? (
-          <Spinner aria-hidden="true" className="size-3.5 text-white" />
+          <Spinner aria-hidden="true" className="size-3.5 text-current" />
         ) : (
           <Camera aria-hidden="true" className="size-3.5 sm:size-4" />
         )}
       </button>
 
+      {/* Mobile Token Balance Badge */}
+      {typeof walletBalance === 'number' && (
+        <button
+          type="button"
+          onClick={onIncreaseTokens}
+          aria-label={`موجودی: ${formatNumber(walletBalance)} توکن`}
+          className="absolute end-3.5 top-[24px] z-20 inline-flex cursor-pointer touch-manipulation items-center gap-2 rounded-full border border-[#f5ca5d] bg-linear-to-b from-[#ffebaa] via-[#f8d06b] to-[#ecc04e] py-1 ps-3 pe-1.5 text-xs font-extrabold text-[#6b4608] shadow-[0_4px_14px_rgba(20,16,66,0.24),inset_0_1px_0_rgba(255,255,255,0.75)] transition-[filter,transform] hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-97 sm:end-6 sm:top-[48px] lg:hidden"
+        >
+          <span className="tabular-nums">
+            {formatNumber(walletBalance)} توکن
+          </span>
+          <img
+            src={doratoCoinIcon}
+            alt=""
+            aria-hidden="true"
+            width={24}
+            height={24}
+            className="size-6 shrink-0 rounded-full object-contain drop-shadow-[0_1px_3px_rgba(107,70,8,0.35)]"
+          />
+        </button>
+      )}
+
       {/* Hero Body */}
-      <div className="relative z-10 flex flex-col gap-3 px-4 pt-[82px] pb-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:ps-[138px] sm:pe-6 sm:pt-[118px] sm:pb-3">
-        <div className="flex min-w-0 flex-col gap-1.5 ps-[100px] sm:ps-0">
-          <div className="flex flex-wrap items-center justify-between gap-2.5 sm:justify-start">
-            <h2 className="max-w-full truncate text-heading-3 leading-[36px] font-bold text-primary-80">
+      <div className="relative z-10 flex flex-col gap-3 px-4 pt-[116px] pb-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:ps-[138px] sm:pe-6 sm:pt-[118px] sm:pb-3">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="max-w-full truncate text-heading-mobile-2 leading-8 font-bold text-primary-80 sm:text-heading-3 sm:leading-[36px]">
               <bdi>{displayName}</bdi>
             </h2>
-            <span className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-[8px] border-[1.5px] border-primary-60 bg-primary-10 px-3 text-caption font-semibold text-primary-60">
-              <RoleIcon aria-hidden="true" className="size-4 shrink-0" />
+            <span className="inline-flex h-6 shrink-0 items-center justify-center gap-1 rounded-md bg-primary-10 px-2 text-caption font-semibold text-primary-70 sm:h-8 sm:gap-1.5 sm:rounded-[8px] sm:border-[1.5px] sm:border-primary-60 sm:px-3 sm:text-primary-60">
+              <RoleIcon
+                aria-hidden="true"
+                className="size-3.5 shrink-0 sm:size-4"
+              />
               <span>{roleLabel}</span>
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-caption leading-[18px] text-neutral-70">
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-caption leading-[18px] text-neutral-70 sm:gap-x-2">
             {milestone.monthYear && (
-              <span>عضو از {milestone.monthYear}</span>
+              <span className="inline-flex items-center gap-1">
+                <RoleIcon
+                  aria-hidden="true"
+                  className="size-3.5 shrink-0 text-neutral-60 sm:hidden"
+                />
+                <span>عضو از {milestone.monthYear}</span>
+              </span>
             )}
             {milestone.monthYear && (
               <span aria-hidden="true" className="text-neutral-40">

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { EmptyState } from '@/components/custom/empty-state';
 import { SegmentedSwitch } from '@/components/custom/segmented-switch';
+import { UnderlineTabs } from '@/components/custom/underline-tabs';
 import { TextField } from '@/components/custom/text-field';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -170,15 +171,26 @@ export function AlbumDetailView({
             containerClassName="w-full sm:max-w-xs"
           />
 
-          <SegmentedSwitch
-            options={KIND_OPTIONS}
-            value={kindFilter}
-            onChange={onKindFilterChange}
-            size="md"
-            role="radiogroup"
-            ariaLabel="فیلتر نوع فایل"
-            className="self-start sm:self-center"
-          />
+          <div className="w-full sm:hidden">
+            <UnderlineTabs
+              options={KIND_OPTIONS}
+              value={kindFilter}
+              onChange={onKindFilterChange}
+              role="radiogroup"
+              ariaLabel="فیلتر نوع فایل"
+            />
+          </div>
+
+          <div className="hidden sm:block sm:self-center">
+            <SegmentedSwitch
+              options={KIND_OPTIONS}
+              value={kindFilter}
+              onChange={onKindFilterChange}
+              size="md"
+              role="radiogroup"
+              ariaLabel="فیلتر نوع فایل"
+            />
+          </div>
         </div>
       )}
 

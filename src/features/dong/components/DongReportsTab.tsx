@@ -120,7 +120,7 @@ export const DongReportsTab: React.FC<DongReportsTabProps> = ({
         <DropdownMenu>
           <DropdownMenuTrigger
             aria-label="حالت نمایش گزارش بدهی"
-            className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg! border border-secondary-30 bg-white px-3 text-button-sm font-bold text-primary-80 shadow-2xs transition-colors hover:bg-secondary-10/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg! border border-secondary-60 bg-secondary-10/35 px-3 text-button-sm font-bold text-secondary-80 shadow-2xs transition-colors hover:bg-secondary-10/55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <ListFilter
               className="size-4 shrink-0 text-secondary-70"
@@ -128,7 +128,7 @@ export const DongReportsTab: React.FC<DongReportsTabProps> = ({
             />
             <span className="whitespace-nowrap">{activeGraphTypeLabel}</span>
             <ChevronDown
-              className="size-4 shrink-0 text-neutral-50"
+              className="size-4 shrink-0 text-secondary-70"
               aria-hidden="true"
             />
           </DropdownMenuTrigger>

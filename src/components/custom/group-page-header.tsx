@@ -64,18 +64,18 @@ export function GroupPageHeader({
   return (
     <header
       className={cn(
-        'flex items-center justify-between gap-3 rounded-2xl border border-secondary-60/35 bg-secondary-10/75 px-3 py-2.5 backdrop-blur-md sm:px-4 sm:py-3',
+        'flex items-center justify-between gap-3 px-0.5 py-1 md:rounded-2xl md:border md:border-secondary-60/35 md:bg-secondary-10/75 md:px-4 md:py-3 md:backdrop-blur-md',
         className,
       )}
     >
-      <div className="flex min-w-0 items-center gap-3">
-        {/* On mobile (< md): Hamburger menu button to open sidebar drawer */}
+      <div className="flex min-w-0 items-center gap-2.5 md:gap-3">
+        {/* On mobile (< md): Rounded dark-teal squircle hamburger menu button */}
         {showMenuOnMobile && (
           <button
             type="button"
             onClick={handleMenuClick}
             aria-label="باز کردن منو"
-            className="m-0 grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl border-0 bg-secondary-70 text-white transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-60 md:hidden"
+            className="m-0 grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg border-0 bg-secondary-70 text-white shadow-xs transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-60 md:hidden"
           >
             <Menu className="pointer-events-none size-5 stroke-[1.8]" />
           </button>
@@ -96,7 +96,7 @@ export function GroupPageHeader({
 
         <h1
           className={cn(
-            'truncate text-heading-mobile-2 text-secondary-80 sm:text-heading-4',
+            'truncate text-lg font-extrabold text-secondary-80 md:text-heading-4 md:font-bold',
             titleClassName,
           )}
         >

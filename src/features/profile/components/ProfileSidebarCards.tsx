@@ -1,5 +1,12 @@
 import { useId, useState } from 'react';
-import { Bell, ChevronDown, LogOut, Send, Trash2, type LucideIcon } from 'lucide-react';
+import {
+  Bell,
+  ChevronDown,
+  LogOut,
+  Send,
+  Trash2,
+  type LucideIcon,
+} from 'lucide-react';
 import telegramIcon from '@/assets/profile/telegram.svg';
 import { ConfirmDialog } from '@/components/custom/confirm-dialog';
 import { LoadingButton } from '@/components/custom/loading-button';
@@ -144,19 +151,21 @@ export interface ProfileSettingsCardProps {
     key: K,
     value: ProfilePreferences[K],
   ) => void;
+  forceExpanded?: boolean;
 }
 
 export function ProfileSettingsCard({
   preferences,
   isTelegramConnected,
   onChangePreference,
+  forceExpanded = false,
 }: ProfileSettingsCardProps) {
   const [isMobileExpanded, setIsMobileExpanded] = useState(false);
 
   return (
     <section
       aria-label="تنظیمات"
-      className="flex h-full flex-col rounded-[20px] border border-white bg-white p-[17px] shadow-[0_4px_18px_rgba(58,53,135,0.05)] transition-shadow duration-200 hover:shadow-[0_8px_24px_rgba(58,53,135,0.08)] sm:p-5"
+      className="flex h-full flex-col rounded-[20px] border border-primary-20/80 bg-white p-[17px] shadow-[0_4px_18px_rgba(58,53,135,0.05)] transition-shadow duration-200 hover:shadow-[0_8px_24px_rgba(58,53,135,0.08)] sm:p-5 md:border-white"
     >
       <div className="relative flex items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-0.5 md:pb-2">
@@ -168,30 +177,32 @@ export function ProfileSettingsCard({
           </p>
         </div>
 
-        <Button
-          type="button"
-          variant="outline"
-          size="icon-md"
-          radius="full"
-          aria-expanded={isMobileExpanded}
-          aria-label={isMobileExpanded ? 'بستن تنظیمات' : 'نمایش تنظیمات'}
-          onClick={() => setIsMobileExpanded((open) => !open)}
-          className="size-8.5 shrink-0 cursor-pointer border-primary-20 bg-primary-10/70 text-primary-70 after:absolute after:inset-0 hover:bg-primary-10 md:hidden md:after:hidden"
-        >
-          <ChevronDown
-            aria-hidden="true"
-            className={cn(
-              'size-4 transition-transform duration-200 motion-reduce:transition-none',
-              isMobileExpanded && 'rotate-180',
-            )}
-          />
-        </Button>
+        {!forceExpanded && (
+          <Button
+            type="button"
+            variant="outline"
+            size="icon-md"
+            radius="full"
+            aria-expanded={isMobileExpanded}
+            aria-label={isMobileExpanded ? 'بستن تنظیمات' : 'نمایش تنظیمات'}
+            onClick={() => setIsMobileExpanded((open) => !open)}
+            className="size-8.5 shrink-0 cursor-pointer border-primary-20 bg-primary-10/70 text-primary-70 after:absolute after:inset-0 hover:bg-primary-10 md:hidden md:after:hidden"
+          >
+            <ChevronDown
+              aria-hidden="true"
+              className={cn(
+                'size-4 transition-transform duration-200 motion-reduce:transition-none',
+                isMobileExpanded && 'rotate-180',
+              )}
+            />
+          </Button>
+        )}
       </div>
 
       <div
         className={cn(
           'flex-col pt-2 md:pt-0',
-          isMobileExpanded ? 'flex' : 'hidden md:flex',
+          forceExpanded || isMobileExpanded ? 'flex' : 'hidden md:flex',
         )}
       >
         <SettingsToggleRow
@@ -245,7 +256,7 @@ export function ProfileAccountActionsCard({
     <>
       <section
         aria-label="عملیات حساب کاربری"
-        className="grid grid-cols-1 rounded-[20px] border border-white bg-white p-[17px] shadow-[0_4px_18px_rgba(58,53,135,0.05)] transition-shadow duration-200 hover:shadow-[0_8px_24px_rgba(58,53,135,0.08)] md:grid-cols-2 md:p-5"
+        className="grid grid-cols-1 rounded-[20px] border border-primary-20/80 bg-white p-[17px] shadow-[0_4px_18px_rgba(58,53,135,0.05)] transition-shadow duration-200 hover:shadow-[0_8px_24px_rgba(58,53,135,0.08)] md:grid-cols-2 md:border-white md:p-5"
       >
         <div className="flex flex-col gap-3 pb-3.5 sm:flex-row sm:items-center sm:justify-between md:pe-5 md:pb-0">
           <div className="flex min-w-0 items-center gap-3">
