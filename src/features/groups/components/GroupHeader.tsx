@@ -158,25 +158,29 @@ export function GroupHeader({
             {description}
           </p>
 
-          <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
+          <div
+            dir="rtl"
+            className="flex shrink-0 items-center gap-1.5 whitespace-nowrap"
+          >
             <StatusChip status={status} label={statusLabel} />
 
-            <span className="flex h-6.5 items-center justify-center gap-1.5 overflow-hidden rounded-full border border-[#14b8a6] bg-white px-2.5 py-1 text-[#005249]">
+            <span
+              className={`inline-flex h-6.5 items-center justify-center gap-1.5 rounded-full px-2.5 text-xs font-semibold ${
+                isPremium
+                  ? 'bg-[#fff3d6] text-[#996300]'
+                  : 'bg-[#e6faf7] text-[#006b5f]'
+              }`}
+            >
               {isPremium ? (
-                <Crown className="pointer-events-none size-3.5 stroke-[1.8] text-[#d0901d]" />
+                <Crown className="pointer-events-none size-3.5 shrink-0 stroke-[1.9] text-[#d0901d]" />
               ) : (
-                <Leaf className="pointer-events-none size-3.5 stroke-[1.8] text-[#14b8a6]" />
+                <Leaf className="pointer-events-none size-3.5 shrink-0 stroke-[1.9] text-[#018576]" />
               )}
-              <span
-                dir="auto"
-                className="text-center text-xs leading-4.5 font-medium text-[#005249]"
-              >
-                {typeLabel}
-              </span>
+              <span dir="auto">{typeLabel}</span>
             </span>
           </div>
 
-          <div className="flex shrink-0 items-center pt-0.5 whitespace-nowrap">
+          <div className="flex shrink-0 items-center pt-2 whitespace-nowrap">
             <GroupMemberStack
               members={members}
               maxVisibleMembers={maxVisibleMembers}
@@ -186,14 +190,27 @@ export function GroupHeader({
         </div>
 
         <div className="relative z-1 flex h-full w-35 shrink-0 items-start pt-4.5 pr-4.5 pb-4 pl-1.5">
-          <div className="flex size-26 shrink-0 overflow-hidden rounded-2xl border border-[#14b8a6] bg-[#fcfcff] p-0.75 shadow-[0_3px_6px_-1px_rgba(0,0,0,0.10)]">
-            <img
-              src={groupPhotoSrc}
-              alt={title}
-              onError={onGroupPhotoError}
-              draggable={false}
-              className="size-full rounded-xl object-cover"
-            />
+          <div className="relative shrink-0">
+            <div
+              className={`flex size-26 overflow-hidden rounded-[20px] border-2 bg-[#fcfcff] p-1 shadow-[0_3px_6px_-1px_rgba(0,0,0,0.10)] ${
+                isPremium
+                  ? 'border-white ring-2 ring-[#d0901d]'
+                  : 'border-[#14b8a6]'
+              }`}
+            >
+              <img
+                src={groupPhotoSrc}
+                alt={title}
+                onError={onGroupPhotoError}
+                draggable={false}
+                className="size-full rounded-[14px] object-cover"
+              />
+            </div>
+            {isPremium && (
+              <span className="absolute -bottom-2 left-1/2 flex -translate-x-1/2 items-center rounded-full bg-[#d0901d] px-2.5 py-0.5 text-[11px] leading-4 font-bold whitespace-nowrap text-white shadow-xs ring-2 ring-white">
+                Pro
+              </span>
+            )}
           </div>
         </div>
       </div>

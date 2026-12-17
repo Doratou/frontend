@@ -8,7 +8,185 @@ import {
   Wallet,
   type LucideIcon,
 } from 'lucide-react';
-import type { NotificationCategory } from './types';
+import type {
+  NotificationCategory,
+  NotificationEventPolicy,
+  NotificationPlatform,
+} from './types';
+
+export const NOTIFICATION_PLATFORM_META: Record<
+  NotificationPlatform,
+  { label: string; description: string }
+> = {
+  WEBSOCKET: {
+    label: 'اعلانات وب‌سایت',
+    description: 'اعلانات لحظه‌ای و فهرست اعلانات داخل برنامه',
+  },
+  TELEGRAM: {
+    label: 'تلگرام',
+    description: 'ارسال اعلانات از طریق ربات تلگرام دوراتو',
+  },
+};
+
+/**
+ * Mirrors backend notification_policy.go:
+ * - WEBSOCKET: 17 supported (12 toggleable, 5 mandatory)
+ * - TELEGRAM: 9 supported (5 toggleable, 4 mandatory)
+ */
+export const NOTIFICATION_EVENT_POLICIES: readonly NotificationEventPolicy[] = [
+  // Mandatory across both WEBSOCKET & TELEGRAM
+  {
+    event: 'settlement.paid',
+    category: 'wallet',
+    label: 'پرداخت تسویه‌حساب',
+    description: 'ثبت پرداخت دنگ یا تسویه مالی در اکیپ',
+    platforms: ['WEBSOCKET', 'TELEGRAM'],
+    mandatoryOn: ['WEBSOCKET', 'TELEGRAM'],
+  },
+  {
+    event: 'settlement.debt_reminder',
+    category: 'wallet',
+    label: 'یادآوری بدهی تسویه',
+    description: 'یادآوری بدهی‌های در انتظار پرداخت',
+    platforms: ['WEBSOCKET', 'TELEGRAM'],
+    mandatoryOn: ['WEBSOCKET', 'TELEGRAM'],
+  },
+  {
+    event: 'settlement.review_reminder',
+    category: 'wallet',
+    label: 'یادآوری بررسی رسید',
+    description: 'یادآوری رسیدهای در انتظار تأیید شما',
+    platforms: ['WEBSOCKET', 'TELEGRAM'],
+    mandatoryOn: ['WEBSOCKET', 'TELEGRAM'],
+  },
+  {
+    event: 'group.announcement',
+    category: 'announcement',
+    label: 'اطلاعیه اکیپ',
+    description: 'اعلان‌های مهم ادمین اکیپ برای همه اعضا',
+    platforms: ['WEBSOCKET', 'TELEGRAM'],
+    mandatoryOn: ['WEBSOCKET', 'TELEGRAM'],
+  },
+  // Mandatory on WEBSOCKET only
+  {
+    event: 'token.price_updated',
+    category: 'wallet',
+    label: 'تغییر قیمت توکن',
+    description: 'به‌روزرسانی لحظه‌ای نرخ توکن و کیف پول',
+    platforms: ['WEBSOCKET'],
+    mandatoryOn: ['WEBSOCKET'],
+  },
+
+  // Toggleable on both WEBSOCKET & TELEGRAM
+  {
+    event: 'group.invite_received',
+    category: 'join_request',
+    label: 'دعوت به اکیپ',
+    description: 'دریافت دعوت‌نامه عضویت در اکیپ جدید',
+    platforms: ['WEBSOCKET', 'TELEGRAM'],
+    mandatoryOn: [],
+  },
+  {
+    event: 'friend_request.received',
+    category: 'friend_request',
+    label: 'درخواست دوستی جدید',
+    description: 'وقتی کاربری برای شما درخواست دوستی می‌فرستد',
+    platforms: ['WEBSOCKET', 'TELEGRAM'],
+    mandatoryOn: [],
+  },
+  {
+    event: 'friend_request.responded',
+    category: 'friend_request',
+    label: 'پاسخ درخواست دوستی',
+    description: 'وقتی درخواست دوستی شما پذیرفته یا رد می‌شود',
+    platforms: ['WEBSOCKET', 'TELEGRAM'],
+    mandatoryOn: [],
+  },
+  {
+    event: 'poll.created',
+    category: 'poll',
+    label: 'نظرسنجی جدید',
+    description: 'ایجاد نظرسنجی تازه در اکیپ',
+    platforms: ['WEBSOCKET', 'TELEGRAM'],
+    mandatoryOn: [],
+  },
+  {
+    event: 'admin_report.answered',
+    category: 'announcement',
+    label: 'پاسخ پشتیبانی',
+    description: 'پاسخ ادمین به گزارش یا تیکت شما',
+    platforms: ['WEBSOCKET', 'TELEGRAM'],
+    mandatoryOn: [],
+  },
+
+  // Toggleable on WEBSOCKET only
+  {
+    event: 'group.member_joined',
+    category: 'join_request',
+    label: 'عضویت عضو جدید',
+    description: 'پیوستن عضو تازه به اکیپ‌های شما',
+    platforms: ['WEBSOCKET'],
+    mandatoryOn: [],
+  },
+  {
+    event: 'group.member_left',
+    category: 'join_request',
+    label: 'خروج عضو از اکیپ',
+    description: 'خروج یکی از اعضا از اکیپ',
+    platforms: ['WEBSOCKET'],
+    mandatoryOn: [],
+  },
+  {
+    event: 'poll.closed',
+    category: 'poll',
+    label: 'پایان نظرسنجی',
+    description: 'بسته‌شدن نظرسنجی و اعلام نتیجه',
+    platforms: ['WEBSOCKET'],
+    mandatoryOn: [],
+  },
+  {
+    event: 'draw.created',
+    category: 'lottery',
+    label: 'قرعه‌کشی جدید',
+    description: 'ایجاد قرعه‌کشی تازه در اکیپ',
+    platforms: ['WEBSOCKET'],
+    mandatoryOn: [],
+  },
+  {
+    event: 'draw.result',
+    category: 'lottery',
+    label: 'نتیجه قرعه‌کشی',
+    description: 'اعلام برنده و نتیجه قرعه‌کشی',
+    platforms: ['WEBSOCKET'],
+    mandatoryOn: [],
+  },
+  {
+    event: 'checklist.updated',
+    category: 'checklist',
+    label: 'تغییرات چک‌لیست',
+    description: 'به‌روزرسانی موارد چک‌لیست اکیپ',
+    platforms: ['WEBSOCKET'],
+    mandatoryOn: [],
+  },
+  {
+    event: 'hamyar.trip_suggestion_ready',
+    category: 'checklist',
+    label: 'پیشنهاد سفر همیار',
+    description: 'آماده‌شدن لیست وسایل و پیشنهادهای سفر',
+    platforms: ['WEBSOCKET'],
+    mandatoryOn: [],
+  },
+];
+
+export function isMandatoryNotificationEvent(
+  platform: NotificationPlatform,
+  event: string,
+): boolean {
+  const policy = NOTIFICATION_EVENT_POLICIES.find(
+    (entry) => entry.event === event,
+  );
+  return policy ? policy.mandatoryOn.includes(platform) : false;
+}
 
 export interface NotificationCategoryMeta {
   label: string;

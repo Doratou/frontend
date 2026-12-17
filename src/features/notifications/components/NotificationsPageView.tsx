@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useParams, useSearchParams } from 'react-router';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { getApiErrorMessage } from '@/lib/api/error';
@@ -6,9 +7,14 @@ import {
   useMarkAllNotificationsRead,
   useNotificationsInfiniteQuery,
 } from '../hooks/use-notifications';
+import {
+  countTotalDisabledEvents,
+  useNotificationPreferencesStore,
+} from '../stores/notification-preferences-store';
 import type { NotificationItem } from '../types';
 import { NotificationDetails } from './NotificationDetails';
 import { NotificationList } from './NotificationList';
+import { NotificationSettingsDialog } from './NotificationSettingsDialog';
 
 export function NotificationsPageView({
   groupId: propGroupId,
@@ -18,7 +24,10 @@ export function NotificationsPageView({
   const { groupId: paramGroupId } = useParams<{ groupId?: string }>();
   const groupId = propGroupId ?? paramGroupId;
   const [searchParams, setSearchParams] = useSearchParams();
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const isDesktop = useMediaQuery('(min-width: 1024px)');
+  const overrides = useNotificationPreferencesStore((state) => state.overrides);
+  const disabledSettingsCount = countTotalDisabledEvents(overrides);
 
   const {
     items,
@@ -79,6 +88,7 @@ export function NotificationsPageView({
           items={items}
           unreadCount={unreadCount}
           selectedId={activeNotification?.id ?? null}
+          disabledSettingsCount={disabledSettingsCount}
           isLoading={isLoading}
           isError={isError}
           errorMessage={
@@ -93,6 +103,7 @@ export function NotificationsPageView({
           isMarkingAllRead={markAllReadMutation.isPending}
           onSelect={handleSelect}
           onMarkAllRead={handleMarkAllRead}
+          onOpenSettings={() => setIsSettingsOpen(true)}
           onLoadMore={() => void fetchNextPage()}
           onRetry={() => void refetch()}
         />
@@ -112,6 +123,11 @@ export function NotificationsPageView({
           onDelete={handleDelete}
         />
       </div>
+
+      <NotificationSettingsDialog
+        open={isSettingsOpen}
+        onOpenChange={setIsSettingsOpen}
+      />
     </div>
   );
 }

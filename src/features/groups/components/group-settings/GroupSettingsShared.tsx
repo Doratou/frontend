@@ -16,8 +16,11 @@ export function StatusChip({
 
   if (status === 'SETTLING') {
     return (
-      <span className="inline-flex h-6.5 items-center gap-1.5 rounded-full border border-info-40 bg-info-10/95 px-2.5 text-caption font-medium text-info-50">
-        <Wallet className="size-3.5 text-info-50" aria-hidden="true" />
+      <span
+        dir="rtl"
+        className="inline-flex h-6.5 items-center gap-1.5 rounded-full bg-info-10 px-2.5 text-caption font-semibold text-info-50"
+      >
+        <Wallet className="size-3.5 shrink-0 text-info-50" aria-hidden="true" />
         <span dir="auto">{resolvedLabel}</span>
       </span>
     );
@@ -25,16 +28,25 @@ export function StatusChip({
 
   if (status === 'CLOSED' || status === 'ARCHIVED') {
     return (
-      <span className="inline-flex h-6.5 items-center gap-1 rounded-full border border-primary-30 bg-white/95 px-2.5 text-caption font-medium text-primary-70">
-        <Archive className="size-3.5 text-primary-60" aria-hidden="true" />
+      <span
+        dir="rtl"
+        className="inline-flex h-6.5 items-center gap-1.5 rounded-full bg-primary-10 px-2.5 text-caption font-semibold text-primary-70"
+      >
+        <Archive
+          className="size-3.5 shrink-0 text-primary-60"
+          aria-hidden="true"
+        />
         <span dir="auto">{resolvedLabel}</span>
       </span>
     );
   }
 
   return (
-    <span className="inline-flex h-6.5 items-center gap-1.5 rounded-full border border-secondary-60 bg-white/95 px-2.5 text-caption font-medium text-secondary-80">
-      <span className="size-2 rounded-full bg-success-40" />
+    <span
+      dir="rtl"
+      className="inline-flex h-6.5 items-center gap-1.5 rounded-full bg-[#e8f8ee] px-2.5 text-caption font-semibold text-[#16794c]"
+    >
+      <span className="size-2 shrink-0 rounded-full bg-[#22a963]" />
       <span dir="auto">{resolvedLabel}</span>
     </span>
   );

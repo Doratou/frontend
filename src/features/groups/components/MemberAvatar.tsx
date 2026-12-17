@@ -61,7 +61,7 @@ export function GroupMemberStack({
   members,
   maxVisibleMembers = 3,
   onMembersClick,
-  overflowSizeClass = 'h-7 min-w-7 px-2 text-[11px]',
+  overflowSizeClass = 'size-7 text-[10px]',
 }: {
   members: GroupHeaderMember[];
   maxVisibleMembers?: number;
@@ -109,7 +109,7 @@ export function GroupMemberStack({
           aria-label="مشاهده اعضای گروه در تنظیمات"
           title="مشاهده اعضای گروه در تنظیمات"
           style={{ zIndex: 1 }}
-          className={`relative mr-1.5 flex ${overflowSizeClass} shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#14b8a6]/70 bg-[#ebfffd] font-bold whitespace-nowrap text-[#005249] shadow-2xs ring-2 ring-white transition-all select-none hover:scale-105 hover:bg-[#d4f9f4] active:scale-95`}
+          className={`relative mr-1.5 flex ${overflowSizeClass} shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#14b8a6]/65 bg-[#e6faf7] leading-none font-bold whitespace-nowrap text-[#005249] tabular-nums shadow-2xs ring-2 ring-white transition-all select-none hover:scale-105 hover:bg-[#d4f9f4] active:scale-95`}
         >
           +{formatNumber(extraMembersCount)}
         </button>

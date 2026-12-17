@@ -5,6 +5,7 @@ import type {
   NotificationCategory,
   NotificationInviter,
   NotificationItem,
+  NotificationPreferenceItem,
   NotificationsPageResult,
   SyncNotificationsResult,
   UnreadCountResult,
@@ -49,6 +50,38 @@ export const markReadDtoSchema = z.object({
 export const deleteNotificationDtoSchema = z.object({
   deleted: z.boolean(),
 });
+
+export const notificationPlatformSchema = z.enum(['WEBSOCKET', 'TELEGRAM']);
+
+export const notificationPreferenceItemDtoSchema = z.object({
+  platform: notificationPlatformSchema,
+  event: z.string().min(1),
+  enabled: z.boolean(),
+  mandatory: z.boolean().optional(),
+});
+
+export const notificationPreferencesListDtoSchema = z.union([
+  z.array(notificationPreferenceItemDtoSchema),
+  z
+    .object({
+      items: z.array(notificationPreferenceItemDtoSchema),
+    })
+    .transform((value) => value.items),
+  z
+    .object({
+      preferences: z.array(notificationPreferenceItemDtoSchema),
+    })
+    .transform((value) => value.preferences),
+]);
+
+export const notificationPreferenceSingleDtoSchema = z.union([
+  notificationPreferenceItemDtoSchema,
+  z
+    .object({
+      preference: notificationPreferenceItemDtoSchema,
+    })
+    .transform((value) => value.preference),
+]);
 
 export const wsEnvelopeSchema = z.object({
   id: z.union([z.string(), z.number()]).nullable().optional(),
@@ -484,4 +517,15 @@ export function mapMarkReadDto(
     lastReadId: dto.last_read_id,
     unreadCount: dto.unread_count,
   };
+}
+
+export function mapNotificationPreferencesDto(
+  items: z.infer<typeof notificationPreferencesListDtoSchema>,
+): NotificationPreferenceItem[] {
+  return items.map((item) => ({
+    platform: item.platform,
+    event: item.event,
+    enabled: item.enabled,
+    mandatory: item.mandatory,
+  }));
 }

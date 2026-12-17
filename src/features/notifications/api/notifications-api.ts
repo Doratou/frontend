@@ -4,6 +4,8 @@ import { env } from '@/lib/api/env';
 import type {
   GetNotificationsParams,
   MarkReadResult,
+  NotificationPlatform,
+  NotificationPreferenceItem,
   NotificationsPageResult,
   SyncNotificationsResult,
   UnreadCountResult,
@@ -11,10 +13,13 @@ import type {
 import {
   deleteNotificationDtoSchema,
   mapMarkReadDto,
+  mapNotificationPreferencesDto,
   mapNotificationsListDto,
   mapSyncNotificationsDto,
   mapUnreadCountDto,
   markReadDtoSchema,
+  notificationPreferenceSingleDtoSchema,
+  notificationPreferencesListDtoSchema,
   notificationsListDtoSchema,
   syncNotificationsDtoSchema,
   unreadCountDtoSchema,
@@ -107,6 +112,78 @@ export function deleteNotificationById(
       { signal },
     );
     unwrapEnvelope(response.data, deleteNotificationDtoSchema);
+  });
+}
+
+export function getNotificationPreferences(
+  platform?: NotificationPlatform,
+  signal?: AbortSignal,
+): Promise<NotificationPreferenceItem[]> {
+  return withNotificationError(async () => {
+    const response = await apiClient.get<unknown>(
+      '/notifications/preferences',
+      {
+        params: platform ? { platform } : undefined,
+        signal,
+      },
+    );
+    return mapNotificationPreferencesDto(
+      unwrapEnvelope(response.data, notificationPreferencesListDtoSchema),
+    );
+  });
+}
+
+export function upsertNotificationPreference(
+  {
+    platform,
+    event,
+    enabled,
+  }: {
+    platform: NotificationPlatform;
+    event: string;
+    enabled: boolean;
+  },
+  signal?: AbortSignal,
+): Promise<NotificationPreferenceItem> {
+  return withNotificationError(async () => {
+    const response = await apiClient.put<unknown>(
+      `/notifications/preferences/${encodeURIComponent(platform)}/${encodeURIComponent(event)}`,
+      { enabled },
+      { signal },
+    );
+    return unwrapEnvelope(response.data, notificationPreferenceSingleDtoSchema);
+  });
+}
+
+export function batchUpsertNotificationPreferences(
+  items: Array<{
+    platform: NotificationPlatform;
+    event: string;
+    enabled: boolean;
+  }>,
+  signal?: AbortSignal,
+): Promise<NotificationPreferenceItem[]> {
+  return withNotificationError(async () => {
+    const response = await apiClient.patch<unknown>(
+      '/notifications/preferences',
+      { items },
+      { signal },
+    );
+    return mapNotificationPreferencesDto(
+      unwrapEnvelope(response.data, notificationPreferencesListDtoSchema),
+    );
+  });
+}
+
+export function resetNotificationPreferences(
+  platform?: NotificationPlatform,
+  signal?: AbortSignal,
+): Promise<void> {
+  return withNotificationError(async () => {
+    await apiClient.delete<unknown>('/notifications/preferences', {
+      params: platform ? { platform } : undefined,
+      signal,
+    });
   });
 }
 

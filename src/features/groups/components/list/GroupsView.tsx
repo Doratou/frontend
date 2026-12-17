@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { ChevronDown, Plus, Users } from 'lucide-react';
+import { Check, ChevronDown, ListFilter, Plus, Users } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { EmptyState } from '@/components/custom/empty-state';
 import { ErrorState } from '@/components/custom/error-state';
@@ -10,6 +10,12 @@ import {
   type SegmentedOption,
 } from '@/components/custom/segmented-switch';
 import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import {
   mapArchivedFiltersToQuery,
   mapSortOptionToBackend,
@@ -331,7 +337,7 @@ export function GroupsView() {
   return (
     <div className="@container flex w-full flex-col gap-5 rounded-2xl border border-primary-70 bg-white p-3.5 sm:gap-6 sm:rounded-3xl sm:p-6">
       {/* Top Action & Filter Tabs Bar */}
-      <div className="flex flex-col gap-3 @2xl:flex-row @2xl:items-center @2xl:justify-between">
+      <div className="flex items-center justify-between gap-2.5">
         <Button
           type="button"
           tone="primary"
@@ -339,11 +345,58 @@ export function GroupsView() {
           radius="lg"
           onClick={handleOpenCreate}
           endIcon={<Plus className="size-4" aria-hidden="true" />}
-          className="h-9.5 w-full justify-center text-button-sm @2xl:order-2 @2xl:h-10 @2xl:w-auto @2xl:px-4"
+          className="order-2 h-10 w-auto shrink-0 justify-center px-3.5 text-button-sm font-bold @2xl:px-4"
         >
           ایجاد اکیپ جدید
         </Button>
 
+        {/* Mobile Filter Dropdown */}
+        <div className="order-1 flex @2xl:hidden">
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              aria-label="فیلتر وضعیت اکیپ‌ها"
+              className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg! border border-primary-30 bg-white px-3 text-button-sm font-bold text-primary-80 shadow-2xs transition-colors hover:bg-primary-10/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              <ListFilter
+                className="size-4 shrink-0 text-primary-60"
+                aria-hidden="true"
+              />
+              <span className="whitespace-nowrap">
+                {tabOptions.find((opt) => opt.id === activeTab)?.label ?? 'همه'}
+              </span>
+              <ChevronDown
+                className="size-4 shrink-0 text-neutral-50"
+                aria-hidden="true"
+              />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="w-56 rounded-2xl border-primary-30/80 p-1.5 shadow-xl">
+              {tabOptions.map((option) => {
+                const isSelected = option.id === activeTab;
+                return (
+                  <DropdownMenuItem
+                    key={option.id}
+                    onClick={() => setActiveTab(option.id)}
+                    className={
+                      isSelected
+                        ? 'min-h-11 justify-between rounded-xl bg-primary-10 px-3.5 py-2.5 text-sm font-bold text-primary-80'
+                        : 'min-h-11 justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium text-neutral-70'
+                    }
+                  >
+                    <span>{option.label}</span>
+                    {isSelected ? (
+                      <Check
+                        className="size-4 shrink-0 text-primary-70"
+                        aria-hidden="true"
+                      />
+                    ) : null}
+                  </DropdownMenuItem>
+                );
+              })}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+
+        {/* Desktop Segmented Switch */}
         <SegmentedSwitch
           options={tabOptions}
           value={activeTab}
@@ -351,7 +404,7 @@ export function GroupsView() {
           tone="primary"
           mobileLayout="wrap"
           ariaLabel="فیلتر وضعیت اکیپ‌ها"
-          className="@2xl:order-1 @2xl:w-auto"
+          className="hidden @2xl:order-1 @2xl:inline-flex @2xl:w-auto"
         />
       </div>
 

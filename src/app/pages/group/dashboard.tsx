@@ -4,10 +4,7 @@ import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/stores/auth-store';
 import { GroupHeader } from '@/features/groups/components/GroupHeader';
-import {
-  useGroupBanner,
-  useGroupMobileHeaderMode,
-} from '@/features/groups/banner-presets';
+import { useGroupBanner } from '@/features/groups/banner-presets';
 import { GROUP_HEADER_ASSETS } from '@/features/groups/components/groupHeaderAssets';
 import { GroupHeaderMobile } from '@/features/groups/components/GroupHeaderMobile';
 import type { SettingsSection } from '@/features/groups/components/GroupSettingsDialog';
@@ -88,7 +85,6 @@ export function Component() {
   const { data: groupPlan } = useGroupPlan(groupId, Boolean(groupId));
   const { byMemberId: cachedMembersById } = useGroupMembersCache(groupId);
   const { bannerSrc, mobileBannerSrc } = useGroupBanner(groupId);
-  const { mode: mobileHeaderMode } = useGroupMobileHeaderMode(groupId);
   const group =
     fetchedGroup ??
     (entryPreview
@@ -255,7 +251,7 @@ export function Component() {
           {isDesktop ? (
             <GroupHeader {...headerProps} />
           ) : (
-            <GroupHeaderMobile {...headerProps} mode={mobileHeaderMode} />
+            <GroupHeaderMobile {...headerProps} />
           )}
         </div>
 

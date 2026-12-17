@@ -8,6 +8,7 @@ import {
   X,
 } from 'lucide-react';
 import settingsNavBg from '@/assets/group/settings-nav-bg.svg';
+import { SegmentedSwitch } from '@/components/custom/segmented-switch';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -347,38 +348,21 @@ function GroupSettingsContent({
               </div>
             </div>
 
-            <div className="border-b border-neutral-20/80 bg-white px-3 py-2.5">
-              <div
-                role="tablist"
-                aria-label="بخش‌های تنظیمات"
-                className="flex [scrollbar-width:none] items-center gap-1 overflow-x-auto rounded-2xl bg-neutral-10/90 p-1 [&::-webkit-scrollbar]:hidden"
-              >
-                {sections.map(({ id, label, icon: Icon, isDanger }) => {
-                  const isActive = section === id;
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      role="tab"
-                      aria-selected={isActive}
-                      onClick={() => onSectionChange(id)}
-                      className={cn(
-                        'inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all',
-                        isActive
-                          ? isDanger
-                            ? 'bg-danger-10 text-danger-50 shadow-2xs ring-1 ring-danger-20'
-                            : 'bg-white text-secondary-80 shadow-2xs ring-1 ring-secondary-20/80'
-                          : isDanger
-                            ? 'text-danger-50/85 hover:bg-danger-10/50 hover:text-danger-50'
-                            : 'text-neutral-60 hover:bg-white/60 hover:text-primary-80',
-                      )}
-                    >
-                      <Icon className="size-3.5 shrink-0" strokeWidth={2} />
-                      <span>{label}</span>
-                    </button>
-                  );
-                })}
-              </div>
+            <div className="border-b border-neutral-20/80 bg-white px-3 py-2">
+              <SegmentedSwitch
+                options={sections.map(({ id, label, icon: Icon }) => ({
+                  id,
+                  label,
+                  icon: <Icon className="size-3.5 shrink-0" strokeWidth={2} />,
+                }))}
+                value={section}
+                onChange={onSectionChange}
+                size="sm"
+                tone="secondary"
+                mobileLayout="scroll"
+                ariaLabel="بخش‌های تنظیمات"
+                className="w-full [&_button]:px-2.5 [&_button]:text-xs"
+              />
             </div>
           </div>
 

@@ -11,19 +11,28 @@ import axios from 'axios';
 import { toast } from '@/components/custom/toast';
 import { getApiErrorMessage } from '@/lib/api/error';
 import { isVisibleNotification } from '../api/contracts';
+import { NotificationError } from '../api/notification-error';
 import {
   deleteNotificationById,
+  getNotificationPreferences,
   getNotifications,
   getUnreadNotificationsCount,
   markNotificationsRead,
+  resetNotificationPreferences,
+  upsertNotificationPreference,
 } from '../api/notifications-api';
 import {
   getNotificationListFilters,
   notificationKeys,
 } from '../api/query-keys';
+import {
+  isNotificationEventEnabled,
+  useNotificationPreferencesStore,
+} from '../stores/notification-preferences-store';
 import type {
   NotificationFilterStatus,
   NotificationItem,
+  NotificationPlatform,
   NotificationsPageResult,
   UnreadCountResult,
 } from '../types';
@@ -170,6 +179,8 @@ export function useNotificationsInfiniteQuery(
     staleTime: 30_000,
   });
 
+  const overrides = useNotificationPreferencesStore((state) => state.overrides);
+
   const { items, latestUnreadCount } = useMemo(() => {
     const result: NotificationItem[] = [];
     const seen = new Set<string>();
@@ -179,6 +190,11 @@ export function useNotificationsInfiniteQuery(
         if (seen.has(rawItem.id)) continue;
         seen.add(rawItem.id);
         if (!isVisibleNotification(rawItem)) continue;
+        if (
+          !isNotificationEventEnabled(overrides, 'WEBSOCKET', rawItem.event)
+        ) {
+          continue;
+        }
         result.push(rawItem);
         if (rawItem.unread) unread += 1;
       }
@@ -187,7 +203,7 @@ export function useNotificationsInfiniteQuery(
       items: result,
       latestUnreadCount: query.data ? unread : undefined,
     };
-  }, [query.data]);
+  }, [overrides, query.data]);
 
   return {
     ...query,
@@ -285,6 +301,135 @@ export function useDeleteNotification() {
     },
     onError: (error) => {
       showNotificationError(error, 'حذف اعلان انجام نشد.');
+    },
+  });
+}
+
+function isPreferencesEndpointUnavailable(error: unknown): boolean {
+  return (
+    error instanceof NotificationError &&
+    (error.status === 404 || error.status === 405 || error.status === 501)
+  );
+}
+
+export function useNotificationPreferencesQuery(enabled = true) {
+  const applyServerPreferences = useNotificationPreferencesStore(
+    (state) => state.applyServerPreferences,
+  );
+
+  return useQuery({
+    queryKey: notificationKeys.preferences(),
+    queryFn: async ({ signal }) => {
+      try {
+        const items = await getNotificationPreferences(undefined, signal);
+        applyServerPreferences(items);
+        return { synced: true as const, items };
+      } catch (error) {
+        if (isPreferencesEndpointUnavailable(error)) {
+          return { synced: false as const, items: [] };
+        }
+        throw error;
+      }
+    },
+    enabled,
+    staleTime: 60_000,
+    retry: false,
+  });
+}
+
+export function useUpdateNotificationPreference() {
+  const queryClient = useQueryClient();
+  const setEventEnabled = useNotificationPreferencesStore(
+    (state) => state.setEventEnabled,
+  );
+
+  return useMutation({
+    mutationFn: async (variables: {
+      platform: NotificationPlatform;
+      event: string;
+      enabled: boolean;
+    }) => {
+      try {
+        await upsertNotificationPreference(variables);
+        return { synced: true as const };
+      } catch (error) {
+        if (isPreferencesEndpointUnavailable(error)) {
+          return { synced: false as const };
+        }
+        throw error;
+      }
+    },
+    onMutate: (variables) => {
+      const prevEnabled = isNotificationEventEnabled(
+        useNotificationPreferencesStore.getState().overrides,
+        variables.platform,
+        variables.event,
+      );
+      setEventEnabled(variables.platform, variables.event, variables.enabled);
+      return { prevEnabled };
+    },
+    onSuccess: (result) => {
+      if (result.synced) {
+        void queryClient.invalidateQueries({
+          queryKey: notificationKeys.preferences(),
+        });
+      }
+    },
+    onError: (error, variables, context) => {
+      if (context) {
+        setEventEnabled(
+          variables.platform,
+          variables.event,
+          context.prevEnabled,
+        );
+      }
+      showNotificationError(error, 'ذخیره تنظیمات اعلان انجام نشد.');
+    },
+  });
+}
+
+export function useResetNotificationPreferences() {
+  const queryClient = useQueryClient();
+  const enableAllForPlatform = useNotificationPreferencesStore(
+    (state) => state.enableAllForPlatform,
+  );
+
+  return useMutation({
+    mutationFn: async (platform: NotificationPlatform) => {
+      try {
+        await resetNotificationPreferences(platform);
+        return { synced: true as const };
+      } catch (error) {
+        if (isPreferencesEndpointUnavailable(error)) {
+          return { synced: false as const };
+        }
+        throw error;
+      }
+    },
+    onMutate: (platform) => {
+      const prevOverrides = {
+        ...useNotificationPreferencesStore.getState().overrides[platform],
+      };
+      enableAllForPlatform(platform);
+      return { prevOverrides };
+    },
+    onSuccess: (result) => {
+      if (result.synced) {
+        void queryClient.invalidateQueries({
+          queryKey: notificationKeys.preferences(),
+        });
+      }
+      toast.success('همه اعلانات این بخش فعال شدند.');
+    },
+    onError: (error, platform, context) => {
+      if (context) {
+        const setEventEnabled =
+          useNotificationPreferencesStore.getState().setEventEnabled;
+        for (const [event, enabled] of Object.entries(context.prevOverrides)) {
+          setEventEnabled(platform, event, enabled);
+        }
+      }
+      showNotificationError(error, 'بازگردانی تنظیمات اعلان انجام نشد.');
     },
   });
 }
