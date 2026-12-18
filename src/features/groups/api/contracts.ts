@@ -338,10 +338,10 @@ function formatGroupDateRange(dto: RawGroupDto): string {
         month: 'long',
         year: 'numeric',
       });
-      return `از ${startLabel} تا ${endLabel}`;
+      return `${startLabel} تا ${endLabel}`;
     }
   }
-  return `از ${startLabel}`;
+  return startLabel;
 }
 
 export function mapGroupDtoToItem(dto: RawGroupDto): GroupItem {

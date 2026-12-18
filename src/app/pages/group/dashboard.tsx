@@ -121,8 +121,13 @@ export function Component() {
   const [settingsSection, setSettingsSection] =
     useState<SettingsSection>('overview');
 
-  const openSettings = (section: SettingsSection = 'overview') => {
-    setSettingsSection(section);
+  const openSettings = (section?: SettingsSection) => {
+    if (!isDesktop) {
+      void navigate(section ? `settings?section=${section}` : 'settings');
+      return;
+    }
+    const targetSection = section ?? 'overview';
+    setSettingsSection(targetSection);
     setHasOpenedSettings(true);
     setIsSettingsOpen(true);
   };
@@ -234,7 +239,7 @@ export function Component() {
       };
     })(),
     dateRangeLabel: group.createdDateLabel,
-    onSettingsClick: () => openSettings('overview'),
+    onSettingsClick: () => openSettings(),
     onPremiumClick: () => void navigate('premium'),
     onMembersClick: () => openSettings('members'),
     onBackClick: () => void navigate('/home'),

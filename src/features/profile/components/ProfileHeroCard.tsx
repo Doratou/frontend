@@ -8,15 +8,24 @@ import {
   RefreshCw,
   Shield,
   User,
+  X,
 } from 'lucide-react';
 import { differenceInMonths } from 'date-fns-jalali';
 import doratoCoinIcon from '@/assets/profile/dorato-coin.png';
 import friendInviteIcon from '@/assets/profile/friend-invite.webp';
 import { toast } from '@/components/custom/toast';
 import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { inIran, iranTimeZone } from '@/lib/persian-date';
 import { cn } from '@/lib/utils';
+import { copyToClipboard } from '@/utils/clipboard';
 import { formatNumber, toPersianDigits } from '@/utils/format';
 import { PROFILE_AVATAR_MAX_BYTES, PROFILE_ROLE_LABELS } from '../schemas';
 import type { ProfileRole } from '../types';
@@ -129,6 +138,7 @@ export function ProfileHeroCard({
   const [spinCount, setSpinCount] = useState(0);
   const [confirmRefreshOpen, setConfirmRefreshOpen] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
+  const isDesktop = useMediaQuery('(min-width: 640px)');
 
   const activeAvatarUrl =
     avatarUrl && !failedAvatarUrls.includes(avatarUrl)
@@ -154,17 +164,17 @@ export function ProfileHeroCard({
 
   const handleCopyCode = async () => {
     if (!friendCode) return;
-    try {
-      await navigator.clipboard.writeText(friendCode);
-      setCopied(true);
-      toast.success('کد دوستی کپی شد.');
-      if (copyTimerRef.current !== null) {
-        window.clearTimeout(copyTimerRef.current);
-      }
-      copyTimerRef.current = window.setTimeout(() => setCopied(false), 2000);
-    } catch {
+    const ok = await copyToClipboard(friendCode);
+    if (!ok) {
       toast.error('کپی کد دوستی انجام نشد.');
+      return;
     }
+    setCopied(true);
+    toast.success('کد دوستی کپی شد.');
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+    copyTimerRef.current = window.setTimeout(() => setCopied(false), 2000);
   };
 
   const handleRefreshCode = () => {
@@ -250,7 +260,7 @@ export function ProfileHeroCard({
           type="button"
           onClick={onIncreaseTokens}
           aria-label={`موجودی: ${formatNumber(walletBalance)} توکن`}
-          className="absolute end-3.5 top-[24px] z-20 inline-flex cursor-pointer touch-manipulation items-center gap-2 rounded-full border border-[#f5ca5d] bg-linear-to-b from-[#ffebaa] via-[#f8d06b] to-[#ecc04e] py-1 ps-3 pe-1.5 text-xs font-extrabold text-[#6b4608] shadow-[0_4px_14px_rgba(20,16,66,0.24),inset_0_1px_0_rgba(255,255,255,0.75)] transition-[filter,transform] hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-97 sm:end-6 sm:top-[48px] lg:hidden"
+          className="absolute end-3.5 top-[56px] z-20 inline-flex cursor-pointer touch-manipulation items-center gap-2 rounded-full border border-primary-20/80 bg-white/95 py-1 ps-3 pe-1.5 text-xs font-extrabold text-primary-80 shadow-[0_4px_14px_rgba(36,31,94,0.14)] backdrop-blur-sm transition-[background-color,transform] hover:bg-primary-10/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-97 sm:end-6 sm:top-[82px] lg:hidden"
         >
           <span className="tabular-nums">
             {formatNumber(walletBalance)} توکن
@@ -348,97 +358,174 @@ export function ProfileHeroCard({
               )}
             </Button>
 
-            <Popover.Root
-              open={confirmRefreshOpen}
-              onOpenChange={setConfirmRefreshOpen}
-            >
-              <Popover.Trigger
-                disabled={isRegeneratingFriendCode}
-                render={
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon-md"
-                    disabled={isRegeneratingFriendCode}
-                    aria-label="تولید کد دوستی جدید"
-                    className="size-9 cursor-pointer touch-manipulation rounded-xl border-primary-20 bg-white text-primary-70 transition-all hover:bg-primary-10 active:scale-95"
-                  >
-                    <RefreshCw
-                      aria-hidden="true"
-                      style={
-                        !isRegeneratingFriendCode && spinCount > 0
-                          ? { transform: `rotate(${spinCount * 360}deg)` }
-                          : undefined
-                      }
-                      className={cn(
-                        'size-4 transition-transform duration-500 motion-reduce:transition-none',
-                        isRegeneratingFriendCode &&
-                          'animate-spin motion-reduce:animate-none',
-                      )}
-                    />
-                  </Button>
-                }
-              />
-
-              <Popover.Portal>
-                <Popover.Positioner
-                  side="top"
-                  align="center"
-                  sideOffset={10}
-                  collisionPadding={12}
-                  className="z-50"
-                >
-                  <Popover.Popup
-                    dir="rtl"
-                    className="w-56 origin-(--transform-origin) rounded-2xl border border-primary-20 bg-white/95 p-3 text-start shadow-[0_10px_28px_-6px_rgba(58,53,135,0.22)] outline-hidden backdrop-blur-md transition-[opacity,transform] duration-150 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0"
-                  >
-                    <Popover.Arrow className="data-[side=bottom]:-top-2 data-[side=bottom]:rotate-180 data-[side=top]:-bottom-2">
-                      <svg
-                        width="14"
-                        height="8"
-                        viewBox="0 0 14 8"
-                        fill="none"
+            {isDesktop ? (
+              <Popover.Root
+                open={confirmRefreshOpen}
+                onOpenChange={setConfirmRefreshOpen}
+              >
+                <Popover.Trigger
+                  disabled={isRegeneratingFriendCode}
+                  render={
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon-md"
+                      disabled={isRegeneratingFriendCode}
+                      aria-label="تولید کد دوستی جدید"
+                      className="size-9 cursor-pointer touch-manipulation rounded-xl border-primary-20 bg-white text-primary-70 transition-all hover:bg-primary-10 active:scale-95"
+                    >
+                      <RefreshCw
                         aria-hidden="true"
-                      >
-                        <path
-                          d="M0 0L7 7L14 0"
-                          className="fill-white stroke-primary-20"
-                          strokeWidth="1.2"
-                        />
-                      </svg>
-                    </Popover.Arrow>
-                    <p className="text-caption font-bold text-primary-80">
-                      کد دوستی تغییر کند؟
-                    </p>
-                    <p className="mt-0.5 text-[11px] leading-relaxed text-neutral-60">
-                      کد قبلی شما دیگر قابل استفاده نخواهد بود.
-                    </p>
-                    <div className="mt-2.5 flex items-center justify-end gap-1.5">
+                        style={
+                          !isRegeneratingFriendCode && spinCount > 0
+                            ? { transform: `rotate(${spinCount * 360}deg)` }
+                            : undefined
+                        }
+                        className={cn(
+                          'size-4 transition-transform duration-500 motion-reduce:transition-none',
+                          isRegeneratingFriendCode &&
+                            'animate-spin motion-reduce:animate-none',
+                        )}
+                      />
+                    </Button>
+                  }
+                />
+
+                <Popover.Portal>
+                  <Popover.Positioner
+                    side="top"
+                    align="center"
+                    sideOffset={10}
+                    collisionPadding={12}
+                    className="z-50"
+                  >
+                    <Popover.Popup
+                      dir="rtl"
+                      className="w-56 origin-(--transform-origin) rounded-2xl border border-primary-20 bg-white/95 p-3 text-start shadow-[0_10px_28px_-6px_rgba(58,53,135,0.22)] outline-hidden backdrop-blur-md transition-[opacity,transform] duration-150 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0"
+                    >
+                      <Popover.Arrow className="data-[side=bottom]:-top-2 data-[side=bottom]:rotate-180 data-[side=top]:-bottom-2">
+                        <svg
+                          width="14"
+                          height="8"
+                          viewBox="0 0 14 8"
+                          fill="none"
+                          aria-hidden="true"
+                        >
+                          <path
+                            d="M0 0L7 7L14 0"
+                            className="fill-white stroke-primary-20"
+                            strokeWidth="1.2"
+                          />
+                        </svg>
+                      </Popover.Arrow>
+                      <p className="text-caption font-bold text-primary-80">
+                        کد دوستی تغییر کند؟
+                      </p>
+                      <p className="mt-0.5 text-[11px] leading-relaxed text-neutral-60">
+                        کد قبلی شما دیگر قابل استفاده نخواهد بود.
+                      </p>
+                      <div className="mt-2.5 flex items-center justify-end gap-1.5">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          radius="lg"
+                          onClick={() => setConfirmRefreshOpen(false)}
+                          className="h-7.5 cursor-pointer px-3 text-caption"
+                        >
+                          انصراف
+                        </Button>
+                        <Button
+                          type="button"
+                          radius="lg"
+                          onClick={() => {
+                            setConfirmRefreshOpen(false);
+                            handleRefreshCode();
+                          }}
+                          className="h-7.5 cursor-pointer px-3 text-caption"
+                        >
+                          بله، تغییر بده
+                        </Button>
+                      </div>
+                    </Popover.Popup>
+                  </Popover.Positioner>
+                </Popover.Portal>
+              </Popover.Root>
+            ) : (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon-md"
+                  disabled={isRegeneratingFriendCode}
+                  onClick={() => setConfirmRefreshOpen(true)}
+                  aria-label="تولید کد دوستی جدید"
+                  className="size-9 cursor-pointer touch-manipulation rounded-xl border-primary-20 bg-white text-primary-70 transition-all hover:bg-primary-10 active:scale-95"
+                >
+                  <RefreshCw
+                    aria-hidden="true"
+                    style={
+                      !isRegeneratingFriendCode && spinCount > 0
+                        ? { transform: `rotate(${spinCount * 360}deg)` }
+                        : undefined
+                    }
+                    className={cn(
+                      'size-4 transition-transform duration-500 motion-reduce:transition-none',
+                      isRegeneratingFriendCode &&
+                        'animate-spin motion-reduce:animate-none',
+                    )}
+                  />
+                </Button>
+
+                <Dialog
+                  open={confirmRefreshOpen}
+                  onOpenChange={setConfirmRefreshOpen}
+                >
+                  <DialogContent className="max-w-md rounded-2xl max-sm:top-auto max-sm:right-0 max-sm:bottom-0 max-sm:left-0 max-sm:w-full max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-t-3xl max-sm:rounded-b-none max-sm:data-ending-style:translate-y-full max-sm:data-ending-style:scale-100 max-sm:data-starting-style:translate-y-full max-sm:data-starting-style:scale-100">
+                    <div className="flex items-center justify-between border-b border-neutral-20 px-4 py-3.5">
+                      <DialogTitle className="text-heading-6 font-bold text-primary-80">
+                        کد دوستی تغییر کند؟
+                      </DialogTitle>
                       <Button
                         type="button"
-                        variant="outline"
-                        radius="lg"
+                        variant="ghost"
+                        size="icon-md"
+                        radius="full"
                         onClick={() => setConfirmRefreshOpen(false)}
-                        className="h-7.5 cursor-pointer px-3 text-caption"
+                        aria-label="بستن"
+                        className="size-8 text-neutral-60 hover:text-primary-80"
                       >
-                        انصراف
+                        <X className="size-4" />
                       </Button>
+                    </div>
+
+                    <DialogDescription className="px-4 py-4 text-paragraph-sm leading-6 text-neutral-70">
+                      کد قبلی شما دیگر قابل استفاده نخواهد بود.
+                    </DialogDescription>
+
+                    <div className="grid grid-cols-2 gap-2.5 border-t border-neutral-20/80 px-4 py-3 max-sm:pb-7">
                       <Button
                         type="button"
-                        radius="lg"
                         onClick={() => {
                           setConfirmRefreshOpen(false);
                           handleRefreshCode();
                         }}
-                        className="h-7.5 cursor-pointer px-3 text-caption"
+                        className="h-11 w-full rounded-xl text-button-sm font-bold"
                       >
                         بله، تغییر بده
                       </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setConfirmRefreshOpen(false)}
+                        className="h-11 w-full rounded-xl text-button-sm font-bold"
+                      >
+                        انصراف
+                      </Button>
                     </div>
-                  </Popover.Popup>
-                </Popover.Positioner>
-              </Popover.Portal>
-            </Popover.Root>
+                  </DialogContent>
+                </Dialog>
+              </>
+            )}
           </div>
         </div>
       </div>

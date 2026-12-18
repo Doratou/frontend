@@ -13,6 +13,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { getApiErrorMessage } from '@/lib/api/error';
 import { dateToApi, inIran } from '@/lib/persian-date';
 import { cn } from '@/lib/utils';
+import { copyToClipboard } from '@/utils/clipboard';
 import { formatNumber } from '@/utils/format';
 import {
   getUtf8ByteLength,
@@ -109,19 +110,19 @@ function LinkForm({
 
   const handleCopyLink = async () => {
     if (!activeLink?.inviteUrl) return;
-    try {
-      await navigator.clipboard.writeText(activeLink.inviteUrl);
-      setCopiedLink(true);
-      toast.success('لینک دعوت با موفقیت کپی شد');
-      if (copyTimerRef.current !== null) {
-        window.clearTimeout(copyTimerRef.current);
-      }
-      copyTimerRef.current = window.setTimeout(() => {
-        setCopiedLink(false);
-      }, 2500);
-    } catch {
+    const ok = await copyToClipboard(activeLink.inviteUrl);
+    if (!ok) {
       toast.error('کپی لینک انجام نشد');
+      return;
     }
+    setCopiedLink(true);
+    toast.success('لینک دعوت با موفقیت کپی شد');
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopiedLink(false);
+    }, 2500);
   };
 
   const handleSave = handleSubmit(({ password, maxUses, expiryDate }) => {

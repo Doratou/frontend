@@ -109,7 +109,7 @@ export function HomeHeader({
       <header
         ref={headerRef}
         className={cn(
-          'relative z-30 flex w-full shrink-0 items-center justify-between bg-white px-0.5 py-1 md:h-14 md:rounded-2xl md:border md:border-primary-70 md:bg-primary-10 md:px-2.5 md:py-0',
+          'relative z-30 mx-2 mt-3 flex w-auto shrink-0 items-center justify-between rounded-2xl border border-primary-60/20 bg-white/95 p-2 shadow-sm backdrop-blur-md md:mx-0 md:mt-0 md:h-14 md:w-full md:border-primary-70 md:bg-primary-10 md:px-2.5 md:py-0 md:shadow-none',
           className,
         )}
       >
@@ -122,7 +122,7 @@ export function HomeHeader({
               onOpenMobileMenu?.();
             }}
             aria-label="باز کردن منو"
-            className="flex size-10 shrink-0 touch-manipulation items-center justify-center rounded-lg bg-primary-70 text-white shadow-xs transition-[background-color,transform] duration-150 hover:bg-primary-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-95 md:hidden"
+            className="flex size-10 shrink-0 touch-manipulation items-center justify-center rounded-lg bg-primary-70 text-white transition-[background-color,transform] duration-150 hover:bg-primary-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-70 active:scale-95 md:hidden"
           >
             <Menu
               aria-hidden="true"
@@ -140,7 +140,7 @@ export function HomeHeader({
 
           <h1
             dir="auto"
-            className="min-w-0 truncate text-start text-lg font-extrabold text-primary-80 md:text-heading-4 md:font-bold"
+            className="min-w-0 truncate text-start text-base font-extrabold text-primary-80 md:text-heading-4 md:font-bold"
           >
             {title}
           </h1>
@@ -163,7 +163,7 @@ export function HomeHeader({
                 'relative flex size-10 shrink-0 touch-manipulation items-center justify-center rounded-full border-[1.5px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:size-9.5 md:rounded-xl',
                 isNotificationsOpen
                   ? 'border-primary-70 bg-primary-60 text-white'
-                  : 'border-primary-20 bg-primary-10 text-primary-80 hover:border-primary-30 hover:bg-primary-20/40',
+                  : 'border-primary-20 bg-primary-10/80 text-primary-80 hover:border-primary-30 hover:bg-primary-20/40 md:bg-primary-10',
               )}
             >
               <Bell
@@ -177,8 +177,8 @@ export function HomeHeader({
                   className={cn(
                     'pointer-events-none absolute start-2 top-1.75 size-2.5 rounded-full border-[1.5px] bg-danger-40 transition-colors md:start-1.75 md:top-1.5',
                     isNotificationsOpen
-                      ? 'border-primary-60'
-                      : 'border-primary-10',
+                      ? 'border-white md:border-primary-60'
+                      : 'border-white md:border-primary-10',
                   )}
                 />
               ) : null}
@@ -220,7 +220,7 @@ export function HomeHeader({
                 size="sm"
                 className={cn(
                   'size-8.5 ring-2 ring-offset-1 ring-offset-white md:size-7.5 md:text-caption md:ring-0 md:ring-offset-0',
-                  isProfileOpen ? 'ring-primary-70' : 'ring-primary-50',
+                  isProfileOpen ? 'ring-primary-60' : 'ring-primary-30',
                 )}
               />
               <span

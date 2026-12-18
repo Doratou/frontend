@@ -3,6 +3,7 @@ import { Check, Copy } from 'lucide-react';
 import { toast } from '@/components/custom/toast';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { copyToClipboard } from '@/utils/clipboard';
 
 const COPIED_FEEDBACK_MS = 1800;
 
@@ -21,20 +22,20 @@ function useCopyFriendCode(friendCode: string | null) {
 
   async function copy() {
     if (!friendCode) return;
-    try {
-      await navigator.clipboard.writeText(friendCode);
-      toast.success('کد دوستی کپی شد');
-      setCopied(true);
-      window.clearTimeout(timer.current);
-      timer.current = window.setTimeout(
-        () => setCopied(false),
-        COPIED_FEEDBACK_MS,
-      );
-    } catch {
+    const ok = await copyToClipboard(friendCode);
+    if (!ok) {
       toast.error('کپی انجام نشد', {
         description: 'کد را به‌صورت دستی کپی کنید.',
       });
+      return;
     }
+    toast.success('کد دوستی کپی شد');
+    setCopied(true);
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(
+      () => setCopied(false),
+      COPIED_FEEDBACK_MS,
+    );
   }
 
   return { copied, copy };

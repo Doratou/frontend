@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import {
   Check,
   ChevronDown,
+  ChevronLeft,
   CreditCard,
   Globe,
   Lock,
@@ -316,12 +317,342 @@ export function ProfilePersonalInfoCard({
         )}
       </div>
 
+      {/* Mobile Compact Grouped View (< md) */}
       <div
         className={cn(
-          'flex-col gap-4',
-          mobileExpanded || !onToggleMobileExpanded ? 'flex' : 'hidden md:flex',
+          'flex-col gap-4 md:hidden',
+          mobileExpanded || !onToggleMobileExpanded ? 'flex' : 'hidden',
         )}
       >
+        {/* Group 1: Identity */}
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center justify-between px-1">
+            <h3 className="text-caption font-bold text-primary-80">
+              اطلاعات فردی
+            </h3>
+            {!isEditingName && (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsEditingName(true);
+                  requestAnimationFrame(() => inputRef.current?.focus());
+                }}
+                className="inline-flex cursor-pointer items-center gap-1 text-caption font-medium text-primary-70 hover:text-primary-80"
+              >
+                <Pencil aria-hidden="true" className="size-3.5" />
+                <span>ویرایش</span>
+              </button>
+            )}
+          </div>
+          <div className="overflow-hidden rounded-2xl border border-primary-20/70 bg-white">
+            {isEditingName ? (
+              <div className="flex flex-col gap-1.5 px-3.5 py-2.5">
+                <label
+                  htmlFor="profile-display-name-mobile"
+                  className="text-caption font-semibold text-primary-80"
+                >
+                  نام و نام خانوادگی
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    ref={inputRef}
+                    id="profile-display-name-mobile"
+                    type="text"
+                    dir="auto"
+                    disabled={isSavingName}
+                    value={currentNameValue}
+                    onChange={(event) => {
+                      setNameDraft(event.target.value);
+                      if (nameError) setNameError(null);
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') {
+                        event.preventDefault();
+                        void commitDisplayName();
+                      } else if (event.key === 'Escape') {
+                        setNameDraft(null);
+                        setNameError(null);
+                        setIsEditingName(false);
+                      }
+                    }}
+                    className={cn(
+                      'h-9 min-w-0 flex-1 rounded-xl border bg-primary-10/25 px-3 text-caption font-medium text-primary-80 transition-colors focus:bg-white focus:outline-none disabled:opacity-60',
+                      nameError
+                        ? 'border-danger-50 focus:border-danger-60'
+                        : 'border-primary-30 focus:border-primary-60',
+                    )}
+                  />
+                  <Button
+                    type="button"
+                    size="icon-md"
+                    radius="full"
+                    disabled={isSavingName}
+                    onClick={() => void commitDisplayName()}
+                    aria-label="ذخیره نام و نام خانوادگی"
+                    className="size-8 shrink-0"
+                  >
+                    {isSavingName ? (
+                      <Spinner className="size-3.5" />
+                    ) : (
+                      <Check aria-hidden="true" className="size-3.5" />
+                    )}
+                  </Button>
+                </div>
+                {nameError ? (
+                  <p className="text-[11px] text-danger-60">{nameError}</p>
+                ) : null}
+              </div>
+            ) : (
+              <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+                <div className="min-w-0">
+                  <p className="text-caption font-semibold text-primary-80">
+                    نام و نام خانوادگی
+                  </p>
+                  <p
+                    dir="auto"
+                    className="truncate text-caption text-neutral-60"
+                  >
+                    {displayName}
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Group 2: Contact Info */}
+        <div className="flex flex-col gap-1.5">
+          <h3 className="px-1 text-caption font-bold text-primary-80">
+            اطلاعات تماس
+          </h3>
+          <div className="divide-y divide-primary-10 overflow-hidden rounded-2xl border border-primary-20/70 bg-white">
+            <button
+              type="button"
+              onClick={() => onOpenContactDialog('phone')}
+              className="flex w-full cursor-pointer items-center justify-between gap-3 px-3.5 py-2.5 text-start transition-colors hover:bg-primary-10/30"
+            >
+              <div className="min-w-0">
+                <p className="text-caption font-semibold text-primary-80">
+                  شماره موبایل
+                </p>
+                <p
+                  dir={phone?.trim() ? 'ltr' : 'rtl'}
+                  className="truncate text-caption text-neutral-60 tabular-nums"
+                >
+                  {phone?.trim() ? formatIranPhone(phone) : '--'}
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                {phone?.trim() && isPhoneVerified && (
+                  <span className="text-success-70 rounded-full bg-success-10 px-2 py-0.5 text-[11px] font-medium">
+                    تایید شده
+                  </span>
+                )}
+                <ChevronLeft
+                  aria-hidden="true"
+                  className="size-4 text-neutral-50"
+                />
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onOpenContactDialog('email')}
+              className="flex w-full cursor-pointer items-center justify-between gap-3 px-3.5 py-2.5 text-start transition-colors hover:bg-primary-10/30"
+            >
+              <div className="min-w-0">
+                <p className="text-caption font-semibold text-primary-80">
+                  ایمیل
+                </p>
+                <p
+                  dir={email?.trim() ? 'ltr' : 'rtl'}
+                  className="truncate text-caption text-neutral-60"
+                >
+                  {email?.trim() || '--'}
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                {(Boolean(email?.trim()) || isEmailVerified) && (
+                  <span className="text-success-70 rounded-full bg-success-10 px-2 py-0.5 text-[11px] font-medium">
+                    تایید شده
+                  </span>
+                )}
+                <ChevronLeft
+                  aria-hidden="true"
+                  className="size-4 text-neutral-50"
+                />
+              </div>
+            </button>
+          </div>
+        </div>
+
+        {/* Group 3: Bank Card & Security */}
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center justify-between px-1">
+            <h3 className="text-caption font-bold text-primary-80">
+              کارت بانکی و امنیت
+            </h3>
+            {!isEditingCard && (
+              <button
+                type="button"
+                onClick={() => {
+                  setCardDraft(cardNumber ?? '');
+                  setIsEditingCard(true);
+                  requestAnimationFrame(() =>
+                    effectiveCardInputRef.current?.focus(),
+                  );
+                }}
+                className="inline-flex cursor-pointer items-center gap-1 text-caption font-medium text-primary-70 hover:text-primary-80"
+              >
+                <Pencil aria-hidden="true" className="size-3.5" />
+                <span>ویرایش کارت</span>
+              </button>
+            )}
+          </div>
+          <div className="divide-y divide-primary-10 overflow-hidden rounded-2xl border border-primary-20/70 bg-white">
+            {isEditingCard ? (
+              <div className="flex flex-col gap-1.5 px-3.5 py-2.5">
+                <label
+                  htmlFor="profile-card-number-mobile"
+                  className="text-caption font-semibold text-primary-80"
+                >
+                  شماره کارت بانکی
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    ref={effectiveCardInputRef}
+                    id="profile-card-number-mobile"
+                    type="text"
+                    inputMode="numeric"
+                    dir="ltr"
+                    disabled={isSavingCard}
+                    maxLength={19}
+                    value={currentCardValue}
+                    placeholder="6037 9975 1234 5670"
+                    onChange={(event) => {
+                      setCardDraft(event.target.value);
+                      if (cardError) setCardError(null);
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') {
+                        event.preventDefault();
+                        void commitCardNumber();
+                      } else if (event.key === 'Escape') {
+                        setCardDraft(null);
+                        setCardError(null);
+                        setIsEditingCard(false);
+                      }
+                    }}
+                    className={cn(
+                      'h-9 min-w-0 flex-1 rounded-xl border bg-primary-10/25 px-3 text-caption font-medium text-primary-80 tabular-nums transition-colors focus:bg-white focus:outline-none disabled:opacity-60',
+                      cardError
+                        ? 'border-danger-50 focus:border-danger-60'
+                        : 'border-primary-30 focus:border-primary-60',
+                    )}
+                  />
+                  <Button
+                    type="button"
+                    size="icon-md"
+                    radius="full"
+                    disabled={isSavingCard}
+                    onClick={() => void commitCardNumber()}
+                    aria-label="ذخیره شماره کارت بانکی"
+                    className="size-8 shrink-0"
+                  >
+                    {isSavingCard ? (
+                      <Spinner className="size-3.5" />
+                    ) : (
+                      <Check aria-hidden="true" className="size-3.5" />
+                    )}
+                  </Button>
+                </div>
+                {cardError ? (
+                  <p className="text-[11px] text-danger-60">{cardError}</p>
+                ) : null}
+              </div>
+            ) : (
+              <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+                <div className="min-w-0">
+                  <p className="text-caption font-semibold text-primary-80">
+                    شماره کارت بانکی
+                  </p>
+                  <p
+                    dir={cardNumber ? 'ltr' : 'rtl'}
+                    className="truncate text-caption text-neutral-60 tabular-nums"
+                  >
+                    {cardNumber ? formatCardNumber(cardNumber) : '--'}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            <div className="flex flex-col gap-2 px-3.5 py-2.5">
+              <span className="text-caption font-semibold text-primary-80">
+                نمایش شماره کارت برای دیگران
+              </span>
+              <div
+                role="radiogroup"
+                aria-label="وضعیت نمایش شماره کارت"
+                className="grid grid-cols-3 gap-1.5"
+              >
+                {CARD_VISIBILITY_OPTIONS.map((option) => {
+                  const selected = cardVisibility === option.value;
+                  const OptionIcon =
+                    option.value === 'FULL_PRIVATE'
+                      ? Lock
+                      : option.value === 'PRIVATE'
+                        ? Users
+                        : Globe;
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      disabled={isSavingCard}
+                      onClick={() => handleVisibilityChange(option.value)}
+                      className={cn(
+                        'flex cursor-pointer touch-manipulation items-center justify-center gap-1 rounded-[10px] border px-1.5 py-1.5 text-[11px] font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60',
+                        selected
+                          ? 'border-primary-40 bg-primary-10/85 font-semibold text-primary-80'
+                          : 'border-neutral-20 bg-white text-neutral-70 hover:border-primary-20 hover:bg-primary-10/40',
+                      )}
+                    >
+                      <OptionIcon
+                        aria-hidden="true"
+                        className="size-3 shrink-0"
+                      />
+                      <span>{option.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={onOpenPasswordDialog}
+              className="flex w-full cursor-pointer items-center justify-between gap-3 px-3.5 py-2.5 text-start transition-colors hover:bg-primary-10/30"
+            >
+              <div className="min-w-0">
+                <p className="text-caption font-semibold text-primary-80">
+                  رمز عبور
+                </p>
+                <p className="truncate text-caption text-neutral-60">
+                  {passwordLastChangedLabel}
+                </p>
+              </div>
+              <ChevronLeft
+                aria-hidden="true"
+                className="size-4 shrink-0 text-neutral-50"
+              />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Desktop Form View (>= md) */}
+      <div className="hidden flex-col gap-4 md:flex">
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
             <TextField

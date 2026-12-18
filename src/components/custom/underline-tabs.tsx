@@ -66,7 +66,7 @@ export function UnderlineTabs<T extends string>({
         gridTemplateColumns: `repeat(${Math.max(options.length, 1)}, minmax(0, 1fr))`,
       }}
       className={cn(
-        'grid w-full rounded-t-xl border-b border-neutral-20/80 bg-transparent',
+        'grid w-full border-b border-neutral-20/80 bg-transparent',
         className,
       )}
     >
@@ -86,7 +86,7 @@ export function UnderlineTabs<T extends string>({
             onClick={() => onChange(option.id)}
             onKeyDown={(event) => handleKeyDown(event, index)}
             className={cn(
-              'relative flex min-h-10 cursor-pointer items-center justify-center rounded-t-xl px-2 py-2.5 text-xs whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring',
+              'relative flex min-h-12 cursor-pointer items-center justify-center px-3 py-3 text-sm whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring',
               isActive
                 ? 'font-bold text-secondary-70'
                 : 'font-medium text-neutral-60 hover:text-primary-80',

@@ -113,22 +113,24 @@ export function PollListView() {
         ) : (
           <>
             {/* Mobile Switcher: Active vs Closed (< sm) */}
-            <div className="flex flex-col gap-4 sm:hidden">
-              <UnderlineTabs
-                options={[
-                  {
-                    id: 'active',
-                    label: `نظرسنجی‌های فعال (${formatNumber(activePolls.length)})`,
-                  },
-                  {
-                    id: 'closed',
-                    label: `پایان‌یافته (${formatNumber(closedPolls.length)})`,
-                  },
-                ]}
-                value={mobileStatusTab}
-                onChange={setMobileStatusTab}
-                ariaLabel="وضعیت نظرسنجی‌ها"
-              />
+            <div className="-mt-2 flex flex-col gap-3 sm:hidden">
+              <div className="-mx-4">
+                <UnderlineTabs
+                  options={[
+                    {
+                      id: 'active',
+                      label: `نظرسنجی‌های فعال (${formatNumber(activePolls.length)})`,
+                    },
+                    {
+                      id: 'closed',
+                      label: `پایان‌یافته (${formatNumber(closedPolls.length)})`,
+                    },
+                  ]}
+                  value={mobileStatusTab}
+                  onChange={setMobileStatusTab}
+                  ariaLabel="وضعیت نظرسنجی‌ها"
+                />
+              </div>
 
               {mobilePolls.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-neutral-20 py-8 text-center text-caption text-neutral-60">

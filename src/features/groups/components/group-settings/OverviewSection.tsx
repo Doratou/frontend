@@ -1,11 +1,5 @@
 import { useRef, useState } from 'react';
-import {
-  Camera,
-  Check,
-  ChevronDown,
-  Image as ImageIcon,
-  Save,
-} from 'lucide-react';
+import { Camera, Check, ChevronLeft, Pencil, Save } from 'lucide-react';
 import { LoadingButton } from '@/components/custom/loading-button';
 import { TextField } from '@/components/custom/text-field';
 import { toast } from '@/components/custom/toast';
@@ -30,14 +24,14 @@ import { GroupAvatar } from './GroupSettingsShared';
 
 function OverviewMetaRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-center justify-between px-4 py-3">
-      <dt className="text-caption text-neutral-60">{label}</dt>
-      <dd className="text-paragraph-sm font-bold text-primary-80">{value}</dd>
+    <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+      <dt className="text-caption font-semibold text-primary-80">{label}</dt>
+      <dd className="text-caption text-neutral-60">{value}</dd>
     </div>
   );
 }
 
-function OverviewInfoForm({
+function OverviewInfoSection({
   group,
   canEdit,
 }: {
@@ -45,14 +39,20 @@ function OverviewInfoForm({
   canEdit: boolean;
 }) {
   const updateInfoMutation = useUpdateGroupInfo(group.id);
+  const [isEditing, setIsEditing] = useState(false);
   const [title, setTitle] = useState(group.title);
   const [description, setDescription] = useState(group.description);
+  const savingRef = useRef(false);
 
   const hasChanges =
     title.trim() !== group.title.trim() ||
     description.trim() !== group.description.trim();
 
-  const savingRef = useRef(false);
+  const handleCancel = () => {
+    setTitle(group.title);
+    setDescription(group.description);
+    setIsEditing(false);
+  };
 
   const handleSave = () => {
     if (!canEdit || updateInfoMutation.isPending || savingRef.current) return;
@@ -67,10 +67,15 @@ function OverviewInfoForm({
     if (trimmedDescription !== group.description.trim()) {
       payload.description = trimmedDescription;
     }
-    if (payload.title === undefined && payload.description === undefined)
+    if (payload.title === undefined && payload.description === undefined) {
+      setIsEditing(false);
       return;
+    }
     savingRef.current = true;
     updateInfoMutation.mutate(payload, {
+      onSuccess: () => {
+        setIsEditing(false);
+      },
       onSettled: () => {
         savingRef.current = false;
       },
@@ -78,65 +83,100 @@ function OverviewInfoForm({
   };
 
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        handleSave();
-      }}
-      className="flex flex-col gap-3 rounded-2xl border border-neutral-20 bg-neutral-10/50 p-3.5 sm:p-4"
-    >
-      <TextField
-        label="نام اکیپ"
-        value={title}
-        maxLength={GROUP_TITLE_MAX_LENGTH}
-        disabled={!canEdit}
-        onChange={(e) => setTitle(e.target.value)}
-        className="text-xs sm:text-sm"
-        required
-      />
-      <TextField
-        label="توضیحات"
-        value={description}
-        maxLength={GROUP_DESCRIPTION_MAX_LENGTH}
-        disabled={!canEdit}
-        onChange={(e) => setDescription(e.target.value)}
-        className="text-xs sm:text-sm"
-      />
-
-      <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:items-center sm:justify-between">
-        {hasChanges ? (
-          <Button
+    <section aria-label="اطلاعات اصلی اکیپ" className="flex flex-col gap-1.5">
+      <div className="flex items-center justify-between px-1">
+        <h4 className="text-caption font-bold text-primary-80">اطلاعات اکیپ</h4>
+        {canEdit && !isEditing && (
+          <button
             type="button"
-            variant="ghost"
-            tone="secondary"
-            size="md"
-            radius="lg"
             onClick={() => {
               setTitle(group.title);
               setDescription(group.description);
+              setIsEditing(true);
             }}
-            className="order-2 h-9 w-full rounded-xl px-4 text-xs font-bold sm:order-1 sm:h-10 sm:w-auto"
+            className="inline-flex cursor-pointer items-center gap-1 text-caption font-medium text-secondary-70 hover:text-secondary-80"
           >
-            بازگردانی
-          </Button>
-        ) : (
-          <span aria-hidden="true" className="hidden sm:block" />
+            <Pencil aria-hidden="true" className="size-3.5" />
+            <span>ویرایش</span>
+          </button>
         )}
-        <LoadingButton
-          type="submit"
-          tone="secondary"
-          size="md"
-          radius="lg"
-          disabled={!canEdit || !hasChanges}
-          isLoading={updateInfoMutation.isPending}
-          loadingText="در حال ذخیره…"
-          startIcon={<Save className="size-4 shrink-0" />}
-          className="order-1 h-10 w-full rounded-xl px-4 text-xs font-bold sm:order-2 sm:w-auto sm:text-sm"
-        >
-          ذخیره تغییرات
-        </LoadingButton>
       </div>
-    </form>
+
+      {isEditing && canEdit ? (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSave();
+          }}
+          className="flex flex-col gap-3 rounded-2xl border border-primary-20/70 bg-white p-3.5"
+        >
+          <TextField
+            label="نام اکیپ"
+            value={title}
+            maxLength={GROUP_TITLE_MAX_LENGTH}
+            disabled={updateInfoMutation.isPending}
+            onChange={(e) => setTitle(e.target.value)}
+            className="text-xs sm:text-sm"
+            required
+          />
+          <TextField
+            label="توضیحات"
+            value={description}
+            maxLength={GROUP_DESCRIPTION_MAX_LENGTH}
+            disabled={updateInfoMutation.isPending}
+            onChange={(e) => setDescription(e.target.value)}
+            className="text-xs sm:text-sm"
+          />
+
+          <div className="flex items-center justify-end gap-2 pt-1">
+            <Button
+              type="button"
+              variant="outline"
+              tone="secondary"
+              size="md"
+              radius="lg"
+              disabled={updateInfoMutation.isPending}
+              onClick={handleCancel}
+              className="h-9 rounded-xl px-3.5 text-xs font-bold"
+            >
+              انصراف
+            </Button>
+            <LoadingButton
+              type="submit"
+              tone="secondary"
+              size="md"
+              radius="lg"
+              disabled={!hasChanges}
+              isLoading={updateInfoMutation.isPending}
+              loadingText="در حال ذخیره…"
+              startIcon={<Save className="size-3.5 shrink-0" />}
+              className="h-9 rounded-xl px-4 text-xs font-bold"
+            >
+              ذخیره تغییرات
+            </LoadingButton>
+          </div>
+        </form>
+      ) : (
+        <div className="divide-y divide-primary-10 overflow-hidden rounded-2xl border border-primary-20/70 bg-white">
+          <div className="px-3.5 py-2.5">
+            <p className="text-caption font-semibold text-primary-80">
+              نام اکیپ
+            </p>
+            <p dir="auto" className="truncate text-caption text-neutral-60">
+              {group.title}
+            </p>
+          </div>
+          <div className="px-3.5 py-2.5">
+            <p className="text-caption font-semibold text-primary-80">
+              توضیحات
+            </p>
+            <p dir="auto" className="text-caption text-neutral-60">
+              {group.description || 'بدون توضیحات'}
+            </p>
+          </div>
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -148,87 +188,106 @@ function OverviewBannerSection({ groupId }: { groupId: string }) {
   );
 
   return (
-    <section
-      aria-label="تصویر پس‌زمینه هدر"
-      className="flex flex-col rounded-2xl border border-neutral-20 bg-neutral-10/50"
-    >
-      <button
-        type="button"
-        aria-expanded={isOpen}
-        onClick={() => setIsOpen((prev) => !prev)}
-        className="flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-2xl p-3.5 text-start transition-colors hover:bg-neutral-10/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-60 sm:p-4"
-      >
-        <div className="flex min-w-0 items-center gap-2.5">
-          <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-secondary-10 text-secondary-70">
-            <ImageIcon className="size-4" />
-          </div>
+    <section aria-label="تصویر پس‌زمینه هدر" className="flex flex-col gap-1.5">
+      <h4 className="px-1 text-caption font-bold text-primary-80">ظاهر اکیپ</h4>
+      <div className="overflow-hidden rounded-2xl border border-primary-20/70 bg-white">
+        <button
+          type="button"
+          aria-expanded={isOpen}
+          onClick={() => setIsOpen((prev) => !prev)}
+          className="flex w-full cursor-pointer items-center justify-between gap-3 px-3.5 py-2.5 text-start transition-colors hover:bg-primary-10/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-60"
+        >
           <div className="min-w-0">
-            <h4 className="text-button-sm font-bold text-primary-80">
+            <p className="text-caption font-semibold text-primary-80">
               تصویر پس‌زمینه هدر
-            </h4>
+            </p>
             <p className="truncate text-caption text-neutral-60">
-              {isOpen
-                ? 'طرح دلخواه برای پس‌زمینه‌ی بالای صفحه اکیپ را انتخاب کنید'
-                : (selectedPreset?.label ?? 'انتخاب طرح پس‌زمینه')}
+              {selectedPreset?.label ?? 'انتخاب طرح پس‌زمینه'}
             </p>
           </div>
-        </div>
 
-        <ChevronDown
-          aria-hidden="true"
-          className={cn(
-            'size-4.5 shrink-0 text-neutral-50 transition-transform duration-200',
-            isOpen && 'rotate-180 text-secondary-70',
-          )}
-        />
-      </button>
+          <ChevronLeft
+            aria-hidden="true"
+            className={cn(
+              'size-4 shrink-0 text-neutral-50 transition-transform duration-200',
+              isOpen && '-rotate-90 text-secondary-70',
+            )}
+          />
+        </button>
 
-      {isOpen ? (
-        <div className="grid grid-cols-1 gap-2.5 border-t border-neutral-20/70 p-3.5 sm:grid-cols-2 sm:p-4">
-          {GROUP_BANNER_PRESETS.map((preset) => {
-            const isSelected = preset.id === bannerId;
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                aria-pressed={isSelected}
-                onClick={() => setBannerId(preset.id)}
-                className={cn(
-                  'group relative flex cursor-pointer flex-col overflow-hidden rounded-xl border bg-white text-start transition-all outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-60',
-                  isSelected
-                    ? 'border-secondary-60 shadow-xs ring-2 ring-secondary-20'
-                    : 'border-neutral-20 hover:border-secondary-40',
-                )}
-              >
-                <div className="relative h-16 w-full overflow-hidden bg-neutral-10">
-                  <img
-                    src={preset.src}
-                    alt={preset.label}
-                    draggable={false}
-                    className="size-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
-                  />
-                  {isSelected && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute top-1.5 left-1.5 flex size-5 items-center justify-center rounded-full bg-secondary-70 text-white shadow-xs"
-                    >
-                      <Check className="size-3" strokeWidth={2.5} />
-                    </span>
-                  )}
-                </div>
-                <span
+        {isOpen ? (
+          <div className="grid grid-cols-1 gap-2.5 border-t border-primary-10 p-3.5 sm:grid-cols-2">
+            {GROUP_BANNER_PRESETS.map((preset) => {
+              const isSelected = preset.id === bannerId;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => setBannerId(preset.id)}
                   className={cn(
-                    'px-2.5 py-2 text-caption font-bold',
-                    isSelected ? 'text-secondary-80' : 'text-neutral-70',
+                    'group relative flex cursor-pointer flex-col overflow-hidden rounded-xl border bg-white text-start transition-all outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-60',
+                    isSelected
+                      ? 'border-secondary-60 shadow-xs ring-2 ring-secondary-20'
+                      : 'border-neutral-20 hover:border-secondary-40',
                   )}
                 >
-                  {preset.label}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      ) : null}
+                  <div className="relative h-16 w-full overflow-hidden bg-neutral-10">
+                    <img
+                      src={preset.src}
+                      alt={preset.label}
+                      draggable={false}
+                      className="size-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
+                    />
+                    {isSelected && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute top-1.5 left-1.5 flex size-5 items-center justify-center rounded-full bg-secondary-70 text-white shadow-xs"
+                      >
+                        <Check className="size-3" strokeWidth={2.5} />
+                      </span>
+                    )}
+                  </div>
+                  <span
+                    className={cn(
+                      'px-2.5 py-2 text-caption font-bold',
+                      isSelected ? 'text-secondary-80' : 'text-neutral-70',
+                    )}
+                  >
+                    {preset.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+function OverviewMetaSection({ group }: { group: GroupSettingsData }) {
+  return (
+    <section aria-label="مشخصات اکیپ" className="flex flex-col gap-1.5">
+      <h4 className="px-1 text-caption font-bold text-primary-80">
+        مشخصات اکیپ
+      </h4>
+      <dl className="divide-y divide-primary-10 overflow-hidden rounded-2xl border border-primary-20/70 bg-white">
+        <OverviewMetaRow
+          label="وضعیت"
+          value={GROUP_STATUS_LABELS[group.status]}
+        />
+        <OverviewMetaRow
+          label="نوع اکیپ"
+          value={group.plan === 'PREMIUM' ? 'گروه پریمیوم' : 'گروه عادی'}
+        />
+        <OverviewMetaRow label="ساخته شده توسط" value={group.creator.name} />
+        <OverviewMetaRow label="تاریخ ساخت" value={group.createdDateLabel} />
+        <OverviewMetaRow
+          label="تعداد اعضا"
+          value={`${formatNumber(group.memberCount)} نفر`}
+        />
+      </dl>
     </section>
   );
 }
@@ -254,7 +313,7 @@ export function OverviewSection() {
   };
 
   return (
-    <div className="flex flex-col gap-4 sm:gap-5">
+    <div className="flex flex-col gap-4">
       <div className="flex items-center gap-3 sm:gap-4">
         <div className="relative shrink-0">
           <GroupAvatar
@@ -304,32 +363,15 @@ export function OverviewSection() {
         </div>
       </div>
 
-      {isOwner && (
-        <OverviewInfoForm
-          key={`${group.id}-${group.title}-${group.description}`}
-          group={group}
-          canEdit={canEdit}
-        />
-      )}
+      <OverviewInfoSection
+        key={`${group.id}-${group.title}-${group.description}`}
+        group={group}
+        canEdit={canEdit}
+      />
 
       <OverviewBannerSection groupId={group.id} />
 
-      <dl className="flex flex-col divide-y divide-neutral-20 rounded-2xl border border-neutral-20 bg-white">
-        <OverviewMetaRow
-          label="وضعیت"
-          value={GROUP_STATUS_LABELS[group.status]}
-        />
-        <OverviewMetaRow
-          label="نوع اکیپ"
-          value={group.plan === 'PREMIUM' ? 'گروه پریمیوم' : 'گروه عادی'}
-        />
-        <OverviewMetaRow label="ساخته شده توسط" value={group.creator.name} />
-        <OverviewMetaRow label="تاریخ ساخت" value={group.createdDateLabel} />
-        <OverviewMetaRow
-          label="تعداد اعضا"
-          value={`${formatNumber(group.memberCount)} نفر`}
-        />
-      </dl>
+      <OverviewMetaSection group={group} />
     </div>
   );
 }

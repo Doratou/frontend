@@ -65,7 +65,15 @@ export function GroupCard({
   const { members: fetchedMembers } = useGroupMembersCache(group.id);
   const resolvedMembers =
     group.members.length > 0
-      ? group.members
+      ? group.members.map((member) => {
+          const cached = fetchedMembers.find((m) => m.userId === member.id);
+          if (!cached) return member;
+          return {
+            ...member,
+            avatarAttachmentId: cached.avatarAttachmentId ?? null,
+            avatarSrc: member.avatarSrc ?? cached.avatarUrl,
+          };
+        })
       : fetchedMembers.map((member) => ({
           id: member.userId,
           name: member.name,
@@ -93,12 +101,7 @@ export function GroupCard({
       )}
     >
       {/* Top Banner */}
-      <div
-        className={cn(
-          'relative w-full overflow-hidden bg-primary-10 sm:h-36',
-          isArchived ? 'h-30' : 'h-28',
-        )}
-      >
+      <div className="relative h-32 w-full overflow-hidden bg-primary-10 sm:h-36">
         <img
           src={resolvedBannerSrc}
           alt=""
@@ -115,24 +118,11 @@ export function GroupCard({
         />
 
         {/* Top Badges */}
-        <div className="absolute inset-x-2.5 top-2.5 z-10 flex flex-wrap items-start justify-between gap-1.5 sm:inset-x-3 sm:top-3 sm:gap-2">
-          <div className="flex flex-col items-start gap-1.5">
-            {isArchived ? (
-              <span
-                title={group.dateRangeLabel}
-                className="inline-flex h-6 max-w-full min-w-0 items-center gap-1 rounded-full border border-primary-30/80 bg-white/95 px-2 text-[11px] font-semibold text-primary-80 shadow-xs backdrop-blur-xs sm:h-6.5 sm:gap-1.5 sm:px-2.5 sm:text-caption"
-              >
-                <Calendar
-                  className="size-3 shrink-0 text-primary-60 sm:size-3.5"
-                  aria-hidden="true"
-                />
-                <span className="truncate">{group.dateRangeLabel}</span>
-              </span>
-            ) : null}
-
-            <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
-              {isPremium ? (
-                <span className="inline-flex h-6 items-center gap-1 rounded-full bg-[#fff3d6] px-2 text-[11px] font-semibold text-[#996300] sm:h-6.5 sm:gap-1.5 sm:px-2.5 sm:text-caption">
+        <div className="absolute inset-x-2.5 top-2.5 z-10 flex flex-nowrap items-center justify-between gap-1.5 sm:inset-x-3 sm:top-3 sm:gap-2">
+          <div className="flex shrink-0 items-center gap-1 whitespace-nowrap sm:gap-1.5">
+            {!isArchived ? (
+              isPremium ? (
+                <span className="inline-flex h-6 items-center gap-1 rounded-full bg-[#fff3d6] px-2 text-[10px] font-semibold text-[#996300] sm:h-6.5 sm:gap-1.5 sm:px-2.5 sm:text-caption">
                   <Crown
                     className="size-3 shrink-0 text-[#d0901d] sm:size-3.5"
                     aria-hidden="true"
@@ -140,36 +130,34 @@ export function GroupCard({
                   پریمیوم
                 </span>
               ) : (
-                <span className="inline-flex h-6 items-center gap-1 rounded-full bg-[#e6faf7] px-2 text-[11px] font-semibold text-[#006b5f] sm:h-6.5 sm:gap-1.5 sm:px-2.5 sm:text-caption">
+                <span className="inline-flex h-6 items-center gap-1 rounded-full bg-[#e6faf7] px-2 text-[10px] font-semibold text-[#006b5f] sm:h-6.5 sm:gap-1.5 sm:px-2.5 sm:text-caption">
                   <Users
                     className="size-3 shrink-0 text-[#018576] sm:size-3.5"
                     aria-hidden="true"
                   />
                   گروه عادی
                 </span>
-              )}
+              )
+            ) : null}
 
-              <StatusChip status={group.status} />
-            </div>
+            <StatusChip status={group.status} />
           </div>
 
-          {!isArchived ? (
-            <span
-              title={group.dateRangeLabel}
-              className="ms-auto inline-flex h-6 max-w-full min-w-0 items-center gap-1 rounded-full border border-primary-30/80 bg-white/95 px-2 text-[11px] font-semibold text-primary-80 shadow-xs backdrop-blur-xs sm:h-6.5 sm:gap-1.5 sm:px-2.5 sm:text-caption"
-            >
-              <Calendar
-                className="size-3 shrink-0 text-primary-60 sm:size-3.5"
-                aria-hidden="true"
-              />
-              <span className="truncate">{group.dateRangeLabel}</span>
-            </span>
-          ) : null}
+          <span
+            title={group.dateRangeLabel}
+            className="ms-auto inline-flex h-6 min-w-0 items-center gap-1 rounded-full border border-primary-30/80 bg-white/95 px-2 text-[10px] font-semibold text-primary-80 shadow-xs backdrop-blur-xs sm:h-6.5 sm:gap-1.5 sm:px-2.5 sm:text-caption"
+          >
+            <Calendar
+              className="size-3 shrink-0 text-primary-60 sm:size-3.5"
+              aria-hidden="true"
+            />
+            <span className="truncate">{group.dateRangeLabel}</span>
+          </span>
         </div>
       </div>
 
       {/* Body */}
-      <div className="relative flex flex-1 flex-col gap-2.5 px-3 pt-2.5 pb-3 sm:gap-3 sm:px-4 sm:pt-3 sm:pb-4">
+      <div className="relative flex flex-1 flex-col gap-4 px-3.5 pt-3 pb-4 sm:gap-4 sm:px-4 sm:pt-4 sm:pb-4">
         {/* Header Row: Overlapping Photo on Right + Title/Desc */}
         <div className="flex items-start gap-2.5 sm:gap-3">
           <div className="relative -mt-10 shrink-0 sm:-mt-11 lg:-mt-13">
@@ -205,7 +193,7 @@ export function GroupCard({
             ) : null}
           </div>
 
-          <div className="flex min-w-0 flex-1 flex-col gap-0.5 pt-0.5">
+          <div className="flex min-w-0 flex-1 flex-col gap-1 pt-1">
             <h3 className="truncate text-heading-6 text-primary-80">
               {group.title}
             </h3>
@@ -215,15 +203,15 @@ export function GroupCard({
           </div>
         </div>
 
-        {/* Members Row */}
-        <div className="mt-auto flex items-center justify-between gap-2 pt-1">
+        {/* Actions & Members Row */}
+        <div className="-mx-0.5 mt-auto flex items-center justify-between gap-2 pt-2 sm:-mx-1">
           <div
             dir="ltr"
             className="flex shrink-0 items-center pt-0.5 whitespace-nowrap"
           >
             <GroupMemberStack
               members={resolvedMembers}
-              maxVisibleMembers={3}
+              maxVisibleMembers={2}
               onMembersClick={(event) =>
                 onEnterGroup(
                   groupWithResolvedPhoto,
@@ -248,10 +236,49 @@ export function GroupCard({
                 )
               }
               endIcon={<ArrowLeft className="size-4" aria-hidden="true" />}
-              className="h-9.5 shrink-0 justify-center rounded-lg! bg-secondary-70 px-4 text-button-sm font-bold hover:bg-secondary-80"
+              className="ms-auto h-9.5 shrink-0 justify-center rounded-lg! bg-secondary-70 px-4 text-button-sm font-bold hover:bg-secondary-80"
             >
               ورود به اکیپ
             </Button>
+          ) : null}
+
+          {group.status === 'ARCHIVED' ? (
+            <div className="ms-auto flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                tone="secondary"
+                size="md"
+                radius="lg"
+                onClick={() => onCreateSimilar(group)}
+                startIcon={
+                  <UserPlus className="size-3.5 shrink-0" aria-hidden="true" />
+                }
+                className="h-9 shrink-0 justify-center gap-1 rounded-lg! border-secondary-60 px-3 text-xs font-semibold whitespace-nowrap text-secondary-70 hover:bg-secondary-10 sm:h-8.5 sm:gap-1 sm:px-2.5 sm:text-xs"
+              >
+                اکیپ مشابه
+              </Button>
+              <Button
+                type="button"
+                tone="primary"
+                size="md"
+                radius="lg"
+                onPointerEnter={() => onPrepareEnterGroup?.(group)}
+                onFocus={() => onPrepareEnterGroup?.(group)}
+                onClick={(event) =>
+                  onReviewMemories(
+                    groupWithResolvedPhoto,
+                    getPortalOriginFromEvent(event),
+                  )
+                }
+                startIcon={
+                  <BookHeart className="size-3.5 shrink-0" aria-hidden="true" />
+                }
+                className="h-9 shrink-0 justify-center gap-1 rounded-lg! px-3 text-xs font-semibold whitespace-nowrap sm:h-8.5 sm:gap-1 sm:px-2.5 sm:text-xs"
+              >
+                مرور خاطرات
+              </Button>
+            </div>
           ) : null}
         </div>
 
@@ -278,68 +305,26 @@ export function GroupCard({
           </div>
         )}
 
-        {/* Action Button(s) */}
-        {group.status !== 'ACTIVE' && (
-          <div className="mt-auto pt-0.5 sm:pt-1">
-            {group.status === 'SETTLING' && (
-              <Button
-                type="button"
-                size="md"
-                radius="lg"
-                onPointerEnter={() => onPrepareEnterGroup?.(group)}
-                onFocus={() => onPrepareEnterGroup?.(group)}
-                onClick={(event) =>
-                  onPayDebts(
-                    groupWithResolvedPhoto,
-                    getPortalOriginFromEvent(event),
-                  )
-                }
-                startIcon={
-                  <ReceiptText className="size-4" aria-hidden="true" />
-                }
-                className="h-9.5 w-full justify-center bg-info-50 text-button-sm text-white hover:bg-info-60 active:bg-info-60 sm:h-10"
-              >
-                پرداخت دنگ‌ها
-              </Button>
-            )}
-
-            {group.status === 'ARCHIVED' && (
-              <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
-                <Button
-                  type="button"
-                  tone="primary"
-                  size="md"
-                  radius="lg"
-                  onPointerEnter={() => onPrepareEnterGroup?.(group)}
-                  onFocus={() => onPrepareEnterGroup?.(group)}
-                  onClick={(event) =>
-                    onReviewMemories(
-                      groupWithResolvedPhoto,
-                      getPortalOriginFromEvent(event),
-                    )
-                  }
-                  startIcon={
-                    <BookHeart className="size-4" aria-hidden="true" />
-                  }
-                  className="h-9.5 w-full justify-center gap-1.5 px-2 text-button-sm sm:h-10 sm:gap-2 sm:px-3"
-                >
-                  مرور خاطرات
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  tone="secondary"
-                  size="md"
-                  radius="lg"
-                  onClick={() => onCreateSimilar(group)}
-                  startIcon={<UserPlus className="size-4" aria-hidden="true" />}
-                  className="h-9.5 w-full justify-center gap-1.5 border-secondary-60 px-2 text-button-sm text-secondary-70 hover:bg-secondary-10 sm:h-10 sm:gap-2 sm:px-3"
-                >
-                  <span className="sm:hidden">اکیپ مشابه</span>
-                  <span className="hidden sm:inline">ساخت اکیپ مشابه</span>
-                </Button>
-              </div>
-            )}
+        {/* Settling Action Button */}
+        {group.status === 'SETTLING' && (
+          <div className="pt-0.5 sm:pt-1">
+            <Button
+              type="button"
+              size="md"
+              radius="lg"
+              onPointerEnter={() => onPrepareEnterGroup?.(group)}
+              onFocus={() => onPrepareEnterGroup?.(group)}
+              onClick={(event) =>
+                onPayDebts(
+                  groupWithResolvedPhoto,
+                  getPortalOriginFromEvent(event),
+                )
+              }
+              startIcon={<ReceiptText className="size-4" aria-hidden="true" />}
+              className="h-9.5 w-full justify-center bg-info-50 text-button-sm text-white hover:bg-info-60 active:bg-info-60 sm:h-10"
+            >
+              پرداخت دنگ‌ها
+            </Button>
           </div>
         )}
       </div>

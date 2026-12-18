@@ -1,4 +1,5 @@
 import { lazy, Suspense, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import {
   ArrowRight,
   ChevronLeft,
@@ -20,6 +21,7 @@ import type { PasswordChangeResult } from './ProfilePasswordDialog';
 import { ProfilePersonalInfoCard } from './ProfilePersonalInfoCard';
 import {
   ProfileAccountActionsCard,
+  ProfileDeleteAccountView,
   ProfileSettingsCard,
   ProfileTelegramCard,
 } from './ProfileSidebarCards';
@@ -108,9 +110,42 @@ export function ProfilePageView({
   const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
   const [passwordDialogSession, setPasswordDialogSession] = useState(0);
   const [isPersonalMobileOpen, setIsPersonalMobileOpen] = useState(false);
-  const [mobileSection, setMobileSection] = useState<
-    'completion' | 'personal' | 'telegram' | 'settings' | 'account' | null
-  >(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const rawSection = searchParams.get('section');
+  const mobileSection:
+    | 'completion'
+    | 'personal'
+    | 'telegram'
+    | 'settings'
+    | 'account'
+    | 'delete-account'
+    | null =
+    rawSection === 'completion' ||
+    rawSection === 'personal' ||
+    rawSection === 'telegram' ||
+    rawSection === 'settings' ||
+    rawSection === 'account' ||
+    rawSection === 'delete-account'
+      ? rawSection
+      : null;
+  const setMobileSection = (
+    next:
+      | 'completion'
+      | 'personal'
+      | 'telegram'
+      | 'settings'
+      | 'account'
+      | 'delete-account'
+      | null,
+  ) => {
+    const nextParams = new URLSearchParams(searchParams);
+    if (next) {
+      nextParams.set('section', next);
+    } else {
+      nextParams.delete('section');
+    }
+    setSearchParams(nextParams);
+  };
   const [isEditingName, setIsEditingName] = useState(false);
   const [isEditingCard, setIsEditingCard] = useState(false);
 
@@ -157,18 +192,25 @@ export function ProfilePageView({
     telegram: 'اتصال به تلگرام',
     settings: 'تنظیمات',
     account: 'مدیریت حساب',
+    'delete-account': 'حذف حساب کاربری',
   } as const;
 
   const mobileMenuItems = [
     {
       id: 'personal' as const,
       label: 'اطلاعات شخصی',
+      description: 'اطلاعات هویتی، تماس و رمز عبور',
       icon: UserRound,
-      badge: null,
+      badge:
+        Boolean(profile.phone?.trim()) && profile.isPhoneVerified
+          ? 'تایید شده'
+          : null,
+      badgeConnected: true,
     },
     {
       id: 'telegram' as const,
       label: 'اتصال به تلگرام',
+      description: 'دریافت اعلان‌ها و یادآوری‌ها در تلگرام',
       icon: Send,
       badge: profile.isTelegramConnected ? 'متصل' : 'متصل نیست',
       badgeConnected: profile.isTelegramConnected,
@@ -176,14 +218,18 @@ export function ProfilePageView({
     {
       id: 'settings' as const,
       label: 'تنظیمات',
+      description: 'مدیریت اعلان‌های حساب',
       icon: Settings,
       badge: null,
+      badgeConnected: false,
     },
     {
       id: 'account' as const,
       label: 'خروج و مدیریت حساب',
+      description: 'خروج از دستگاه یا حذف دائمی حساب',
       icon: ShieldAlert,
       badge: null,
+      badgeConnected: false,
     },
   ];
 
@@ -249,9 +295,14 @@ export function ProfilePageView({
                         aria-hidden="true"
                         className="size-5 shrink-0 text-primary-70"
                       />
-                      <span className="truncate text-sm font-bold text-primary-80">
-                        {item.label}
-                      </span>
+                      <div className="min-w-0">
+                        <span className="block truncate text-sm font-bold text-primary-80">
+                          {item.label}
+                        </span>
+                        <span className="block truncate text-caption text-neutral-60">
+                          {item.description}
+                        </span>
+                      </div>
                     </div>
 
                     <div className="flex shrink-0 items-center gap-2">
@@ -278,16 +329,19 @@ export function ProfilePageView({
           </>
         ) : (
           <div className="flex flex-col gap-3">
-            <div className="flex items-center gap-2 rounded-2xl border border-primary-20/80 bg-white px-3 py-2.5 shadow-2xs">
+            <div className="-mx-4 -mt-3 flex items-center gap-2 border-b border-primary-20/70 bg-white px-4 py-2.5">
               <button
                 type="button"
-                onClick={() => setMobileSection(null)}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-2 py-1 text-xs font-bold text-primary-70 transition-colors hover:bg-primary-10/60"
+                aria-label="بازگشت"
+                onClick={() =>
+                  setMobileSection(
+                    mobileSection === 'delete-account' ? 'account' : null,
+                  )
+                }
+                className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-primary-80 transition-colors hover:bg-primary-10/60"
               >
-                <ArrowRight aria-hidden="true" className="size-4" />
-                <span>بازگشت</span>
+                <ArrowRight aria-hidden="true" className="size-5" />
               </button>
-              <span className="h-4 w-px bg-neutral-20" aria-hidden="true" />
               <h2 className="truncate text-sm font-extrabold text-primary-80">
                 {mobileSectionTitles[mobileSection]}
               </h2>
@@ -363,6 +417,17 @@ export function ProfilePageView({
                 isDeletingAccount={isDeletingAccount}
                 onLogout={onLogout}
                 onDeleteAccount={onDeleteAccount}
+                onOpenDeleteAccountPage={() =>
+                  setMobileSection('delete-account')
+                }
+              />
+            )}
+
+            {mobileSection === 'delete-account' && (
+              <ProfileDeleteAccountView
+                isDeletingAccount={isDeletingAccount}
+                onConfirmDelete={onDeleteAccount}
+                onCancel={() => setMobileSection('account')}
               />
             )}
           </div>

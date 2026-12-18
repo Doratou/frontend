@@ -249,7 +249,7 @@ function LotteryContent({
     // p-4 is the mobile page margin; from md up the layout provides its own spacing.
     <div
       className={`flex flex-col gap-3 p-4 md:p-0 ${
-        !isDesktop ? 'h-full min-h-0 overflow-hidden' : ''
+        !isDesktop ? 'h-full min-h-0' : ''
       }`}
     >
       <LotteryPageHeader
@@ -285,19 +285,21 @@ function LotteryContent({
           {historySection}
         </>
       ) : (
-        <div className="flex min-h-0 flex-1 flex-col gap-3">
-          <UnderlineTabs
-            options={[
-              { id: 'active', label: 'قرعه‌کشی فعال' },
-              {
-                id: 'history',
-                label: `تاریخچه (${formatNumber(history.length)})`,
-              },
-            ]}
-            value={mobileTab}
-            onChange={setMobileTab}
-            ariaLabel="بخش‌های قرعه‌کشی"
-          />
+        <div className="-mt-2 flex min-h-0 flex-1 flex-col gap-3">
+          <div className="-mx-4">
+            <UnderlineTabs
+              options={[
+                { id: 'active', label: 'قرعه‌کشی فعال' },
+                {
+                  id: 'history',
+                  label: `تاریخچه (${formatNumber(history.length)})`,
+                },
+              ]}
+              value={mobileTab}
+              onChange={setMobileTab}
+              ariaLabel="بخش‌های قرعه‌کشی"
+            />
+          </div>
           {mobileTab === 'active' ? (
             <LotteryFrame className="min-h-0 flex-1 overflow-y-auto">
               {stage}

@@ -3,6 +3,7 @@ import type { LucideIcon } from 'lucide-react';
 
 export interface HomeHeaderUser {
   displayName: string;
+  contactLabel?: string | null;
   avatarUrl?: string | null;
   fallbackAvatarUrl?: string | null;
   walletBalance?: number;

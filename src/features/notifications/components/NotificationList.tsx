@@ -90,12 +90,6 @@ export function NotificationList({
                 className="size-4"
                 strokeWidth={2}
               />
-              {disabledSettingsCount > 0 ? (
-                <span
-                  aria-hidden="true"
-                  className="absolute -end-1 -top-1 size-2.5 rounded-full border-2 border-card bg-secondary-60"
-                />
-              ) : null}
             </Button>
           ) : null}
         </div>

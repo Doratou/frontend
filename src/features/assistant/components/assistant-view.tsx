@@ -289,13 +289,14 @@ export function AssistantView() {
 
       <div className="flex flex-col gap-4 md:rounded-2xl md:border md:border-secondary-60/30 md:bg-white md:p-5">
         {/* Tab Switcher */}
-        <UnderlineTabs
-          options={ASSISTANT_TABS}
-          value={activeTab}
-          onChange={handleTabChange}
-          ariaLabel="بخش‌های همیار"
-          className="sm:hidden"
-        />
+        <div className="-mx-4 -mt-2 sm:hidden">
+          <UnderlineTabs
+            options={ASSISTANT_TABS}
+            value={activeTab}
+            onChange={handleTabChange}
+            ariaLabel="بخش‌های همیار"
+          />
+        </div>
         <div className="hidden items-center sm:flex">
           <SegmentedSwitch
             options={ASSISTANT_TABS}

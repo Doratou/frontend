@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { ArrowLeft, LogOut, User, Wallet } from 'lucide-react';
+import { ChevronLeft, LogOut, User, Wallet } from 'lucide-react';
 import coinIcon from '@/assets/header/coin.svg';
 import { LoadingButton } from '@/components/custom/loading-button';
 import { UserAvatar } from '@/components/custom/user-avatar';
@@ -39,9 +39,19 @@ export function ProfileMenu({
           size="md"
           className="md:size-9.5 md:text-heading-mobile-5"
         />
-        <p className="min-w-0 flex-1 truncate text-start text-heading-mobile-6 text-primary-80 md:text-heading-mobile-5">
-          <bdi>{user.displayName}</bdi>
-        </p>
+        <div className="min-w-0 flex-1 text-start">
+          <p className="truncate text-heading-mobile-6 text-primary-80 md:text-heading-mobile-5">
+            <bdi>{user.displayName}</bdi>
+          </p>
+          {user.contactLabel ? (
+            <p
+              dir="ltr"
+              className="truncate text-end text-[11px] text-neutral-60"
+            >
+              {user.contactLabel}
+            </p>
+          ) : null}
+        </div>
       </div>
 
       <div role="separator" className="h-px w-full bg-primary-20" />
@@ -63,7 +73,7 @@ export function ProfileMenu({
           aria-hidden="true"
           className="inline-flex shrink-0 transition-transform duration-150 motion-reduce:transition-none ltr:group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5"
         >
-          <ArrowLeft className="size-4 text-primary-60" strokeWidth={2} />
+          <ChevronLeft className="size-4 text-primary-60" strokeWidth={2} />
         </span>
       </Link>
 
@@ -109,7 +119,7 @@ export function ProfileMenu({
               aria-hidden="true"
               className="inline-flex shrink-0 transition-transform duration-150 motion-reduce:transition-none ltr:group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5"
             >
-              <ArrowLeft className="size-4 text-primary-60" strokeWidth={2} />
+              <ChevronLeft className="size-4 text-primary-60" strokeWidth={2} />
             </span>
           </span>
         </span>

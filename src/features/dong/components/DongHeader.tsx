@@ -27,7 +27,7 @@ export function DongHeader() {
 
 export function DongTabsBar({ activeTab, onTabChange }: DongTabsBarProps) {
   return (
-    <div className="sticky top-0 z-30 -mx-1 flex items-center justify-start rounded-t-xl bg-background/95 px-1 py-1 backdrop-blur-sm md:static md:mx-0 md:rounded-none md:bg-transparent md:p-0 md:backdrop-blur-none">
+    <div className="-mx-4 flex items-center justify-start bg-transparent md:mx-0 md:mt-0 md:rounded-none md:p-0">
       <div className="w-full sm:hidden">
         <UnderlineTabs
           options={TABS}
