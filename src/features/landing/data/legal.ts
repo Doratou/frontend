@@ -55,9 +55,7 @@ export const legalDocs: Record<'privacy' | 'terms', LegalDoc> = {
       },
       {
         heading: '۵. حذف اطلاعات، لغو دسترسی Google و حقوق کاربر',
-        paragraphs: [
-          'شما همواره کنترل اطلاعات خود را در اختیار دارید:',
-        ],
+        paragraphs: ['شما همواره کنترل اطلاعات خود را در اختیار دارید:'],
         bullets: [
           'ویرایش اطلاعات: می‌توانید نام نمایشی، تصویر پروفایل و تنظیمات حساب خود را در صفحه پروفایل ویرایش کنید.',
           'لغو دسترسی Google OAuth: در هر زمان می‌توانید از طریق تنظیمات حساب گوگل (Google Account > Security > Third-party apps with account access) دسترسی دوراتو را لغو کنید.',
