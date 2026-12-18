@@ -82,6 +82,7 @@ export function AppHomeHeader({ headerProps }: AppHomeHeaderProps) {
 
   const user = {
     displayName: authUser?.displayName ?? 'کاربر دوراتو',
+    contactLabel: authUser?.phone?.trim() || authUser?.email?.trim() || null,
     avatarUrl,
     fallbackAvatarUrl: avatarAttachmentId
       ? getAttachmentDownloadUrl(avatarAttachmentId)
@@ -90,6 +91,9 @@ export function AppHomeHeader({ headerProps }: AppHomeHeaderProps) {
   };
 
   const routeMeta = resolveHomeHeaderMeta(location.pathname);
+  const isProfileSubSection =
+    normalizePath(location.pathname).endsWith('/profile') &&
+    new URLSearchParams(location.search).has('section');
 
   return (
     <HomeHeader
@@ -98,6 +102,7 @@ export function AppHomeHeader({ headerProps }: AppHomeHeaderProps) {
       user={user}
       hasUnread={hasUnread}
       onOpenMobileMenu={openMobileSidebar}
+      className={isProfileSubSection ? 'max-md:hidden' : undefined}
       profileMenu={
         <ProfileMenu
           user={user}

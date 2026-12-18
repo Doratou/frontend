@@ -62,54 +62,56 @@ export function GroupPageHeader({
   };
 
   return (
-    <header
-      className={cn(
-        'flex items-center justify-between gap-3 rounded-2xl border border-secondary-60/35 bg-secondary-10/75 px-3 py-2.5 backdrop-blur-md sm:px-4 sm:py-3',
-        className,
-      )}
-    >
-      <div className="flex min-w-0 items-center gap-3">
-        {/* On mobile (< md): Hamburger menu button to open sidebar drawer */}
-        {showMenuOnMobile && (
-          <button
-            type="button"
-            onClick={handleMenuClick}
-            aria-label="باز کردن منو"
-            className="m-0 grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl border-0 bg-secondary-70 text-white transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-60 md:hidden"
-          >
-            <Menu className="pointer-events-none size-5 stroke-[1.8]" />
-          </button>
+    <div className="sticky top-0 z-40 -mx-4 -mt-4 bg-white px-2 pt-3 pb-1 md:static md:m-0 md:bg-transparent md:p-0">
+      <header
+        className={cn(
+          'flex items-center justify-between gap-3 rounded-2xl border border-secondary-60/20 bg-white p-2 shadow-sm md:border-secondary-60/35 md:bg-secondary-10/75 md:px-4 md:py-3 md:shadow-none md:backdrop-blur-md',
+          className,
         )}
+      >
+        <div className="flex min-w-0 items-center gap-2.5 md:gap-3">
+          {/* On mobile (< md): Solid teal squircle hamburger menu button inside white header */}
+          {showMenuOnMobile && (
+            <button
+              type="button"
+              onClick={handleMenuClick}
+              aria-label="باز کردن منو"
+              className="m-0 grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg border-0 bg-secondary-70 text-white transition-colors hover:bg-secondary-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-70 md:hidden"
+            >
+              <Menu className="pointer-events-none size-5 stroke-[1.8]" />
+            </button>
+          )}
 
-        {/* On desktop (>= md): Prop logo/icon. Shown on mobile only if showMenuOnMobile is false */}
-        {logo && (
-          <span
-            aria-hidden="true"
+          {/* On desktop (>= md): Prop logo/icon. Shown on mobile only if showMenuOnMobile is false */}
+          {logo && (
+            <span
+              aria-hidden="true"
+              className={cn(
+                'size-10 shrink-0 place-items-center rounded-xl bg-secondary-70 text-white',
+                showMenuOnMobile ? 'hidden md:grid' : 'grid',
+              )}
+            >
+              {renderLogoContent()}
+            </span>
+          )}
+
+          <h1
             className={cn(
-              'size-10 shrink-0 place-items-center rounded-xl bg-secondary-70 text-white',
-              showMenuOnMobile ? 'hidden md:grid' : 'grid',
+              'truncate text-base font-extrabold text-secondary-80 md:text-heading-4 md:font-bold',
+              titleClassName,
             )}
           >
-            {renderLogoContent()}
-          </span>
-        )}
-
-        <h1
-          className={cn(
-            'truncate text-heading-mobile-2 text-secondary-80 sm:text-heading-4',
-            titleClassName,
-          )}
-        >
-          {title}
-        </h1>
-      </div>
-
-      {(action || children) && (
-        <div className="flex shrink-0 items-center gap-2">
-          {action}
-          {children}
+            {title}
+          </h1>
         </div>
-      )}
-    </header>
+
+        {(action || children) && (
+          <div className="flex shrink-0 items-center gap-2 max-md:[&_button]:!rounded-lg max-md:[&_button]:border-0 max-md:[&_button]:bg-secondary-70/10 max-md:[&_button]:text-secondary-80 max-md:[&_button]:hover:bg-secondary-70/20">
+            {action}
+            {children}
+          </div>
+        )}
+      </header>
+    </div>
   );
 }

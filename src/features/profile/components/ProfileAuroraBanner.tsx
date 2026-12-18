@@ -208,119 +208,72 @@ export function ProfileAuroraBanner() {
             width="1064"
             height="420"
           >
-            <motion.path
+            <path
               d={BANNER_MASK_FRAMES[0]}
               fill="#ffffff"
               filter="url(#hero-mask-feather)"
-              animate={reduceMotion ? undefined : { d: BANNER_MASK_FRAMES }}
-              transition={{ duration: 12, repeat: Infinity, ease: 'easeInOut' }}
             />
           </mask>
         </defs>
 
         {/* Wide, soft lavender aura spilling downward onto the white card */}
-        <motion.path
+        <path
           d={BANNER_CLIP_FRAMES[0]}
           fill="#8b5cf6"
           opacity={0.4}
           transform="translate(0, 10)"
           filter="url(#hero-aura-glow)"
-          animate={reduceMotion ? undefined : { d: BANNER_CLIP_FRAMES }}
-          transition={{ duration: 12, repeat: Infinity, ease: 'easeInOut' }}
         />
 
         {/* Purple sky & aurora ribbons, feathered along the sweeping bottom curve */}
         <g mask="url(#hero-curve-mask)">
           <rect width="1024" height="370" fill="url(#hero-sky)" />
 
-          <motion.ellipse
+          <ellipse
             cx="512"
             cy="70"
             rx="260"
             ry="95"
             fill="url(#hero-aurora-shimmer)"
-            animate={
-              reduceMotion
-                ? undefined
-                : {
-                    cx: [360, 660, 360],
-                    cy: [60, 95, 60],
-                    opacity: [0.45, 0.9, 0.45],
-                  }
-            }
-            transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
+            opacity={0.7}
           />
 
-          <motion.ellipse
+          <ellipse
             cx="34"
             cy="86"
             rx="200"
             ry="155"
             fill="url(#hero-glow-left)"
-            animate={
-              reduceMotion
-                ? undefined
-                : {
-                    cx: [18, 68, 18],
-                    cy: [74, 112, 74],
-                    rx: [185, 225, 185],
-                    opacity: [0.65, 1, 0.65],
-                  }
-            }
-            transition={{ duration: 11, repeat: Infinity, ease: 'easeInOut' }}
+            opacity={0.85}
           />
-          <motion.ellipse
+          <ellipse
             cx="996"
             cy="114"
             rx="180"
             ry="145"
             fill="url(#hero-glow-right)"
-            animate={
-              reduceMotion
-                ? undefined
-                : {
-                    cx: [1010, 958, 1010],
-                    cy: [102, 142, 102],
-                    rx: [165, 210, 165],
-                    opacity: [0.6, 1, 0.6],
-                  }
-            }
-            transition={{
-              duration: 13,
-              delay: 1.4,
-              repeat: Infinity,
-              ease: 'easeInOut',
-            }}
+            opacity={0.8}
           />
 
           {RIBBONS.map((ribbon, index) => (
-            <motion.path
+            <path
               key={index}
               d={ribbon.frames[0]}
               fill={ribbon.fill}
               opacity={ribbon.opacity}
               filter="url(#hero-ribbon-blur)"
-              animate={reduceMotion ? undefined : { d: ribbon.frames }}
-              transition={{
-                duration: ribbon.duration,
-                delay: ribbon.delay ?? 0,
-                repeat: Infinity,
-                ease: 'easeInOut',
-              }}
             />
           ))}
         </g>
 
         {/* Faint luminous haze hugging the curve instead of a hard rim line */}
-        <motion.path
+        <path
           d={RIM_CURVE_FRAMES[0]}
           fill="none"
           stroke="#e9ddff"
           strokeWidth={16}
           opacity={0.5}
           filter="url(#hero-rim-blur)"
-          animate={reduceMotion ? undefined : { d: RIM_CURVE_FRAMES }}
-          transition={{ duration: 12, repeat: Infinity, ease: 'easeInOut' }}
         />
       </svg>
 

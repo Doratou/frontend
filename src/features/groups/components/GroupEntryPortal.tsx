@@ -304,28 +304,40 @@ function DropletPortalContent({
           }}
         >
           <div className="relative flex items-center justify-center">
-            <div className="grid size-24 place-items-center overflow-hidden rounded-3xl border-2 border-white/90 bg-white p-1 shadow-xl sm:size-28">
+            <div
+              className={`grid size-24 place-items-center overflow-hidden rounded-3xl border-2 border-white bg-white p-1 shadow-xl sm:size-28 ${
+                group.plan === 'PREMIUM'
+                  ? 'ring-2 ring-[#d0901d]'
+                  : 'border-white/90'
+              }`}
+            >
               {photoSrc ? (
                 <img
                   src={photoSrc}
                   alt={group.title}
                   onError={onPhotoError}
                   draggable={false}
-                  className="size-full rounded-2xl object-cover"
+                  className="size-full rounded-[18px] object-cover"
                 />
               ) : (
-                <div className="grid size-full place-items-center rounded-2xl bg-linear-to-br from-primary-10 to-secondary-10 text-secondary-70">
+                <div className="grid size-full place-items-center rounded-[18px] bg-linear-to-br from-primary-10 to-secondary-10 text-secondary-70">
                   <Users className="size-10 stroke-[1.7]" aria-hidden="true" />
                 </div>
               )}
             </div>
 
-            <span
-              aria-hidden="true"
-              className={`absolute -top-2 -left-2 grid size-8 place-items-center rounded-xl border shadow-sm ${badge.wrapperClass}`}
-            >
-              <BadgeIcon className="size-4 stroke-[2]" />
-            </span>
+            {group.plan === 'PREMIUM' ? (
+              <span className="absolute -bottom-2 left-1/2 flex -translate-x-1/2 items-center rounded-full bg-[#d0901d] px-2.5 py-0.5 text-[11px] leading-4 font-bold whitespace-nowrap text-white shadow-xs ring-2 ring-white">
+                Pro
+              </span>
+            ) : (
+              <span
+                aria-hidden="true"
+                className={`absolute -top-2 -left-2 grid size-8 place-items-center rounded-xl border shadow-sm ${badge.wrapperClass}`}
+              >
+                <BadgeIcon className="size-4 stroke-[2]" />
+              </span>
+            )}
           </div>
 
           <div className="flex flex-col items-center gap-2">

@@ -1,3 +1,6 @@
+import type { CardVisibility } from '@/lib/api/user-dto';
+
+export type { CardVisibility };
 export type ProfileRole = 'USER' | 'ADMIN';
 export type ProfileStatus = 'ACTIVE' | 'INACTIVE';
 
@@ -14,6 +17,8 @@ export interface UserProfile {
   phone: string | null;
   isPhoneVerified: boolean;
   isEmailVerified: boolean;
+  cardNumber: string | null;
+  cardVisibility: CardVisibility;
   isTelegramConnected: boolean;
 }
 
@@ -29,6 +34,8 @@ export interface ProfileData {
   phone?: string | null;
   isPhoneVerified: boolean;
   isEmailVerified: boolean;
+  cardNumber: string | null;
+  cardVisibility: CardVisibility;
   passwordLastChangedLabel: string;
   isTelegramConnected: boolean;
 }

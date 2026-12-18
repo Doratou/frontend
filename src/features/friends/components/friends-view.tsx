@@ -44,7 +44,7 @@ export function FriendsView({ currentUserId, friendCode }: FriendsViewProps) {
 
   return (
     // Cancel the outlet's horizontal inset to match the home header edges.
-    <div className="-mx-0.5 rounded-3xl border border-primary-20 bg-card/65 p-2.5 shadow-xs motion-safe:animate-in motion-safe:duration-300 motion-safe:fade-in lg:p-3">
+    <div className="motion-safe:animate-in motion-safe:duration-300 motion-safe:fade-in md:rounded-3xl md:border md:border-primary-20 md:bg-card/65 md:p-3 md:shadow-xs">
       {isDesktop ? (
         <div className="grid grid-cols-[minmax(0,1fr)_18rem] grid-rows-[minmax(41rem,auto)] gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
           <FriendsTable

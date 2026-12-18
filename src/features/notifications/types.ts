@@ -53,6 +53,24 @@ export interface SyncNotificationsResult {
   hasMore: boolean;
 }
 
+export type NotificationPlatform = 'WEBSOCKET' | 'TELEGRAM';
+
+export interface NotificationPreferenceItem {
+  platform: NotificationPlatform;
+  event: string;
+  enabled: boolean;
+  mandatory?: boolean;
+}
+
+export interface NotificationEventPolicy {
+  event: string;
+  category: NotificationCategory;
+  label: string;
+  description: string;
+  platforms: readonly NotificationPlatform[];
+  mandatoryOn: readonly NotificationPlatform[];
+}
+
 export interface MarkReadResult {
   lastReadId: number;
   unreadCount: number;

@@ -1,5 +1,13 @@
-import React from 'react';
-import { ArrowLeft, GitGraph, Maximize2, X } from 'lucide-react';
+import React, { useState } from 'react';
+import {
+  ArrowLeft,
+  BarChart3,
+  ChevronLeft,
+  Coins,
+  FileText,
+  GitGraph,
+  X,
+} from 'lucide-react';
 import { SegmentedSwitch } from '@/components/custom/segmented-switch';
 import { UserAvatar } from '@/components/custom/user-avatar';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
@@ -14,8 +22,11 @@ import {
   type EdgeCategory,
   type GraphDisplayOptions,
 } from '../debt-flow/graph-display-options';
-import { DivergingBalanceBar } from '../DivergingBalanceBar';
 import { GraphLegend } from './GraphLegend';
+
+type BalanceFilter = 'all' | 'creditor' | 'debtor';
+
+const MOBILE_PREVIEW_LIMIT = 5;
 
 const GRAPH_TYPE_OPTIONS = [
   { id: 'simplified', label: 'ساده‌شده' },
@@ -33,8 +44,6 @@ interface MobileReportsSectionProps {
   isCreditor: boolean;
   primaryCount: number;
   totalTransferAmount: number;
-  confirmedSettlementsCount: number;
-  confirmedSettlementsTotal: number;
   hasFormerMembers: boolean;
   hasConfirmedSettlements: boolean;
   displayOptions: GraphDisplayOptions;
@@ -59,8 +68,6 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
   isCreditor,
   primaryCount,
   totalTransferAmount,
-  confirmedSettlementsCount,
-  confirmedSettlementsTotal,
   hasFormerMembers,
   hasConfirmedSettlements,
   displayOptions,
@@ -71,6 +78,10 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
   onSelectMemberId,
   onMobileGraphOpenChange,
 }) => {
+  const [balanceFilter, setBalanceFilter] = useState<BalanceFilter>('all');
+  const [showAllMembers, setShowAllMembers] = useState(false);
+  const [showAllPayments, setShowAllPayments] = useState(false);
+
   const categoryCounts = countGraphLinksByCategory(visibleNodes, links);
   const {
     filteredNodes: filteredGraphNodes,
@@ -97,6 +108,17 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
     if (a.isCurrentUser !== b.isCurrentUser) return a.isCurrentUser ? -1 : 1;
     return b.balance - a.balance;
   });
+  const creditorCount = rankedMobileNodes.filter((n) => n.balance > 0).length;
+  const debtorCount = rankedMobileNodes.filter((n) => n.balance < 0).length;
+  const filteredMobileNodes = rankedMobileNodes.filter((node) => {
+    if (balanceFilter === 'creditor') return node.balance > 0;
+    if (balanceFilter === 'debtor') return node.balance < 0;
+    return true;
+  });
+  const visibleMobileNodes = showAllMembers
+    ? filteredMobileNodes
+    : filteredMobileNodes.slice(0, MOBILE_PREVIEW_LIMIT);
+  const hasMoreMembers = filteredMobileNodes.length > MOBILE_PREVIEW_LIMIT;
   const maxAbsNodeBalance = Math.max(
     1,
     ...rankedMobileNodes.map((n) => Math.abs(n.balance)),
@@ -110,6 +132,12 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
           l.from === activeSelectedNode.id || l.to === activeSelectedNode.id,
       )
     : links;
+  const visibleMobileLinks =
+    showAllPayments || activeSelectedNode
+      ? filteredMobileLinks
+      : filteredMobileLinks.slice(0, MOBILE_PREVIEW_LIMIT);
+  const hasMorePayments =
+    !activeSelectedNode && filteredMobileLinks.length > MOBILE_PREVIEW_LIMIT;
 
   const selectedSums = (() => {
     if (!activeSelectedNode) return { incoming: 0, outgoing: 0 };
@@ -125,193 +153,353 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
   return (
     <>
       <div className="flex flex-col gap-3.5 lg:hidden">
-        {/* Compact 3-Metric Summary Strip */}
-        <div className="grid grid-cols-3 gap-2">
-          <div className="rounded-2xl border border-secondary-20/80 bg-white p-3">
-            <span className="block text-[11px] font-medium text-neutral-60">
+        {/* Unified 2-Column Mobile Summary Card */}
+        <section
+          aria-label="خلاصه وضعیت مالی شما در گزارش"
+          className="grid grid-cols-2 overflow-hidden rounded-2xl border border-secondary-20/70 bg-white shadow-2xs"
+        >
+          <div className="flex min-w-0 flex-col divide-y divide-neutral-20/70 border-e border-neutral-20/70">
+            <div className="flex items-center gap-2 px-2.5 py-2.5">
+              <span
+                aria-hidden="true"
+                className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-neutral-10 text-neutral-70"
+              >
+                <FileText className="size-4" strokeWidth={1.8} />
+              </span>
+              <div className="min-w-0">
+                <span className="block truncate text-[10px] font-medium text-neutral-60">
+                  {graphType === 'full' ? 'سهم هزینه‌ها' : 'تعداد پرداخت'}
+                </span>
+                <span className="mt-0.5 block truncate text-xs font-extrabold text-primary-80 tabular-nums">
+                  {toPersianDigits(primaryCount)} مورد
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 px-2.5 py-2.5">
+              <span
+                aria-hidden="true"
+                className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-neutral-10 text-neutral-70"
+              >
+                <Coins className="size-4" strokeWidth={1.8} />
+              </span>
+              <div className="min-w-0">
+                <span className="block truncate text-[10px] font-medium text-neutral-60">
+                  {graphType === 'full' ? 'جمع سهم هزینه‌ها' : 'کل جابه‌جایی'}
+                </span>
+                <span className="mt-0.5 block truncate text-[11px] font-extrabold text-primary-80 tabular-nums min-[390px]:text-xs">
+                  {formatNumber(totalTransferAmount)} تومان
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex min-w-0 flex-col items-center justify-center gap-1 px-2 py-2.5 text-center">
+            <span className="text-[10px] font-medium text-neutral-60">
               وضعیت شما
             </span>
             <span
-              dir="ltr"
-              className={`mt-1 block truncate text-start text-sm font-extrabold tabular-nums ${
+              className={`inline-flex rounded-full px-2 py-0.5 text-[9px] leading-none font-bold ${
                 isDebtor
-                  ? 'text-danger-50'
+                  ? 'bg-danger-40 text-white'
                   : isCreditor
-                    ? 'text-secondary-70'
-                    : 'text-primary-80'
+                    ? 'bg-secondary-70 text-white'
+                    : 'bg-neutral-20 text-primary-80'
               }`}
             >
-              {myNetBalance === 0
-                ? 'تسویه'
-                : `${isCreditor ? '+' : '-'}${formatNumber(absNet)} ت`}
+              {isDebtor ? 'بدهکار' : isCreditor ? 'طلبکار' : 'تسویه'}
             </span>
+            <div className="mt-0.5 flex max-w-full items-baseline justify-center gap-1 whitespace-nowrap text-primary-80">
+              {myNetBalance === 0 ? (
+                <span className="text-sm font-extrabold tabular-nums">
+                  ۰ تومان
+                </span>
+              ) : (
+                <>
+                  <span
+                    dir="ltr"
+                    className={`leading-tight font-extrabold tabular-nums ${
+                      absNet >= 10_000_000
+                        ? 'text-[13px] min-[390px]:text-sm'
+                        : 'text-sm min-[390px]:text-[15px]'
+                    }`}
+                  >
+                    {`${isCreditor ? '+' : '-'}${formatNumber(absNet)}`}
+                  </span>
+                  <span className="text-[10px] font-bold min-[390px]:text-[11px]">
+                    تومان
+                  </span>
+                </>
+              )}
+            </div>
           </div>
+        </section>
 
-          <div className="rounded-2xl border border-primary-20/80 bg-white p-3">
-            <span className="block text-[11px] font-medium text-neutral-60">
-              {graphType === 'full' ? 'سهم هزینه‌ها' : 'تعداد پرداخت'}
-            </span>
-            <span className="mt-1 block text-sm font-extrabold text-primary-80 tabular-nums">
-              {toPersianDigits(primaryCount)}{' '}
-              <span className="text-[11px] font-medium text-neutral-60">
-                مورد
-              </span>
-            </span>
-          </div>
-
-          <div className="rounded-2xl border border-primary-20/80 bg-white p-3">
-            <span className="block text-[11px] font-medium text-neutral-60">
-              {graphType === 'full' ? 'جمع سهم هزینه‌ها' : 'کل جابه‌جایی'}
-            </span>
-            <span className="mt-1 block truncate text-sm font-extrabold text-primary-80 tabular-nums">
-              {formatNumber(totalTransferAmount)}{' '}
-              <span className="text-[11px] font-medium text-neutral-60">ت</span>
-            </span>
-          </div>
-        </div>
-
-        {graphType === 'full' && confirmedSettlementsCount > 0 && (
-          <div className="flex items-center justify-between rounded-2xl border border-success-30/60 bg-success-10/45 px-3.5 py-2 text-xs">
-            <span className="font-semibold text-success-60">
-              تسویه‌های تأییدشده ({toPersianDigits(confirmedSettlementsCount)}{' '}
-              مورد)
-            </span>
-            <span className="font-extrabold text-success-60 tabular-nums">
-              {formatNumber(confirmedSettlementsTotal)} تومان
-            </span>
-          </div>
-        )}
-
-        {/* Interactive Diverging Member Balances (Tap to Filter Flows) */}
+        {/* Member Financial Balances Card */}
         <section
-          aria-label="تراز رتبه‌بندی‌شده اعضا"
-          className="rounded-2xl border border-secondary-20/70 bg-white p-3.5"
+          aria-label="تراز مالی اعضا"
+          className="rounded-2xl border border-secondary-20/70 bg-white p-3.5 shadow-2xs"
         >
-          <div className="mb-2.5 flex items-center justify-between gap-2">
-            <div>
-              <h2 className="text-sm font-bold text-primary-80">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <h2 className="truncate text-sm font-bold text-primary-80">
                 تراز مالی اعضا
               </h2>
-              <span className="block text-[11px] text-neutral-60">
-                برای فیلتر پرداخت‌ها، هر عضو را لمس کنید
+              <span className="shrink-0 rounded-md bg-neutral-20/55 px-2 py-0.5 text-[11px] font-medium text-neutral-70 tabular-nums">
+                {toPersianDigits(rankedMobileNodes.length)} عضو
               </span>
             </div>
+
             <button
               type="button"
               onClick={() => onMobileGraphOpenChange(true)}
-              className="flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-secondary-70 px-3 text-xs font-bold text-white shadow-2xs transition-colors hover:bg-secondary-80 focus-visible:outline-2 focus-visible:outline-ring active:scale-97"
+              className="flex min-h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-secondary-60/80 bg-white px-3 text-xs font-bold text-secondary-70 transition-colors hover:bg-secondary-10/40 focus-visible:outline-2 focus-visible:outline-ring active:scale-97"
             >
-              <Maximize2 className="size-3.5" />
+              <BarChart3 className="size-3.5" aria-hidden="true" />
               <span>نمایش گراف</span>
             </button>
           </div>
 
-          <div className="mb-2 flex items-center justify-between px-1 text-[11px] font-medium text-neutral-60">
-            <span className="text-secondary-70">طلبکار (+)</span>
-            <span>خط صفر</span>
-            <span className="text-danger-50">بدهکار (-)</span>
-          </div>
-
-          <div className="flex flex-col gap-2">
-            {rankedMobileNodes.map((node) => {
-              const isPos = node.balance > 0;
-              const isNeg = node.balance < 0;
-              const isFormer = Boolean(node.isFormerMember);
-              const isSelected = activeSelectedNode?.id === node.id;
-
-              const incomingSum = isSelected ? selectedSums.incoming : 0;
-              const outgoingSum = isSelected ? selectedSums.outgoing : 0;
-
+          <div
+            role="group"
+            aria-label="فیلتر وضعیت تراز اعضا"
+            className="mb-3 flex [scrollbar-width:none] items-center gap-1.5 overflow-x-auto pb-0.5 [&::-webkit-scrollbar]:hidden"
+          >
+            {(
+              [
+                {
+                  id: 'all',
+                  label: `همه (${toPersianDigits(rankedMobileNodes.length)})`,
+                  activeClass: 'bg-secondary-70 text-white shadow-2xs',
+                  idleClass:
+                    'bg-neutral-20/50 text-primary-80 hover:bg-neutral-20/80',
+                },
+                {
+                  id: 'creditor',
+                  label: `+ طلبکاران (${toPersianDigits(creditorCount)})`,
+                  activeClass:
+                    'bg-secondary-70 text-white ring-1 ring-secondary-70 shadow-2xs',
+                  idleClass:
+                    'bg-secondary-10/75 text-secondary-80 hover:bg-secondary-10',
+                },
+                {
+                  id: 'debtor',
+                  label: `- بدهکاران (${toPersianDigits(debtorCount)})`,
+                  activeClass:
+                    'bg-danger-50 text-white ring-1 ring-danger-50 shadow-2xs',
+                  idleClass:
+                    'bg-danger-10/75 text-danger-50 hover:bg-danger-10',
+                },
+              ] as const
+            ).map((tab) => {
+              const isActive = balanceFilter === tab.id;
               return (
                 <button
-                  key={node.id}
+                  key={tab.id}
                   type="button"
-                  onClick={() =>
-                    onSelectMemberId((prev) =>
-                      prev === node.id ? null : node.id,
-                    )
-                  }
-                  className={`flex w-full cursor-pointer flex-col gap-2 rounded-xl border p-2.5 text-start transition-colors ${
-                    isSelected
-                      ? 'border-secondary-60 bg-secondary-10/45 shadow-2xs'
-                      : node.isCurrentUser
-                        ? 'border-secondary-30/70 bg-secondary-10/15'
-                        : 'border-neutral-20/70 bg-neutral-10/30 active:bg-neutral-10'
+                  aria-pressed={isActive}
+                  onClick={() => {
+                    setBalanceFilter(tab.id);
+                    setShowAllMembers(false);
+                  }}
+                  className={`min-h-8 shrink-0 cursor-pointer rounded-full px-3 py-1 text-[11px] font-bold whitespace-nowrap tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
+                    isActive ? tab.activeClass : tab.idleClass
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <UserAvatar
-                        name={node.name}
-                        avatarUrl={node.avatarUrl}
-                        fallbackAvatarUrl={node.fallbackAvatarUrl}
-                        size="xs"
-                        className={`size-6.5 ring-1 ${
-                          isFormer
-                            ? 'ring-neutral-30/80'
-                            : node.isCurrentUser
-                              ? 'ring-secondary-60/50'
-                              : 'ring-primary-20/80'
-                        }`}
-                      />
-                      <span
-                        className={`truncate font-bold ${
-                          isFormer ? 'text-[#6b7280]' : 'text-primary-80'
-                        }`}
-                      >
-                        {node.name}
-                      </span>
-                      {isFormer && (
-                        <span className="rounded-full bg-[#f3f4f6] px-2 py-0.5 text-[10px] font-medium text-[#6b7280]">
-                          خارج‌شده
-                        </span>
-                      )}
-                    </div>
-
-                    <span
-                      dir="ltr"
-                      className={`shrink-0 font-extrabold tabular-nums ${
-                        isFormer
-                          ? 'text-[#6b7280]'
-                          : isPos
-                            ? 'text-secondary-70'
-                            : isNeg
-                              ? 'text-danger-50'
-                              : 'text-neutral-50'
-                      }`}
-                    >
-                      {node.balance === 0
-                        ? 'تسویه'
-                        : `${isPos ? '+' : '-'}${formatNumber(Math.abs(node.balance))} ت`}
-                    </span>
-                  </div>
-
-                  <DivergingBalanceBar
-                    balance={node.balance}
-                    maxAbs={maxAbsNodeBalance}
-                    isFormer={isFormer}
-                  />
-
-                  {isSelected && (
-                    <div className="flex items-center justify-between gap-2 border-t border-secondary-20/60 pt-1.5 text-[11px] font-semibold">
-                      <span className="text-secondary-80 tabular-nums">
-                        دریافتی: {formatNumber(incomingSum)} ت
-                      </span>
-                      <span className="text-danger-50 tabular-nums">
-                        پرداختی: {formatNumber(outgoingSum)} ت
-                      </span>
-                    </div>
-                  )}
+                  {tab.label}
                 </button>
               );
             })}
           </div>
+
+          {visibleMobileNodes.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-neutral-20 py-6 text-center text-caption text-neutral-60">
+              عضوی در این دسته وجود ندارد.
+            </div>
+          ) : (
+            <div className="divide-y divide-neutral-20/60">
+              {visibleMobileNodes.map((node) => {
+                const isPos = node.balance > 0;
+                const isNeg = node.balance < 0;
+                const isFormer = Boolean(node.isFormerMember);
+                const isSelected = activeSelectedNode?.id === node.id;
+                const pct =
+                  node.balance === 0
+                    ? 0
+                    : Math.max(
+                        12,
+                        Math.round(
+                          (Math.abs(node.balance) / maxAbsNodeBalance) * 100,
+                        ),
+                      );
+
+                const incomingSum = isSelected ? selectedSums.incoming : 0;
+                const outgoingSum = isSelected ? selectedSums.outgoing : 0;
+
+                return (
+                  <button
+                    key={node.id}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() =>
+                      onSelectMemberId((prev) =>
+                        prev === node.id ? null : node.id,
+                      )
+                    }
+                    className={`flex w-full cursor-pointer flex-col gap-1.5 px-1 py-2.5 text-start transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
+                      isSelected
+                        ? 'rounded-xl bg-secondary-10/35 px-2'
+                        : 'hover:bg-neutral-10/40'
+                    }`}
+                  >
+                    <div className="grid w-full grid-cols-[minmax(0,1fr)_4.75rem_5.5rem] items-center gap-2.5">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <UserAvatar
+                          name={node.name}
+                          avatarUrl={node.avatarUrl}
+                          fallbackAvatarUrl={node.fallbackAvatarUrl}
+                          size="sm"
+                          className={`size-8 shrink-0 ring-1 ${
+                            isFormer
+                              ? 'ring-neutral-30/80'
+                              : node.isCurrentUser
+                                ? 'ring-secondary-60/60'
+                                : 'ring-primary-20/80'
+                          }`}
+                        />
+                        <div className="min-w-0">
+                          <span
+                            className={`block truncate text-xs font-bold ${
+                              isFormer ? 'text-[#6b7280]' : 'text-primary-80'
+                            }`}
+                          >
+                            {node.name}
+                          </span>
+                          {isFormer && (
+                            <span className="inline-block rounded-full bg-[#f3f4f6] px-1.5 py-0.5 text-[10px] font-medium text-[#6b7280]">
+                              خارج‌شده
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Center Vertical Zero-Line Diverging Bar */}
+                      <div
+                        aria-hidden="true"
+                        className="relative flex h-6 w-full items-center"
+                      >
+                        <span className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-neutral-20" />
+                        <div className="flex h-2 w-full overflow-hidden rounded-full bg-neutral-10">
+                          <div
+                            className={`flex h-full flex-1 justify-end overflow-hidden ${
+                              isPos && !isFormer ? 'bg-secondary-10/65' : ''
+                            }`}
+                          >
+                            {isPos && (
+                              <span
+                                style={{ width: `${pct}%` }}
+                                className={`h-full rounded-r-full transition-all duration-300 ${
+                                  isFormer ? 'bg-[#9ca3af]' : 'bg-secondary-60'
+                                }`}
+                              />
+                            )}
+                          </div>
+                          <div
+                            className={`flex h-full flex-1 justify-start overflow-hidden ${
+                              isNeg && !isFormer ? 'bg-danger-10/65' : ''
+                            }`}
+                          >
+                            {isNeg && (
+                              <span
+                                style={{ width: `${pct}%` }}
+                                className={`h-full rounded-l-full transition-all duration-300 ${
+                                  isFormer ? 'bg-[#9ca3af]' : 'bg-danger-40'
+                                }`}
+                              />
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex min-w-0 flex-col items-end gap-1 text-end">
+                        <span
+                          dir="ltr"
+                          className={`inline-block text-[11px] font-extrabold whitespace-nowrap tabular-nums ${
+                            isFormer
+                              ? 'text-[#6b7280]'
+                              : isPos
+                                ? 'text-secondary-70'
+                                : isNeg
+                                  ? 'text-danger-50'
+                                  : 'text-neutral-50'
+                          }`}
+                        >
+                          {node.balance === 0
+                            ? '۰ تومان'
+                            : `${isPos ? '+' : '-'}${formatNumber(Math.abs(node.balance))} ت`}
+                        </span>
+
+                        <span
+                          className={`inline-flex rounded-md px-1.5 py-0.5 text-[9px] leading-none font-bold ${
+                            isFormer
+                              ? 'bg-neutral-20/70 text-[#6b7280]'
+                              : isPos
+                                ? 'bg-secondary-10 text-secondary-70'
+                                : isNeg
+                                  ? 'bg-danger-10 text-danger-50'
+                                  : 'bg-neutral-20/70 text-neutral-60'
+                          }`}
+                        >
+                          {node.balance === 0
+                            ? 'تسویه'
+                            : isPos
+                              ? 'طلبکار'
+                              : 'بدهکار'}
+                        </span>
+                      </div>
+                    </div>
+
+                    {isSelected && (
+                      <div className="flex w-full items-center justify-between gap-2 border-t border-secondary-20/60 pt-1.5 text-[11px] font-semibold">
+                        <span className="text-secondary-80 tabular-nums">
+                          دریافتی: {formatNumber(incomingSum)} ت
+                        </span>
+                        <span className="text-danger-50 tabular-nums">
+                          پرداختی: {formatNumber(outgoingSum)} ت
+                        </span>
+                      </div>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {hasMoreMembers && (
+            <button
+              type="button"
+              onClick={() => setShowAllMembers((prev) => !prev)}
+              className="mt-1 flex min-h-10 w-full cursor-pointer items-center justify-center gap-1 border-t border-neutral-20/70 pt-2.5 text-xs font-bold text-primary-80 transition-colors hover:text-secondary-70 focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              <span>
+                {showAllMembers
+                  ? 'نمایش کمتر'
+                  : `مشاهده همه ${toPersianDigits(filteredMobileNodes.length)} عضو`}
+              </span>
+              <ChevronLeft
+                aria-hidden="true"
+                className={`size-3.5 transition-transform ${
+                  showAllMembers ? '-rotate-90' : ''
+                }`}
+              />
+            </button>
+          )}
         </section>
 
         {/* Mobile Payments Breakdown */}
         <section
           aria-label="لیست پرداخت‌ها"
-          className="rounded-2xl border border-secondary-20/70 bg-white p-3.5"
+          className="rounded-2xl border border-secondary-20/70 bg-white p-3.5 shadow-2xs"
         >
           <div className="mb-2.5 flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
@@ -322,21 +510,29 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
                     ? 'تمام بدهی‌های ثبت‌شده'
                     : 'پرداخت‌های ساده‌شده'}
               </h2>
-              <span className="shrink-0 rounded-full bg-secondary-10 px-2 py-0.5 text-[11px] font-bold text-secondary-80 tabular-nums">
+              <span className="shrink-0 rounded-full bg-neutral-10 px-2 py-0.5 text-[11px] font-bold text-neutral-70 tabular-nums">
                 {toPersianDigits(filteredMobileLinks.length)} مورد
               </span>
             </div>
 
-            {activeSelectedNode && (
+            {activeSelectedNode ? (
               <button
                 type="button"
                 onClick={() => onSelectMemberId(null)}
-                className="flex min-h-10 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-neutral-20 bg-neutral-10 px-3 py-1 text-[11px] font-bold text-neutral-70 focus-visible:outline-2 focus-visible:outline-ring"
+                className="flex min-h-9 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-neutral-20 bg-neutral-10 px-2.5 py-1 text-[11px] font-bold text-neutral-70 focus-visible:outline-2 focus-visible:outline-ring"
               >
                 <span>نمایش همه</span>
                 <X className="size-3" />
               </button>
-            )}
+            ) : hasMorePayments ? (
+              <button
+                type="button"
+                onClick={() => setShowAllPayments((prev) => !prev)}
+                className="shrink-0 cursor-pointer rounded-lg px-1.5 py-1 text-xs font-bold text-secondary-70 transition-colors hover:bg-secondary-10/50 focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                {showAllPayments ? 'نمایش کمتر' : 'مشاهده همه'}
+              </button>
+            ) : null}
           </div>
 
           {filteredMobileLinks.length === 0 ? (
@@ -345,7 +541,7 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
             </div>
           ) : (
             <div className="divide-y divide-neutral-20/70">
-              {filteredMobileLinks.map((link) => {
+              {visibleMobileLinks.map((link) => {
                 const fromNode = nodeMap.get(link.from);
                 const toNode = nodeMap.get(link.to);
                 const isFormerLink = Boolean(
@@ -358,6 +554,13 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
                     className="flex items-center justify-between gap-2 py-2.5 text-xs"
                   >
                     <div className="flex min-w-0 items-center gap-1.5">
+                      <UserAvatar
+                        name={fromNode?.name ?? 'عضو'}
+                        avatarUrl={fromNode?.avatarUrl}
+                        fallbackAvatarUrl={fromNode?.fallbackAvatarUrl}
+                        size="xs"
+                        className="size-6 shrink-0 ring-1 ring-neutral-20"
+                      />
                       <span
                         className={`truncate ${
                           isFormerLink
@@ -378,6 +581,13 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
                               : 'text-secondary-60'
                         }`}
                       />
+                      <UserAvatar
+                        name={toNode?.name ?? 'عضو'}
+                        avatarUrl={toNode?.avatarUrl}
+                        fallbackAvatarUrl={toNode?.fallbackAvatarUrl}
+                        size="xs"
+                        className="size-6 shrink-0 ring-1 ring-neutral-20"
+                      />
                       <span
                         className={`truncate font-bold ${
                           isFormerLink ? 'text-[#6b7280]' : 'text-primary-80'
@@ -396,7 +606,7 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
                             : 'text-primary-80'
                       }`}
                     >
-                      {formatNumber(link.amount)} ت
+                      {formatNumber(link.amount)} تومان
                     </span>
                   </div>
                 );

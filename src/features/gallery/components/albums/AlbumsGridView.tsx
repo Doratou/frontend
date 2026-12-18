@@ -108,12 +108,12 @@ export function AlbumsGridView({
                 ) : undefined
               }
               fieldSize="md"
-              containerClassName="w-full lg:max-w-xs"
+              containerClassName="order-2 w-full lg:order-1 lg:max-w-xs"
             />
           )}
 
           {(summary || storage) && (
-            <div className="flex flex-col gap-2.5 rounded-xl border border-border/70 bg-muted/20 px-3 py-2 sm:flex-row sm:items-center sm:justify-between lg:ms-auto lg:w-auto lg:gap-4">
+            <div className="order-1 flex flex-col gap-2.5 rounded-xl border border-border/70 bg-muted/20 px-3 py-2 sm:flex-row sm:items-center sm:justify-between lg:order-2 lg:ms-auto lg:w-auto lg:gap-4">
               {summary && (
                 <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
                   <span className="rounded-md bg-card px-2 py-0.5 font-medium text-foreground shadow-2xs">

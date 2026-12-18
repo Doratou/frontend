@@ -1,5 +1,5 @@
 import type { QueryKey } from '@tanstack/react-query';
-import type { NotificationFilterStatus } from '../types';
+import type { NotificationFilterStatus, NotificationPlatform } from '../types';
 
 export interface NotificationListFilters {
   status?: NotificationFilterStatus;
@@ -17,6 +17,8 @@ export const notificationKeys = {
   unreadCounts: () => [...all, 'unread-count'] as const,
   unreadCount: (groupId?: string) =>
     [...all, 'unread-count', groupId ?? 'all'] as const,
+  preferences: (platform?: NotificationPlatform) =>
+    [...all, 'preferences', platform ?? 'all'] as const,
 };
 
 export function getNotificationListFilters(

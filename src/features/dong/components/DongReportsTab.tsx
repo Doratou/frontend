@@ -1,6 +1,12 @@
 import React, { Suspense, lazy, useState } from 'react';
-import { GitGraph, Info } from 'lucide-react';
+import { Check, ChevronDown, GitGraph, Info, ListFilter } from 'lucide-react';
 import { SegmentedSwitch } from '@/components/custom/segmented-switch';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import type { ApiGraphSummary, ApiRawExpenseGraph } from '../api/dong-api';
 import type { GraphLink, GraphNode } from '../types';
@@ -103,15 +109,69 @@ export const DongReportsTab: React.FC<DongReportsTabProps> = ({
   const totalTransferAmount =
     graphType === 'full' ? expenseSharesTotal : simplifiedTotal;
 
+  const activeGraphTypeLabel =
+    GRAPH_TYPE_OPTIONS.find((opt) => opt.id === graphType)?.label ??
+    'همه‌ی هزینه‌ها';
+
   return (
-    <div className="flex flex-col gap-6">
-      {/* Top Controls: Switcher Full vs Simplified */}
-      <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
+    <div className="flex flex-col gap-3.5 sm:gap-6">
+      {/* Mobile Graph Mode Dropdown (< sm) */}
+      <div className="flex items-center justify-between gap-2 sm:hidden">
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            aria-label="حالت نمایش گزارش بدهی"
+            className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg! border border-secondary-60 bg-secondary-10/35 px-3 text-button-sm font-bold text-secondary-80 shadow-2xs transition-colors hover:bg-secondary-10/55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            <ListFilter
+              className="size-4 shrink-0 text-secondary-70"
+              aria-hidden="true"
+            />
+            <span className="whitespace-nowrap">{activeGraphTypeLabel}</span>
+            <ChevronDown
+              className="size-4 shrink-0 text-secondary-70"
+              aria-hidden="true"
+            />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className="w-52 rounded-2xl border-secondary-30/80 p-1.5 shadow-xl">
+            {GRAPH_TYPE_OPTIONS.map((option) => {
+              const isSelected = option.id === graphType;
+              return (
+                <DropdownMenuItem
+                  key={option.id}
+                  onClick={() => setGraphType(option.id)}
+                  className={
+                    isSelected
+                      ? 'min-h-11 justify-between rounded-xl bg-secondary-10 px-3.5 py-2.5 text-sm font-bold text-secondary-80'
+                      : 'min-h-11 justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium text-neutral-70'
+                  }
+                >
+                  <span>{option.label}</span>
+                  {isSelected ? (
+                    <Check
+                      className="size-4 shrink-0 text-secondary-70"
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                </DropdownMenuItem>
+              );
+            })}
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        {graphType === 'simplified' && isFinal && (
+          <span className="rounded-full border border-neutral-30 bg-neutral-10 px-2.5 py-1 text-[11px] font-bold text-neutral-70">
+            برنامه نهایی‌شده
+          </span>
+        )}
+      </div>
+
+      {/* Desktop Top Controls: Title & Switcher Full vs Simplified (>= sm) */}
+      <div className="hidden items-center justify-between gap-3 sm:flex">
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary-10 text-secondary-70">
             <GitGraph className="size-4" />
           </div>
-          <span className="text-sm font-bold text-primary-80 sm:text-base">
+          <span className="text-base font-bold text-primary-80">
             گزارش بدهی و بستانکاری اعضا
           </span>
           {graphType === 'simplified' && isFinal && (
@@ -175,8 +235,6 @@ export const DongReportsTab: React.FC<DongReportsTabProps> = ({
           isCreditor={isCreditor}
           primaryCount={primaryCount}
           totalTransferAmount={totalTransferAmount}
-          confirmedSettlementsCount={confirmedSettlementsCount}
-          confirmedSettlementsTotal={confirmedSettlementsTotal}
           hasFormerMembers={hasFormerMembers}
           hasConfirmedSettlements={hasConfirmedSettlements}
           displayOptions={displayOptions}

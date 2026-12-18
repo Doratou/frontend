@@ -3,7 +3,7 @@ import type { z } from 'zod';
 import { apiClient } from '@/lib/api/client';
 import { successEnvelopeSchema } from '@/lib/api/envelope';
 import { ApiError } from '@/lib/api/error';
-import type { UserProfile } from '../types';
+import type { CardVisibility, UserProfile } from '../types';
 import {
   deleteAccountDtoSchema,
   mapUserDtoToProfile,
@@ -30,8 +30,14 @@ export async function getMyProfile(signal?: AbortSignal): Promise<UserProfile> {
   );
 }
 
-export async function updateProfileName(
-  input: { name: string },
+export interface UpdateProfileInput {
+  name: string;
+  card_number?: string | null;
+  card_visibility: CardVisibility;
+}
+
+export async function updateProfile(
+  input: UpdateProfileInput,
   signal?: AbortSignal,
 ): Promise<UserProfile> {
   const response = await apiClient.patch<unknown>('/users/me', input, {

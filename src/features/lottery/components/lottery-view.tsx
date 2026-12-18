@@ -1,8 +1,11 @@
 import { useMemo, useState } from 'react';
 import { ErrorState } from '@/components/custom/error-state';
+import { UnderlineTabs } from '@/components/custom/underline-tabs';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useGroupId } from '@/hooks/use-group-id';
+import { useMediaQuery } from '@/hooks/use-media-query';
+import { formatNumber } from '@/utils/format';
 import { LotteryCreateDialog } from '@/features/lottery/components/lottery-create-dialog';
 import { LotteryDetailsDialog } from '@/features/lottery/components/lottery-details-dialog';
 import { LotteryEmptyState } from '@/features/lottery/components/lottery-empty-state';
@@ -81,6 +84,8 @@ function LotteryContent({
   const [draftKey, setDraftKey] = useState(0);
   // The history row whose details dialog is open.
   const [detailId, setDetailId] = useState<string | null>(null);
+  const [mobileTab, setMobileTab] = useState<'active' | 'history'>('active');
+  const isDesktop = useMediaQuery('(min-width: 40rem)');
   const detailQuery = useLotteryDetail(groupId, detailId);
 
   const groupMembers = membersQuery.data;
@@ -242,7 +247,11 @@ function LotteryContent({
 
   return (
     // p-4 is the mobile page margin; from md up the layout provides its own spacing.
-    <div className="flex flex-col gap-3 p-4 md:p-0">
+    <div
+      className={`flex flex-col gap-3 p-4 md:p-0 ${
+        !isDesktop ? 'h-full min-h-0' : ''
+      }`}
+    >
       <LotteryPageHeader
         disabled={isLocked || isCheckingDraft || hasDraft}
         disabledReason={
@@ -270,8 +279,36 @@ function LotteryContent({
           </Button>
         </div>
       )}
-      <LotteryFrame>{stage}</LotteryFrame>
-      {historySection}
+      {isDesktop ? (
+        <>
+          <LotteryFrame>{stage}</LotteryFrame>
+          {historySection}
+        </>
+      ) : (
+        <div className="-mt-2 flex min-h-0 flex-1 flex-col gap-3">
+          <div className="-mx-4">
+            <UnderlineTabs
+              options={[
+                { id: 'active', label: 'قرعه‌کشی فعال' },
+                {
+                  id: 'history',
+                  label: `تاریخچه (${formatNumber(history.length)})`,
+                },
+              ]}
+              value={mobileTab}
+              onChange={setMobileTab}
+              ariaLabel="بخش‌های قرعه‌کشی"
+            />
+          </div>
+          {mobileTab === 'active' ? (
+            <LotteryFrame className="min-h-0 flex-1 overflow-y-auto">
+              {stage}
+            </LotteryFrame>
+          ) : (
+            historySection
+          )}
+        </div>
+      )}
       <LotteryCreateDialog
         key={draftKey}
         open={isCreateOpen || isDraftOpen}
@@ -282,6 +319,7 @@ function LotteryContent({
         draft={draft}
         onCreated={(lottery) => {
           setPinned(lottery);
+          setMobileTab('active');
           if (isFromInitialDraft) {
             setIsFromInitialDraft(false);
             onCreatedFromDraft?.(lottery);

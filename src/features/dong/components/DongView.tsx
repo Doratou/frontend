@@ -1,4 +1,4 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import { MotionConfig, motion } from 'motion/react';
 import { ConfirmDialog } from '@/components/custom/confirm-dialog';
 import { ErrorState } from '@/components/custom/error-state';
@@ -10,6 +10,7 @@ import { useDongWorkspace } from '../hooks/use-dong-workspace';
 import { DongExpensesTab } from './DongExpensesTab';
 import { DongHeader, DongTabsBar } from './DongHeader';
 import { DongOverviewTab } from './DongOverviewTab';
+import type { MobileFullscreenSection } from './overview/MobileOverviewFullscreen';
 import { DongReceiptsTab } from './DongReceiptsTab';
 
 const DongReportsTab = lazy(() =>
@@ -43,6 +44,8 @@ export interface DongViewProps {
 export const DongView: React.FC<DongViewProps> = ({ groupName = 'اکیپ' }) => {
   const groupId = useGroupId();
   const ws = useDongWorkspace(groupId);
+  const [mobileDetailSection, setMobileDetailSection] =
+    useState<MobileFullscreenSection>(null);
 
   if (ws.isLoading) {
     return <PageLoading />;
@@ -72,10 +75,10 @@ export const DongView: React.FC<DongViewProps> = ({ groupName = 'اکیپ' }) =>
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="flex flex-col gap-3 p-2.5 sm:p-4 md:p-0">
+      <div className="flex flex-col gap-3 p-4 md:p-0">
         <DongHeader />
 
-        <div className="flex flex-col gap-4 rounded-2xl border border-secondary-60/75 p-2.5 sm:gap-6 sm:rounded-3xl sm:border-secondary-60 sm:p-6">
+        <div className="flex flex-col gap-4 md:gap-6 md:rounded-3xl md:border md:border-secondary-60 md:p-6">
           {ws.isRegisteringExpense ? (
             <Suspense fallback={<PageLoading />}>
               <DongRegisterExpenseView
@@ -98,13 +101,22 @@ export const DongView: React.FC<DongViewProps> = ({ groupName = 'اکیپ' }) =>
             </Suspense>
           ) : (
             <>
-              <DongTabsBar
-                activeTab={ws.activeTab}
-                onTabChange={(tab) => {
-                  ws.setActiveTab(tab);
-                  ws.setIsRegisteringExpense(false);
-                }}
-              />
+              <div
+                className={
+                  mobileDetailSection !== null && ws.activeTab === 'overview'
+                    ? 'hidden sm:block'
+                    : undefined
+                }
+              >
+                <DongTabsBar
+                  activeTab={ws.activeTab}
+                  onTabChange={(tab) => {
+                    ws.setActiveTab(tab);
+                    ws.setIsRegisteringExpense(false);
+                    setMobileDetailSection(null);
+                  }}
+                />
+              </div>
 
               <motion.div
                 key={ws.activeTab}
@@ -143,8 +155,20 @@ export const DongView: React.FC<DongViewProps> = ({ groupName = 'اکیپ' }) =>
                       onOpenReceiptDetails={ws.handleOpenReceiptDetails}
                       onViewReports={() => ws.setActiveTab('reports')}
                       onViewAllExpenses={() => ws.setActiveTab('expenses')}
+                      onOpenExpenses={(filter) => {
+                        ws.handleExpenseFilterChange(filter);
+                        ws.setActiveTab('expenses');
+                      }}
+                      onOpenPendingReceipts={() => {
+                        ws.handleReceivedFilterChange(
+                          ws.pendingIncomingCount > 0 ? 'pending' : 'all',
+                        );
+                        ws.setActiveTab('receipts');
+                      }}
                       onApproveReceipt={ws.requestApproveReceipt}
                       onRejectReceipt={ws.requestRejectReceipt}
+                      mobileDetailSection={mobileDetailSection}
+                      onMobileDetailSectionChange={setMobileDetailSection}
                     />
                   </div>
                 )}

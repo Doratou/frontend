@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { BellOff, CheckCheck } from 'lucide-react';
+import { BellOff, CheckCheck, SlidersHorizontal } from 'lucide-react';
 import { EmptyState } from '@/components/custom/empty-state';
 import { LoadingButton } from '@/components/custom/loading-button';
 import { Button } from '@/components/ui/button';
@@ -14,6 +14,7 @@ export interface NotificationListProps {
   items: NotificationItem[];
   unreadCount?: number;
   selectedId: string | null;
+  disabledSettingsCount?: number;
   isLoading?: boolean;
   isError?: boolean;
   errorMessage?: string;
@@ -22,6 +23,7 @@ export interface NotificationListProps {
   isMarkingAllRead?: boolean;
   onSelect: (item: NotificationItem) => void;
   onMarkAllRead: () => void;
+  onOpenSettings?: () => void;
   onLoadMore?: () => void;
   onRetry?: () => void;
 }
@@ -30,6 +32,7 @@ export function NotificationList({
   items,
   unreadCount,
   selectedId,
+  disabledSettingsCount = 0,
   isLoading = false,
   isError = false,
   errorMessage,
@@ -38,6 +41,7 @@ export function NotificationList({
   isMarkingAllRead = false,
   onSelect,
   onMarkAllRead,
+  onOpenSettings,
   onLoadMore,
   onRetry,
 }: NotificationListProps) {
@@ -57,17 +61,37 @@ export function NotificationList({
     >
       {/* Unified Responsive Header */}
       <div className="flex flex-col gap-2.5 px-3.5 py-3 lg:px-4">
-        <div className="flex min-w-0 flex-col gap-0.5 text-start">
-          <h2 className="text-heading-mobile-5 text-primary-80 lg:text-heading-mobile-4">
-            همه اعلانات
-          </h2>
-          <p className="text-caption text-muted-foreground tabular-nums">
-            {isLoading
-              ? 'در حال دریافت اعلانات…'
-              : hasUnread
-                ? `${formatNumber(effectiveUnreadCount)} اعلان خوانده‌نشده`
-                : 'همه اعلانات خوانده شده‌اند'}
-          </p>
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex min-w-0 flex-col gap-0.5 text-start">
+            <h2 className="text-heading-mobile-5 text-primary-80 lg:text-heading-mobile-4">
+              همه اعلانات
+            </h2>
+            <p className="text-caption text-muted-foreground tabular-nums">
+              {isLoading
+                ? 'در حال دریافت اعلانات…'
+                : hasUnread
+                  ? `${formatNumber(effectiveUnreadCount)} اعلان خوانده‌نشده`
+                  : 'همه اعلانات خوانده شده‌اند'}
+            </p>
+          </div>
+
+          {onOpenSettings ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="icon-md"
+              aria-label="تنظیمات اعلانات"
+              title="تنظیمات اعلانات"
+              onClick={onOpenSettings}
+              className="relative size-8.5 shrink-0 touch-manipulation rounded-[10px] border-primary-30 text-primary-70 hover:bg-primary-10 hover:text-primary-80"
+            >
+              <SlidersHorizontal
+                aria-hidden="true"
+                className="size-4"
+                strokeWidth={2}
+              />
+            </Button>
+          ) : null}
         </div>
 
         <LoadingButton
@@ -122,9 +146,25 @@ export function NotificationList({
           <EmptyState
             icon={<BellOff strokeWidth={1.8} />}
             title="اعلانی وجود ندارد"
-            description="هر زمان اعلان جدیدی ثبت شود اینجا نمایش داده می‌شود."
+            description={
+              disabledSettingsCount > 0
+                ? `${formatNumber(disabledSettingsCount)} نوع اعلان در تنظیمات خاموش است.`
+                : 'هر زمان اعلان جدیدی ثبت شود اینجا نمایش داده می‌شود.'
+            }
             className="w-full border-0 p-4"
           />
+          {disabledSettingsCount > 0 && onOpenSettings ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="md"
+              radius="lg"
+              onClick={onOpenSettings}
+              className="h-8.5 touch-manipulation rounded-[10px] px-4 text-caption font-medium"
+            >
+              تنظیمات اعلانات
+            </Button>
+          ) : null}
           {hasMore && onLoadMore ? (
             <LoadingButton
               type="button"

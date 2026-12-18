@@ -28,6 +28,8 @@ export function mapUserDtoToProfile(dto: ProfileUserDto): UserProfile {
     phone: dto.phone?.trim() || null,
     isEmailVerified: Boolean(dto.is_email_verified),
     isPhoneVerified: Boolean(dto.is_phone_verified),
+    cardNumber: dto.card_number?.trim() || null,
+    cardVisibility: dto.card_visibility ?? 'PRIVATE',
     isTelegramConnected: Boolean(dto.telegram_chat_id || dto.telegram_user_id),
   };
 }

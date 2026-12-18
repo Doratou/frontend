@@ -1,9 +1,7 @@
 import { useId, useState } from 'react';
-import { BarChart2, Users } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { BarChart2, Lock, Users } from 'lucide-react';
 import { useGroupId } from '@/hooks/use-group-id';
 import { useVotePoll } from '@/features/poll/hooks/use-vote-poll';
-import { cn } from '@/lib/utils';
 import { isPollVotable } from '@/features/poll/utils';
 import { formatNumber } from '@/utils/format';
 import { PollDetailsDialog } from './poll-details-dialog';
@@ -17,36 +15,43 @@ export function PollCard({ poll }: { poll: Poll }) {
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const vote = useVotePoll(groupId);
   const isClosed = poll.status === 'closed';
+  const canVote = isPollVotable(poll);
+  const hasVoted = poll.votedOptionIds.length > 0;
 
   return (
     <article
       aria-labelledby={titleId}
-      className="flex flex-col overflow-hidden rounded-2xl border border-neutral-20 bg-background"
+      className="flex flex-col overflow-hidden rounded-2xl border border-neutral-20/80 bg-background shadow-2xs"
     >
-      <header
-        className={cn(
-          'flex items-center justify-between gap-2 px-3 py-2',
-          isClosed ? 'bg-neutral-20/30' : 'bg-primary-10',
-        )}
-      >
-        <p className="flex items-center gap-1.5 text-caption whitespace-nowrap text-neutral-80">
-          <Users className="size-4 shrink-0" aria-hidden="true" />
-          {formatNumber(poll.totalVoters)} رأی
-        </p>
-        <PollVisibilityBadge isAnonymous={poll.isAnonymous} />
-      </header>
+      <div className="flex flex-1 flex-col gap-3 p-3.5">
+        <header className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {isClosed && (
+              <span className="inline-flex h-6 items-center gap-1 rounded-full bg-neutral-20/60 px-2.5 text-[11px] font-bold text-neutral-70">
+                <Lock className="size-3 shrink-0" aria-hidden="true" />
+                <span>بسته‌شده</span>
+              </span>
+            )}
 
-      {/* flex-1 + mt-auto on the footer keeps buttons aligned across cards in one grid row. */}
-      <div className="flex flex-1 flex-col gap-4 p-3">
+            <PollVisibilityBadge isAnonymous={poll.isAnonymous} />
+          </div>
+
+          <p className="flex shrink-0 items-center gap-1 text-caption whitespace-nowrap text-neutral-60 tabular-nums">
+            <Users className="size-3.5 shrink-0" aria-hidden="true" />
+            <span>{formatNumber(poll.totalVoters)} رأی</span>
+          </p>
+        </header>
+
         <div className="flex flex-col gap-0.5">
-          <h3 id={titleId} className="text-caption font-bold text-primary-80">
+          <h3 id={titleId} className="text-sm font-bold text-primary-80">
             {poll.title}
           </h3>
-          {/* Tells the user what to do: rows of an active poll are clickable. */}
-          {isPollVotable(poll) && (
-            <p className="text-caption text-neutral-60">
-              {poll.votedOptionIds.length > 0
-                ? 'رأی شما ثبت شد'
+          {canVote && (
+            <p className="text-[11px] text-neutral-60">
+              {hasVoted
+                ? poll.allowMultiple
+                  ? `شما به ${formatNumber(poll.votedOptionIds.length)} گزینه رأی دادید`
+                  : 'رأی شما ثبت شد'
                 : poll.allowMultiple
                   ? 'یک یا چند گزینه را انتخاب کنید'
                   : 'یک گزینه را انتخاب کنید'}
@@ -59,19 +64,18 @@ export function PollCard({ poll }: { poll: Poll }) {
           isVoting={vote.isPending}
           onVote={(pollId, optionIds) => vote.mutate({ pollId, optionIds })}
         />
-
-        <footer className="mt-auto">
-          <Button
-            variant="outline"
-            radius="full"
-            startIcon={<BarChart2 className="size-4" />}
-            onClick={() => setIsDetailsOpen(true)}
-            className="h-9 w-full text-button-sm"
-          >
-            مشاهده نتایج و جزئیات
-          </Button>
-        </footer>
       </div>
+
+      <footer className="mt-auto border-t border-neutral-20/80">
+        <button
+          type="button"
+          onClick={() => setIsDetailsOpen(true)}
+          className="flex min-h-10 w-full cursor-pointer items-center justify-center gap-1.5 bg-primary-10/75 px-3 py-2 text-xs font-bold text-primary-80 transition-colors hover:bg-primary-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
+        >
+          <BarChart2 className="size-4 shrink-0" aria-hidden="true" />
+          <span>مشاهده نتایج و جزئیات</span>
+        </button>
+      </footer>
 
       <PollDetailsDialog
         poll={poll}

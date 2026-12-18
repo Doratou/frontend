@@ -38,7 +38,7 @@ export function LegalPageView({ docKey }: LegalPageViewProps) {
         {doc.sections.map((section) => (
           <section
             key={section.heading}
-            className="space-y-3 rounded-2xl border border-primary-15 bg-primary-10/35 p-5 sm:p-6"
+            className="border-primary-15 space-y-3 rounded-2xl border bg-primary-10/35 p-5 sm:p-6"
           >
             <h2 className="text-heading-5 font-bold text-primary-80">
               {section.heading}

@@ -54,15 +54,15 @@ export function ProfileWalletCard({
       {/* Decorative translucent rings */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute -top-[90px] -start-[50px] size-[200px] rounded-full border border-white/10"
+        className="pointer-events-none absolute -start-[50px] -top-[90px] size-[200px] rounded-full border border-white/10"
       />
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute -top-[120px] -start-[80px] size-[260px] rounded-full border border-white/8"
+        className="pointer-events-none absolute -start-[80px] -top-[120px] size-[260px] rounded-full border border-white/8"
       />
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-[50px] -end-[60px] size-[120px] rounded-full border border-white/10"
+        className="pointer-events-none absolute -end-[60px] -bottom-[50px] size-[120px] rounded-full border border-white/10"
       />
 
       {/* Faint tilted white coinIcon watermark in top-left (RTL end) */}

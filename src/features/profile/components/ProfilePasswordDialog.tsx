@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import axios from 'axios';
 import { X } from 'lucide-react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { LoadingButton } from '@/components/custom/loading-button';
 import { PasswordChangedSuccess } from '@/components/custom/password-changed-success';
 import { PasswordField } from '@/components/custom/password-field';
@@ -53,6 +53,19 @@ function ProfilePasswordDialogBody({
     resolver: zodResolver(changePasswordFormSchema),
     defaultValues: { oldPassword: '', password: '', confirmPassword: '' },
   });
+  const watchedPassword = useWatch({
+    control: form.control,
+    name: 'password',
+    defaultValue: '',
+  });
+  const watchedConfirm = useWatch({
+    control: form.control,
+    name: 'confirmPassword',
+    defaultValue: '',
+  });
+  const hasMinLength = watchedPassword.length >= 6;
+  const passwordsMatch =
+    watchedPassword.length > 0 && watchedPassword === watchedConfirm;
 
   const handleSubmit = form.handleSubmit(async ({ oldPassword, password }) => {
     if (isPending) return;
@@ -130,15 +143,7 @@ function ProfilePasswordDialogBody({
 
   return (
     <>
-      <div className="flex items-start justify-between gap-3 border-b border-primary-20/70 px-5 py-4">
-        <div className="flex flex-col gap-1">
-          <DialogTitle className="text-heading-5 text-primary-80">
-            تغییر رمز عبور
-          </DialogTitle>
-          <DialogDescription className="text-caption text-neutral-70">
-            رمز عبور فعلی و رمز عبور جدید خود را وارد کنید.
-          </DialogDescription>
-        </div>
+      <div className="flex items-center gap-2.5 border-b border-primary-20/70 px-4 py-3.5 sm:px-5">
         <Button
           type="button"
           variant="ghost"
@@ -146,17 +151,23 @@ function ProfilePasswordDialogBody({
           disabled={isPending}
           onClick={onClose}
           aria-label="بستن پنجره"
-          className="size-8 shrink-0 rounded-lg text-neutral-60 hover:text-neutral-80"
+          className="hover:text-neutral-90 size-8 shrink-0 rounded-lg text-neutral-70"
         >
-          <X aria-hidden="true" className="size-4" />
+          <X aria-hidden="true" className="size-5" />
         </Button>
+        <DialogTitle className="text-heading-5 font-bold text-primary-80">
+          تغییر رمز عبور
+        </DialogTitle>
       </div>
 
       <form
         noValidate
         onSubmit={handleSubmit}
-        className="flex flex-col gap-4 overflow-y-auto overscroll-contain p-5"
+        className="flex flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-5 max-sm:pb-7"
       >
+        <DialogDescription className="text-caption leading-5 text-neutral-70">
+          رمز عبور فعلی و رمز عبور جدید خود را وارد کنید.
+        </DialogDescription>
         <PasswordField
           label="رمز عبور فعلی"
           fieldSize="lg"
@@ -181,6 +192,30 @@ function ProfilePasswordDialogBody({
             },
           })}
         />
+        <ul className="flex flex-col gap-1.5 px-1 text-caption text-neutral-60">
+          <li className="flex items-center gap-2">
+            <span
+              aria-hidden="true"
+              className={`size-1.5 rounded-full ${
+                hasMinLength ? 'bg-success-50' : 'bg-neutral-40'
+              }`}
+            />
+            <span className={hasMinLength ? 'text-success-70' : undefined}>
+              حداقل ۶ کاراکتر
+            </span>
+          </li>
+          <li className="flex items-center gap-2">
+            <span
+              aria-hidden="true"
+              className={`size-1.5 rounded-full ${
+                passwordsMatch ? 'bg-success-50' : 'bg-neutral-40'
+              }`}
+            />
+            <span className={passwordsMatch ? 'text-success-70' : undefined}>
+              تطابق رمز عبور جدید و تکرار آن
+            </span>
+          </li>
+        </ul>
         <PasswordField
           label="تأیید رمز عبور"
           fieldSize="lg"
@@ -205,7 +240,7 @@ function ProfilePasswordDialogBody({
           type="submit"
           size="lg"
           radius="lg"
-          className="w-full text-button-md"
+          className="h-11 w-full rounded-xl text-button-md max-sm:mt-auto"
           isLoading={isPending}
           disabled={isPending}
           loadingText="در حال ذخیره…"
@@ -232,7 +267,7 @@ export function ProfilePasswordDialog({
         if (!nextOpen && !isBusy) onClose();
       }}
     >
-      <DialogContent className="max-w-md rounded-2xl">
+      <DialogContent className="max-w-md rounded-2xl max-sm:inset-0 max-sm:h-dvh max-sm:max-h-dvh max-sm:w-full max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-t-2xl max-sm:rounded-b-none">
         <ProfilePasswordDialogBody
           key={sessionKey}
           onBusyChange={setIsBusy}

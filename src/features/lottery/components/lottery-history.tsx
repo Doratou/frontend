@@ -1,7 +1,17 @@
 import type { UIEvent } from 'react';
-import { Calendar, Clock, Crown, Plus } from 'lucide-react';
+import {
+  Award,
+  Calendar,
+  Clock,
+  Crown,
+  Dices,
+  Plus,
+  RotateCcw,
+  Trophy,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { formatPersianClock, formatPersianLongDate } from '@/lib/persian-date';
+import { formatNumber } from '@/utils/format';
 import { LotteryFrame } from '@/features/lottery/components/lottery-frame';
 import { OptionAvatar } from '@/features/lottery/components/option-avatar';
 import type {
@@ -73,26 +83,50 @@ function RowActions({
     <div
       className={stretch ? 'grid grid-cols-2 gap-2' : 'flex justify-end gap-2'}
     >
-      <Button
-        variant="outline"
-        tone="secondary"
-        radius="md"
-        className={buttonClass}
-        onClick={() => onShowDetails(entry.id)}
-      >
-        جزئیات
-      </Button>
-      <Button
-        variant="outline"
-        radius="md"
-        className={buttonClass}
-        disabled={isDisabled}
-        title={createAgainDisabled ? createAgainDisabledReason : undefined}
-        onClick={() => onCreateAgain(entry.id)}
-        endIcon={<Plus className="size-4" />}
-      >
-        {isPreparing ? 'در حال آماده‌سازی…' : 'ساخت دوباره'}
-      </Button>
+      {stretch ? (
+        <>
+          <button
+            type="button"
+            disabled={isDisabled}
+            title={createAgainDisabled ? createAgainDisabledReason : undefined}
+            onClick={() => onCreateAgain(entry.id)}
+            className="inline-flex h-9.5 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-secondary-60 bg-white px-3 text-[13px] font-bold text-secondary-70 transition-colors hover:bg-secondary-10/40 focus-visible:outline-2 focus-visible:outline-ring active:scale-97 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <RotateCcw className="size-4 shrink-0" aria-hidden="true" />
+            <span>{isPreparing ? 'در حال آماده‌سازی…' : 'تکرار قرعه‌کشی'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onShowDetails(entry.id)}
+            className="text-neutral-95 inline-flex h-9.5 w-full cursor-pointer items-center justify-center rounded-lg bg-[#edf5f4] px-3 text-[13px] font-bold transition-colors hover:bg-[#e2efed] focus-visible:outline-2 focus-visible:outline-ring active:scale-97"
+          >
+            <span>مشاهده جزئیات</span>
+          </button>
+        </>
+      ) : (
+        <>
+          <Button
+            variant="outline"
+            tone="secondary"
+            radius="md"
+            className={buttonClass}
+            onClick={() => onShowDetails(entry.id)}
+          >
+            جزئیات
+          </Button>
+          <Button
+            variant="outline"
+            radius="md"
+            className={buttonClass}
+            disabled={isDisabled}
+            title={createAgainDisabled ? createAgainDisabledReason : undefined}
+            onClick={() => onCreateAgain(entry.id)}
+            endIcon={<Plus className="size-4" />}
+          >
+            {isPreparing ? 'در حال آماده‌سازی…' : 'ساخت دوباره'}
+          </Button>
+        </>
+      )}
     </div>
   );
 }
@@ -127,8 +161,8 @@ export function LotteryHistory({
   return (
     // The frame is a size container, so the table/cards switch follows the width
     // it really gets (it changes with the sidebar), not the viewport.
-    <LotteryFrame className="@container gap-4">
-      <h2 className="flex items-center gap-2 text-heading-6 text-primary-80">
+    <LotteryFrame className="@container min-h-0 flex-1 gap-4">
+      <h2 className="flex shrink-0 items-center gap-2 text-heading-6 text-primary-80">
         <span aria-hidden="true" className="size-2 rounded-full bg-accent-50" />
         تاریخچه‌ی قرعه‌کشی
       </h2>
@@ -145,7 +179,7 @@ export function LotteryHistory({
           // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Scrollable region must be keyboard-focusable.
           tabIndex={0}
           onScroll={handleScroll}
-          className="max-h-[28rem] [scrollbar-width:thin] overflow-y-auto pe-1 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:max-h-[32rem]"
+          className="min-h-0 w-full min-w-0 flex-1 [scrollbar-width:thin] overflow-y-auto pe-1 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring @4xl:max-h-[32rem]"
         >
           {/* Four columns and two buttons need roughly 56rem; narrower cards
               use the card list. */}
@@ -199,35 +233,70 @@ export function LotteryHistory({
             </tbody>
           </table>
 
-          <ul className="grid gap-2 @xl:grid-cols-2 @4xl:hidden">
+          <ul className="grid w-full min-w-0 gap-3 @xl:grid-cols-2 @4xl:hidden">
             {entries.map((entry) => (
               <li
                 key={entry.id}
-                className="flex flex-col gap-3 rounded-xl border p-3"
+                className="flex w-full min-w-0 flex-col gap-3 overflow-hidden rounded-2xl border border-neutral-20/80 bg-white p-3.5 shadow-2xs"
               >
-                <div className="flex items-start justify-between gap-3">
-                  <span className="text-heading-mobile-6">{entry.title}</span>
-                  <span className="flex shrink-0 flex-col gap-1 text-caption text-muted-foreground">
-                    <span className="flex items-center gap-1.5">
-                      <Calendar
-                        className="size-4 shrink-0"
-                        aria-hidden="true"
+                <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                  <div className="flex min-w-0 flex-1 items-center gap-2">
+                    <Dices
+                      className="size-4.5 shrink-0 text-secondary-70"
+                      aria-hidden="true"
+                    />
+                    <span className="truncate text-sm font-bold text-primary-80">
+                      {entry.title}
+                    </span>
+                  </div>
+                  <span className="shrink-0 text-[11px] font-medium whitespace-nowrap text-neutral-60 tabular-nums">
+                    {formatPersianLongDate(entry.drawnAt)} • ساعت{' '}
+                    {formatPersianClock(entry.drawnAt)}
+                  </span>
+                </div>
+
+                <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-accent-30/80 bg-linear-to-l from-accent-10/75 via-accent-10/40 to-accent-10/15 px-3 py-2.5">
+                  <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                    {entry.winner.member ? (
+                      <OptionAvatar
+                        member={entry.winner.member}
+                        size="sm"
+                        className="shrink-0 ring-2 ring-accent-40"
                       />
-                      {formatPersianLongDate(entry.drawnAt)}
+                    ) : (
+                      <span
+                        aria-hidden="true"
+                        className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-20 text-accent-80"
+                      >
+                        <Crown className="size-4" />
+                      </span>
+                    )}
+                    <div className="min-w-0">
+                      <span className="block truncate text-xs font-bold text-primary-80">
+                        {entry.winner.label}
+                      </span>
+                      <span className="mt-0.5 flex items-center gap-1 text-[11px] font-semibold text-accent-80">
+                        <Trophy
+                          className="size-3 shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span>برنده قرعه‌کشی</span>
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex shrink-0 flex-col items-end gap-1 text-end">
+                    <Award
+                      className="size-4.5 text-accent-60"
+                      aria-hidden="true"
+                    />
+                    <span className="text-[10px] font-medium whitespace-nowrap text-neutral-60 tabular-nums">
+                      {formatNumber(entry.optionCount)} شرکت‌کننده • شانس{' '}
+                      {formatNumber(Math.round(entry.winnerChance))}٪
                     </span>
-                    <span className="flex items-center gap-1.5">
-                      <Clock className="size-4 shrink-0" aria-hidden="true" />
-                      {formatPersianClock(entry.drawnAt)}
-                    </span>
-                  </span>
+                  </div>
                 </div>
-                <div className="flex items-center justify-between gap-2 rounded-lg bg-muted px-3 py-2">
-                  <Winner winner={entry.winner} />
-                  <span className="flex shrink-0 items-center gap-1 text-caption text-accent-70">
-                    <Crown className="size-4" aria-hidden="true" />
-                    گزینه‌ی انتخاب‌شده
-                  </span>
-                </div>
+
                 <RowActions entry={entry} stretch {...actions} />
               </li>
             ))}

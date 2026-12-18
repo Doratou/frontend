@@ -109,12 +109,12 @@ export function HomeHeader({
       <header
         ref={headerRef}
         className={cn(
-          'relative z-30 flex h-12 w-full shrink-0 items-center justify-between rounded-xl border border-primary-70 bg-primary-10 px-2 md:h-14 md:rounded-2xl md:px-2.5',
+          'relative z-30 mx-2 mt-3 flex w-auto shrink-0 items-center justify-between rounded-2xl border border-primary-60/20 bg-white/95 p-2 shadow-sm backdrop-blur-md md:mx-0 md:mt-0 md:h-14 md:w-full md:border-primary-70 md:bg-primary-10 md:px-2.5 md:py-0 md:shadow-none',
           className,
         )}
       >
         {/* Start side: Mobile menu trigger / Desktop page icon tile + Page title */}
-        <div className="flex min-w-0 items-center gap-2 md:gap-2.5">
+        <div className="flex min-w-0 items-center gap-2.5">
           <button
             type="button"
             onClick={() => {
@@ -122,12 +122,12 @@ export function HomeHeader({
               onOpenMobileMenu?.();
             }}
             aria-label="باز کردن منو"
-            className="flex size-8.5 shrink-0 touch-manipulation items-center justify-center rounded-[9px] bg-primary-70 text-white transition-[background-color,transform] duration-150 hover:bg-primary-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-95 md:hidden"
+            className="flex size-10 shrink-0 touch-manipulation items-center justify-center rounded-lg bg-primary-70 text-white transition-[background-color,transform] duration-150 hover:bg-primary-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-70 active:scale-95 md:hidden"
           >
             <Menu
               aria-hidden="true"
-              className="size-4.5 shrink-0"
-              strokeWidth={2}
+              className="size-5 shrink-0"
+              strokeWidth={1.8}
             />
           </button>
 
@@ -140,14 +140,14 @@ export function HomeHeader({
 
           <h1
             dir="auto"
-            className="min-w-0 truncate text-start text-heading-mobile-4 text-primary-80 md:text-heading-4"
+            className="min-w-0 truncate text-start text-base font-extrabold text-primary-80 md:text-heading-4 md:font-bold"
           >
             {title}
           </h1>
         </div>
 
         {/* End side: Notifications trigger + Profile trigger */}
-        <div className="flex shrink-0 items-center gap-1.5 md:gap-2">
+        <div className="flex shrink-0 items-center gap-2.5 md:gap-2">
           {notificationsMenu ? (
             <button
               ref={notificationsTriggerRef}
@@ -160,25 +160,25 @@ export function HomeHeader({
                 isNotificationsOpen ? notificationsMenuId : undefined
               }
               className={cn(
-                'relative flex size-8.5 shrink-0 touch-manipulation items-center justify-center rounded-[10px] border-[1.5px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:size-9.5 md:rounded-xl',
+                'relative flex size-10 shrink-0 touch-manipulation items-center justify-center rounded-full border-[1.5px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:size-9.5 md:rounded-xl',
                 isNotificationsOpen
                   ? 'border-primary-70 bg-primary-60 text-white'
-                  : 'border-primary-20 bg-primary-10 text-primary-80 hover:border-primary-30 hover:bg-primary-20/40',
+                  : 'border-primary-20 bg-primary-10/80 text-primary-80 hover:border-primary-30 hover:bg-primary-20/40 md:bg-primary-10',
               )}
             >
               <Bell
                 aria-hidden="true"
-                className="size-4 shrink-0 md:size-4.5"
+                className="size-5 shrink-0 md:size-4.5"
                 strokeWidth={2}
               />
               {hasUnread ? (
                 <span
                   aria-hidden="true"
                   className={cn(
-                    'pointer-events-none absolute start-1.5 top-1.25 size-2.25 rounded-full border-[1.5px] bg-danger-40 transition-colors md:start-1.75 md:top-1.5 md:size-2.5',
+                    'pointer-events-none absolute start-2 top-1.75 size-2.5 rounded-full border-[1.5px] bg-danger-40 transition-colors md:start-1.75 md:top-1.5',
                     isNotificationsOpen
-                      ? 'border-primary-60'
-                      : 'border-primary-10',
+                      ? 'border-white md:border-primary-60'
+                      : 'border-white md:border-primary-10',
                   )}
                 />
               ) : null}
@@ -195,21 +195,21 @@ export function HomeHeader({
               aria-haspopup="true"
               aria-controls={isProfileOpen ? profileMenuId : undefined}
               className={cn(
-                'flex h-8.5 shrink-0 touch-manipulation items-center gap-1 rounded-full border-[1.5px] bg-primary-10 py-0.5 ps-1.75 pe-0.75 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:h-9.5 md:py-0.75 md:ps-2 md:pe-0.75',
+                'relative flex size-10 shrink-0 touch-manipulation items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:h-9.5 md:w-auto md:gap-1 md:border-[1.5px] md:bg-primary-10 md:py-0.75 md:ps-2 md:pe-0.75',
                 isProfileOpen
-                  ? 'border-primary-60'
-                  : 'border-primary-20 hover:border-primary-30 hover:bg-primary-20/40',
+                  ? 'md:border-primary-60'
+                  : 'md:border-primary-20 md:hover:border-primary-30 md:hover:bg-primary-20/40',
               )}
             >
               <span
                 aria-hidden="true"
                 className={cn(
-                  'inline-flex shrink-0 transition-transform duration-200 motion-reduce:transition-none',
+                  'hidden shrink-0 transition-transform duration-200 motion-reduce:transition-none md:inline-flex',
                   isProfileOpen && 'rotate-180',
                 )}
               >
                 <ChevronDown
-                  className="size-3.5 text-primary-80 md:size-4"
+                  className="size-4 text-primary-80"
                   strokeWidth={2}
                 />
               </span>
@@ -217,9 +217,24 @@ export function HomeHeader({
                 name={user.displayName}
                 avatarUrl={user.avatarUrl}
                 fallbackAvatarUrl={user.fallbackAvatarUrl}
-                size="xs"
-                className="md:size-7.5 md:text-caption"
+                size="sm"
+                className={cn(
+                  'size-8.5 ring-2 ring-offset-1 ring-offset-white md:size-7.5 md:text-caption md:ring-0 md:ring-offset-0',
+                  isProfileOpen ? 'ring-primary-60' : 'ring-primary-30',
+                )}
               />
+              <span
+                aria-hidden="true"
+                className="absolute -start-0.5 -bottom-0.5 flex size-4.5 items-center justify-center rounded-full border border-primary-30 bg-white text-primary-80 shadow-2xs md:hidden"
+              >
+                <ChevronDown
+                  className={cn(
+                    'size-3 transition-transform duration-200 motion-reduce:transition-none',
+                    isProfileOpen && 'rotate-180',
+                  )}
+                  strokeWidth={2.4}
+                />
+              </span>
             </button>
           ) : null}
         </div>

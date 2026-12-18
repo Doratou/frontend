@@ -18,13 +18,43 @@ export type AvatarResolveResult =
   | { status: 'direct'; src: string }
   | { status: 'error' };
 
+const CORS_BLOCKED_STORAGE_KEY = 'dorato:avatar-cors-blocked-origins';
+
 const memoryUrlByKey = new Map<string, string>();
 const activeBlobRefs = new Map<string, number>();
 const pendingRevokeUrls = new Set<string>();
 const directFallbackKeys = new Set<string>();
-const corsBlockedOrigins = new Set<string>();
+const corsBlockedOrigins = new Set<string>(loadCorsBlockedOrigins());
 const failedImageKeys = new Set<string>();
 const inFlightByKey = new Map<string, Promise<AvatarResolveResult>>();
+
+function loadCorsBlockedOrigins(): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.sessionStorage.getItem(CORS_BLOCKED_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter((item): item is string => typeof item === 'string')
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function rememberCorsBlockedOrigin(origin: string): void {
+  if (corsBlockedOrigins.has(origin)) return;
+  corsBlockedOrigins.add(origin);
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.setItem(
+      CORS_BLOCKED_STORAGE_KEY,
+      JSON.stringify(Array.from(corsBlockedOrigins)),
+    );
+  } catch {
+    // Ignore sessionStorage quota or privacy-mode errors.
+  }
+}
 
 let thumbCachePromise: Promise<Cache | null> | null = null;
 let writesSincePrune = 0;
@@ -422,6 +452,7 @@ async function fetchOriginalBlob(
     const response = await fetch(rawUrl, {
       mode: 'cors',
       credentials: 'omit',
+      cache: 'no-store',
     });
     if (!response.ok) {
       return { failed: true };
@@ -430,7 +461,7 @@ async function fetchOriginalBlob(
     return { blob };
   } catch {
     if (typeof navigator === 'undefined' || navigator.onLine) {
-      corsBlockedOrigins.add(parsed.origin);
+      rememberCorsBlockedOrigin(parsed.origin);
     }
     return { directOnly: true };
   }

@@ -54,7 +54,7 @@ export function PremiumPageView({
 
   return (
     <>
-      <div className="flex w-full flex-col gap-3.5 px-3 pt-2.5 pb-6 sm:gap-4 sm:px-4 md:pt-1 xl:px-0 xl:pt-0">
+      <div className="flex w-full flex-col gap-3.5 p-4 pb-6 sm:gap-4 md:pt-1 xl:px-0 xl:pt-0">
         <GroupPageHeader title="پریمیوم" logo={<Crown className="size-6" />} />
 
         {planQuery.isLoading ? (

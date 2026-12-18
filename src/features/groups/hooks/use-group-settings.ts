@@ -441,11 +441,17 @@ export function useChangeGroupStatus(groupId: string) {
       changeGroupStatus(groupId, status),
     onSuccess: (updated, nextStatus) => {
       queryClient.setQueryData(groupKeys.settings(groupId), updated);
-      toast.success(
-        nextStatus === 'SETTLING'
-          ? 'وضعیت اکیپ به «در حال تسویه» تغییر یافت'
-          : 'اکیپ با موفقیت بسته و آرشیو شد',
-      );
+      if (nextStatus === 'SETTLING' && updated.status === 'CLOSED') {
+        toast.info(
+          'بدهی بازی برای تسویه وجود نداشت؛ اکیپ مستقیم بسته و آرشیو شد',
+        );
+      } else {
+        toast.success(
+          updated.status === 'SETTLING'
+            ? 'وضعیت اکیپ به «در حال تسویه» تغییر یافت'
+            : 'اکیپ با موفقیت بسته و آرشیو شد',
+        );
+      }
       invalidateGroupOverview(queryClient, groupId);
       void queryClient.invalidateQueries({
         queryKey: ROOT_QUERY_KEYS.premiumGroup(groupId),

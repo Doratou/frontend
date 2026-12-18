@@ -40,6 +40,7 @@ export const profileCompletionStepsSchema = z.object({
   verified_email: z.boolean(),
   verified_phone: z.boolean(),
   telegram_connected: z.boolean(),
+  card_number: z.boolean().optional(),
 });
 
 export const profileCompletionSchema = z.object({

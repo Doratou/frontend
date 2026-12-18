@@ -1,15 +1,5 @@
 import { useState } from 'react';
-import {
-  Check,
-  ChevronDown,
-  Gift,
-  Image,
-  Mail,
-  Phone,
-  Send,
-  User,
-  type LucideIcon,
-} from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import completionGiftIcon from '@/assets/profile/completion-gift.webp';
 import { cn } from '@/lib/utils';
@@ -20,19 +10,22 @@ export interface ProfileCompletionCardProps {
   hasAvatar: boolean;
   hasVerifiedPhone: boolean;
   hasEmail: boolean;
+  hasCardNumber: boolean;
   isTelegramConnected: boolean;
   onEditName: () => void;
   onUploadAvatar: () => void;
   onEditPhone: () => void;
   onEditEmail: () => void;
+  onEditCard: () => void;
   onConnectTelegram: () => void;
+  forceExpanded?: boolean;
+  onMobileOpen?: () => void;
 }
 
 interface CompletionStepItem {
   id: string;
   label: string;
   completed: boolean;
-  icon: LucideIcon;
   actionLabel: string;
   onAction: () => void;
 }
@@ -42,12 +35,16 @@ export function ProfileCompletionCard({
   hasAvatar,
   hasVerifiedPhone,
   hasEmail,
+  hasCardNumber,
   isTelegramConnected,
   onEditName,
   onUploadAvatar,
   onEditPhone,
   onEditEmail,
+  onEditCard,
   onConnectTelegram,
+  forceExpanded = false,
+  onMobileOpen,
 }: ProfileCompletionCardProps) {
   const reduceMotion = useReducedMotion();
   const [isMobileExpanded, setIsMobileExpanded] = useState(false);
@@ -57,7 +54,6 @@ export function ProfileCompletionCard({
       id: 'name',
       label: 'نام و نام خانوادگی',
       completed: hasDisplayName,
-      icon: User,
       actionLabel: 'ثبت',
       onAction: onEditName,
     },
@@ -65,7 +61,6 @@ export function ProfileCompletionCard({
       id: 'avatar',
       label: 'تصویر پروفایل',
       completed: hasAvatar,
-      icon: Image,
       actionLabel: 'ثبت',
       onAction: onUploadAvatar,
     },
@@ -73,7 +68,6 @@ export function ProfileCompletionCard({
       id: 'email',
       label: 'ثبت ایمیل',
       completed: hasEmail,
-      icon: Mail,
       actionLabel: 'ثبت',
       onAction: onEditEmail,
     },
@@ -81,7 +75,6 @@ export function ProfileCompletionCard({
       id: 'phone',
       label: 'تأیید شماره تلفن',
       completed: hasVerifiedPhone,
-      icon: Phone,
       actionLabel: 'ثبت',
       onAction: onEditPhone,
     },
@@ -89,9 +82,15 @@ export function ProfileCompletionCard({
       id: 'telegram',
       label: 'اتصال تلگرام',
       completed: isTelegramConnected,
-      icon: Send,
       actionLabel: 'اتصال',
       onAction: onConnectTelegram,
+    },
+    {
+      id: 'card',
+      label: 'ثبت شماره کارت',
+      completed: hasCardNumber,
+      actionLabel: 'ثبت',
+      onAction: onEditCard,
     },
   ];
 
@@ -103,7 +102,7 @@ export function ProfileCompletionCard({
   return (
     <section
       aria-label="تکمیل پروفایل"
-      className="flex h-full flex-col gap-3.5 rounded-[20px] border border-white bg-white p-[17px] shadow-[0_4px_18px_rgba(58,53,135,0.05)] transition-shadow duration-200 hover:shadow-[0_8px_24px_rgba(58,53,135,0.08)] sm:gap-4 sm:p-5"
+      className="flex h-full flex-col gap-3.5 rounded-[20px] border border-primary-20/80 bg-white p-[17px] shadow-[0_4px_18px_rgba(58,53,135,0.05)] transition-shadow duration-200 hover:shadow-[0_8px_24px_rgba(58,53,135,0.08)] sm:gap-4 sm:p-5 md:border-white"
     >
       {/* Indigo-violet gradient completion banner */}
       <div
@@ -132,19 +131,19 @@ export function ProfileCompletionCard({
         {/* Decorative translucent rings */}
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -top-[60px] -end-[50px] size-[150px] rounded-full border border-white/10"
+          className="pointer-events-none absolute -end-[50px] -top-[60px] size-[150px] rounded-full border border-white/10"
         />
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -top-[100px] -end-[90px] size-[230px] rounded-full border border-white/8"
+          className="pointer-events-none absolute -end-[90px] -top-[100px] size-[230px] rounded-full border border-white/8"
         />
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -top-[70px] -start-[40px] size-[170px] rounded-full border border-white/10"
+          className="pointer-events-none absolute -start-[40px] -top-[70px] size-[170px] rounded-full border border-white/10"
         />
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -top-[110px] -start-[80px] size-[250px] rounded-full border border-white/8"
+          className="pointer-events-none absolute -start-[80px] -top-[110px] size-[250px] rounded-full border border-white/8"
         />
 
         {/* Twinkling sparkles */}
@@ -241,33 +240,44 @@ export function ProfileCompletionCard({
           انجام شده
         </p>
 
-        {/* Mobile expand/collapse toggle for compact mobile UX */}
-        <button
-          type="button"
-          aria-expanded={isMobileExpanded}
-          onClick={() => setIsMobileExpanded((open) => !open)}
-          className="relative z-10 mt-0.5 flex w-full cursor-pointer touch-manipulation items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-white/12 py-2 text-caption font-medium text-white transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:hidden"
-        >
-          <span>{isMobileExpanded ? 'بستن مراحل' : 'مشاهده مراحل تکمیل'}</span>
-          <ChevronDown
-            aria-hidden="true"
-            className={cn(
-              'size-4 transition-transform duration-200 motion-reduce:transition-none',
-              isMobileExpanded && 'rotate-180',
+        {/* Mobile navigation or expand/collapse toggle */}
+        {!forceExpanded && (
+          <button
+            type="button"
+            aria-expanded={onMobileOpen ? undefined : isMobileExpanded}
+            onClick={
+              onMobileOpen ?? (() => setIsMobileExpanded((open) => !open))
+            }
+            className="relative z-10 mt-0.5 flex w-full cursor-pointer touch-manipulation items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-white/12 py-2 text-caption font-medium text-white transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:hidden"
+          >
+            <span>
+              {onMobileOpen || !isMobileExpanded
+                ? 'مشاهده مراحل تکمیل'
+                : 'بستن مراحل'}
+            </span>
+            {onMobileOpen ? (
+              <ChevronLeft aria-hidden="true" className="size-4" />
+            ) : (
+              <ChevronDown
+                aria-hidden="true"
+                className={cn(
+                  'size-4 transition-transform duration-200 motion-reduce:transition-none',
+                  isMobileExpanded && 'rotate-180',
+                )}
+              />
             )}
-          />
-        </button>
+          </button>
+        )}
       </div>
 
       {/* Steps Grid */}
       <div
         className={cn(
           'flex-1 auto-rows-fr grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3',
-          isMobileExpanded ? 'grid' : 'hidden md:grid',
+          forceExpanded || isMobileExpanded ? 'grid' : 'hidden md:grid',
         )}
       >
         {steps.map((step) => {
-          const StepIcon = step.icon;
           if (step.completed) {
             return (
               <div
@@ -299,10 +309,8 @@ export function ProfileCompletionCard({
               <div className="flex min-w-0 items-center gap-2.5">
                 <span
                   aria-hidden="true"
-                  className="flex size-6 shrink-0 items-center justify-center rounded-full border border-primary-20 bg-primary-10 text-primary-60 transition-colors group-hover:bg-primary-20/70"
-                >
-                  <StepIcon className="size-3.5" />
-                </span>
+                  className="flex size-6 shrink-0 items-center justify-center rounded-full border-2 border-primary-20 bg-white transition-colors group-hover:border-primary-40"
+                />
                 <span className="truncate text-button-sm font-medium text-neutral-80">
                   {step.label}
                 </span>
@@ -314,31 +322,6 @@ export function ProfileCompletionCard({
             </button>
           );
         })}
-
-        {/* Reward pill */}
-        <div
-          className={cn(
-            'flex items-center gap-2.5 rounded-[12px] border px-3 py-2.5',
-            allCompleted
-              ? 'border-success-20 bg-success-10 text-success-60'
-              : 'border-accent-20 bg-gradient-to-l from-accent-10/90 via-white to-accent-10/50 text-accent-80',
-          )}
-        >
-          <span
-            aria-hidden="true"
-            className={cn(
-              'flex size-6 shrink-0 items-center justify-center rounded-full',
-              allCompleted
-                ? 'bg-success-50 text-white'
-                : 'bg-accent-40 text-accent-80',
-            )}
-          >
-            <Gift className="size-3.5" />
-          </span>
-          <span className="truncate text-button-sm font-medium">
-            {allCompleted ? '۳ توکن هدیه دریافت شد' : '۳ توکن هدیه پس از تکمیل'}
-          </span>
-        </div>
       </div>
     </section>
   );

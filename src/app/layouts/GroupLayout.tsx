@@ -37,7 +37,7 @@ function GroupWorldBackdrop({ groupId }: { groupId?: string }) {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-0 overflow-hidden bg-linear-to-b from-secondary-10/40 via-white to-white"
+      className="pointer-events-none absolute inset-0 z-0 hidden overflow-hidden bg-linear-to-b from-secondary-10/40 via-white to-white md:block"
     >
       <div
         className="absolute inset-x-0 top-0 h-56 overflow-hidden"
@@ -130,7 +130,7 @@ export const GroupLayout: React.FC<GroupLayoutProps> = ({
 
           {/* Main area: grows smoothly when sidebar collapses */}
           <main className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5">
-            <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain xl:p-2.5">
+            <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain max-md:[scrollbar-width:none] max-md:[-ms-overflow-style:none] xl:p-2.5 max-md:[&::-webkit-scrollbar]:hidden">
               {children ?? <Outlet />}
             </div>
           </main>

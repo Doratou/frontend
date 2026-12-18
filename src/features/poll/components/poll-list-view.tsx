@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { BarChart2, Plus } from 'lucide-react';
 import { EmptyState } from '@/components/custom/empty-state';
 import { ErrorState } from '@/components/custom/error-state';
+import { UnderlineTabs } from '@/components/custom/underline-tabs';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { GroupPageHeader } from '@/components/custom/group-page-header';
 import { useGroupId } from '@/hooks/use-group-id';
 import { usePolls } from '@/features/poll/hooks/use-polls';
 import { cn } from '@/lib/utils';
+import { formatNumber } from '@/utils/format';
 import { CreatePollDialog } from './create-poll-dialog';
 import { PollCard } from './poll-card';
 import type { Poll } from '@/features/poll/types';
@@ -60,11 +62,15 @@ function PollListSkeleton() {
 export function PollListView() {
   const groupId = useGroupId();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [mobileStatusTab, setMobileStatusTab] = useState<'active' | 'closed'>(
+    'active',
+  );
   const { data, isPending, isError, error, refetch, isRefetching } =
     usePolls(groupId);
 
   const activePolls = data?.filter((poll) => poll.status === 'active') ?? [];
   const closedPolls = data?.filter((poll) => poll.status === 'closed') ?? [];
+  const mobilePolls = mobileStatusTab === 'active' ? activePolls : closedPolls;
 
   return (
     // p-4 is the mobile page margin; from md up the layout provides its own spacing.
@@ -85,7 +91,7 @@ export function PollListView() {
         }
       />
 
-      <div className="flex flex-col gap-8 rounded-3xl border border-secondary-60 p-3 sm:p-6">
+      <div className="flex flex-col gap-4 md:gap-8 md:rounded-3xl md:border md:border-secondary-60 md:p-6">
         {isPending ? (
           <PollListSkeleton />
         ) : isError ? (
@@ -106,16 +112,54 @@ export function PollListView() {
           />
         ) : (
           <>
-            <PollSection
-              title="نظرسنجی‌های فعال"
-              polls={activePolls}
-              dotClass="bg-secondary-50"
-            />
-            <PollSection
-              title="نظرسنجی‌های تمام شده"
-              polls={closedPolls}
-              dotClass="bg-neutral-50"
-            />
+            {/* Mobile Switcher: Active vs Closed (< sm) */}
+            <div className="-mt-2 flex flex-col gap-3 sm:hidden">
+              <div className="-mx-4">
+                <UnderlineTabs
+                  options={[
+                    {
+                      id: 'active',
+                      label: `نظرسنجی‌های فعال (${formatNumber(activePolls.length)})`,
+                    },
+                    {
+                      id: 'closed',
+                      label: `پایان‌یافته (${formatNumber(closedPolls.length)})`,
+                    },
+                  ]}
+                  value={mobileStatusTab}
+                  onChange={setMobileStatusTab}
+                  ariaLabel="وضعیت نظرسنجی‌ها"
+                />
+              </div>
+
+              {mobilePolls.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-neutral-20 py-8 text-center text-caption text-neutral-60">
+                  {mobileStatusTab === 'active'
+                    ? 'در حال حاضر نظرسنجی فعالی وجود ندارد.'
+                    : 'هنوز نظرسنجی پایان‌یافته‌ای وجود ندارد.'}
+                </div>
+              ) : (
+                <div className="flex flex-col gap-3">
+                  {mobilePolls.map((poll) => (
+                    <PollCard key={poll.id} poll={poll} />
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Desktop Stacked Sections (>= sm) */}
+            <div className="hidden sm:flex sm:flex-col sm:gap-8">
+              <PollSection
+                title="نظرسنجی‌های فعال"
+                polls={activePolls}
+                dotClass="bg-secondary-50"
+              />
+              <PollSection
+                title="نظرسنجی‌های تمام شده"
+                polls={closedPolls}
+                dotClass="bg-neutral-50"
+              />
+            </div>
           </>
         )}
       </div>

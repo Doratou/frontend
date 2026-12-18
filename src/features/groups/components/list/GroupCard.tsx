@@ -3,7 +3,6 @@ import {
   BookHeart,
   Calendar,
   Crown,
-  Leaf,
   ReceiptText,
   User,
   UserPlus,
@@ -66,7 +65,15 @@ export function GroupCard({
   const { members: fetchedMembers } = useGroupMembersCache(group.id);
   const resolvedMembers =
     group.members.length > 0
-      ? group.members
+      ? group.members.map((member) => {
+          const cached = fetchedMembers.find((m) => m.userId === member.id);
+          if (!cached) return member;
+          return {
+            ...member,
+            avatarAttachmentId: cached.avatarAttachmentId ?? null,
+            avatarSrc: member.avatarSrc ?? cached.avatarUrl,
+          };
+        })
       : fetchedMembers.map((member) => ({
           id: member.userId,
           name: member.name,
@@ -94,7 +101,7 @@ export function GroupCard({
       )}
     >
       {/* Top Banner */}
-      <div className="relative h-24 w-full overflow-hidden bg-primary-10 sm:h-36">
+      <div className="relative h-32 w-full overflow-hidden bg-primary-10 sm:h-36">
         <img
           src={resolvedBannerSrc}
           alt=""
@@ -110,48 +117,83 @@ export function GroupCard({
           className="pointer-events-none absolute inset-0 bg-linear-to-b from-black/5 via-transparent to-transparent"
         />
 
-        {/* Top Badges (Right in RTL) */}
-        <div className="absolute top-3 right-3 z-10 flex items-center gap-1.5">
-          {isPremium ? (
-            <span className="inline-flex h-6.5 items-center gap-1 rounded-full border border-accent-40 bg-accent-10 px-2.5 text-caption font-medium text-accent-70">
-              <Crown className="size-3.5 text-accent-50" aria-hidden="true" />
-              پریمیوم
-            </span>
-          ) : (
-            <span className="inline-flex h-6.5 items-center gap-1 rounded-full border border-primary-30 bg-white/95 px-2.5 text-caption font-medium text-primary-70">
-              <Leaf className="size-3.5 text-secondary-60" aria-hidden="true" />
-              گروه عادی
-            </span>
-          )}
+        {/* Top Badges */}
+        <div className="absolute inset-x-2.5 top-2.5 z-10 flex flex-nowrap items-center justify-between gap-1.5 sm:inset-x-3 sm:top-3 sm:gap-2">
+          <div className="flex shrink-0 items-center gap-1 whitespace-nowrap sm:gap-1.5">
+            {!isArchived ? (
+              isPremium ? (
+                <span className="inline-flex h-6 items-center gap-1 rounded-full bg-[#fff3d6] px-2 text-[10px] font-semibold text-[#996300] sm:h-6.5 sm:gap-1.5 sm:px-2.5 sm:text-caption">
+                  <Crown
+                    className="size-3 shrink-0 text-[#d0901d] sm:size-3.5"
+                    aria-hidden="true"
+                  />
+                  پریمیوم
+                </span>
+              ) : (
+                <span className="inline-flex h-6 items-center gap-1 rounded-full bg-[#e6faf7] px-2 text-[10px] font-semibold text-[#006b5f] sm:h-6.5 sm:gap-1.5 sm:px-2.5 sm:text-caption">
+                  <Users
+                    className="size-3 shrink-0 text-[#018576] sm:size-3.5"
+                    aria-hidden="true"
+                  />
+                  گروه عادی
+                </span>
+              )
+            ) : null}
 
-          <StatusChip status={group.status} />
+            <StatusChip status={group.status} />
+          </div>
+
+          <span
+            title={group.dateRangeLabel}
+            className="ms-auto inline-flex h-6 min-w-0 items-center gap-1 rounded-full border border-primary-30/80 bg-white/95 px-2 text-[10px] font-semibold text-primary-80 shadow-xs backdrop-blur-xs sm:h-6.5 sm:gap-1.5 sm:px-2.5 sm:text-caption"
+          >
+            <Calendar
+              className="size-3 shrink-0 text-primary-60 sm:size-3.5"
+              aria-hidden="true"
+            />
+            <span className="truncate">{group.dateRangeLabel}</span>
+          </span>
         </div>
       </div>
 
       {/* Body */}
-      <div className="relative flex flex-1 flex-col gap-2.5 px-3 pt-2.5 pb-3 sm:gap-3 sm:px-4 sm:pt-3 sm:pb-4">
+      <div className="relative flex flex-1 flex-col gap-4 px-3.5 pt-3 pb-4 sm:gap-4 sm:px-4 sm:pt-4 sm:pb-4">
         {/* Header Row: Overlapping Photo on Right + Title/Desc */}
         <div className="flex items-start gap-2.5 sm:gap-3">
-          <div className="-mt-10 grid size-20 shrink-0 place-items-center overflow-hidden rounded-2xl border-2 border-primary-30 bg-white p-0.5 shadow-sm sm:-mt-11 sm:size-21 lg:-mt-13 lg:size-24">
-            {photoSrc ? (
-              <img
-                src={photoSrc}
-                alt={group.title}
-                onError={onPhotoError}
-                draggable={false}
-                className={cn(
-                  'size-full rounded-xl object-cover',
-                  isArchived && 'grayscale-30',
-                )}
-              />
-            ) : (
-              <div className="grid size-full place-items-center rounded-xl bg-linear-to-br from-primary-10 to-secondary-10 text-primary-60">
-                <Users className="size-9 stroke-[1.6]" aria-hidden="true" />
-              </div>
-            )}
+          <div className="relative -mt-10 shrink-0 sm:-mt-11 lg:-mt-13">
+            <div
+              className={cn(
+                'grid size-20 place-items-center overflow-hidden rounded-[20px] border-2 bg-white p-1 shadow-sm sm:size-21 lg:size-24',
+                isPremium
+                  ? 'border-white ring-2 ring-[#d0901d]'
+                  : 'border-primary-30',
+              )}
+            >
+              {photoSrc ? (
+                <img
+                  src={photoSrc}
+                  alt={group.title}
+                  onError={onPhotoError}
+                  draggable={false}
+                  className={cn(
+                    'size-full rounded-[14px] object-cover',
+                    isArchived && 'grayscale-30',
+                  )}
+                />
+              ) : (
+                <div className="grid size-full place-items-center rounded-[14px] bg-linear-to-br from-primary-10 to-secondary-10 text-primary-60">
+                  <Users className="size-9 stroke-[1.6]" aria-hidden="true" />
+                </div>
+              )}
+            </div>
+            {isPremium ? (
+              <span className="absolute -bottom-2 left-1/2 flex -translate-x-1/2 items-center rounded-full bg-[#d0901d] px-2.5 py-0.5 text-[11px] leading-4 font-bold whitespace-nowrap text-white shadow-xs ring-2 ring-white">
+                Pro
+              </span>
+            ) : null}
           </div>
 
-          <div className="flex min-w-0 flex-1 flex-col gap-0.5 pt-0.5">
+          <div className="flex min-w-0 flex-1 flex-col gap-1 pt-1">
             <h3 className="truncate text-heading-6 text-primary-80">
               {group.title}
             </h3>
@@ -161,15 +203,15 @@ export function GroupCard({
           </div>
         </div>
 
-        {/* Members Row */}
-        <div className="flex items-center justify-between pt-0.5">
+        {/* Actions & Members Row */}
+        <div className="-mx-0.5 mt-auto flex items-center justify-between gap-2 pt-2 sm:-mx-1">
           <div
             dir="ltr"
             className="flex shrink-0 items-center pt-0.5 whitespace-nowrap"
           >
             <GroupMemberStack
               members={resolvedMembers}
-              maxVisibleMembers={3}
+              maxVisibleMembers={2}
               onMembersClick={(event) =>
                 onEnterGroup(
                   groupWithResolvedPhoto,
@@ -179,9 +221,65 @@ export function GroupCard({
             />
           </div>
 
-          <span className="text-caption font-medium text-neutral-60">
-            {toPersianDigits(group.memberCount)} عضو
-          </span>
+          {group.status === 'ACTIVE' ? (
+            <Button
+              type="button"
+              tone="secondary"
+              size="md"
+              radius="sm"
+              onPointerEnter={() => onPrepareEnterGroup?.(group)}
+              onFocus={() => onPrepareEnterGroup?.(group)}
+              onClick={(event) =>
+                onEnterGroup(
+                  groupWithResolvedPhoto,
+                  getPortalOriginFromEvent(event),
+                )
+              }
+              endIcon={<ArrowLeft className="size-4" aria-hidden="true" />}
+              className="ms-auto h-9.5 shrink-0 justify-center rounded-lg! bg-secondary-70 px-4 text-button-sm font-bold hover:bg-secondary-80"
+            >
+              ورود به اکیپ
+            </Button>
+          ) : null}
+
+          {group.status === 'ARCHIVED' ? (
+            <div className="ms-auto flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                tone="secondary"
+                size="md"
+                radius="lg"
+                onClick={() => onCreateSimilar(group)}
+                startIcon={
+                  <UserPlus className="size-3.5 shrink-0" aria-hidden="true" />
+                }
+                className="h-9 shrink-0 justify-center gap-1 rounded-lg! border-secondary-60 px-3 text-xs font-semibold whitespace-nowrap text-secondary-70 hover:bg-secondary-10 sm:h-8.5 sm:gap-1 sm:px-2.5 sm:text-xs"
+              >
+                اکیپ مشابه
+              </Button>
+              <Button
+                type="button"
+                tone="primary"
+                size="md"
+                radius="lg"
+                onPointerEnter={() => onPrepareEnterGroup?.(group)}
+                onFocus={() => onPrepareEnterGroup?.(group)}
+                onClick={(event) =>
+                  onReviewMemories(
+                    groupWithResolvedPhoto,
+                    getPortalOriginFromEvent(event),
+                  )
+                }
+                startIcon={
+                  <BookHeart className="size-3.5 shrink-0" aria-hidden="true" />
+                }
+                className="h-9 shrink-0 justify-center gap-1 rounded-lg! px-3 text-xs font-semibold whitespace-nowrap sm:h-8.5 sm:gap-1 sm:px-2.5 sm:text-xs"
+              >
+                مرور خاطرات
+              </Button>
+            </div>
+          ) : null}
         </div>
 
         {/* Settlement Info Box (only for SETTLING) */}
@@ -207,30 +305,9 @@ export function GroupCard({
           </div>
         )}
 
-        {/* Action Button(s) */}
-        <div className="mt-auto pt-0.5 sm:pt-1">
-          {group.status === 'ACTIVE' && (
-            <Button
-              type="button"
-              tone="secondary"
-              size="md"
-              radius="lg"
-              onPointerEnter={() => onPrepareEnterGroup?.(group)}
-              onFocus={() => onPrepareEnterGroup?.(group)}
-              onClick={(event) =>
-                onEnterGroup(
-                  groupWithResolvedPhoto,
-                  getPortalOriginFromEvent(event),
-                )
-              }
-              endIcon={<ArrowLeft className="size-4" aria-hidden="true" />}
-              className="h-9.5 w-full justify-center bg-secondary-70 text-button-sm hover:bg-secondary-80 sm:h-10"
-            >
-              ورود به اکیپ
-            </Button>
-          )}
-
-          {group.status === 'SETTLING' && (
+        {/* Settling Action Button */}
+        {group.status === 'SETTLING' && (
+          <div className="pt-0.5 sm:pt-1">
             <Button
               type="button"
               size="md"
@@ -248,58 +325,13 @@ export function GroupCard({
             >
               پرداخت دنگ‌ها
             </Button>
-          )}
-
-          {group.status === 'ARCHIVED' && (
-            <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
-              <Button
-                type="button"
-                tone="primary"
-                size="md"
-                radius="lg"
-                onPointerEnter={() => onPrepareEnterGroup?.(group)}
-                onFocus={() => onPrepareEnterGroup?.(group)}
-                onClick={(event) =>
-                  onReviewMemories(
-                    groupWithResolvedPhoto,
-                    getPortalOriginFromEvent(event),
-                  )
-                }
-                startIcon={<BookHeart className="size-4" aria-hidden="true" />}
-                className="h-9.5 w-full justify-center gap-1.5 px-2 text-button-sm sm:h-10 sm:gap-2 sm:px-3"
-              >
-                مرور خاطرات
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                tone="secondary"
-                size="md"
-                radius="lg"
-                onClick={() => onCreateSimilar(group)}
-                startIcon={<UserPlus className="size-4" aria-hidden="true" />}
-                className="h-9.5 w-full justify-center gap-1.5 border-secondary-60 px-2 text-button-sm text-secondary-70 hover:bg-secondary-10 sm:h-10 sm:gap-2 sm:px-3"
-              >
-                <span className="sm:hidden">اکیپ مشابه</span>
-                <span className="hidden sm:inline">ساخت اکیپ مشابه</span>
-              </Button>
-            </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Footer Meta Strip */}
-      <footer className="flex flex-col border-t border-neutral-20 bg-primary-10/70 text-caption text-primary-70 sm:flex-row sm:items-center">
-        <div className="flex min-w-0 items-center justify-center gap-1.5 px-3 py-1.5 sm:max-w-[45%] sm:flex-none sm:py-2">
-          <Calendar className="size-3.5 shrink-0" aria-hidden="true" />
-          <span title={group.dateRangeLabel} className="truncate font-medium">
-            {group.dateRangeLabel}
-          </span>
-        </div>
-
-        <div className="h-px w-full shrink-0 bg-neutral-20 sm:h-8 sm:w-px" />
-
-        <div className="flex min-w-0 flex-1 items-center justify-center gap-1.5 px-3 py-1.5 sm:py-2">
+      <footer className="flex items-center justify-center border-t border-neutral-20 bg-primary-10/70 px-3 py-2 text-caption text-primary-70">
+        <div className="flex min-w-0 items-center justify-center gap-1.5">
           <User className="size-3.5 shrink-0" aria-hidden="true" />
           <span className="shrink-0 text-neutral-60">ایجاد شده توسط</span>
           <span title={creatorName} className="truncate font-medium">

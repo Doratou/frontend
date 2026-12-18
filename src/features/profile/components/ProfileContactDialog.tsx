@@ -236,7 +236,7 @@ function ProfileContactDialogBody({
         <form
           noValidate
           onSubmit={handleSubmit(handleIdentifierSubmit)}
-          className="flex flex-col gap-5 overflow-y-auto overscroll-contain p-5"
+          className="flex flex-col gap-5 overflow-y-auto overscroll-contain p-5 max-sm:pb-7"
         >
           <TextField
             {...register('value', {
@@ -261,14 +261,14 @@ function ProfileContactDialogBody({
             }
           />
 
-          <div className="flex items-center justify-end gap-2.5">
+          <div className="grid grid-cols-2 gap-2.5 pt-1 sm:flex sm:items-center sm:justify-end">
             <Button
               type="button"
               variant="outline"
               radius="lg"
               disabled={isBusy}
               onClick={onClose}
-              className="px-4"
+              className="h-11 w-full rounded-xl px-4 sm:h-10 sm:w-auto"
             >
               انصراف
             </Button>
@@ -277,7 +277,7 @@ function ProfileContactDialogBody({
               radius="lg"
               isLoading={pendingPhase === 'sending'}
               loadingText="در حال ارسال کد…"
-              className="px-4"
+              className="h-11 w-full rounded-xl px-4 sm:h-10 sm:w-auto"
             >
               ارسال کد تأیید
             </LoadingButton>
@@ -287,7 +287,7 @@ function ProfileContactDialogBody({
         <form
           noValidate
           onSubmit={handleVerifySubmit}
-          className="flex flex-col gap-4 overflow-y-auto overscroll-contain p-5"
+          className="flex flex-col gap-4 overflow-y-auto overscroll-contain p-5 max-sm:pb-7"
         >
           <div className="flex items-center justify-between gap-2 rounded-xl border border-primary-20 bg-primary-10/60 px-3 py-2">
             <span className="truncate text-paragraph-sm font-medium text-primary-80">
@@ -331,14 +331,14 @@ function ProfileContactDialogBody({
             />
           </div>
 
-          <div className="flex items-center justify-end gap-2.5 pt-1">
+          <div className="grid grid-cols-2 gap-2.5 pt-1 sm:flex sm:items-center sm:justify-end">
             <Button
               type="button"
               variant="outline"
               radius="lg"
               disabled={isBusy}
               onClick={onClose}
-              className="px-4"
+              className="h-11 w-full rounded-xl px-4 sm:h-10 sm:w-auto"
             >
               انصراف
             </Button>
@@ -347,7 +347,7 @@ function ProfileContactDialogBody({
               radius="lg"
               isLoading={pendingPhase === 'verifying'}
               loadingText="در حال تأیید…"
-              className="px-4"
+              className="h-11 w-full rounded-xl px-4 sm:h-10 sm:w-auto"
             >
               تأیید و ذخیره
             </LoadingButton>
@@ -376,7 +376,7 @@ export function ProfileContactDialog({
         if (!nextOpen && !isBusy) onClose();
       }}
     >
-      <DialogContent className="max-w-md rounded-2xl">
+      <DialogContent className="max-w-md rounded-2xl max-sm:top-auto max-sm:right-0 max-sm:bottom-0 max-sm:left-0 max-sm:w-full max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-t-3xl max-sm:rounded-b-none max-sm:data-ending-style:translate-y-full max-sm:data-ending-style:scale-100 max-sm:data-starting-style:translate-y-full max-sm:data-starting-style:scale-100">
         <ProfileContactDialogBody
           key={`${field}-${currentValue ?? ''}-${sessionKey}`}
           field={field}

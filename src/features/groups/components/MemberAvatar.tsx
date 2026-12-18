@@ -61,12 +61,14 @@ export function GroupMemberStack({
   members,
   maxVisibleMembers = 3,
   onMembersClick,
-  overflowSizeClass = 'h-7 min-w-7 px-2 text-[11px]',
+  overflowSizeClass = 'size-8 text-[11px]',
+  overflowPosition = 'start',
 }: {
   members: GroupHeaderMember[];
   maxVisibleMembers?: number;
   onMembersClick?: (event: React.MouseEvent<HTMLButtonElement>) => void;
   overflowSizeClass?: string;
+  overflowPosition?: 'start' | 'end';
 }) {
   const [randomSeed] = useState(() => Math.random());
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
@@ -89,8 +91,17 @@ export function GroupMemberStack({
   const visibleMembers = useMemo(() => {
     const owner = members.find((m) => m.isOwner);
     const nonOwners = members.filter((m) => m !== owner);
-    const shuffledNonOwners = seededShuffle(nonOwners, randomSeed);
-    const pickedOthers = shuffledNonOwners.slice(
+    const withPhoto = nonOwners.filter((m) =>
+      Boolean(m.avatarSrc || m.avatarAttachmentId),
+    );
+    const withoutPhoto = nonOwners.filter(
+      (m) => !m.avatarSrc && !m.avatarAttachmentId,
+    );
+    const prioritizedNonOwners = [
+      ...seededShuffle(withPhoto, randomSeed),
+      ...seededShuffle(withoutPhoto, randomSeed),
+    ];
+    const pickedOthers = prioritizedNonOwners.slice(
       0,
       owner ? Math.max(0, maxVisibleMembers - 1) : maxVisibleMembers,
     );
@@ -100,20 +111,27 @@ export function GroupMemberStack({
 
   const extraMembersCount = Math.max(0, members.length - visibleMembers.length);
 
+  const overflowBadge =
+    extraMembersCount > 0 ? (
+      <button
+        type="button"
+        onClick={onMembersClick}
+        aria-label="مشاهده اعضای گروه در تنظیمات"
+        title="مشاهده اعضای گروه در تنظیمات"
+        style={{ zIndex: 1 }}
+        className={cn(
+          'relative flex shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#14b8a6]/65 bg-[#e6faf7] leading-none font-bold whitespace-nowrap text-[#005249] tabular-nums shadow-2xs ring-2 ring-white transition-all select-none hover:z-30 hover:scale-105 hover:bg-[#d4f9f4] active:scale-95',
+          overflowPosition === 'end' ? '-ml-2.5 pl-1.5' : '-mr-2.5 pr-1.5',
+          overflowSizeClass,
+        )}
+      >
+        +{formatNumber(extraMembersCount)}
+      </button>
+    ) : null;
+
   return (
     <div ref={stackRef} className="relative flex items-center">
-      {extraMembersCount > 0 && (
-        <button
-          type="button"
-          onClick={onMembersClick}
-          aria-label="مشاهده اعضای گروه در تنظیمات"
-          title="مشاهده اعضای گروه در تنظیمات"
-          style={{ zIndex: 1 }}
-          className={`relative mr-1.5 flex ${overflowSizeClass} shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#14b8a6]/70 bg-[#ebfffd] font-bold whitespace-nowrap text-[#005249] shadow-2xs ring-2 ring-white transition-all select-none hover:scale-105 hover:bg-[#d4f9f4] active:scale-95`}
-        >
-          +{formatNumber(extraMembersCount)}
-        </button>
-      )}
+      {overflowPosition === 'start' ? overflowBadge : null}
 
       {visibleMembers.map((member, index) => {
         const isLast = index === visibleMembers.length - 1;
@@ -146,7 +164,6 @@ export function GroupMemberStack({
               isOwner
                 ? 'shadow-[0_0_6px_1px_rgba(1,133,118,0.38)] ring-2 ring-[#018576]'
                 : 'ring-2 ring-white',
-              isOwner && !isSelected && 'scale-105',
               isSelected
                 ? isOwner
                   ? 'scale-115 shadow-[0_0_8px_2px_rgba(1,133,118,0.5)]'
@@ -188,11 +205,12 @@ export function GroupMemberStack({
 
             <MemberAvatar
               member={member}
-              className="relative h-7 w-7 shrink-0 rounded-full select-none"
+              className="relative size-8 shrink-0 rounded-full select-none"
             />
           </button>
         );
       })}
+      {overflowPosition === 'end' ? overflowBadge : null}
     </div>
   );
 }

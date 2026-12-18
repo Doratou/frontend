@@ -1,12 +1,12 @@
-import React, { Suspense, lazy, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowLeft,
+  ArrowLeftRight,
   BarChart3,
   ChevronDown,
   FileText,
   Tag,
-  Wallet,
 } from 'lucide-react';
 import { UserAvatar } from '@/components/custom/user-avatar';
 import { formatNumber, toPersianDigits } from '@/utils/format';
@@ -14,16 +14,15 @@ import type { ApiGroupStatus } from '../../api/dong-api';
 import type {
   DongMember,
   Expense,
+  ExpenseFilter,
   Receipt,
   SettlementSuggestion,
 } from '../../types';
 import { MobileFinancialHero } from '../MobileFinancialHero';
-
-const MemberBalancesChart = lazy(() =>
-  import('../MemberBalancesChart').then((m) => ({
-    default: m.MemberBalancesChart,
-  })),
-);
+import {
+  MobileOverviewFullscreen,
+  type MobileFullscreenSection,
+} from './MobileOverviewFullscreen';
 
 interface MobileOverviewSectionProps {
   groupName: string;
@@ -44,7 +43,7 @@ interface MobileOverviewSectionProps {
   canRegisterPayments: boolean;
   settlementInstruction?: string;
   myFirstOutgoing?: SettlementSuggestion;
-  topBalancePreview: string;
+  topBalancePreview?: string;
   busyReceiptIds?: Set<string>;
   onOpenRegisterReceipt: (receiverId?: string, amount?: number) => void;
   onRegisterNewExpense?: () => void;
@@ -52,8 +51,12 @@ interface MobileOverviewSectionProps {
   onOpenReceiptDetails?: (receipt: Receipt) => void;
   onViewReports: () => void;
   onViewAllExpenses: () => void;
+  onOpenExpenses?: (filter: ExpenseFilter) => void;
+  onOpenPendingReceipts?: () => void;
   onApproveReceipt: (receipt: Receipt) => void;
   onRejectReceipt: (receipt: Receipt) => void;
+  mobileDetailSection?: MobileFullscreenSection;
+  onMobileDetailSectionChange?: (section: MobileFullscreenSection) => void;
 }
 
 export const MobileOverviewSection: React.FC<MobileOverviewSectionProps> = ({
@@ -75,7 +78,6 @@ export const MobileOverviewSection: React.FC<MobileOverviewSectionProps> = ({
   canRegisterPayments,
   settlementInstruction,
   myFirstOutgoing,
-  topBalancePreview,
   busyReceiptIds,
   onOpenRegisterReceipt,
   onRegisterNewExpense,
@@ -83,12 +85,50 @@ export const MobileOverviewSection: React.FC<MobileOverviewSectionProps> = ({
   onOpenReceiptDetails,
   onViewReports,
   onViewAllExpenses,
+  onOpenExpenses,
+  onOpenPendingReceipts,
   onApproveReceipt,
   onRejectReceipt,
+  mobileDetailSection,
+  onMobileDetailSectionChange,
 }) => {
   const [mobilePendingOpen, setMobilePendingOpen] = useState(true);
-  const [mobileSettlementsOpen, setMobileSettlementsOpen] = useState(true);
-  const [mobileChartOpen, setMobileChartOpen] = useState(false);
+  const [internalFullscreenSection, setInternalFullscreenSection] =
+    useState<MobileFullscreenSection>(null);
+  const fullscreenSection =
+    mobileDetailSection !== undefined
+      ? mobileDetailSection
+      : internalFullscreenSection;
+  const setFullscreenSection =
+    onMobileDetailSectionChange ?? setInternalFullscreenSection;
+
+  const { previewMembers, maxAbsBalance } = useMemo(() => {
+    const sorted = [...members].sort((a, b) => {
+      if (Boolean(a.isCurrentUser) !== Boolean(b.isCurrentUser)) {
+        return a.isCurrentUser ? -1 : 1;
+      }
+      return Math.abs(b.balance) - Math.abs(a.balance);
+    });
+    const maxAbs = Math.max(1, ...members.map((m) => Math.abs(m.balance)));
+    return {
+      previewMembers: sorted.slice(0, 4),
+      maxAbsBalance: maxAbs,
+    };
+  }, [members]);
+
+  if (fullscreenSection !== null) {
+    return (
+      <MobileOverviewFullscreen
+        section={fullscreenSection}
+        members={members}
+        settlements={settlements}
+        canRegisterPayments={canRegisterPayments}
+        onClose={() => setFullscreenSection(null)}
+        onOpenRegisterReceipt={onOpenRegisterReceipt}
+        onViewReports={onViewReports}
+      />
+    );
+  }
 
   return (
     <div className="flex flex-col gap-4 sm:hidden">
@@ -115,63 +155,219 @@ export const MobileOverviewSection: React.FC<MobileOverviewSectionProps> = ({
         onRegisterExpense={() =>
           onRegisterNewExpense ? onRegisterNewExpense() : onViewAllExpenses()
         }
+        onOpenExpenses={(filter) =>
+          onOpenExpenses ? onOpenExpenses(filter) : onViewAllExpenses()
+        }
+        onOpenPendingReceipts={() =>
+          onOpenPendingReceipts
+            ? onOpenPendingReceipts()
+            : setMobilePendingOpen(true)
+        }
       />
 
-      {/* Member Balance Chart Accordion */}
-      <div className="rounded-2xl border border-neutral-20/80 bg-card">
-        <button
-          type="button"
-          onClick={() => setMobileChartOpen((prev) => !prev)}
-          aria-expanded={mobileChartOpen}
-          className="flex min-h-13 w-full cursor-pointer items-center justify-between gap-2 rounded-2xl px-3.5 py-3 text-start focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          <div className="flex min-w-0 items-center gap-2.5">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary-10 text-secondary-70">
-              <BarChart3 className="size-4" />
-            </span>
-            <div className="min-w-0">
-              <h2 className="block text-sm font-bold text-primary-80">
-                نمودار تراز اعضا
-              </h2>
-              {!mobileChartOpen && topBalancePreview && (
-                <span className="block truncate text-[11px] text-neutral-60 tabular-nums">
-                  {topBalancePreview}
-                </span>
-              )}
-            </div>
+      {/* Suggested Settlements (Horizontal Scrollable Cards) */}
+      <section
+        aria-label="تسویه‌های پیشنهادی"
+        className="rounded-2xl border border-neutral-20/80 bg-card p-3.5"
+      >
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <ArrowLeftRight
+              className="size-4 shrink-0 text-secondary-70"
+              aria-hidden="true"
+            />
+            <h2 className="truncate text-sm font-bold text-primary-80">
+              تسویه‌های پیشنهادی
+            </h2>
           </div>
-          <ChevronDown
-            className={`size-4.5 shrink-0 text-neutral-60 transition-transform duration-200 ${
-              mobileChartOpen ? 'rotate-180' : ''
-            }`}
-          />
-        </button>
-
-        <AnimatePresence initial={false}>
-          {mobileChartOpen && (
-            <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-              className="overflow-hidden border-t border-neutral-20/70"
+          {settlements.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setFullscreenSection('settlements')}
+              className="shrink-0 cursor-pointer rounded-lg px-1.5 py-1 text-xs font-bold text-secondary-70 transition-colors hover:bg-secondary-10/50 focus-visible:outline-2 focus-visible:outline-ring"
             >
-              <div className="p-2">
-                <Suspense
-                  fallback={
-                    <div className="h-44 animate-pulse rounded-xl bg-neutral-10" />
-                  }
-                >
-                  <MemberBalancesChart
-                    members={members}
-                    onViewReports={onViewReports}
-                  />
-                </Suspense>
-              </div>
-            </motion.div>
+              مشاهده همه
+            </button>
           )}
-        </AnimatePresence>
-      </div>
+        </div>
+
+        {settlements.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-secondary-20 bg-secondary-10/30 py-6 text-center text-caption font-medium text-secondary-80">
+            تمام حساب‌های این اکیپ تسویه شده است.
+          </div>
+        ) : (
+          <div className="flex [scrollbar-width:none] gap-2.5 overflow-x-auto pb-1 [&::-webkit-scrollbar]:hidden">
+            {settlements.map((item) => {
+              const isMyDebt = item.fromMember.isCurrentUser;
+              return (
+                <div
+                  key={item.id}
+                  className={`flex w-40 shrink-0 flex-col items-center justify-between gap-2 rounded-2xl border p-3 text-center ${
+                    isMyDebt
+                      ? 'border-secondary-60/60 bg-secondary-10/25'
+                      : 'border-neutral-20/80 bg-background'
+                  }`}
+                >
+                  <div className="flex flex-col items-center gap-1.5">
+                    <div className="flex items-center justify-center gap-2">
+                      <UserAvatar
+                        name={item.fromMember.name}
+                        avatarUrl={item.fromMember.avatarUrl}
+                        fallbackAvatarUrl={item.fromMember.fallbackAvatarUrl}
+                        size="md"
+                        className="size-9 ring-1 ring-primary-20/70"
+                      />
+                      <ArrowLeft
+                        className="size-3.5 shrink-0 text-neutral-50"
+                        aria-hidden="true"
+                      />
+                      <UserAvatar
+                        name={item.toMember.name}
+                        avatarUrl={item.toMember.avatarUrl}
+                        fallbackAvatarUrl={item.toMember.fallbackAvatarUrl}
+                        size="md"
+                        className="size-9 ring-1 ring-primary-20/70"
+                      />
+                    </div>
+
+                    <div className="flex w-full items-center justify-center gap-1.5 text-[11px] text-neutral-60">
+                      <span className="max-w-16 truncate">
+                        {item.fromMember.name}
+                      </span>
+                      <span className="max-w-16 truncate">
+                        {item.toMember.name}
+                      </span>
+                    </div>
+                  </div>
+
+                  <span className="text-xs font-extrabold text-primary-80 tabular-nums">
+                    {formatNumber(item.amount)} تومان
+                  </span>
+
+                  {isMyDebt ? (
+                    <button
+                      type="button"
+                      disabled={!canRegisterPayments}
+                      onClick={() =>
+                        onOpenRegisterReceipt(item.toMember.id, item.amount)
+                      }
+                      className="w-full cursor-pointer rounded-xl bg-secondary-70 py-1.5 text-xs font-bold text-white transition-colors hover:bg-secondary-80 focus-visible:outline-2 focus-visible:outline-ring active:scale-97 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      ثبت تسویه
+                    </button>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* Member Balances Compact 2-Col Grid */}
+      <section
+        aria-label="تراز اعضا"
+        className="rounded-2xl border border-neutral-20/80 bg-card p-3.5"
+      >
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <BarChart3
+              className="size-4 shrink-0 text-secondary-70"
+              aria-hidden="true"
+            />
+            <h2 className="text-sm font-bold text-primary-80">تراز اعضا</h2>
+          </div>
+          {members.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setFullscreenSection('balances')}
+              className="shrink-0 cursor-pointer rounded-lg px-1.5 py-1 text-xs font-bold text-secondary-70 transition-colors hover:bg-secondary-10/50 focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              مشاهده همه
+            </button>
+          )}
+        </div>
+
+        {previewMembers.length === 0 ? (
+          <div className="py-6 text-center text-caption text-neutral-60">
+            اطلاعاتی برای نمایش وجود ندارد.
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-2.5 pt-0.5">
+            {previewMembers.map((member) => {
+              const isPositive = member.balance > 0;
+              const isNegative = member.balance < 0;
+              const absVal = Math.abs(member.balance);
+              const fillPct =
+                member.balance === 0
+                  ? 0
+                  : Math.max(8, Math.round((absVal / maxAbsBalance) * 100));
+
+              return (
+                <div
+                  key={member.id}
+                  className="flex min-w-0 flex-col gap-2 rounded-xl border border-neutral-20/65 bg-neutral-10/30 p-2.5"
+                >
+                  <div className="flex min-w-0 items-center gap-2">
+                    <UserAvatar
+                      name={member.name}
+                      avatarUrl={member.avatarUrl}
+                      fallbackAvatarUrl={member.fallbackAvatarUrl}
+                      size="xs"
+                      className="size-6.5 shrink-0 ring-1 ring-primary-20/70"
+                    />
+                    <span className="truncate text-xs font-bold text-primary-80">
+                      {member.name}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-1 leading-tight">
+                    <span
+                      className={`text-[10px] font-semibold ${
+                        isPositive
+                          ? 'text-success-60'
+                          : isNegative
+                            ? 'text-danger-50'
+                            : 'text-neutral-60'
+                      }`}
+                    >
+                      {member.balance === 0
+                        ? 'تسویه'
+                        : isPositive
+                          ? 'طلبکار'
+                          : 'بدهکار'}
+                    </span>
+
+                    <span
+                      className={`text-[11px] font-extrabold tabular-nums ${
+                        isPositive
+                          ? 'text-success-60'
+                          : isNegative
+                            ? 'text-danger-50'
+                            : 'text-neutral-60'
+                      }`}
+                    >
+                      {member.balance === 0
+                        ? '۰ ت'
+                        : `${formatNumber(absVal)} ت`}
+                    </span>
+                  </div>
+
+                  <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-neutral-20/70">
+                    {fillPct > 0 ? (
+                      <div
+                        style={{ width: `${fillPct}%` }}
+                        className={`h-full rounded-full ${
+                          isPositive ? 'bg-success-50' : 'bg-danger-40'
+                        }`}
+                      />
+                    ) : null}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
 
       {/* Urgent Actions: Pending Receipt Approvals */}
       {pendingReceipts.length > 0 && (
@@ -301,119 +497,6 @@ export const MobileOverviewSection: React.FC<MobileOverviewSectionProps> = ({
           </AnimatePresence>
         </section>
       )}
-
-      {/* Suggested Settlements */}
-      <section
-        aria-label="تسویه‌ی پیشنهادی"
-        className="rounded-2xl border border-secondary-20/80 bg-card"
-      >
-        <button
-          type="button"
-          onClick={() => setMobileSettlementsOpen((prev) => !prev)}
-          aria-expanded={mobileSettlementsOpen}
-          className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-2xl p-3.5 text-start focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          <div className="flex items-center gap-2">
-            <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-secondary-10 text-secondary-70">
-              <Wallet className="size-3.5" />
-            </div>
-            <h2 className="text-sm font-bold text-primary-80">
-              تسویه‌ی پیشنهادی
-            </h2>
-          </div>
-          <div className="flex items-center gap-2">
-            {settlements.length > 0 && (
-              <span className="rounded-full bg-secondary-10 px-2.5 py-0.5 text-[11px] font-bold text-secondary-80 tabular-nums">
-                {toPersianDigits(settlements.length)} پرداخت
-              </span>
-            )}
-            <ChevronDown
-              className={`size-4 shrink-0 text-neutral-60 transition-transform duration-200 ${
-                mobileSettlementsOpen ? 'rotate-180' : ''
-              }`}
-            />
-          </div>
-        </button>
-
-        <AnimatePresence initial={false}>
-          {mobileSettlementsOpen && (
-            <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-              className="overflow-hidden"
-            >
-              <div className="px-3.5 pb-3.5">
-                {settlements.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-secondary-20 bg-secondary-10/30 py-6 text-center text-caption font-medium text-secondary-80">
-                    تمام حساب‌های این اکیپ تسویه شده است.
-                  </div>
-                ) : (
-                  <div className="flex flex-col gap-2">
-                    {settlements.map((item) => {
-                      const isMyDebt = item.fromMember.isCurrentUser;
-                      return (
-                        <div
-                          key={item.id}
-                          className={`flex flex-col gap-2 rounded-2xl p-3 ${
-                            isMyDebt
-                              ? 'border border-secondary-60/70 bg-secondary-10/55'
-                              : 'border border-neutral-20/80 bg-neutral-10/45'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between gap-2 text-caption">
-                            <div className="flex min-w-0 items-center gap-1.5">
-                              <span
-                                className={`truncate ${
-                                  isMyDebt
-                                    ? 'font-bold text-primary-80'
-                                    : 'font-semibold text-neutral-80'
-                                }`}
-                              >
-                                {item.fromMember.name}
-                              </span>
-                              <ArrowLeft className="size-3.5 shrink-0 text-secondary-70" />
-                              <span className="truncate font-bold text-primary-80">
-                                {item.toMember.name}
-                              </span>
-                            </div>
-                            <span
-                              className={`shrink-0 text-xs font-extrabold tabular-nums ${
-                                isMyDebt ? 'text-danger-50' : 'text-primary-80'
-                              }`}
-                            >
-                              {formatNumber(item.amount)} ت
-                            </span>
-                          </div>
-
-                          {isMyDebt && (
-                            <div className="flex justify-end">
-                              <button
-                                type="button"
-                                disabled={!canRegisterPayments}
-                                onClick={() =>
-                                  onOpenRegisterReceipt(
-                                    item.toMember.id,
-                                    item.amount,
-                                  )
-                                }
-                                className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-secondary-70 px-3.5 text-xs font-bold text-white transition-colors hover:bg-secondary-80 focus-visible:outline-2 focus-visible:outline-ring active:scale-97 disabled:cursor-not-allowed disabled:opacity-50"
-                              >
-                                ثبت رسید تسویه
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </section>
 
       {/* Recent Expenses */}
       <section

@@ -3,10 +3,7 @@ import { cn } from '@/lib/utils';
 import { formatChance } from '@/features/lottery/format';
 import { formatNumber } from '@/utils/format';
 import { getOptionChance } from '@/features/lottery/utils';
-import {
-  ModeBadge,
-  ValueChip,
-} from '@/features/lottery/components/lottery-badges';
+import { ModeBadge } from '@/features/lottery/components/lottery-badges';
 import { LotterySectionCard } from '@/features/lottery/components/lottery-section-card';
 import { OptionAvatar } from '@/features/lottery/components/option-avatar';
 import type { Lottery, LotteryOption } from '@/features/lottery/types';
@@ -25,63 +22,95 @@ export function LotteryDetailsCard({
   lottery,
   winner,
 }: LotteryDetailsCardProps) {
+  const totalChance = lottery.options.reduce(
+    (sum, option) => sum + getOptionChance(lottery, option),
+    0,
+  );
+
   return (
     <LotterySectionCard
       title={lottery.title}
       aside={<ModeBadge mode={lottery.mode} />}
     >
-      <div className="flex flex-col gap-1">
-        <div className="flex items-center gap-2">
-          <h3 className="text-heading-mobile-5">گزینه‌ها</h3>
-          <ValueChip>{formatNumber(lottery.options.length)} گزینه</ValueChip>
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-medium text-neutral-60">
+            {formatNumber(lottery.options.length)} شرکت‌کننده
+          </span>
+          <span className="text-xs font-medium text-secondary-70 tabular-nums">
+            مجموع: {formatNumber(Math.round(totalChance))}٪
+          </span>
         </div>
-        <p className="text-caption text-muted-foreground">
-          {MODE_HINT[lottery.mode]}
-        </p>
+        <p className="text-xs text-neutral-60">{MODE_HINT[lottery.mode]}</p>
       </div>
 
       <ul className="flex flex-col gap-2">
-        {lottery.options.map((option) => (
-          <li
-            key={option.id}
-            className={cn(
-              'flex items-center gap-3 rounded-xl border px-3 py-2',
-              option.id === winner?.id && 'border-accent-40 bg-accent/40',
-            )}
-          >
-            {option.member && <OptionAvatar member={option.member} size="xs" />}
-            <span className="min-w-0 flex-1 truncate text-paragraph-sm">
-              {option.label}
-            </span>
-            <ValueChip>
-              {formatChance(getOptionChance(lottery, option))}
-            </ValueChip>
-          </li>
-        ))}
+        {lottery.options.map((option) => {
+          const isWinner = option.id === winner?.id;
+          const isDimmed = winner !== null && !isWinner;
+          return (
+            <li
+              key={option.id}
+              className={cn(
+                'flex items-center gap-3 rounded-xl border border-neutral-20/80 bg-white px-3.5 py-2.5 transition-colors',
+                isWinner && 'border-accent-40 bg-accent-10/45',
+              )}
+            >
+              {option.member && (
+                <OptionAvatar member={option.member} size="sm" />
+              )}
+              <span
+                className={cn(
+                  'min-w-0 flex-1 truncate text-sm font-bold text-primary-80',
+                  isDimmed && 'text-neutral-60',
+                )}
+              >
+                {option.label}
+              </span>
+              <span
+                className={cn(
+                  'inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-xs font-bold whitespace-nowrap tabular-nums transition-all',
+                  isWinner
+                    ? 'text-secondary-95 bg-accent-40 shadow-[0_2px_10px_rgba(244,183,56,0.38)] ring-1 ring-accent-50/70'
+                    : isDimmed
+                      ? 'bg-neutral-10 text-neutral-50'
+                      : 'bg-secondary-10/80 text-secondary-70',
+                )}
+              >
+                {formatChance(getOptionChance(lottery, option))}
+              </span>
+            </li>
+          );
+        })}
       </ul>
 
       <div
         role="status"
-        className="mt-auto flex items-center gap-3 rounded-xl bg-muted p-3"
+        className="mt-auto flex items-center gap-3.5 rounded-2xl bg-[#f3f7f8] p-3.5 sm:p-4"
       >
         <span
           aria-hidden="true"
-          className="grid size-10 shrink-0 place-items-center rounded-lg border bg-card text-primary"
+          className="grid size-11 shrink-0 place-items-center rounded-xl border border-secondary-20/70 bg-secondary-10/80 text-secondary-70"
         >
           <Trophy className="size-5" />
         </span>
-        <div className="flex min-w-0 flex-col">
-          <span className="text-caption text-muted-foreground">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <span className="text-[11px] font-medium text-neutral-60">
             نتیجه‌ی قرعه‌کشی
           </span>
-          <span className="flex items-center gap-2 text-heading-mobile-6">
+          <span className="text-secondary-95 flex items-center gap-2 text-sm font-extrabold">
             {winner?.member && (
               <OptionAvatar member={winner.member} size="xs" />
             )}
             <span className="truncate">
-              {winner ? winner.label : 'هنوز قرعه‌کشی انجام نشده'}
+              {winner ? winner.label : 'هنوز قرعه‌کشی انجام نشده است'}
             </span>
           </span>
+          {!winner && (
+            <span className="text-[11px] text-neutral-60">
+              برای شروع، روی دکمه‌ی «بچرخون!» ضربه بزنید
+            </span>
+          )}
         </div>
       </div>
     </LotterySectionCard>

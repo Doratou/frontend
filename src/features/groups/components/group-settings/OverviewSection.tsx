@@ -1,11 +1,5 @@
 import { useRef, useState } from 'react';
-import {
-  Camera,
-  Check,
-  Image as ImageIcon,
-  Save,
-  Smartphone,
-} from 'lucide-react';
+import { Camera, Check, ChevronLeft, Pencil, Save } from 'lucide-react';
 import { LoadingButton } from '@/components/custom/loading-button';
 import { TextField } from '@/components/custom/text-field';
 import { toast } from '@/components/custom/toast';
@@ -13,12 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 import { formatNumber } from '@/utils/format';
-import {
-  GROUP_BANNER_PRESETS,
-  GROUP_MOBILE_HEADER_MODES,
-  useGroupBanner,
-  useGroupMobileHeaderMode,
-} from '../../banner-presets';
+import { GROUP_BANNER_PRESETS, useGroupBanner } from '../../banner-presets';
 import {
   GROUP_COVER_MAX_BYTES,
   GROUP_DESCRIPTION_MAX_LENGTH,
@@ -35,14 +24,14 @@ import { GroupAvatar } from './GroupSettingsShared';
 
 function OverviewMetaRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-center justify-between px-4 py-3">
-      <dt className="text-caption text-neutral-60">{label}</dt>
-      <dd className="text-paragraph-sm font-bold text-primary-80">{value}</dd>
+    <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+      <dt className="text-caption font-semibold text-primary-80">{label}</dt>
+      <dd className="text-caption text-neutral-60">{value}</dd>
     </div>
   );
 }
 
-function OverviewInfoForm({
+function OverviewInfoSection({
   group,
   canEdit,
 }: {
@@ -50,14 +39,20 @@ function OverviewInfoForm({
   canEdit: boolean;
 }) {
   const updateInfoMutation = useUpdateGroupInfo(group.id);
+  const [isEditing, setIsEditing] = useState(false);
   const [title, setTitle] = useState(group.title);
   const [description, setDescription] = useState(group.description);
+  const savingRef = useRef(false);
 
   const hasChanges =
     title.trim() !== group.title.trim() ||
     description.trim() !== group.description.trim();
 
-  const savingRef = useRef(false);
+  const handleCancel = () => {
+    setTitle(group.title);
+    setDescription(group.description);
+    setIsEditing(false);
+  };
 
   const handleSave = () => {
     if (!canEdit || updateInfoMutation.isPending || savingRef.current) return;
@@ -72,10 +67,15 @@ function OverviewInfoForm({
     if (trimmedDescription !== group.description.trim()) {
       payload.description = trimmedDescription;
     }
-    if (payload.title === undefined && payload.description === undefined)
+    if (payload.title === undefined && payload.description === undefined) {
+      setIsEditing(false);
       return;
+    }
     savingRef.current = true;
     updateInfoMutation.mutate(payload, {
+      onSuccess: () => {
+        setIsEditing(false);
+      },
       onSettled: () => {
         savingRef.current = false;
       },
@@ -83,224 +83,211 @@ function OverviewInfoForm({
   };
 
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        handleSave();
-      }}
-      className="flex flex-col gap-3 rounded-2xl border border-neutral-20 bg-neutral-10/50 p-4"
-    >
-      <TextField
-        label="نام اکیپ"
-        value={title}
-        maxLength={GROUP_TITLE_MAX_LENGTH}
-        disabled={!canEdit}
-        onChange={(e) => setTitle(e.target.value)}
-        required
-      />
-      <TextField
-        label="توضیحات"
-        value={description}
-        maxLength={GROUP_DESCRIPTION_MAX_LENGTH}
-        disabled={!canEdit}
-        onChange={(e) => setDescription(e.target.value)}
-      />
-
-      <div className="flex items-center justify-between pt-1">
-        <Button
-          type="button"
-          variant="ghost"
-          tone="secondary"
-          size="md"
-          radius="lg"
-          disabled={!hasChanges}
-          onClick={() => {
-            setTitle(group.title);
-            setDescription(group.description);
-          }}
-          className="px-4"
-        >
-          بازگردانی
-        </Button>
-        <LoadingButton
-          type="submit"
-          tone="secondary"
-          size="md"
-          radius="lg"
-          disabled={!canEdit || !hasChanges}
-          isLoading={updateInfoMutation.isPending}
-          loadingText="در حال ذخیره…"
-          startIcon={<Save className="size-4 shrink-0" />}
-          className="px-4"
-        >
-          ذخیره تغییرات
-        </LoadingButton>
+    <section aria-label="اطلاعات اصلی اکیپ" className="flex flex-col gap-1.5">
+      <div className="flex items-center justify-between px-1">
+        <h4 className="text-caption font-bold text-primary-80">اطلاعات اکیپ</h4>
+        {canEdit && !isEditing && (
+          <button
+            type="button"
+            onClick={() => {
+              setTitle(group.title);
+              setDescription(group.description);
+              setIsEditing(true);
+            }}
+            className="inline-flex cursor-pointer items-center gap-1 text-caption font-medium text-secondary-70 hover:text-secondary-80"
+          >
+            <Pencil aria-hidden="true" className="size-3.5" />
+            <span>ویرایش</span>
+          </button>
+        )}
       </div>
-    </form>
+
+      {isEditing && canEdit ? (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSave();
+          }}
+          className="flex flex-col gap-3 rounded-2xl border border-primary-20/70 bg-white p-3.5"
+        >
+          <TextField
+            label="نام اکیپ"
+            value={title}
+            maxLength={GROUP_TITLE_MAX_LENGTH}
+            disabled={updateInfoMutation.isPending}
+            onChange={(e) => setTitle(e.target.value)}
+            className="text-xs sm:text-sm"
+            required
+          />
+          <TextField
+            label="توضیحات"
+            value={description}
+            maxLength={GROUP_DESCRIPTION_MAX_LENGTH}
+            disabled={updateInfoMutation.isPending}
+            onChange={(e) => setDescription(e.target.value)}
+            className="text-xs sm:text-sm"
+          />
+
+          <div className="flex items-center justify-end gap-2 pt-1">
+            <Button
+              type="button"
+              variant="outline"
+              tone="secondary"
+              size="md"
+              radius="lg"
+              disabled={updateInfoMutation.isPending}
+              onClick={handleCancel}
+              className="h-9 rounded-xl px-3.5 text-xs font-bold"
+            >
+              انصراف
+            </Button>
+            <LoadingButton
+              type="submit"
+              tone="secondary"
+              size="md"
+              radius="lg"
+              disabled={!hasChanges}
+              isLoading={updateInfoMutation.isPending}
+              loadingText="در حال ذخیره…"
+              startIcon={<Save className="size-3.5 shrink-0" />}
+              className="h-9 rounded-xl px-4 text-xs font-bold"
+            >
+              ذخیره تغییرات
+            </LoadingButton>
+          </div>
+        </form>
+      ) : (
+        <div className="divide-y divide-primary-10 overflow-hidden rounded-2xl border border-primary-20/70 bg-white">
+          <div className="px-3.5 py-2.5">
+            <p className="text-caption font-semibold text-primary-80">
+              نام اکیپ
+            </p>
+            <p dir="auto" className="truncate text-caption text-neutral-60">
+              {group.title}
+            </p>
+          </div>
+          <div className="px-3.5 py-2.5">
+            <p className="text-caption font-semibold text-primary-80">
+              توضیحات
+            </p>
+            <p dir="auto" className="text-caption text-neutral-60">
+              {group.description || 'بدون توضیحات'}
+            </p>
+          </div>
+        </div>
+      )}
+    </section>
   );
 }
 
 function OverviewBannerSection({ groupId }: { groupId: string }) {
   const { bannerId, setBannerId } = useGroupBanner(groupId);
+  const [isOpen, setIsOpen] = useState(false);
+  const selectedPreset = GROUP_BANNER_PRESETS.find(
+    (preset) => preset.id === bannerId,
+  );
 
   return (
-    <section
-      aria-label="تصویر پس‌زمینه هدر"
-      className="flex flex-col gap-3 rounded-2xl border border-neutral-20 bg-neutral-10/50 p-4"
-    >
-      <div className="flex items-center gap-2">
-        <div className="flex size-7 items-center justify-center rounded-lg bg-secondary-10 text-secondary-70">
-          <ImageIcon className="size-4" />
-        </div>
-        <div>
-          <h4 className="text-button-sm font-bold text-primary-80">
-            تصویر پس‌زمینه هدر
-          </h4>
-          <p className="text-caption text-neutral-60">
-            طرح دلخواه برای پس‌زمینه‌ی بالای صفحه اکیپ را انتخاب کنید
-          </p>
-        </div>
-      </div>
+    <section aria-label="تصویر پس‌زمینه هدر" className="flex flex-col gap-1.5">
+      <h4 className="px-1 text-caption font-bold text-primary-80">ظاهر اکیپ</h4>
+      <div className="overflow-hidden rounded-2xl border border-primary-20/70 bg-white">
+        <button
+          type="button"
+          aria-expanded={isOpen}
+          onClick={() => setIsOpen((prev) => !prev)}
+          className="flex w-full cursor-pointer items-center justify-between gap-3 px-3.5 py-2.5 text-start transition-colors hover:bg-primary-10/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-60"
+        >
+          <div className="min-w-0">
+            <p className="text-caption font-semibold text-primary-80">
+              تصویر پس‌زمینه هدر
+            </p>
+            <p className="truncate text-caption text-neutral-60">
+              {selectedPreset?.label ?? 'انتخاب طرح پس‌زمینه'}
+            </p>
+          </div>
 
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-        {GROUP_BANNER_PRESETS.map((preset) => {
-          const isSelected = preset.id === bannerId;
-          return (
-            <button
-              key={preset.id}
-              type="button"
-              aria-pressed={isSelected}
-              onClick={() => setBannerId(preset.id)}
-              className={cn(
-                'group relative flex cursor-pointer flex-col overflow-hidden rounded-xl border bg-white text-start transition-all outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-60',
-                isSelected
-                  ? 'border-secondary-60 shadow-xs ring-2 ring-secondary-20'
-                  : 'border-neutral-20 hover:border-secondary-40',
-              )}
-            >
-              <div className="relative h-16 w-full overflow-hidden bg-neutral-10">
-                <img
-                  src={preset.src}
-                  alt={preset.label}
-                  draggable={false}
-                  className="size-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
-                />
-                {isSelected && (
+          <ChevronLeft
+            aria-hidden="true"
+            className={cn(
+              'size-4 shrink-0 text-neutral-50 transition-transform duration-200',
+              isOpen && '-rotate-90 text-secondary-70',
+            )}
+          />
+        </button>
+
+        {isOpen ? (
+          <div className="grid grid-cols-1 gap-2.5 border-t border-primary-10 p-3.5 sm:grid-cols-2">
+            {GROUP_BANNER_PRESETS.map((preset) => {
+              const isSelected = preset.id === bannerId;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => setBannerId(preset.id)}
+                  className={cn(
+                    'group relative flex cursor-pointer flex-col overflow-hidden rounded-xl border bg-white text-start transition-all outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-60',
+                    isSelected
+                      ? 'border-secondary-60 shadow-xs ring-2 ring-secondary-20'
+                      : 'border-neutral-20 hover:border-secondary-40',
+                  )}
+                >
+                  <div className="relative h-16 w-full overflow-hidden bg-neutral-10">
+                    <img
+                      src={preset.src}
+                      alt={preset.label}
+                      draggable={false}
+                      className="size-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
+                    />
+                    {isSelected && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute top-1.5 left-1.5 flex size-5 items-center justify-center rounded-full bg-secondary-70 text-white shadow-xs"
+                      >
+                        <Check className="size-3" strokeWidth={2.5} />
+                      </span>
+                    )}
+                  </div>
                   <span
-                    aria-hidden="true"
-                    className="absolute top-1.5 left-1.5 flex size-5 items-center justify-center rounded-full bg-secondary-70 text-white shadow-xs"
+                    className={cn(
+                      'px-2.5 py-2 text-caption font-bold',
+                      isSelected ? 'text-secondary-80' : 'text-neutral-70',
+                    )}
                   >
-                    <Check className="size-3" strokeWidth={2.5} />
+                    {preset.label}
                   </span>
-                )}
-              </div>
-              <span
-                className={cn(
-                  'px-2.5 py-2 text-caption font-bold',
-                  isSelected ? 'text-secondary-80' : 'text-neutral-70',
-                )}
-              >
-                {preset.label}
-              </span>
-            </button>
-          );
-        })}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
       </div>
     </section>
   );
 }
 
-function OverviewMobileHeaderModeSection({ groupId }: { groupId: string }) {
-  const { mode, setMode } = useGroupMobileHeaderMode(groupId);
-
+function OverviewMetaSection({ group }: { group: GroupSettingsData }) {
   return (
-    <section
-      aria-label="حالت نمایش هدر موبایل"
-      className="flex flex-col gap-3 rounded-2xl border border-neutral-20 bg-neutral-10/50 p-4"
-    >
-      <div className="flex items-center gap-2">
-        <div className="flex size-7 items-center justify-center rounded-lg bg-secondary-10 text-secondary-70">
-          <Smartphone className="size-4" />
-        </div>
-        <div>
-          <h4 className="text-button-sm font-bold text-primary-80">
-            حالت نمایش هدر در موبایل
-          </h4>
-          <p className="text-caption text-neutral-60">
-            سبک نمایش بخش بالایی صفحه اکیپ در گوشی را انتخاب کنید
-          </p>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-        {GROUP_MOBILE_HEADER_MODES.map((option) => {
-          const isSelected = option.id === mode;
-          return (
-            <button
-              key={option.id}
-              type="button"
-              aria-pressed={isSelected}
-              onClick={() => setMode(option.id)}
-              className={cn(
-                'group relative flex cursor-pointer flex-col overflow-hidden rounded-xl border bg-white text-start transition-all outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-60',
-                isSelected
-                  ? 'border-secondary-60 shadow-xs ring-2 ring-secondary-20'
-                  : 'border-neutral-20 hover:border-secondary-40',
-              )}
-            >
-              {/* Mini visual wireframe preview */}
-              <div className="relative h-20 w-full overflow-hidden bg-neutral-10/80">
-                {option.id === 'centered' ? (
-                  <div className="flex size-full flex-col items-center">
-                    <div className="h-10 w-full bg-linear-to-b from-secondary-20/90 to-white" />
-                    <div className="-mt-6 flex flex-col items-center gap-1">
-                      <div className="size-7 rounded-lg border-2 border-white bg-secondary-60/80 shadow-xs" />
-                      <div className="h-1.5 w-14 rounded-full bg-secondary-70/70" />
-                      <div className="h-1 w-10 rounded-full bg-neutral-40/60" />
-                    </div>
-                  </div>
-                ) : (
-                  <div className="flex size-full flex-col">
-                    <div className="h-10 w-full bg-secondary-20/90" />
-                    <div className="mx-3 -mt-3.5 flex flex-1 flex-col gap-1.5 rounded-t-xl border border-neutral-20/80 bg-white p-2 shadow-xs">
-                      <div className="flex items-center gap-1.5">
-                        <div className="size-5 shrink-0 rounded-full border border-secondary-50 bg-secondary-60/80" />
-                        <div className="flex flex-1 flex-col gap-1">
-                          <div className="h-1.5 w-12 rounded-full bg-secondary-70/70" />
-                          <div className="h-1 w-9 rounded-full bg-neutral-40/60" />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {isSelected && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute top-1.5 left-1.5 flex size-5 items-center justify-center rounded-full bg-secondary-70 text-white shadow-xs"
-                  >
-                    <Check className="size-3" strokeWidth={2.5} />
-                  </span>
-                )}
-              </div>
-
-              <div className="flex flex-col gap-0.5 px-2.5 py-2">
-                <span
-                  className={cn(
-                    'text-caption font-bold',
-                    isSelected ? 'text-secondary-80' : 'text-neutral-70',
-                  )}
-                >
-                  {option.label}
-                </span>
-                <span className="text-[11px] text-neutral-50">
-                  {option.description}
-                </span>
-              </div>
-            </button>
-          );
-        })}
-      </div>
+    <section aria-label="مشخصات اکیپ" className="flex flex-col gap-1.5">
+      <h4 className="px-1 text-caption font-bold text-primary-80">
+        مشخصات اکیپ
+      </h4>
+      <dl className="divide-y divide-primary-10 overflow-hidden rounded-2xl border border-primary-20/70 bg-white">
+        <OverviewMetaRow
+          label="وضعیت"
+          value={GROUP_STATUS_LABELS[group.status]}
+        />
+        <OverviewMetaRow
+          label="نوع اکیپ"
+          value={group.plan === 'PREMIUM' ? 'گروه پریمیوم' : 'گروه عادی'}
+        />
+        <OverviewMetaRow label="ساخته شده توسط" value={group.creator.name} />
+        <OverviewMetaRow label="تاریخ ساخت" value={group.createdDateLabel} />
+        <OverviewMetaRow
+          label="تعداد اعضا"
+          value={`${formatNumber(group.memberCount)} نفر`}
+        />
+      </dl>
     </section>
   );
 }
@@ -326,14 +313,14 @@ export function OverviewSection() {
   };
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex items-center gap-4">
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center gap-3 sm:gap-4">
         <div className="relative shrink-0">
           <GroupAvatar
             title={group.title}
             src={cover.src}
             onError={cover.onError}
-            className="size-16 text-2xl"
+            className="size-13.5 text-xl sm:size-16 sm:text-2xl"
           />
           {canEdit && (
             <>
@@ -342,12 +329,12 @@ export function OverviewSection() {
                 onClick={() => photoInputRef.current?.click()}
                 disabled={updateCoverMutation.isPending}
                 aria-label="تغییر عکس اکیپ"
-                className="absolute -bottom-1 -left-1 grid size-7 cursor-pointer place-items-center rounded-full bg-secondary-70 text-white shadow-xs ring-2 ring-white transition-all hover:bg-secondary-80 active:scale-95 disabled:opacity-60"
+                className="absolute -bottom-1 -left-1 grid size-6.5 cursor-pointer place-items-center rounded-full bg-secondary-70 text-white shadow-xs ring-2 ring-white transition-all hover:bg-secondary-80 active:scale-95 disabled:opacity-60 sm:size-7"
               >
                 {updateCoverMutation.isPending ? (
-                  <Spinner className="size-3.5" />
+                  <Spinner className="size-3 sm:size-3.5" />
                 ) : (
-                  <Camera className="size-3.5" />
+                  <Camera className="size-3 sm:size-3.5" />
                 )}
               </button>
               <input
@@ -366,44 +353,25 @@ export function OverviewSection() {
         <div className="min-w-0">
           <h3
             dir="auto"
-            className="line-clamp-1 font-['IRANYekan','Vazirmatn',Tahoma,sans-serif] text-heading-5 font-bold text-[#005249]"
+            className="line-clamp-1 font-['IRANYekan','Vazirmatn',Tahoma,sans-serif] text-base font-bold text-[#005249] sm:text-heading-5"
           >
             {group.title}
           </h3>
-          <p className="mt-1 line-clamp-2 text-caption text-neutral-60">
+          <p className="mt-0.5 line-clamp-2 text-xs text-neutral-60 sm:mt-1 sm:text-caption">
             {group.description || 'بدون توضیحات'}
           </p>
         </div>
       </div>
 
-      {isOwner && (
-        <OverviewInfoForm
-          key={`${group.id}-${group.title}-${group.description}`}
-          group={group}
-          canEdit={canEdit}
-        />
-      )}
+      <OverviewInfoSection
+        key={`${group.id}-${group.title}-${group.description}`}
+        group={group}
+        canEdit={canEdit}
+      />
 
       <OverviewBannerSection groupId={group.id} />
 
-      <OverviewMobileHeaderModeSection groupId={group.id} />
-
-      <dl className="flex flex-col divide-y divide-neutral-20 rounded-2xl border border-neutral-20 bg-white">
-        <OverviewMetaRow
-          label="وضعیت"
-          value={GROUP_STATUS_LABELS[group.status]}
-        />
-        <OverviewMetaRow
-          label="نوع اکیپ"
-          value={group.plan === 'PREMIUM' ? 'گروه پریمیوم' : 'گروه عادی'}
-        />
-        <OverviewMetaRow label="ساخته شده توسط" value={group.creator.name} />
-        <OverviewMetaRow label="تاریخ ساخت" value={group.createdDateLabel} />
-        <OverviewMetaRow
-          label="تعداد اعضا"
-          value={`${formatNumber(group.memberCount)} نفر`}
-        />
-      </dl>
+      <OverviewMetaSection group={group} />
     </div>
   );
 }

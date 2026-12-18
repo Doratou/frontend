@@ -92,7 +92,7 @@ export function WalletTopUpCard({
     return (
       <section
         aria-label="افزایش توکن"
-        className="flex flex-col gap-4 rounded-[20px] border border-white bg-white p-4.5 sm:gap-5 sm:p-6"
+        className="flex flex-col gap-4 rounded-[20px] border border-primary-20/80 bg-white p-4.5 shadow-[0_2px_12px_rgba(58,53,135,0.05)] sm:gap-5 sm:p-6 md:border-white md:shadow-none"
       >
         <div className="space-y-2">
           <Skeleton className="h-6 w-32" />
@@ -113,7 +113,7 @@ export function WalletTopUpCard({
     return (
       <section
         aria-label="افزایش توکن"
-        className="flex flex-col gap-4 rounded-[20px] border border-white bg-white p-4.5 sm:gap-5 sm:p-6"
+        className="flex flex-col gap-4 rounded-[20px] border border-primary-20/80 bg-white p-4.5 shadow-[0_2px_12px_rgba(58,53,135,0.05)] sm:gap-5 sm:p-6 md:border-white md:shadow-none"
       >
         <div>
           <h2 className="text-heading-5 font-bold text-primary-80 sm:text-heading-4">
@@ -225,7 +225,7 @@ export function WalletTopUpCard({
   return (
     <section
       aria-label="افزایش توکن"
-      className="flex flex-col gap-4 rounded-[20px] border border-white bg-white p-4.5 sm:gap-5 sm:p-6"
+      className="flex flex-col gap-4 rounded-[20px] border border-primary-20/80 bg-white p-4.5 shadow-[0_2px_12px_rgba(58,53,135,0.05)] sm:gap-5 sm:p-6 md:border-white md:shadow-none"
     >
       {/* Header */}
       <div>

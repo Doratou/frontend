@@ -18,10 +18,10 @@ export function PollVisibilityBadge({
           : 'هویت رأی‌دهندگان برای اعضای اکیپ نمایش داده می‌شود'
       }
       className={cn(
-        'inline-flex h-6 shrink-0 items-center gap-1 rounded-md border px-2 text-caption',
+        'inline-flex h-6 shrink-0 items-center gap-1 rounded-full border px-2.5 text-[11px] font-medium',
         isAnonymous
-          ? 'border-neutral-40 bg-neutral-10 text-neutral-70'
-          : 'border-success-40 bg-success-10 text-success-60',
+          ? 'border-primary-20/70 bg-primary-10/45 text-primary-70'
+          : 'border-success-30/70 bg-success-10/75 text-success-60',
         className,
       )}
     >

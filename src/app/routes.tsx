@@ -202,6 +202,11 @@ export const routes: RouteObject[] = [
         lazy: () => import('@/app/pages/group/assistant'),
       },
       {
+        path: 'settings',
+        handle: { title: 'تنظیمات اکیپ | دوراتو' },
+        lazy: () => import('@/app/pages/group/settings'),
+      },
+      {
         path: 'premium',
         handle: { title: 'اشتراک ویژه | دوراتو' },
         lazy: () => import('@/app/pages/group/premium'),
