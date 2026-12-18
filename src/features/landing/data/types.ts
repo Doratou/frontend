@@ -43,19 +43,26 @@ export interface FaqItem {
   link?: { label: string; href: string };
 }
 
-export type LegalDocKey = 'terms' | 'privacy';
+export interface LegalSection {
+  heading: string;
+  paragraphs: readonly string[];
+  bullets?: readonly string[];
+}
 
 export interface LegalDoc {
   title: string;
+  pageTitle: string;
+  description: string;
   updatedAt: string;
-  sections: readonly { heading: string; body: string }[];
+  lead: string;
+  sections: readonly LegalSection[];
 }
 
 export interface FooterLink {
   label: string;
   sectionId?: SectionId;
   href?: string;
-  legalKey?: LegalDocKey;
+  to?: string;
 }
 
 export interface FooterGroup {

@@ -105,6 +105,15 @@ export function AuthFooter({
           </Link>
         </Button>
       </p>
+      <p className="text-center text-caption text-neutral-50">
+        <Link to="/terms" className="underline-offset-4 hover:underline">
+          شرایط استفاده
+        </Link>
+        {' · '}
+        <Link to="/privacy" className="underline-offset-4 hover:underline">
+          حریم خصوصی
+        </Link>
+      </p>
     </div>
   );
 }

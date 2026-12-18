@@ -8,20 +8,16 @@ interface RevealProps {
   y?: number;
 }
 
-// Fades and lifts its content once when it enters the viewport.
-export function Reveal({
-  children,
-  className,
-  delay = 0,
-  y = 24,
-}: RevealProps) {
+// Renders content immediately visible (including in pre-rendered HTML without JS)
+// and gently lifts on scroll once hydrated.
+export function Reveal({ children, className, delay = 0 }: RevealProps) {
   const reducedMotion = useReducedMotion();
   if (reducedMotion) return <div className={className}>{children}</div>;
 
   return (
     <motion.div
       className={className}
-      initial={{ opacity: 0, y }}
+      initial={false}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-80px' }}
       transition={{ duration: 0.6, delay, ease: [0.22, 1, 0.36, 1] }}
