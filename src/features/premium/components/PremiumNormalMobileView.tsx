@@ -676,7 +676,7 @@ export function PremiumNormalMobileView({
         title="فضای اضافه‌ی تصاویر"
         subtitle={`مجموع ${formatNumber(totalStorageMib)}MB`}
         min={0}
-        max={1500}
+        max={4000}
         step={STORAGE_STEP_MIB}
         value={extraStorageMib}
         disabled={isPurchasing}

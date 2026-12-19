@@ -56,7 +56,7 @@ export function CreateOptionsList({
     <div className="flex flex-col gap-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
-          <h3 className="text-[13px] font-bold text-primary-80 md:text-heading-mobile-6">
+          <h3 className="text-[13px] font-bold text-neutral-90 md:text-heading-mobile-6">
             گزینه‌های انتخاب شده
           </h3>
           <span className="text-xs text-neutral-60 md:text-caption">

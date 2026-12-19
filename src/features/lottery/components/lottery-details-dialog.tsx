@@ -21,6 +21,7 @@ import { cn } from '@/lib/utils';
 import { formatPersianClock, formatPersianLongDate } from '@/lib/persian-date';
 import { formatChance } from '@/features/lottery/format';
 import { formatNumber } from '@/utils/format';
+import { useBottomSheetDrag } from '@/hooks/use-bottom-sheet-drag';
 import { OptionAvatar } from '@/features/lottery/components/option-avatar';
 import type { Lottery, LotteryHistoryEntry } from '@/features/lottery/types';
 import { getOptionChance } from '@/features/lottery/utils';
@@ -74,42 +75,62 @@ export function LotteryDetailsDialog({
   onRetry,
 }: LotteryDetailsDialogProps) {
   const winnerId = lottery?.result?.optionId ?? null;
+  const { popupRef, backdropRef, headerRef, dragHandlers } =
+    useBottomSheetDrag({
+      open,
+      onClose: () => onOpenChange(false),
+    });
+
+  const handleOpenChange = (next: boolean) => {
+    onOpenChange(next);
+  };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="top-auto right-0 bottom-0 left-0 flex max-h-[92dvh] w-full max-w-none translate-x-0 translate-y-0 flex-col overflow-hidden rounded-t-3xl rounded-b-none bg-white data-ending-style:translate-y-full data-ending-style:scale-100 data-ending-style:opacity-100 data-starting-style:translate-y-full data-starting-style:scale-100 data-starting-style:opacity-100 md:top-1/2 md:right-auto md:bottom-auto md:left-1/2 md:max-h-[calc(100dvh-2rem)] md:w-[calc(100%-2rem)] md:max-w-lg md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-3xl md:data-ending-style:-translate-y-1/2 md:data-ending-style:scale-95 md:data-ending-style:opacity-0 md:data-starting-style:-translate-y-1/2 md:data-starting-style:scale-95 md:data-starting-style:opacity-0">
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogContent
+        ref={popupRef}
+        backdropRef={backdropRef}
+        className="top-auto right-0 bottom-0 left-0 flex max-h-[92dvh] w-full max-w-none translate-x-0 translate-y-0 flex-col overflow-hidden rounded-t-3xl rounded-b-none bg-white data-ending-style:translate-y-full data-ending-style:scale-100 data-ending-style:opacity-100 data-starting-style:translate-y-full data-starting-style:scale-100 data-starting-style:opacity-100 md:top-1/2 md:right-auto md:bottom-auto md:left-1/2 md:max-h-[calc(100dvh-2rem)] md:w-[calc(100%-2rem)] md:max-w-lg md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-3xl md:data-ending-style:-translate-y-1/2 md:data-ending-style:scale-95 md:data-ending-style:opacity-0 md:data-starting-style:-translate-y-1/2 md:data-starting-style:scale-95 md:data-starting-style:opacity-0"
+      >
         <div
-          aria-hidden="true"
-          className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-neutral-30/90 md:hidden"
-        />
-        <header className="flex shrink-0 items-start justify-between gap-3 border-b border-neutral-20 bg-white px-4 py-3 md:px-5 md:py-3.5">
-          <div className="flex min-w-0 items-start gap-2.5 md:gap-3">
-            <span
-              aria-hidden="true"
-              className="mt-0.5 grid size-9 shrink-0 place-items-center text-secondary-70 md:size-10"
-            >
-              <LoaderPinwheel className="size-5" />
-            </span>
-            <div className="flex min-w-0 flex-col gap-0.5">
-              <DialogTitle className="text-sm font-bold text-neutral-80 md:text-heading-5">
-                جزئیات قرعه‌کشی
-              </DialogTitle>
-              {entry?.title && (
-                <DialogDescription className="text-xs leading-relaxed text-neutral-60 break-words">
-                  موضوع: {entry.title}
-                </DialogDescription>
-              )}
+          ref={headerRef}
+          {...dragHandlers}
+          className="cursor-grab touch-none select-none active:cursor-grabbing"
+        >
+          <div
+            aria-hidden="true"
+            className="mx-auto mt-2.5 mb-0.5 h-1.5 w-10 shrink-0 rounded-full bg-neutral-30 md:hidden"
+          />
+          <header className="flex shrink-0 items-start justify-between gap-3 border-b border-neutral-20 bg-white px-4 py-3 md:px-5 md:py-3.5">
+            <div className="flex min-w-0 items-start gap-2.5 md:gap-3">
+              <span
+                aria-hidden="true"
+                className="mt-0.5 grid size-9 shrink-0 place-items-center text-secondary-70 md:size-10"
+              >
+                <LoaderPinwheel className="size-5" />
+              </span>
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <DialogTitle className="text-sm font-bold text-neutral-80 md:text-heading-5">
+                  جزئیات قرعه‌کشی
+                </DialogTitle>
+                {entry?.title && (
+                  <DialogDescription className="text-xs leading-relaxed break-words text-neutral-60">
+                    موضوع: {entry.title}
+                  </DialogDescription>
+                )}
+              </div>
             </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => onOpenChange(false)}
-            aria-label="بستن"
-            className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-neutral-20 bg-white text-neutral-60 transition-colors hover:bg-neutral-10 focus-visible:outline-2 focus-visible:outline-secondary-60"
-          >
-            <X className="size-4.5" />
-          </button>
-        </header>
+            <button
+              type="button"
+              onPointerDown={(event) => event.stopPropagation()}
+              onClick={() => handleOpenChange(false)}
+              aria-label="بستن"
+              className="relative z-10 flex size-10 shrink-0 cursor-pointer touch-manipulation items-center justify-center rounded-full border border-neutral-20 bg-white text-neutral-60 transition-colors after:absolute after:-inset-2 after:content-[''] hover:bg-neutral-10 focus-visible:outline-2 focus-visible:outline-secondary-60"
+            >
+              <X className="size-5" />
+            </button>
+          </header>
+        </div>
 
         {entry && (
           <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] md:px-5 md:py-4">

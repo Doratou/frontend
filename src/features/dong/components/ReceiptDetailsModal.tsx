@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { UserAvatar } from '@/components/custom/user-avatar';
 import { formatNumber, toPersianDigits } from '@/utils/format';
 import { sanitizeExternalUrl } from '@/utils/url';
+import { useBottomSheetDrag } from '@/hooks/use-bottom-sheet-drag';
 import type { Receipt } from '../types';
 import { DongModalHeader } from './DongModalHeader';
 
@@ -30,8 +31,17 @@ export const ReceiptDetailsModal: React.FC<ReceiptDetailsModalProps> = ({
   const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
+  const { popupRef, backdropRef, headerRef, dragHandlers } =
+    useBottomSheetDrag({
+      open,
+      onClose: () => onOpenChange(false),
+      mediaQuery: '(max-width: 639px)',
+    });
+
   const handleOpenChange = (nextOpen: boolean) => {
-    if (!nextOpen) setConfirmingDelete(false);
+    if (!nextOpen) {
+      setConfirmingDelete(false);
+    }
     onOpenChange(nextOpen);
   };
 
@@ -119,13 +129,27 @@ export const ReceiptDetailsModal: React.FC<ReceiptDetailsModalProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="top-auto right-0 bottom-0 left-0 flex max-h-[92dvh] w-full max-w-none translate-x-0 translate-y-0 flex-col overflow-hidden rounded-t-3xl rounded-b-none data-ending-style:translate-y-full data-ending-style:scale-100 data-ending-style:opacity-100 data-starting-style:translate-y-full data-starting-style:scale-100 data-starting-style:opacity-100 sm:top-1/2 sm:right-auto sm:bottom-auto sm:left-1/2 sm:w-[calc(100%-2rem)] sm:max-w-2xl sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl sm:data-ending-style:-translate-y-1/2 sm:data-ending-style:scale-95 sm:data-ending-style:opacity-0 sm:data-starting-style:-translate-y-1/2 sm:data-starting-style:scale-95 sm:data-starting-style:opacity-0">
-        <DongModalHeader
-          icon={<FileText className="size-5" />}
-          title={titleText}
-          description={descriptionText}
-          onClose={() => handleOpenChange(false)}
-        />
+      <DialogContent
+        ref={popupRef}
+        backdropRef={backdropRef}
+        className="top-auto right-0 bottom-0 left-0 flex max-h-[92dvh] w-full max-w-none translate-x-0 translate-y-0 flex-col overflow-hidden rounded-t-3xl rounded-b-none data-ending-style:translate-y-full data-ending-style:scale-100 data-ending-style:opacity-100 data-starting-style:translate-y-full data-starting-style:scale-100 data-starting-style:opacity-100 sm:top-1/2 sm:right-auto sm:bottom-auto sm:left-1/2 sm:w-[calc(100%-2rem)] sm:max-w-2xl sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl sm:data-ending-style:-translate-y-1/2 sm:data-ending-style:scale-95 sm:data-ending-style:opacity-0 sm:data-starting-style:-translate-y-1/2 sm:data-starting-style:scale-95 sm:data-starting-style:opacity-0"
+      >
+        <div
+          ref={headerRef}
+          {...dragHandlers}
+          className="cursor-grab touch-none select-none active:cursor-grabbing"
+        >
+          <div
+            aria-hidden="true"
+            className="mx-auto mt-2.5 mb-0.5 h-1.5 w-10 shrink-0 rounded-full bg-neutral-30 sm:hidden"
+          />
+          <DongModalHeader
+            icon={<FileText className="size-5" />}
+            title={titleText}
+            description={descriptionText}
+            onClose={() => handleOpenChange(false)}
+          />
+        </div>
 
         <div className="flex min-h-0 flex-1 [scrollbar-width:thin] [scrollbar-color:rgba(190,192,222,0.7)_transparent] flex-col gap-4 overflow-y-auto p-4 sm:p-5">
           {/* Mobile Unified Receipt Layout (< sm) */}

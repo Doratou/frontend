@@ -106,7 +106,7 @@ export function GroupPageHeader({
         </div>
 
         {(action || children) && (
-          <div className="flex shrink-0 items-center gap-2 max-md:[&_button]:!rounded-lg max-md:[&_button]:border-0 max-md:[&_button]:bg-secondary-70/10 max-md:[&_button]:text-secondary-80 max-md:[&_button]:hover:bg-secondary-70/20">
+          <div className="flex shrink-0 items-center gap-2 max-md:[&_button]:!rounded-lg max-md:[&_button]:border-0 max-md:[&_button]:bg-secondary-70 max-md:[&_button]:text-white max-md:[&_button]:hover:bg-secondary-80">
             {action}
             {children}
           </div>

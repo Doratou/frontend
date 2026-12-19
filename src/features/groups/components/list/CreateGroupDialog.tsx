@@ -31,6 +31,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { useFriendsList } from '@/features/groups/hooks/use-group-settings';
+import { useBottomSheetDrag } from '@/hooks/use-bottom-sheet-drag';
 import { cn } from '@/lib/utils';
 import { formatNumber } from '@/utils/format';
 import { MemberAvatar } from '../MemberAvatar';
@@ -79,7 +80,6 @@ export function CreateGroupDialog({
   onCreate,
 }: CreateGroupDialogProps) {
   const [step, setStep] = useState<1 | 2>(1);
-
   const handleOpenChange = (nextOpen: boolean) => {
     if (isPending && !nextOpen) return;
     if (!nextOpen) {
@@ -88,15 +88,35 @@ export function CreateGroupDialog({
     onOpenChange(nextOpen);
   };
 
+  const {
+    popupRef,
+    backdropRef,
+    headerRef,
+    dragHandlers,
+  } = useBottomSheetDrag({
+    open,
+    onClose: () => handleOpenChange(false),
+    mediaQuery: '(max-width: 639px)',
+  });
+
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="top-auto right-0 bottom-0 left-0 max-h-[92dvh] w-full max-w-none translate-x-0 translate-y-0 rounded-t-3xl rounded-b-none bg-white data-ending-style:translate-y-full data-ending-style:scale-100 data-ending-style:opacity-100 data-starting-style:translate-y-full data-starting-style:scale-100 data-starting-style:opacity-100 sm:top-1/2 sm:right-auto sm:bottom-auto sm:left-1/2 sm:max-h-[calc(100dvh-2rem)] sm:w-[calc(100%-2rem)] sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl sm:data-ending-style:-translate-y-1/2 sm:data-ending-style:scale-95 sm:data-ending-style:opacity-0 sm:data-starting-style:-translate-y-1/2 sm:data-starting-style:scale-95 sm:data-starting-style:opacity-0">
+      <DialogContent
+        ref={popupRef}
+        backdropRef={backdropRef}
+        className="top-auto right-0 bottom-0 left-0 max-h-[92dvh] w-full max-w-none translate-x-0 translate-y-0 rounded-t-3xl rounded-b-none bg-white data-ending-style:translate-y-full data-ending-style:scale-100 data-ending-style:opacity-100 data-starting-style:translate-y-full data-starting-style:scale-100 data-starting-style:opacity-100 sm:top-1/2 sm:right-auto sm:bottom-auto sm:left-1/2 sm:max-h-[calc(100dvh-2rem)] sm:w-[calc(100%-2rem)] sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl sm:data-ending-style:-translate-y-1/2 sm:data-ending-style:scale-95 sm:data-ending-style:opacity-0 sm:data-starting-style:-translate-y-1/2 sm:data-starting-style:scale-95 sm:data-starting-style:opacity-0"
+      >
         <div
-          aria-hidden="true"
-          className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-neutral-30/90 sm:hidden"
-        />
-        {/* Header */}
-        <header className="flex shrink-0 flex-col gap-3 border-b border-neutral-10 bg-white px-4 py-2.5 sm:px-5 sm:py-3.5">
+          ref={headerRef}
+          {...dragHandlers}
+          className="cursor-grab touch-none select-none active:cursor-grabbing"
+        >
+          <div
+            aria-hidden="true"
+            className="mx-auto mt-2.5 mb-0.5 h-1.5 w-10 shrink-0 rounded-full bg-neutral-30 sm:hidden"
+          />
+          {/* Header */}
+          <header className="flex shrink-0 flex-col gap-3 border-b border-neutral-10 bg-white px-4 py-2.5 sm:px-5 sm:py-3.5">
           <div className="flex items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
               {!isCloning && step === 2 ? (
@@ -137,10 +157,11 @@ export function CreateGroupDialog({
               radius="md"
               aria-label="بستن"
               disabled={isPending}
+              onPointerDown={(event) => event.stopPropagation()}
               onClick={() => handleOpenChange(false)}
-              className="size-8.5 shrink-0 rounded-lg border-neutral-20 bg-white text-neutral-70 hover:bg-neutral-10 sm:size-9"
+              className="relative z-10 size-10 shrink-0 touch-manipulation rounded-lg border-neutral-20 bg-white text-neutral-70 after:absolute after:-inset-2 after:content-[''] hover:bg-neutral-10"
             >
-              <X className="size-4.5 sm:size-5" />
+              <X className="size-5" />
             </Button>
           </div>
 
@@ -166,6 +187,7 @@ export function CreateGroupDialog({
             </div>
           )}
         </header>
+        </div>
 
         <CreateGroupForm
           initialValues={initialValues}

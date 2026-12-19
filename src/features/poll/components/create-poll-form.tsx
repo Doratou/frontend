@@ -11,7 +11,6 @@ import {
   EyeOff,
   ListChecks,
   Plus,
-  Send,
   type LucideIcon,
 } from 'lucide-react';
 import { DeleteIconButton } from '@/components/custom/delete-icon-button';
@@ -75,14 +74,14 @@ function SettingSwitchCard({
     <div className="flex items-center gap-2.5 rounded-xl border border-neutral-20 p-2.5 md:gap-3 md:p-3">
       <span
         aria-hidden="true"
-        className="grid size-8.5 shrink-0 place-items-center rounded-lg bg-secondary-10 text-secondary-70 md:size-10"
+        className="grid size-8.5 shrink-0 place-items-center rounded-lg bg-secondary-10/40 text-secondary-70 md:size-10"
       >
         <Icon className="size-4.5 md:size-5" />
       </span>
       <div className="min-w-0 flex-1">
         <p
           id={id}
-          className="text-xs font-bold text-secondary-80 md:text-button-sm"
+          className="text-xs font-bold text-neutral-90 md:text-button-sm"
         >
           {title}
         </p>
@@ -166,10 +165,11 @@ export function CreatePollForm({ onDone }: { onDone: () => void }) {
         <FormField
           label="سوال نظرسنجی"
           error={errors.question?.message}
+          data-tone="primary"
           description={
             <CharCounter length={question.length} max={MAX_QUESTION_LENGTH} />
           }
-          className="[&_label]:mb-2 [&_label]:text-[13px] [&_label]:font-bold [&_label]:text-secondary-80 md:[&_label]:text-heading-mobile-6"
+          className="[&_label]:mb-2 [&_label]:text-[13px] [&_label]:font-bold [&_label]:text-neutral-80 md:[&_label]:text-heading-mobile-6"
         >
           <Input
             autoComplete="off"
@@ -182,25 +182,22 @@ export function CreatePollForm({ onDone }: { onDone: () => void }) {
 
         <section
           aria-labelledby={optionsHeadingId}
+          data-tone="primary"
           className="flex flex-col gap-2"
         >
           <div className="flex items-center justify-between gap-2">
             <h3
               id={optionsHeadingId}
-              className="text-[13px] font-bold text-secondary-80 md:text-button-sm"
+              className="text-[13px] font-bold text-neutral-80 md:text-button-sm"
             >
               گزینه‌ها
             </h3>
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-secondary-20/90 bg-secondary-10/75 px-2.5 py-0.5 text-[11px] font-bold text-secondary-80 md:text-caption">
-              <span
-                aria-hidden="true"
-                className="size-1.5 rounded-full bg-secondary-60"
-              />
+            <span className="inline-flex shrink-0 items-center rounded-full border border-primary-20/90 bg-primary-10/60 px-2.5 py-0.5 text-[11px] font-medium text-primary-70 md:text-caption">
               حداقل {formatNumber(MIN_POLL_OPTIONS)} گزینه
             </span>
           </div>
 
-          <div className="flex flex-col gap-2.5 rounded-xl border border-neutral-20 bg-neutral-10/40 p-3">
+          <div className="flex flex-col gap-2.5 rounded-xl border border-primary-20/70 bg-primary-10/25 p-3">
             <ul className="flex flex-col gap-2.5">
               {fields.map((field, index) => {
                 const number = formatNumber(index + 1);
@@ -212,7 +209,7 @@ export function CreatePollForm({ onDone }: { onDone: () => void }) {
                     <div className="flex items-center gap-2">
                       <span
                         aria-hidden="true"
-                        className="grid size-7 shrink-0 place-items-center rounded-full border border-secondary-30 bg-secondary-10 text-xs font-medium text-secondary-80 md:text-caption"
+                        className="grid size-7 shrink-0 place-items-center rounded-full border border-primary-30/80 bg-primary-10/60 text-xs font-medium text-primary-70 md:text-caption"
                       >
                         {number}
                       </span>
@@ -270,7 +267,7 @@ export function CreatePollForm({ onDone }: { onDone: () => void }) {
                 radius="md"
                 startIcon={<Plus className="size-4" />}
                 onClick={() => append({ text: '' })}
-                className="h-10 w-full justify-center gap-1.5 rounded-lg border border-dashed border-secondary-50/70 bg-background/80 text-[13px] font-bold text-secondary-70 hover:bg-secondary-10/60 focus-visible:outline-secondary-60 md:text-sm"
+                className="h-10 w-full justify-center gap-1.5 rounded-lg border border-primary-30 bg-white text-[13px] font-semibold text-primary-70 hover:bg-primary-10/60 focus-visible:outline-primary-60 md:text-sm"
               >
                 افزودن گزینه جدید
               </Button>
@@ -292,7 +289,7 @@ export function CreatePollForm({ onDone }: { onDone: () => void }) {
         >
           <h3
             id={settingsHeadingId}
-            className="text-[13px] font-bold text-secondary-80 md:text-button-sm"
+            className="text-[13px] font-bold text-neutral-80 md:text-button-sm"
           >
             تنظیمات نظرسنجی
           </h3>
@@ -331,7 +328,6 @@ export function CreatePollForm({ onDone }: { onDone: () => void }) {
           size="lg"
           isLoading={createPoll.isPending}
           loadingText="در حال ساخت…"
-          endIcon={<Send className="size-4 -scale-x-100 md:size-5" />}
           className="h-10 flex-1 text-xs font-bold focus-visible:outline-secondary-60 md:h-10.5 md:text-button-lg"
         >
           ایجاد نظرسنجی
@@ -342,7 +338,7 @@ export function CreatePollForm({ onDone }: { onDone: () => void }) {
           tone="secondary"
           size="lg"
           onClick={onDone}
-          className="h-10 px-4 text-xs font-bold focus-visible:outline-secondary-60 md:h-10.5 md:px-5 md:text-button-lg"
+          className="h-10 border-secondary-70/35 px-4 text-xs font-bold text-secondary-70 hover:bg-secondary-10/40 focus-visible:outline-secondary-60 md:h-10.5 md:px-5 md:text-button-lg"
         >
           انصراف
         </Button>

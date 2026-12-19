@@ -1,4 +1,11 @@
-import { useId, useMemo, useState, type ReactNode } from 'react';
+import {
+  useId,
+  useMemo,
+  useState,
+  type PointerEventHandler,
+  type ReactNode,
+  type Ref,
+} from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 import {
@@ -174,12 +181,16 @@ interface PollDetailsViewProps {
   poll: Poll;
   onClose: () => void;
   onShowVoters: () => void;
+  headerRef?: Ref<HTMLDivElement>;
+  dragHandlers?: { onPointerDown: PointerEventHandler<HTMLElement> };
 }
 
 export function PollDetailsView({
   poll,
   onClose,
   onShowVoters,
+  headerRef,
+  dragHandlers,
 }: PollDetailsViewProps) {
   const questionId = useId();
   const groupId = useGroupId();
@@ -252,6 +263,8 @@ export function PollDetailsView({
   return (
     <>
       <PollDialogHeader
+        headerRef={headerRef}
+        dragHandlers={dragHandlers}
         icon={<BarChart2 className="size-6" />}
         title="جزئیات نظرسنجی"
         description={subtitle}
@@ -262,7 +275,9 @@ export function PollDetailsView({
             size="icon-md"
             radius="md"
             aria-label="بستن"
+            onPointerDown={(event) => event.stopPropagation()}
             onClick={onClose}
+            className="relative z-10 size-10 shrink-0 touch-manipulation rounded-lg border-neutral-20 bg-white text-neutral-70 after:absolute after:-inset-2 after:content-[''] hover:bg-neutral-10"
           >
             <X className="size-5" />
           </Button>
