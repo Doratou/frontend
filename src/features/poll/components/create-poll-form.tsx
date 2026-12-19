@@ -6,18 +6,12 @@ import {
   useWatch,
 } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  Eye,
-  EyeOff,
-  ListChecks,
-  Plus,
-  Send,
-  Trash2,
-  type LucideIcon,
-} from 'lucide-react';
+import { Eye, EyeOff, ListChecks, Plus, type LucideIcon } from 'lucide-react';
+import { DeleteIconButton } from '@/components/custom/delete-icon-button';
+import { FormField } from '@/components/custom/form-field';
 import { LoadingButton } from '@/components/custom/loading-button';
-import { TextField } from '@/components/custom/text-field';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import {
   MAX_OPTION_LENGTH,
@@ -40,7 +34,12 @@ const OPTION_COUNTER_THRESHOLD = Math.ceil(MAX_OPTION_LENGTH * 0.8);
 function CharCounter({ length, max }: { length: number; max: number }) {
   const isFull = length >= max;
   return (
-    <span className={cn('block text-end', isFull && 'text-destructive')}>
+    <span
+      className={cn(
+        'block text-end text-[11px] text-neutral-60 tabular-nums',
+        isFull && 'text-destructive',
+      )}
+    >
       {formatNumber(length)} / {formatNumber(max)}
       {isFull && (
         <span role="status" className="sr-only">
@@ -66,18 +65,24 @@ function SettingSwitchCard({
 }) {
   const id = useId();
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-neutral-20 p-3">
+    <div className="flex items-center gap-2.5 rounded-xl border border-neutral-20 p-2.5 md:gap-3 md:p-3">
       <span
         aria-hidden="true"
-        className="grid size-10 shrink-0 place-items-center rounded-lg bg-secondary-10 text-secondary-70"
+        className="grid size-8.5 shrink-0 place-items-center rounded-lg bg-secondary-10/40 text-secondary-70 md:size-10"
       >
-        <Icon className="size-5" />
+        <Icon className="size-4.5 md:size-5" />
       </span>
       <div className="min-w-0 flex-1">
-        <p id={id} className="text-button-sm font-bold">
+        <p
+          id={id}
+          className="text-neutral-90 text-xs font-bold md:text-button-sm"
+        >
           {title}
         </p>
-        <p id={`${id}-description`} className="text-caption text-neutral-60">
+        <p
+          id={`${id}-description`}
+          className="text-[11px] leading-relaxed text-neutral-60 md:text-caption"
+        >
           {description}
         </p>
       </div>
@@ -141,80 +146,108 @@ export function CreatePollForm({ onDone }: { onDone: () => void }) {
     );
   });
 
+  const settingsHeadingId = `${baseId}-settings`;
+
   return (
     <form
       onSubmit={onSubmit}
       noValidate
+      data-tone="secondary"
       className="flex min-h-0 flex-1 flex-col"
     >
-      <div className="flex flex-col gap-5 overflow-y-auto p-4 sm:p-5">
-        <TextField
+      <div className="flex flex-col gap-4 overflow-y-auto px-4 py-3 md:gap-5 md:p-5">
+        <FormField
           label="سوال نظرسنجی"
-          fieldSize="lg"
-          autoComplete="off"
-          maxLength={MAX_QUESTION_LENGTH}
           error={errors.question?.message}
+          data-tone="primary"
           description={
             <CharCounter length={question.length} max={MAX_QUESTION_LENGTH} />
           }
-          {...register('question')}
-        />
+          className="[&_label]:mb-2 [&_label]:text-[13px] [&_label]:font-bold [&_label]:text-neutral-80 md:[&_label]:text-heading-mobile-6"
+        >
+          <Input
+            autoComplete="off"
+            maxLength={MAX_QUESTION_LENGTH}
+            placeholder="سوال نظرسنجی خود را بنویسید…"
+            className="h-10.5 rounded-lg px-3 text-[13px] md:text-sm"
+            {...register('question')}
+          />
+        </FormField>
 
         <section
           aria-labelledby={optionsHeadingId}
+          data-tone="primary"
           className="flex flex-col gap-2"
         >
           <div className="flex items-center justify-between gap-2">
-            <h3 id={optionsHeadingId} className="text-button-sm">
+            <h3
+              id={optionsHeadingId}
+              className="text-[13px] font-bold text-neutral-80 md:text-button-sm"
+            >
               گزینه‌ها
             </h3>
-            <span className="rounded-full border border-primary-20 bg-primary-10 px-2.5 py-0.5 text-caption text-primary-60">
+            <span className="inline-flex shrink-0 items-center rounded-full border border-primary-20/90 bg-primary-10/60 px-2.5 py-0.5 text-[11px] font-medium text-primary-70 md:text-caption">
               حداقل {formatNumber(MIN_POLL_OPTIONS)} گزینه
             </span>
           </div>
 
-          <div className="flex flex-col gap-3 rounded-xl border border-primary-20 bg-primary-10/60 p-3">
+          <div className="flex flex-col gap-2.5 rounded-xl border border-primary-20/70 bg-primary-10/25 p-3">
             <ul className="flex flex-col gap-2.5">
               {fields.map((field, index) => {
                 const number = formatNumber(index + 1);
                 const length = optionValues[index]?.text.length ?? 0;
+                const optionError = errors.options?.[index]?.text?.message;
+                const optionErrorId = `${baseId}-option-${index}-error`;
                 return (
-                  <li key={field.id} className="flex items-start gap-2">
-                    <div className="mt-[0.45rem] flex h-11 shrink-0 items-center md:h-10">
+                  <li key={field.id} className="flex flex-col gap-1">
+                    <div className="flex items-center gap-2">
                       <span
                         aria-hidden="true"
-                        className="grid size-7 place-items-center rounded-full border border-primary-30 bg-primary-10 text-caption text-primary-60"
+                        className="grid size-7 shrink-0 place-items-center rounded-full border border-primary-30/80 bg-primary-10/60 text-xs font-medium text-primary-70 md:text-caption"
                       >
                         {number}
                       </span>
+                      <Input
+                        autoComplete="off"
+                        maxLength={MAX_OPTION_LENGTH}
+                        placeholder={`گزینه ${number}`}
+                        aria-label={`گزینه ${number}`}
+                        aria-invalid={Boolean(optionError)}
+                        aria-describedby={
+                          optionError ? optionErrorId : undefined
+                        }
+                        className="h-10.5 min-w-0 flex-1 rounded-lg px-3 text-[13px] md:h-10 md:text-sm"
+                        {...register(`options.${index}.text`)}
+                      />
+                      <DeleteIconButton
+                        aria-label={`حذف گزینه ${number}`}
+                        disabled={fields.length <= MIN_POLL_OPTIONS}
+                        onClick={() => remove(index)}
+                        className="size-9"
+                        iconClassName="size-4.5"
+                      />
                     </div>
-                    <TextField
-                      label={`گزینه ${number}`}
-                      autoComplete="off"
-                      maxLength={MAX_OPTION_LENGTH}
-                      containerClassName="min-w-0 flex-1"
-                      error={errors.options?.[index]?.text?.message}
-                      description={
-                        length >= OPTION_COUNTER_THRESHOLD ? (
+                    {(optionError || length >= OPTION_COUNTER_THRESHOLD) && (
+                      <div className="flex items-start justify-between gap-2 ps-9 pe-11">
+                        {optionError ? (
+                          <p
+                            id={optionErrorId}
+                            role="alert"
+                            className="text-xs text-destructive"
+                          >
+                            {optionError}
+                          </p>
+                        ) : (
+                          <span />
+                        )}
+                        {length >= OPTION_COUNTER_THRESHOLD && (
                           <CharCounter
                             length={length}
                             max={MAX_OPTION_LENGTH}
                           />
-                        ) : undefined
-                      }
-                      {...register(`options.${index}.text`)}
-                    />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-md"
-                      aria-label={`حذف گزینه ${number}`}
-                      disabled={fields.length <= MIN_POLL_OPTIONS}
-                      onClick={() => remove(index)}
-                      className="mt-[0.45rem] h-11 w-10 shrink-0 text-neutral-60 md:h-10"
-                    >
-                      <Trash2 className="size-5" />
-                    </Button>
+                        )}
+                      </div>
+                    )}
                   </li>
                 );
               })}
@@ -226,16 +259,16 @@ export function CreatePollForm({ onDone }: { onDone: () => void }) {
                 type="button"
                 variant="outline"
                 radius="md"
-                endIcon={<Plus className="size-5" />}
+                startIcon={<Plus className="size-4" />}
                 onClick={() => append({ text: '' })}
-                className="self-center"
+                className="h-10 w-full justify-center gap-1.5 rounded-lg border border-primary-30 bg-white text-[13px] font-semibold text-primary-70 hover:bg-primary-10/60 focus-visible:outline-primary-60 md:text-sm"
               >
-                افزودن گزینه‌ی جدید
+                افزودن گزینه جدید
               </Button>
             ) : (
               <p
                 role="status"
-                className="text-center text-caption text-neutral-60"
+                className="text-center text-xs text-neutral-60 md:text-caption"
               >
                 حداکثر {formatNumber(MAX_POLL_OPTIONS)} گزینه می‌توانید اضافه
                 کنید
@@ -244,7 +277,16 @@ export function CreatePollForm({ onDone }: { onDone: () => void }) {
           </div>
         </section>
 
-        <div className="flex flex-col gap-2">
+        <section
+          aria-labelledby={settingsHeadingId}
+          className="flex flex-col gap-2"
+        >
+          <h3
+            id={settingsHeadingId}
+            className="text-[13px] font-bold text-neutral-80 md:text-button-sm"
+          >
+            تنظیمات نظرسنجی
+          </h3>
           <SettingSwitchCard
             icon={AnonymousIcon}
             title="نظرسنجی ناشناس"
@@ -258,34 +300,40 @@ export function CreatePollForm({ onDone }: { onDone: () => void }) {
           />
           <SettingSwitchCard
             icon={ListChecks}
-            title="چندگزینه‌ای"
+            title="امکان انتخاب چندگزینه‌ای"
             description={
               multipleField.value
                 ? 'هر نفر می‌تواند چند گزینه را انتخاب کند'
-                : 'هر نفر فقط یک گزینه را می‌تواند انتخاب کند'
+                : 'رأی‌دهندگان می‌توانند یک گزینه انتخاب کنند'
             }
             checked={multipleField.value}
             onCheckedChange={multipleField.onChange}
           />
-          <p className="text-caption text-neutral-60">
+          <p className="text-[11px] text-neutral-60 md:text-caption">
             نوع رأی‌دهی و ناشناس بودن بعد از ساخت قابل تغییر نیستند.
           </p>
-        </div>
+        </section>
       </div>
 
-      <footer className="flex items-center gap-3 border-t border-neutral-20 p-4">
+      <footer className="flex items-center gap-2.5 border-t border-neutral-20 bg-background px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:gap-3 md:p-4">
         <LoadingButton
           type="submit"
           tone="secondary"
           size="lg"
           isLoading={createPoll.isPending}
           loadingText="در حال ساخت…"
-          endIcon={<Send className="size-5 -scale-x-100" />}
-          className="flex-1"
+          className="h-10 flex-1 text-xs font-bold focus-visible:outline-secondary-60 md:h-10.5 md:text-button-lg"
         >
           ایجاد نظرسنجی
         </LoadingButton>
-        <Button type="button" variant="outline" size="lg" onClick={onDone}>
+        <Button
+          type="button"
+          variant="outline"
+          tone="secondary"
+          size="lg"
+          onClick={onDone}
+          className="h-10 border-secondary-70/35 px-4 text-xs font-bold text-secondary-70 hover:bg-secondary-10/40 focus-visible:outline-secondary-60 md:h-10.5 md:px-5 md:text-button-lg"
+        >
           انصراف
         </Button>
       </footer>

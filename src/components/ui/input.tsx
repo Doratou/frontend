@@ -13,7 +13,7 @@ export function Input({
       className={cn(
         'w-full min-w-0 outline-none disabled:cursor-not-allowed',
         variant === 'outline' &&
-          'h-9.5 rounded-lg border border-input bg-background px-3 text-paragraph-md caret-primary-50 placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-invalid:border-destructive aria-invalid:caret-danger-40',
+          'dorato-input-outline h-9.5 rounded-lg px-3 text-paragraph-md placeholder:text-muted-foreground',
         variant === 'bare' && 'h-full flex-1 border-0 bg-transparent px-0',
         className,
       )}

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type PointerEventHandler, type Ref } from 'react';
 import { ArrowLeft, Users } from 'lucide-react';
 import { ErrorState } from '@/components/custom/error-state';
 import { UserAvatar } from '@/components/custom/user-avatar';
@@ -155,9 +155,13 @@ function OptionVotersCard({
 export function PollVotersView({
   poll,
   onBack,
+  headerRef,
+  dragHandlers,
 }: {
   poll: Poll;
   onBack: () => void;
+  headerRef?: Ref<HTMLDivElement>;
+  dragHandlers?: { onPointerDown: PointerEventHandler<HTMLElement> };
 }) {
   const groupId = useGroupId();
   const { members: groupMembers } = useGroupMembersCache(groupId);
@@ -179,6 +183,8 @@ export function PollVotersView({
   return (
     <>
       <PollDialogHeader
+        headerRef={headerRef}
+        dragHandlers={dragHandlers}
         icon={<Users className="size-6" />}
         title="رأی‌دهندگان"
         description={poll.title}
@@ -189,7 +195,9 @@ export function PollVotersView({
             size="icon-md"
             radius="md"
             aria-label="بازگشت"
+            onPointerDown={(event) => event.stopPropagation()}
             onClick={onBack}
+            className="relative z-10 size-10 shrink-0 touch-manipulation rounded-lg border-neutral-20 bg-white text-neutral-70 after:absolute after:-inset-2 after:content-[''] hover:bg-neutral-10"
           >
             <ArrowLeft className="size-5" />
           </Button>

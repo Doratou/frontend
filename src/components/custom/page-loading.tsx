@@ -2,12 +2,18 @@ import { Spinner } from '@/components/ui/spinner';
 
 export function PageLoading() {
   return (
-    <p
+    <div
       role="status"
-      className="flex items-center justify-center gap-3 p-8 text-center text-muted-foreground"
+      aria-live="polite"
+      className="flex min-h-[45dvh] w-full flex-col items-center justify-center gap-3 p-8 text-center"
     >
-      <Spinner aria-hidden="true" />
-      در حال بارگذاری…
-    </p>
+      <span
+        aria-hidden="true"
+        className="grid size-12 place-items-center rounded-2xl bg-primary-10/70 text-primary-60"
+      >
+        <Spinner className="size-6" />
+      </span>
+      <p className="text-sm font-medium text-neutral-60">در حال بارگذاری…</p>
+    </div>
   );
 }

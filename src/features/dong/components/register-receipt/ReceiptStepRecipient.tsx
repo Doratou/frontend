@@ -37,7 +37,7 @@ export const ReceiptStepRecipient: React.FC<ReceiptStepRecipientProps> = ({
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="جستجوی نام عضو یا شماره کارت..."
-            className="h-11 w-full rounded-xl border border-primary-20/80 bg-neutral-10/45 ps-9 pe-3 text-xs font-medium text-primary-80 placeholder:text-neutral-60 focus:border-secondary-60 focus:bg-white focus-visible:outline-2 focus-visible:outline-ring sm:h-10"
+            className="h-11 w-full rounded-xl border border-neutral-20/80 bg-neutral-10/45 ps-9 pe-3 text-xs font-medium text-neutral-80 placeholder:text-neutral-60 focus:border-secondary-70/60 focus:bg-white focus-visible:outline-2 focus-visible:outline-secondary-60 sm:h-10"
           />
         </div>
       )}
@@ -67,12 +67,12 @@ export const ReceiptStepRecipient: React.FC<ReceiptStepRecipientProps> = ({
                 key={member.id}
                 type="button"
                 onClick={() => onSelectReceiver(member.id)}
-                className={`group flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border px-3.5 py-2.5 text-start transition-colors focus-visible:outline-2 focus-visible:outline-ring active:scale-[0.99] ${
+                className={`group flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border px-3.5 py-2.5 text-start transition-colors focus-visible:outline-2 focus-visible:outline-secondary-60 active:scale-[0.99] ${
                   isOwedHere
-                    ? 'border-secondary-40/80 bg-secondary-10/40 hover:border-secondary-60 hover:bg-secondary-10/65'
+                    ? 'border-secondary-70/30 bg-secondary-10/35 hover:border-secondary-70/50 hover:bg-secondary-10/60'
                     : isPreviouslySelected
-                      ? 'border-secondary-50/70 bg-secondary-10/25 hover:border-secondary-60'
-                      : 'border-primary-20/75 bg-white hover:border-secondary-40 hover:bg-neutral-10/50'
+                      ? 'border-secondary-70/35 bg-secondary-10/25 hover:border-secondary-70/55'
+                      : 'border-neutral-20/80 bg-white hover:border-secondary-70/40 hover:bg-neutral-10/50'
                 }`}
               >
                 <div className="flex min-w-0 items-center gap-3">
@@ -84,7 +84,7 @@ export const ReceiptStepRecipient: React.FC<ReceiptStepRecipientProps> = ({
                   />
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <span className="truncate text-caption font-bold text-primary-80">
+                      <span className="truncate text-caption font-bold text-neutral-80">
                         {member.name}
                       </span>
                       {isOwedHere && (

@@ -51,7 +51,7 @@ const buttonVariants = cva(
         variant: 'default',
         tone: 'accent',
         className:
-          'bg-accent-40 text-accent-80 hover:bg-[#ffbe47] hover:shadow-[0_6px_16px_-4px_rgba(208,144,29,0.45)] active:bg-[#eca220]',
+          'bg-accent-40 text-white hover:bg-[#ffbe47] hover:shadow-[0_6px_16px_-4px_rgba(208,144,29,0.45)] active:bg-[#eca220]',
       },
       {
         variant: 'outline',

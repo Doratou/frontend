@@ -152,7 +152,7 @@ export function PremiumSummaryTotals({
             disabled={!quote || isQuoteFetching}
             onClick={onPurchase}
             startIcon={<Crown className="size-5" />}
-            className="w-full text-accent-80 hover:text-accent-80"
+            className="w-full"
           >
             پریمیوم کردن اکیپ
           </LoadingButton>

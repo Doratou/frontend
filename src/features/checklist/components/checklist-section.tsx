@@ -207,8 +207,8 @@ export function ChecklistSection({
             : 'pointer-events-none invisible grid-rows-[0fr] opacity-0',
         )}
       >
-        <div className="min-h-0 overflow-hidden">
-          <div className="flex flex-col gap-3 pt-3">
+        <div className="-mx-1 min-h-0 overflow-hidden px-1">
+          <div className="flex flex-col gap-3 pt-3 pb-0.5">
             {description && (
               <p className="text-caption text-neutral-60">{description}</p>
             )}

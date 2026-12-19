@@ -69,7 +69,7 @@ export function PremiumStepper({
           {icon}
         </span>
         <div className="min-w-0 flex-1 text-right">
-          <p className="text-button-md text-primary-80">{title}</p>
+          <p className="text-neutral-90 text-button-md">{title}</p>
           <p className="text-caption text-neutral-70">{subtitle}</p>
         </div>
       </div>
@@ -90,26 +90,25 @@ export function PremiumStepper({
       >
         <NumberPrimitive.Group
           dir="ltr"
-          className="flex w-full items-center gap-2.5 sm:gap-3"
+          className="flex h-12 w-full items-center justify-between gap-2 rounded-full border border-neutral-20/90 bg-white px-2 transition-colors focus-within:border-accent-40 focus-within:ring-2 focus-within:ring-accent-20/60"
         >
           <NumberPrimitive.Decrement
             aria-label={`کاهش ${title}`}
             render={
               <Button
-                variant="outline"
-                tone="accent"
+                variant="ghost"
                 size="icon-md"
-                radius="md"
-                className="size-10 shrink-0 bg-white text-accent-70"
+                radius="full"
+                className="size-8.5 shrink-0 rounded-full border border-accent-40/80 bg-white p-0 text-accent-70 hover:border-accent-50 hover:bg-accent-10 hover:text-accent-80 focus-visible:outline-accent-50 active:scale-95 disabled:border-neutral-20 disabled:text-neutral-40"
               />
             }
           >
-            <Minus aria-hidden="true" className="size-4.5 stroke-[2]" />
+            <Minus aria-hidden="true" className="size-4 stroke-[2]" />
           </NumberPrimitive.Decrement>
 
           <label
             dir="rtl"
-            className="flex h-10 min-w-0 flex-1 cursor-text items-center justify-center gap-1.5 rounded-xl border border-accent-40 bg-white px-3 focus-within:ring-2 focus-within:ring-accent-30"
+            className="flex min-w-0 flex-1 cursor-text items-baseline justify-center gap-1.5 px-2"
           >
             <NumberPrimitive.Input
               dir="ltr"
@@ -119,9 +118,9 @@ export function PremiumStepper({
               style={{
                 width: `${Math.max(1.6, String(value).length * 1.15)}ch`,
               }}
-              className="max-w-full border-0 bg-transparent text-center text-heading-5 text-primary-80 tabular-nums outline-hidden disabled:cursor-not-allowed disabled:text-neutral-50"
+              className="text-neutral-90 max-w-full border-0 bg-transparent text-center text-lg font-bold tabular-nums outline-hidden disabled:cursor-not-allowed disabled:text-neutral-50"
             />
-            <span className="shrink-0 text-button-sm text-neutral-70">
+            <span className="shrink-0 text-xs font-medium text-neutral-60">
               {unit}
             </span>
           </label>
@@ -130,15 +129,14 @@ export function PremiumStepper({
             aria-label={`افزایش ${title}`}
             render={
               <Button
-                variant="outline"
-                tone="accent"
+                variant="ghost"
                 size="icon-md"
-                radius="md"
-                className="size-10 shrink-0 bg-white text-accent-70"
+                radius="full"
+                className="size-8.5 shrink-0 rounded-full border border-accent-40/80 bg-white p-0 text-accent-70 hover:border-accent-50 hover:bg-accent-10 hover:text-accent-80 focus-visible:outline-accent-50 active:scale-95 disabled:border-neutral-20 disabled:text-neutral-40"
               />
             }
           >
-            <Plus aria-hidden="true" className="size-4.5 stroke-[2]" />
+            <Plus aria-hidden="true" className="size-4 stroke-[2]" />
           </NumberPrimitive.Increment>
         </NumberPrimitive.Group>
       </NumberPrimitive.Root>

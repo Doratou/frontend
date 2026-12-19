@@ -146,7 +146,7 @@ export function PremiumDongExpenseCard({
                 <Coins className="size-5" />
               )
             }
-            className="w-full text-accent-80 hover:text-accent-80"
+            className="w-full"
           >
             {dongState === 'outdated'
               ? 'به‌روزرسانی هزینه در دنگ'

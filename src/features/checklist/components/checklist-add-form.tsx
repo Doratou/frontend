@@ -42,23 +42,27 @@ export function ChecklistAddForm({ type, label }: ChecklistAddFormProps) {
   });
 
   return (
-    <form noValidate onSubmit={onSubmit} className="flex items-start gap-2">
+    <form
+      noValidate
+      onSubmit={onSubmit}
+      className="flex items-start gap-1.5 md:gap-2"
+    >
       <TextField
         label={label}
         error={errors.title?.message}
         disabled={create.isPending}
         autoComplete="off"
-        containerClassName="min-w-0 flex-1 [--field-height:2.5rem]"
+        containerClassName="min-w-0 flex-1"
         {...register('title')}
       />
       <LoadingButton
         type="submit"
         tone="secondary"
         radius="md"
-        endIcon={<Plus className="size-4" />}
+        endIcon={<Plus className="size-3.5 md:size-4" />}
         isLoading={create.isPending}
         disabled={titleValue.trim() === ''}
-        className="mt-[0.45rem] h-10 shrink-0 gap-1.5 px-3 text-button-sm"
+        className="mt-[0.45rem] h-9 shrink-0 gap-1 px-2.5 text-[11px] font-bold md:h-10 md:gap-1.5 md:px-3 md:text-button-sm"
       >
         افزودن
       </LoadingButton>

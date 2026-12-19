@@ -1,7 +1,7 @@
 import { useId } from 'react';
-import { Check, Trash2 } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
-import { Button } from '@/components/ui/button';
+import { DeleteIconButton } from '@/components/custom/delete-icon-button';
 import { useSetPersonalCompletion } from '@/features/checklist/hooks/use-set-personal-completion';
 import { useToggleClaim } from '@/features/checklist/hooks/use-toggle-claim';
 import type { ChecklistItem } from '@/features/checklist/types';
@@ -137,17 +137,11 @@ export function ChecklistItemRow({
       )}
 
       {canDelete && (
-        <Button
-          type="button"
-          variant="outline"
-          size="icon-md"
-          radius="md"
+        <DeleteIconButton
           aria-label={`حذف «${item.title}»`}
           onClick={() => onDelete(item.id)}
-          className="size-8 shrink-0 border-danger-20 bg-danger-10 text-danger-40 hover:bg-danger-20/40"
-        >
-          <Trash2 className="size-4" aria-hidden="true" />
-        </Button>
+          className="size-8"
+        />
       )}
     </>
   );

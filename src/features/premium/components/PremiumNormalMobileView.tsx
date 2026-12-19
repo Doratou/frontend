@@ -11,7 +11,6 @@ import {
   Minus,
   Package,
   Plus,
-  Settings,
   ShieldCheck,
   Sparkles,
   Tag,
@@ -19,6 +18,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { LoadingButton } from '@/components/custom/loading-button';
+import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { formatNumber } from '@/utils/format';
@@ -141,10 +141,8 @@ function PremiumPerksCarousel() {
                 pointerEvents: isCenter || isLeft || isRight ? 'auto' : 'none',
               }}
               className={cn(
-                'absolute flex h-28 w-36 cursor-pointer flex-col items-center justify-center rounded-2xl border bg-[#fffdf8] px-3 py-2.5 text-center transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]',
-                isCenter
-                  ? 'border-[#ebdcb9] shadow-[0_10px_24px_-10px_rgba(168,118,28,0.28)]'
-                  : 'border-[#efe7d6] shadow-2xs',
+                'absolute flex h-28 w-36 cursor-pointer flex-col items-center justify-center rounded-md border bg-[#fffdf8] px-3 py-2.5 text-center transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]',
+                isCenter ? 'border-[#ebdcb9]' : 'border-[#efe7d6]',
               )}
             >
               <Icon
@@ -153,13 +151,13 @@ function PremiumPerksCarousel() {
               />
               <span
                 dir="rtl"
-                className="text-neutral-90 mt-1.5 text-xs font-bold"
+                className="text-neutral-90 mt-1.5 text-xs font-semibold"
               >
                 {perk.title}
               </span>
               <span
                 dir="rtl"
-                className="mt-0.5 line-clamp-2 text-[10.5px] leading-4 text-neutral-60"
+                className="mt-0.5 line-clamp-2 text-[11px] leading-4 font-normal text-neutral-60"
               >
                 {perk.subtitle}
               </span>
@@ -223,10 +221,10 @@ function MobilePlanSliderCard({
   const fillPct = ((clamped - min) / Math.max(1, max - min)) * 100;
 
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-[#ebe8e0] bg-white px-3.5 py-3 shadow-[0_1px_4px_rgba(0,0,0,0.03)]">
+    <section className="flex flex-col gap-3 rounded-md border border-neutral-20/80 bg-white px-3.5 py-3.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-neutral-90 text-xs font-bold">{title}</span>
-        <span className="text-[11px] text-neutral-50 tabular-nums">
+        <span className="text-neutral-90 text-[13px] font-bold">{title}</span>
+        <span className="text-xs font-normal text-neutral-60 tabular-nums">
           {subtitle}
         </span>
       </div>
@@ -248,17 +246,17 @@ function MobilePlanSliderCard({
 
       {stepper ? (
         <div className="flex items-center justify-between gap-1.5">
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1 rounded-full border border-neutral-20/80 bg-neutral-10/60 p-0.5">
             <button
               type="button"
               disabled={disabled}
               onClick={() => onChange(value + step)}
               aria-label={stepper.incrementLabel}
-              className="flex size-6.5 cursor-pointer items-center justify-center rounded-lg border border-[#e5e2da] bg-[#faf9f6] text-neutral-80 transition-colors hover:bg-[#f3f1eb] active:scale-95"
+              className="flex size-6.5 cursor-pointer items-center justify-center rounded-full bg-[#fff3d6] text-[#92400e] transition-colors hover:bg-[#fae6b5] active:scale-95"
             >
               <Plus className="size-3.5" />
             </button>
-            <span className="text-neutral-90 min-w-10 text-center text-xs font-bold whitespace-nowrap tabular-nums">
+            <span className="text-neutral-90 min-w-10 text-center text-xs font-semibold whitespace-nowrap tabular-nums">
               {formatNumber(value)} {stepper.unit}
             </span>
             <button
@@ -266,7 +264,7 @@ function MobilePlanSliderCard({
               disabled={disabled || value <= min}
               onClick={() => onChange(Math.max(min, value - step))}
               aria-label={stepper.decrementLabel}
-              className="flex size-6.5 cursor-pointer items-center justify-center rounded-lg border border-[#e5e2da] bg-[#faf9f6] text-neutral-80 transition-colors hover:bg-[#f3f1eb] active:scale-95 disabled:opacity-35"
+              className="flex size-6.5 cursor-pointer items-center justify-center rounded-full bg-[#fff3d6] text-[#92400e] transition-colors hover:bg-[#fae6b5] active:scale-95 disabled:bg-neutral-20/70 disabled:text-neutral-50"
             >
               <Minus className="size-3.5" />
             </button>
@@ -282,10 +280,10 @@ function MobilePlanSliderCard({
                   disabled={disabled}
                   onClick={() => onChange(preset.value)}
                   className={cn(
-                    'shrink-0 cursor-pointer rounded-lg border px-2 py-1 text-[10.5px] leading-4 font-medium whitespace-nowrap transition-colors',
+                    'shrink-0 cursor-pointer rounded-md border px-2 py-1 text-[11px] leading-4 whitespace-nowrap transition-colors',
                     active
-                      ? 'border-[#e6a42b]/80 bg-[#fff3d6] font-bold text-[#7f5201]'
-                      : 'border-[#e8e5dd] bg-white text-neutral-70 hover:bg-[#faf9f6]',
+                      ? 'border-[#e6a42b]/80 bg-[#fff3d6] font-semibold text-[#7f5201]'
+                      : 'border-neutral-20/80 bg-white font-normal text-neutral-70 hover:bg-neutral-10/60',
                   )}
                 >
                   {preset.label}
@@ -305,10 +303,10 @@ function MobilePlanSliderCard({
                 disabled={disabled}
                 onClick={() => onChange(preset.value)}
                 className={cn(
-                  'cursor-pointer rounded-lg border px-1 py-1.5 text-center text-[10.5px] leading-4 font-medium whitespace-nowrap transition-colors',
+                  'cursor-pointer rounded-md border px-1 py-1.5 text-center text-[11px] leading-4 whitespace-nowrap transition-colors',
                   active
-                    ? 'border-[#e6a42b]/80 bg-[#fff3d6] font-bold text-[#7f5201]'
-                    : 'border-[#e8e5dd] bg-white text-neutral-70 hover:bg-[#faf9f6]',
+                    ? 'border-[#e6a42b]/80 bg-[#fff3d6] font-semibold text-[#7f5201]'
+                    : 'border-neutral-20/80 bg-white font-normal text-neutral-70 hover:bg-neutral-10/60',
                 )}
               >
                 {preset.label}
@@ -563,12 +561,12 @@ export function PremiumNormalMobileView({
                 type="button"
                 tone="accent"
                 size="lg"
-                radius="md"
+                radius="lg"
                 isLoading={isPurchasing}
                 disabled={isQuoteFetching}
                 onClick={onPurchase}
                 startIcon={<Crown className="size-4.5" />}
-                className="h-12 w-full bg-[#e6a42b] text-sm font-bold text-[#4a2b00] shadow-sm hover:bg-[#d89620]"
+                className="w-full"
               >
                 پریمیوم کردن اکیپ
               </LoadingButton>
@@ -604,18 +602,18 @@ export function PremiumNormalMobileView({
   return (
     <div dir="rtl" className="flex flex-col gap-3.5">
       {/* Top Golden Banner */}
-      <section className="flex items-center gap-3 rounded-2xl border border-[#f2d7ad] bg-linear-to-l from-[#fffbf2] to-[#fff4e0] p-3.5 shadow-2xs">
+      <section className="flex items-center gap-3 rounded-2xl bg-linear-to-bl from-[#b06f0b] via-[#d0901d] to-[#e6ab3c] p-4 text-white">
         <span
           aria-hidden="true"
-          className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-[#f5b433] to-[#d99214] text-[#593400] shadow-xs"
+          className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/20 text-white backdrop-blur-xs"
         >
-          <Crown className="size-5.5 stroke-[2]" />
+          <Crown className="size-5.5 stroke-[1.9]" />
         </span>
         <div className="min-w-0 flex-1 text-right">
-          <h2 className="truncate text-sm font-bold text-[#593400]">
+          <h2 className="truncate text-[15px] font-bold text-white">
             اکیپ «{groupTitle}»
           </h2>
-          <p className="mt-0.5 text-[11px] text-[#8a5a10]">
+          <p className="mt-0.5 text-xs font-normal text-white/90">
             ارتقا به پریمیوم با امکانات کامل و بدون تبلیغات
           </p>
         </div>
@@ -626,17 +624,14 @@ export function PremiumNormalMobileView({
 
       {/* Section Title */}
       <div className="flex items-center justify-between px-0.5">
-        <div className="flex items-center gap-1.5">
-          <Settings className="size-4 text-neutral-70" />
-          <h3 className="text-neutral-90 text-xs font-bold">
-            ساخت پلن دلخواه شما
-          </h3>
-        </div>
+        <h3 className="text-neutral-90 text-base font-bold">
+          ساخت پلن دلخواه شما
+        </h3>
 
         <button
           type="button"
           onClick={onOpenInfo}
-          className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-medium text-[#018576]"
+          className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-[#018576]"
         >
           <Info className="size-3.5" />
           <span>جزئیات</span>
@@ -679,7 +674,7 @@ export function PremiumNormalMobileView({
         title="فضای اضافه‌ی تصاویر"
         subtitle={`مجموع ${formatNumber(totalStorageMib)}MB`}
         min={0}
-        max={1500}
+        max={4000}
         step={STORAGE_STEP_MIB}
         value={extraStorageMib}
         disabled={isPurchasing}
@@ -688,10 +683,12 @@ export function PremiumNormalMobileView({
       />
 
       {/* Bottom Sticky-like Action Bar to Step 2 */}
-      <div className="mt-1 flex items-center justify-between gap-3 rounded-2xl border border-[#f2d7ad] bg-white p-3 shadow-[0_6px_20px_-6px_rgba(0,0,0,0.10)]">
+      <div className="mt-1 flex items-center justify-between gap-3 rounded-md border border-neutral-20/80 bg-white p-3">
         <div className="flex flex-col text-right">
-          <span className="text-[10.5px] text-neutral-60">هزینه کل پلن</span>
-          <span className="text-sm font-bold text-primary-80 tabular-nums">
+          <span className="text-xs font-normal text-neutral-60">
+            هزینه کل پلن
+          </span>
+          <span className="text-neutral-90 text-[15px] font-bold tabular-nums">
             {isQuoteLoading && !quote
               ? '...'
               : quote
@@ -700,14 +697,17 @@ export function PremiumNormalMobileView({
           </span>
         </div>
 
-        <button
+        <Button
           type="button"
+          tone="accent"
+          size="lg"
+          radius="lg"
           onClick={() => setStep('checkout')}
-          className="m-0 flex h-10.5 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#e6a42b] px-4 text-xs font-bold text-[#4a2b00] shadow-xs transition-colors hover:bg-[#d89620] active:scale-95"
+          endIcon={<ArrowLeft className="size-4.5" />}
+          className="flex-1"
         >
-          <span>ادامه و بررسی نهایی</span>
-          <ArrowLeft className="size-4" />
-        </button>
+          ادامه و بررسی نهایی
+        </Button>
       </div>
     </div>
   );

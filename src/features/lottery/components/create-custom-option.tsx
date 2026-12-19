@@ -1,7 +1,6 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Plus } from 'lucide-react';
-import { TextField } from '@/components/custom/text-field';
-import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { LOTTERY_OPTION_MAX_LENGTH } from '@/features/lottery/config';
 
 interface CreateCustomOptionProps {
@@ -10,6 +9,8 @@ interface CreateCustomOptionProps {
 }
 
 export function CreateCustomOption({ onAdd }: CreateCustomOptionProps) {
+  const inputId = useId();
+  const errorId = `${inputId}-error`;
   const [value, setValue] = useState('');
   const [error, setError] = useState<string | null>(null);
 
@@ -29,18 +30,26 @@ export function CreateCustomOption({ onAdd }: CreateCustomOptionProps) {
   };
 
   return (
-    <div className="flex flex-col gap-3">
-      <h3 className="text-heading-mobile-6">افزودن گزینه‌ی دلخواه</h3>
-      {/* items-start keeps the button aligned with the field, not with its hint. */}
-      <div className="flex items-start gap-2">
-        <TextField
-          containerClassName="min-w-0 flex-1"
-          label="نام گزینه"
-          description="هر چیزی می‌تواند گزینه باشد؛ مثلاً یک مکان یا نام دلخواه"
+    <div className="flex flex-col gap-2">
+      <label
+        htmlFor={inputId}
+        className="text-neutral-90 text-[13px] font-bold md:text-heading-mobile-6"
+      >
+        افزودن گزینه دلخواه
+      </label>
+      <div
+        data-invalid={error ? '' : undefined}
+        className="dorato-input-outline flex h-10.5 items-center overflow-hidden rounded-lg"
+      >
+        <Input
+          id={inputId}
+          variant="bare"
           autoComplete="off"
           maxLength={LOTTERY_OPTION_MAX_LENGTH}
+          placeholder="افزودن گزینه‌ی دلخواه…"
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? errorId : undefined}
           value={value}
-          error={error ?? undefined}
           onChange={(event) => {
             setValue(event.target.value);
             setError(null);
@@ -52,19 +61,22 @@ export function CreateCustomOption({ onAdd }: CreateCustomOptionProps) {
               submit();
             }
           }}
+          className="px-3 text-[13px] placeholder:text-neutral-50 md:text-sm"
         />
-        {/* Match the md text field top offset (0.45rem) and height (44px on mobile, 40px on desktop). */}
-        <Button
-          variant="outline"
-          tone="secondary"
-          radius="md"
-          className="mt-[0.45rem] h-11 shrink-0 md:h-10"
+        <button
+          type="button"
           onClick={submit}
-          endIcon={<Plus className="size-4" />}
+          className="inline-flex h-full shrink-0 cursor-pointer items-center gap-1.5 border-s border-neutral-20 px-3.5 text-[13px] font-bold text-primary-70 transition-colors hover:bg-primary-10/60 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
         >
-          افزودن
-        </Button>
+          <Plus className="size-4" aria-hidden="true" />
+          <span>افزودن</span>
+        </button>
       </div>
+      {error && (
+        <p id={errorId} role="alert" className="text-xs text-destructive">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

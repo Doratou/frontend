@@ -1,14 +1,9 @@
 import React from 'react';
-import { motion } from 'motion/react';
-import {
-  ChevronLeft,
-  Coins,
-  FileCheck,
-  FileClock,
-  HandCoins,
-  Plus,
-  UserRound,
-} from 'lucide-react';
+import { FileCheck, Plus } from 'lucide-react';
+import statMyPaymentsImg from '@/assets/dong/stat-my-payments.webp';
+import statMyShareImg from '@/assets/dong/stat-my-share.webp';
+import statPendingReceiptsImg from '@/assets/dong/stat-pending-receipts.webp';
+import statTotalExpensesImg from '@/assets/dong/stat-total-expenses.webp';
 import { formatPersianDayMonthTime } from '@/lib/persian-date';
 import { formatNumber, toPersianDigits } from '@/utils/format';
 import type { ApiGroupStatus } from '../api/dong-api';
@@ -178,7 +173,7 @@ export const MobileFinancialHero: React.FC<MobileFinancialHeroProps> = ({
               title: 'کل هزینه‌های اکیپ',
               amount: formatNumber(totalGroupExpenses),
               ariaLabel: `کل هزینه‌های اکیپ: ${formatNumber(totalGroupExpenses)} تومان — مشاهده همه هزینه‌ها`,
-              icon: <Coins className="size-4.5" strokeWidth={1.8} />,
+              image: statTotalExpensesImg,
             },
             {
               id: 'my-share',
@@ -186,7 +181,7 @@ export const MobileFinancialHero: React.FC<MobileFinancialHeroProps> = ({
               title: 'سهم من از هزینه‌ها',
               amount: formatNumber(myShareTotal),
               ariaLabel: `سهم من از هزینه‌ها: ${formatNumber(myShareTotal)} تومان — مشاهده هزینه‌های با حضور شما`,
-              icon: <UserRound className="size-4.5" strokeWidth={1.8} />,
+              image: statMyShareImg,
             },
             {
               id: 'my-paid',
@@ -194,7 +189,7 @@ export const MobileFinancialHero: React.FC<MobileFinancialHeroProps> = ({
               title: 'پرداختی من',
               amount: formatNumber(myPaidTotal),
               ariaLabel: `پرداختی من: ${formatNumber(myPaidTotal)} تومان — مشاهده هزینه‌های ثبت‌شده توسط شما`,
-              icon: <HandCoins className="size-4.5" strokeWidth={1.8} />,
+              image: statMyPaymentsImg,
             },
           ] as const
         ).map((card) => (
@@ -203,27 +198,30 @@ export const MobileFinancialHero: React.FC<MobileFinancialHeroProps> = ({
             type="button"
             onClick={() => onOpenExpenses(card.filter)}
             aria-label={card.ariaLabel}
-            className="group flex min-h-11 w-full cursor-pointer flex-col items-start gap-2 rounded-2xl border border-neutral-20/80 bg-card p-3.5 text-start shadow-2xs transition-all hover:border-secondary-30 hover:bg-secondary-10/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.98]"
+            className="group flex min-h-28 w-full cursor-pointer flex-col justify-between gap-2 rounded-2xl border border-neutral-20/80 bg-white p-3 text-start shadow-2xs transition-all hover:border-secondary-30 hover:bg-secondary-10/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-60 active:scale-[0.98]"
           >
-            <div className="flex w-full items-center justify-between gap-2">
-              <span
+            <span className="inline-flex w-fit items-center rounded-full bg-secondary-10/70 px-2.5 py-0.5 text-[11px] font-bold text-neutral-80">
+              {card.title}
+            </span>
+            <div className="flex w-full items-end justify-between gap-1">
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <span className="truncate text-sm font-extrabold text-neutral-80 tabular-nums">
+                  {card.amount}
+                </span>
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-neutral-60">
+                  <span
+                    aria-hidden="true"
+                    className="size-1.5 rounded-full bg-secondary-60"
+                  />
+                  تومان
+                </span>
+              </div>
+              <img
+                src={card.image}
+                alt=""
                 aria-hidden="true"
-                className="flex size-9 items-center justify-center rounded-full bg-secondary-10 text-secondary-70"
-              >
-                {card.icon}
-              </span>
-              <ChevronLeft
-                aria-hidden="true"
-                className="size-4 text-neutral-40 transition-transform group-hover:-translate-x-0.5 group-hover:text-secondary-70"
+                className="size-14 shrink-0 object-contain transition-transform duration-200 group-hover:scale-105"
               />
-            </div>
-            <div className="flex flex-col gap-0.5">
-              <span className="text-xs font-medium text-neutral-60">
-                {card.title}
-              </span>
-              <span className="text-sm font-extrabold text-secondary-80 tabular-nums">
-                {card.amount} <span className="text-xs font-bold">تومان</span>
-              </span>
             </div>
           </button>
         ))}
@@ -236,80 +234,58 @@ export const MobileFinancialHero: React.FC<MobileFinancialHeroProps> = ({
               ? `رسیدهای در انتظار: ${toPersianDigits(pendingReceiptsCount)} مورد نیازمند بررسی — مشاهده رسیدهای در انتظار`
               : 'رسیدهای در انتظار: ۰ مورد — مشاهده بخش رسیدها'
           }
-          className={`group relative flex min-h-11 w-full cursor-pointer flex-col items-start gap-2 rounded-2xl border p-3.5 text-start transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.98] ${
+          className={`group relative flex min-h-28 w-full cursor-pointer flex-col justify-between gap-2 rounded-2xl border p-3 text-start transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-60 active:scale-[0.98] ${
             hasPendingReceipts
               ? 'border-accent-40 bg-accent-10/25 shadow-[0_4px_14px_rgba(244,183,56,0.16)] hover:border-accent-50 hover:bg-accent-10/40'
-              : 'border-neutral-20/80 bg-card shadow-2xs hover:border-secondary-30 hover:bg-secondary-10/15'
+              : 'border-neutral-20/80 bg-white shadow-2xs hover:border-secondary-30 hover:bg-secondary-10/15'
           }`}
         >
-          <div className="flex w-full items-center justify-between gap-2">
-            <span aria-hidden="true" className="relative flex size-9">
-              {hasPendingReceipts && (
-                <span className="absolute inset-0 rounded-full bg-accent-40/40 motion-safe:animate-ping" />
-              )}
-              <motion.span
-                animate={
-                  hasPendingReceipts
-                    ? {
-                        rotate: [0, -10, 10, -6, 6, 0],
-                        scale: [1, 1.07, 1],
-                      }
-                    : undefined
-                }
-                transition={
-                  hasPendingReceipts
-                    ? {
-                        duration: 0.75,
-                        ease: 'easeInOut',
-                        repeat: Infinity,
-                        repeatDelay: 2.6,
-                      }
-                    : undefined
-                }
-                className={`relative flex size-9 items-center justify-center rounded-full ${
-                  hasPendingReceipts
-                    ? 'bg-accent-20/85 text-accent-80 ring-1 ring-accent-40/60'
-                    : 'bg-secondary-10 text-secondary-70'
-                }`}
-              >
-                <FileClock className="size-4.5" strokeWidth={1.8} />
-              </motion.span>
-            </span>
-
-            <div className="flex items-center gap-1.5">
-              {hasPendingReceipts && (
-                <span aria-hidden="true" className="relative flex size-2">
-                  <span className="absolute inline-flex size-full rounded-full bg-accent-50 opacity-75 motion-safe:animate-ping" />
-                  <span className="relative inline-flex size-2 rounded-full bg-accent-60" />
-                </span>
-              )}
-              <ChevronLeft
-                aria-hidden="true"
-                className={`size-4 transition-transform group-hover:-translate-x-0.5 ${
-                  hasPendingReceipts
-                    ? 'text-accent-70'
-                    : 'text-neutral-40 group-hover:text-secondary-70'
-                }`}
-              />
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-0.5">
+          <div className="flex w-full items-center justify-between gap-1.5">
             <span
-              className={`text-xs font-medium ${
-                hasPendingReceipts ? 'text-primary-80' : 'text-neutral-60'
+              className={`inline-flex w-fit items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                hasPendingReceipts
+                  ? 'bg-accent-20/80 text-accent-80'
+                  : 'bg-secondary-10/70 text-neutral-80'
               }`}
             >
               رسیدهای در انتظار
             </span>
-            <span
-              className={`text-sm font-extrabold tabular-nums ${
-                hasPendingReceipts ? 'text-accent-80' : 'text-secondary-80'
-              }`}
-            >
-              {toPersianDigits(pendingReceiptsCount)}{' '}
-              <span className="text-xs font-bold">مورد</span>
-            </span>
+            {hasPendingReceipts && (
+              <span
+                aria-hidden="true"
+                className="relative flex size-2 shrink-0"
+              >
+                <span className="absolute inline-flex size-full rounded-full bg-accent-50 opacity-75 motion-safe:animate-ping" />
+                <span className="relative inline-flex size-2 rounded-full bg-accent-60" />
+              </span>
+            )}
+          </div>
+
+          <div className="flex w-full items-end justify-between gap-1">
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <span
+                className={`text-sm font-extrabold tabular-nums ${
+                  hasPendingReceipts ? 'text-accent-80' : 'text-neutral-80'
+                }`}
+              >
+                {toPersianDigits(pendingReceiptsCount)}
+              </span>
+              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-neutral-60">
+                <span
+                  aria-hidden="true"
+                  className={`size-1.5 rounded-full ${
+                    hasPendingReceipts ? 'bg-accent-50' : 'bg-secondary-60'
+                  }`}
+                />
+                مورد
+              </span>
+            </div>
+            <img
+              src={statPendingReceiptsImg}
+              alt=""
+              aria-hidden="true"
+              className="size-14 shrink-0 object-contain transition-transform duration-200 group-hover:scale-105"
+            />
           </div>
         </button>
       </div>

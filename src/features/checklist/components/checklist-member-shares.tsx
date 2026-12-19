@@ -55,7 +55,7 @@ export function ChecklistMemberShares({
         aria-label="سهم اعضا"
         className="flex w-full min-w-0 flex-col gap-2.5 overflow-hidden sm:hidden"
       >
-        <header className="flex items-start justify-between gap-2">
+        <header className="flex items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-bold text-primary-80">سهم اعضا</h2>
             <p className="mt-0.5 text-[11px] text-neutral-60">
