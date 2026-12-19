@@ -170,15 +170,12 @@ export function LotteryCreateDialog({
     });
   };
 
-  const {
-    popupRef,
-    backdropRef,
-    headerRef,
-    dragHandlers,
-  } = useBottomSheetDrag({
-    open,
-    onClose: () => handleOpenChange(false),
-  });
+  const { popupRef, backdropRef, headerRef, dragHandlers } = useBottomSheetDrag(
+    {
+      open,
+      onClose: () => handleOpenChange(false),
+    },
+  );
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -248,7 +245,7 @@ export function LotteryCreateDialog({
               <FormField
                 label="عنوان قرعه‌کشی"
                 error={errors.title?.message}
-                className="[&_label]:mb-2 [&_label]:text-[13px] [&_label]:font-bold [&_label]:text-neutral-90 md:[&_label]:text-heading-mobile-6"
+                className="[&_label]:text-neutral-90 [&_label]:mb-2 [&_label]:text-[13px] [&_label]:font-bold md:[&_label]:text-heading-mobile-6"
               >
                 <Input
                   autoComplete="off"

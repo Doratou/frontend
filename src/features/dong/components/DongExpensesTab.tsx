@@ -161,8 +161,12 @@ export function DongExpensesTab({
               لیست هزینه‌ها
             </h2>
             <span className="text-xs font-medium text-neutral-60 tabular-nums sm:rounded-full sm:bg-secondary-10 sm:px-2.5 sm:py-0.5 sm:text-[11px] sm:font-bold sm:text-secondary-80">
-              <span className="sm:hidden">({toPersianDigits(totalCount)} هزینه)</span>
-              <span className="hidden sm:inline">{toPersianDigits(totalCount)} هزینه</span>
+              <span className="sm:hidden">
+                ({toPersianDigits(totalCount)} هزینه)
+              </span>
+              <span className="hidden sm:inline">
+                {toPersianDigits(totalCount)} هزینه
+              </span>
             </span>
           </div>
 

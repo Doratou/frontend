@@ -149,7 +149,7 @@ export function PremiumActiveMobileView({
         {/* Fading repeating crown pattern + large crown watermark on the left */}
         <svg
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-0 h-full w-3/5 text-white/15 [mask-image:linear-gradient(to_right,black,transparent)]"
+          className="pointer-events-none absolute inset-y-0 left-0 h-full w-3/5 [mask-image:linear-gradient(to_right,black,transparent)] text-white/15"
         >
           <defs>
             <pattern
@@ -246,7 +246,7 @@ export function PremiumActiveMobileView({
       {/* Section 1: Resources & Capacities */}
       <section className="flex flex-col gap-2.5">
         <div className="px-0.5">
-          <h3 className="text-base font-bold text-neutral-90">
+          <h3 className="text-neutral-90 text-base font-bold">
             وضعیت منابع و ظرفیت‌ها
           </h3>
         </div>
@@ -258,8 +258,8 @@ export function PremiumActiveMobileView({
             title="اعضای اکیپ"
             subtitle={
               <>
-                {formatNumber(plan.activeMembers)} از {formatNumber(memberLimit)}{' '}
-                نفر •{' '}
+                {formatNumber(plan.activeMembers)} از{' '}
+                {formatNumber(memberLimit)} نفر •{' '}
                 {freeMemberSlots > 0
                   ? `${formatNumber(freeMemberSlots)} ظرفیت خالی`
                   : 'ظرفیت تکمیل'}
@@ -326,7 +326,7 @@ export function PremiumActiveMobileView({
       {/* Section 2: Dong & Premium Expenses */}
       <section className="flex flex-col gap-2.5">
         <div className="px-0.5">
-          <h3 className="text-base font-bold text-neutral-90">
+          <h3 className="text-neutral-90 text-base font-bold">
             دنگ و هزینه‌های پریمیوم
           </h3>
         </div>
@@ -432,7 +432,7 @@ export function PremiumActiveMobileView({
               >
                 <ArrowRight className="size-5" />
               </button>
-              <DialogTitle className="text-[15px] font-bold text-neutral-90">
+              <DialogTitle className="text-neutral-90 text-[15px] font-bold">
                 تاریخچه اشتراک‌ها
               </DialogTitle>
             </div>
@@ -490,7 +490,7 @@ export function PremiumActiveMobileView({
               plan.status === 'ACTIVE' ? (
                 <div className="bg-white px-5 py-6">
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <h4 className="text-[15px] font-bold text-neutral-90">
+                    <h4 className="text-neutral-90 text-[15px] font-bold">
                       اشتراک پریمیوم
                     </h4>
                     <span className="inline-flex items-center rounded-full bg-[#2e9e44] px-3 py-0.5 text-[11px] font-semibold text-white">
@@ -508,7 +508,7 @@ export function PremiumActiveMobileView({
                           <CalendarDays className="size-4 text-neutral-50" />
                           شروع اعتبار
                         </span>
-                        <span className="font-semibold text-neutral-90 tabular-nums">
+                        <span className="text-neutral-90 font-semibold tabular-nums">
                           {formatPersianLongDate(plan.premiumStartedAt)}
                         </span>
                       </div>
@@ -519,7 +519,7 @@ export function PremiumActiveMobileView({
                           <CalendarDays className="size-4 text-neutral-50" />
                           پایان اعتبار
                         </span>
-                        <span className="font-semibold text-neutral-90 tabular-nums">
+                        <span className="text-neutral-90 font-semibold tabular-nums">
                           {formatPersianLongDate(plan.premiumUntil)}
                         </span>
                       </div>
@@ -530,7 +530,7 @@ export function PremiumActiveMobileView({
                           <Crown className="size-4 text-neutral-50" />
                           مدت دوره
                         </span>
-                        <span className="font-semibold text-neutral-90 tabular-nums">
+                        <span className="text-neutral-90 font-semibold tabular-nums">
                           {formatNumber(plan.premiumTotalDays)} روز
                         </span>
                       </div>
@@ -543,7 +543,7 @@ export function PremiumActiveMobileView({
                         <Users className="size-4 text-neutral-50" />
                         اعضای اکیپ
                       </span>
-                      <span className="font-semibold text-neutral-90 tabular-nums">
+                      <span className="text-neutral-90 font-semibold tabular-nums">
                         {formatNumber(plan.activeMembers)} از{' '}
                         {formatNumber(memberLimit)} نفر
                       </span>
@@ -553,7 +553,7 @@ export function PremiumActiveMobileView({
                         <Sparkles className="size-4 text-neutral-50" />
                         همیار هوشمند باقی‌مانده
                       </span>
-                      <span className="font-semibold text-neutral-90 tabular-nums">
+                      <span className="text-neutral-90 font-semibold tabular-nums">
                         {formatNumber(hamyarRemaining)} از{' '}
                         {formatNumber(hamyarTotal)}
                       </span>
@@ -563,7 +563,7 @@ export function PremiumActiveMobileView({
                         <Cloud className="size-4 text-neutral-50" />
                         فضای گالری مصرف‌شده
                       </span>
-                      <span className="font-semibold text-neutral-90 tabular-nums">
+                      <span className="text-neutral-90 font-semibold tabular-nums">
                         {formatNumber(storageUsedMib)} از{' '}
                         {formatNumber(storageLimitMib)} مگابایت
                       </span>
@@ -594,7 +594,8 @@ export function PremiumActiveMobileView({
             ) : paymentItems.length > 0 ? (
               <div className="flex flex-col divide-y-8 divide-neutral-10 bg-white pb-6">
                 {paymentItems.map((payment) => {
-                  const addedItems: Array<{ label: string; value: string }> = [];
+                  const addedItems: Array<{ label: string; value: string }> =
+                    [];
                   if (payment.extraDays > 0) {
                     addedItems.push({
                       label: 'مدت اضافه‌شده',
@@ -624,12 +625,9 @@ export function PremiumActiveMobileView({
                   }
 
                   return (
-                    <div
-                      key={payment.id}
-                      className="bg-white px-4 py-5"
-                    >
+                    <div key={payment.id} className="bg-white px-4 py-5">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h4 className="text-[15px] font-bold text-neutral-90">
+                        <h4 className="text-neutral-90 text-[15px] font-bold">
                           {getPaymentKindTitle(payment)}
                         </h4>
                         <span className="inline-flex items-center rounded-full bg-neutral-20/90 px-2.5 py-0.5 text-[11px] font-semibold text-neutral-70">
@@ -643,7 +641,7 @@ export function PremiumActiveMobileView({
                             <CalendarDays className="size-4 text-neutral-50" />
                             تاریخ پرداخت
                           </span>
-                          <span className="font-semibold text-neutral-90 tabular-nums">
+                          <span className="text-neutral-90 font-semibold tabular-nums">
                             {formatPersianLongDate(payment.purchasedAt)}
                           </span>
                         </div>
@@ -653,7 +651,7 @@ export function PremiumActiveMobileView({
                             هزینه پرداختی
                           </span>
                           <div className="flex flex-col items-end gap-0.5 tabular-nums">
-                            <span className="font-semibold text-neutral-90">
+                            <span className="text-neutral-90 font-semibold">
                               {formatTokens(payment.paidTokens)}
                             </span>
                             {payment.amountToman && payment.amountToman > 0 ? (
@@ -669,7 +667,7 @@ export function PremiumActiveMobileView({
                               <Users className="size-4 text-neutral-50" />
                               پرداخت‌کننده
                             </span>
-                            <span className="font-semibold text-neutral-90">
+                            <span className="text-neutral-90 font-semibold">
                               {payment.payerName}
                             </span>
                           </div>

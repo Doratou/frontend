@@ -68,12 +68,13 @@ export function PremiumInfoDialog({
   onOpenChange,
   isPremiumActive = false,
 }: PremiumInfoDialogProps) {
-  const { popupRef, backdropRef, headerRef, dragHandlers } =
-    useBottomSheetDrag({
+  const { popupRef, backdropRef, headerRef, dragHandlers } = useBottomSheetDrag(
+    {
       open,
       onClose: () => onOpenChange(false),
       mediaQuery: '(max-width: 639px)',
-    });
+    },
+  );
 
   const handleOpenChange = (next: boolean) => {
     onOpenChange(next);

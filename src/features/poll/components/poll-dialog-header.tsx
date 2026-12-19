@@ -40,7 +40,7 @@ export function PollDialogHeader({
             {icon}
           </span>
           <div className="flex min-w-0 flex-col gap-0.5">
-            <DialogTitle className="text-sm font-bold text-neutral-90 md:text-heading-5">
+            <DialogTitle className="text-neutral-90 text-sm font-bold md:text-heading-5">
               {title}
             </DialogTitle>
             <DialogDescription className="truncate text-[11px] text-neutral-60 md:text-caption">

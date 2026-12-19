@@ -251,7 +251,10 @@ export const MobileFinancialHero: React.FC<MobileFinancialHeroProps> = ({
               رسیدهای در انتظار
             </span>
             {hasPendingReceipts && (
-              <span aria-hidden="true" className="relative flex size-2 shrink-0">
+              <span
+                aria-hidden="true"
+                className="relative flex size-2 shrink-0"
+              >
                 <span className="absolute inline-flex size-full rounded-full bg-accent-50 opacity-75 motion-safe:animate-ping" />
                 <span className="relative inline-flex size-2 rounded-full bg-accent-60" />
               </span>

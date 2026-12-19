@@ -26,7 +26,7 @@ interface CreateModeSwitchProps {
 export function CreateModeSwitch({ value, onChange }: CreateModeSwitchProps) {
   return (
     <div className="flex flex-col gap-2.5">
-      <h3 className="text-[13px] font-bold text-neutral-90 md:text-heading-mobile-6">
+      <h3 className="text-neutral-90 text-[13px] font-bold md:text-heading-mobile-6">
         نوع شانس
       </h3>
       <div

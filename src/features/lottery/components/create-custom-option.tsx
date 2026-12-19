@@ -33,7 +33,7 @@ export function CreateCustomOption({ onAdd }: CreateCustomOptionProps) {
     <div className="flex flex-col gap-2">
       <label
         htmlFor={inputId}
-        className="text-[13px] font-bold text-neutral-90 md:text-heading-mobile-6"
+        className="text-neutral-90 text-[13px] font-bold md:text-heading-mobile-6"
       >
         افزودن گزینه دلخواه
       </label>

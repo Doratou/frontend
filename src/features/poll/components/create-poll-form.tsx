@@ -6,13 +6,7 @@ import {
   useWatch,
 } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  Eye,
-  EyeOff,
-  ListChecks,
-  Plus,
-  type LucideIcon,
-} from 'lucide-react';
+import { Eye, EyeOff, ListChecks, Plus, type LucideIcon } from 'lucide-react';
 import { DeleteIconButton } from '@/components/custom/delete-icon-button';
 import { FormField } from '@/components/custom/form-field';
 import { LoadingButton } from '@/components/custom/loading-button';
@@ -81,7 +75,7 @@ function SettingSwitchCard({
       <div className="min-w-0 flex-1">
         <p
           id={id}
-          className="text-xs font-bold text-neutral-90 md:text-button-sm"
+          className="text-neutral-90 text-xs font-bold md:text-button-sm"
         >
           {title}
         </p>

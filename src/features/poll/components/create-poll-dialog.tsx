@@ -19,15 +19,12 @@ export function CreatePollDialog({
   open,
   onOpenChange,
 }: CreatePollDialogProps) {
-  const {
-    popupRef,
-    backdropRef,
-    headerRef,
-    dragHandlers,
-  } = useBottomSheetDrag({
-    open,
-    onClose: () => onOpenChange(false),
-  });
+  const { popupRef, backdropRef, headerRef, dragHandlers } = useBottomSheetDrag(
+    {
+      open,
+      onClose: () => onOpenChange(false),
+    },
+  );
 
   const handleOpenChange = (next: boolean) => {
     onOpenChange(next);

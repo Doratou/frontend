@@ -88,16 +88,13 @@ export function CreateGroupDialog({
     onOpenChange(nextOpen);
   };
 
-  const {
-    popupRef,
-    backdropRef,
-    headerRef,
-    dragHandlers,
-  } = useBottomSheetDrag({
-    open,
-    onClose: () => handleOpenChange(false),
-    mediaQuery: '(max-width: 639px)',
-  });
+  const { popupRef, backdropRef, headerRef, dragHandlers } = useBottomSheetDrag(
+    {
+      open,
+      onClose: () => handleOpenChange(false),
+      mediaQuery: '(max-width: 639px)',
+    },
+  );
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -117,76 +114,76 @@ export function CreateGroupDialog({
           />
           {/* Header */}
           <header className="flex shrink-0 flex-col gap-3 border-b border-neutral-10 bg-white px-4 py-2.5 sm:px-5 sm:py-3.5">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
-              {!isCloning && step === 2 ? (
-                <button
-                  type="button"
-                  aria-label="بازگشت به مرحله قبل"
-                  disabled={isPending}
-                  onClick={() => setStep(1)}
-                  className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-neutral-70 transition-colors hover:bg-neutral-10 sm:size-10"
-                >
-                  <ArrowRight className="size-5" />
-                </button>
-              ) : (
-                <span
-                  aria-hidden="true"
-                  className="grid size-9 shrink-0 place-items-center text-primary-70 sm:size-10"
-                >
-                  <Users className="size-5" />
-                </span>
-              )}
-              <div className="flex min-w-0 flex-col gap-0.5">
-                <DialogTitle className="text-sm font-bold text-neutral-90 sm:text-heading-5">
-                  {isCloning ? 'ساخت اکیپ مشابه' : 'ساخت اکیپ جدید'}
-                </DialogTitle>
-                <DialogDescription className="truncate text-[11px] text-neutral-60 sm:text-caption">
-                  {isCloning
-                    ? 'اعضای اکیپ قبلی به صورت خودکار اضافه می‌شوند'
-                    : step === 1
-                      ? 'اطلاعات اکیپ را وارد کنید'
-                      : 'دوستانتان را برای پیوستن دعوت کنید'}
-                </DialogDescription>
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+                {!isCloning && step === 2 ? (
+                  <button
+                    type="button"
+                    aria-label="بازگشت به مرحله قبل"
+                    disabled={isPending}
+                    onClick={() => setStep(1)}
+                    className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-neutral-70 transition-colors hover:bg-neutral-10 sm:size-10"
+                  >
+                    <ArrowRight className="size-5" />
+                  </button>
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className="grid size-9 shrink-0 place-items-center text-primary-70 sm:size-10"
+                  >
+                    <Users className="size-5" />
+                  </span>
+                )}
+                <div className="flex min-w-0 flex-col gap-0.5">
+                  <DialogTitle className="text-neutral-90 text-sm font-bold sm:text-heading-5">
+                    {isCloning ? 'ساخت اکیپ مشابه' : 'ساخت اکیپ جدید'}
+                  </DialogTitle>
+                  <DialogDescription className="truncate text-[11px] text-neutral-60 sm:text-caption">
+                    {isCloning
+                      ? 'اعضای اکیپ قبلی به صورت خودکار اضافه می‌شوند'
+                      : step === 1
+                        ? 'اطلاعات اکیپ را وارد کنید'
+                        : 'دوستانتان را برای پیوستن دعوت کنید'}
+                  </DialogDescription>
+                </div>
               </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-md"
+                radius="md"
+                aria-label="بستن"
+                disabled={isPending}
+                onPointerDown={(event) => event.stopPropagation()}
+                onClick={() => handleOpenChange(false)}
+                className="relative z-10 size-10 shrink-0 touch-manipulation rounded-lg border-neutral-20 bg-white text-neutral-70 after:absolute after:-inset-2 after:content-[''] hover:bg-neutral-10"
+              >
+                <X className="size-5" />
+              </Button>
             </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="icon-md"
-              radius="md"
-              aria-label="بستن"
-              disabled={isPending}
-              onPointerDown={(event) => event.stopPropagation()}
-              onClick={() => handleOpenChange(false)}
-              className="relative z-10 size-10 shrink-0 touch-manipulation rounded-lg border-neutral-20 bg-white text-neutral-70 after:absolute after:-inset-2 after:content-[''] hover:bg-neutral-10"
-            >
-              <X className="size-5" />
-            </Button>
-          </div>
 
-          {!isCloning && (
-            <div className="flex flex-col gap-1.5">
-              <div className="flex items-center justify-between gap-2 text-[11px]">
-                <span className="font-semibold text-neutral-70">
-                  {step === 1 ? 'مشخصات اکیپ' : 'دعوت دوستان'}
-                </span>
-                <span className="font-medium text-neutral-50 tabular-nums">
-                  مرحله {formatNumber(step)} از {formatNumber(2)}
-                </span>
+            {!isCloning && (
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between gap-2 text-[11px]">
+                  <span className="font-semibold text-neutral-70">
+                    {step === 1 ? 'مشخصات اکیپ' : 'دعوت دوستان'}
+                  </span>
+                  <span className="font-medium text-neutral-50 tabular-nums">
+                    مرحله {formatNumber(step)} از {formatNumber(2)}
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <span className="h-1 rounded-full bg-primary-60 transition-colors" />
+                  <span
+                    className={cn(
+                      'h-1 rounded-full transition-colors',
+                      step === 2 ? 'bg-primary-60' : 'bg-neutral-20',
+                    )}
+                  />
+                </div>
               </div>
-              <div className="grid grid-cols-2 gap-2">
-                <span className="h-1 rounded-full bg-primary-60 transition-colors" />
-                <span
-                  className={cn(
-                    'h-1 rounded-full transition-colors',
-                    step === 2 ? 'bg-primary-60' : 'bg-neutral-20',
-                  )}
-                />
-              </div>
-            </div>
-          )}
-        </header>
+            )}
+          </header>
         </div>
 
         <CreateGroupForm
@@ -321,7 +318,7 @@ function CreateGroupForm({
         <>
           {/* Card 1: Group Details */}
           <section className="flex shrink-0 flex-col gap-4 rounded-2xl border border-neutral-20/80 bg-white p-4">
-            <h3 className="text-sm font-bold text-neutral-90">مشخصات اکیپ</h3>
+            <h3 className="text-neutral-90 text-sm font-bold">مشخصات اکیپ</h3>
 
             {/* Centered Square Photo Uploader with + badge */}
             {!isCloning && (
@@ -416,7 +413,7 @@ function CreateGroupForm({
               <Crown className="size-5" />
             </span>
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <p className="text-button-sm font-bold text-neutral-90">
+              <p className="text-neutral-90 text-button-sm font-bold">
                 ارتقا به اکیپ پریمیوم
               </p>
               <p className="text-caption leading-5 text-accent-80">
@@ -475,7 +472,7 @@ function CreateGroupForm({
           <div className="flex shrink-0 flex-col gap-3 rounded-2xl border border-neutral-20/80 bg-white p-4">
             <div className="flex items-start justify-between gap-2">
               <div className="flex flex-col gap-0.5">
-                <span className="text-sm font-bold text-neutral-90">
+                <span className="text-neutral-90 text-sm font-bold">
                   دعوت دوستان (اختیاری)
                 </span>
                 <span className="text-[11px] text-neutral-60">
@@ -543,7 +540,7 @@ function CreateGroupForm({
                           }}
                           className="size-9 text-xs"
                         />
-                        <span className="truncate text-[13px] font-medium text-neutral-90">
+                        <span className="text-neutral-90 truncate text-[13px] font-medium">
                           {friend.name}
                         </span>
                       </div>

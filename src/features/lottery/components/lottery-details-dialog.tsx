@@ -55,7 +55,7 @@ function InfoTile({
         className={cn('size-3.5 shrink-0 text-neutral-60', iconClassName)}
         aria-hidden="true"
       />
-      <span className="text-[10px] text-neutral-60 whitespace-nowrap">
+      <span className="text-[10px] whitespace-nowrap text-neutral-60">
         {label}
       </span>
       <span className="truncate text-[11px] font-bold text-neutral-80 tabular-nums sm:text-xs">
@@ -75,11 +75,12 @@ export function LotteryDetailsDialog({
   onRetry,
 }: LotteryDetailsDialogProps) {
   const winnerId = lottery?.result?.optionId ?? null;
-  const { popupRef, backdropRef, headerRef, dragHandlers } =
-    useBottomSheetDrag({
+  const { popupRef, backdropRef, headerRef, dragHandlers } = useBottomSheetDrag(
+    {
       open,
       onClose: () => onOpenChange(false),
-    });
+    },
+  );
 
   const handleOpenChange = (next: boolean) => {
     onOpenChange(next);
@@ -195,7 +196,7 @@ export function LotteryDetailsDialog({
                 )}
               </div>
 
-              <span className="text-base font-bold text-neutral-90">
+              <span className="text-neutral-90 text-base font-bold">
                 {entry.winner.label}
               </span>
               <span className="mt-1.5 inline-flex items-center rounded-full bg-accent-20/60 px-3 py-0.5 text-xs font-bold text-accent-80 tabular-nums">
@@ -301,7 +302,6 @@ export function LotteryDetailsDialog({
             </section>
           </div>
         )}
-
       </DialogContent>
     </Dialog>
   );

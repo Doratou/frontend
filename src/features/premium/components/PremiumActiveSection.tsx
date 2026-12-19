@@ -262,9 +262,7 @@ export function PremiumActiveSection({
                         onClick={() => handleOpenModal('hamyar')}
                         startIcon={<Sparkles className="size-4.5" />}
                         className={
-                          isHamyarExhausted
-                            ? 'w-full'
-                            : outlineActionClass
+                          isHamyarExhausted ? 'w-full' : outlineActionClass
                         }
                       >
                         {isHamyarExhausted

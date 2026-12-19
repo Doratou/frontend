@@ -393,11 +393,7 @@
     --input-border-rest: var(--color-primary-30);
     --input-border-hover: var(--color-primary-50);
     --input-border-focus: var(--color-primary-60);
-    --input-halo: color-mix(
-      in srgb,
-      var(--color-primary-50) 22%,
-      transparent
-    );
+    --input-halo: color-mix(in srgb, var(--color-primary-50) 22%, transparent);
   }
 
   .dorato-input-outline:not(
@@ -414,8 +410,7 @@
       [data-invalid]
     ) {
     border-color: var(--input-border-focus);
-    box-shadow: 0 0 0 3px
-      color-mix(in srgb, var(--input-halo) 40%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--input-halo) 40%, transparent);
   }
 
   .dorato-input-outline:is([aria-invalid='true'], [data-invalid]) {

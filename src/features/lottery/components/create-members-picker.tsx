@@ -46,7 +46,7 @@ export function CreateMembersPicker({
     <div className="flex flex-col border-b border-neutral-20/70 pb-3">
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-0.5">
-          <h3 className="text-[13px] font-bold text-neutral-90 md:text-heading-mobile-6">
+          <h3 className="text-neutral-90 text-[13px] font-bold md:text-heading-mobile-6">
             افزودن سریع از اعضای اکیپ
           </h3>
           <p className="text-[11px] leading-relaxed text-neutral-60 md:text-caption">

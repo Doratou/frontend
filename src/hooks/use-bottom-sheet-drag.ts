@@ -55,6 +55,7 @@ export function useBottomSheetDrag({
   const headerRef = useRef<HTMLDivElement | null>(null);
 
   const [isMinimized, setIsMinimized] = useState(false);
+  const [prevOpen, setPrevOpen] = useState(open);
 
   const isMinimizedRef = useRef(false);
   const activePointerIdRef = useRef<number | null>(null);
@@ -67,7 +68,12 @@ export function useBottomSheetDrag({
   const settleTimerRef = useRef<number | null>(null);
   const cleanupListenersRef = useRef<(() => void) | null>(null);
 
-  isMinimizedRef.current = isMinimized;
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open === true && isMinimized) {
+      setIsMinimized(false);
+    }
+  }
 
   const isMobileViewport = useCallback(() => {
     if (typeof window === 'undefined') return false;
@@ -157,6 +163,7 @@ export function useBottomSheetDrag({
       const target = nextMinimized ? maxOffset : 0;
 
       currentOffsetRef.current = target;
+      isMinimizedRef.current = nextMinimized;
       applyFrame(target, true);
       setIsMinimized(nextMinimized);
 
@@ -186,6 +193,7 @@ export function useBottomSheetDrag({
     samplesRef.current = [];
     currentOffsetRef.current = 0;
     baseOffsetRef.current = 0;
+    isMinimizedRef.current = false;
     setIsMinimized(false);
     clearInlineStyles();
   }, [clearInlineStyles, clearSettleTimer, detachWindowListeners]);
@@ -199,7 +207,7 @@ export function useBottomSheetDrag({
       samplesRef.current = [];
       currentOffsetRef.current = 0;
       baseOffsetRef.current = 0;
-      setIsMinimized(false);
+      isMinimizedRef.current = false;
       clearInlineStyles();
     } else if (open === false) {
       // Detach any active drag immediately when closing, keeping the element parked
@@ -258,7 +266,9 @@ export function useBottomSheetDrag({
       if (event.button !== 0 && event.pointerType === 'mouse') return;
       if (!isMobileViewport()) return;
       const target = event.target as HTMLElement | null;
-      if (target?.closest('button, a, input, textarea, select, [role="button"]')) {
+      if (
+        target?.closest('button, a, input, textarea, select, [role="button"]')
+      ) {
         return;
       }
 
@@ -286,7 +296,8 @@ export function useBottomSheetDrag({
           if (Math.abs(rawDelta) <= TAP_SLOP_PX) return;
           didDragRef.current = true;
           if (popupRef.current) popupRef.current.style.transition = 'none';
-          if (backdropRef.current) backdropRef.current.style.transition = 'none';
+          if (backdropRef.current)
+            backdropRef.current.style.transition = 'none';
         }
 
         const samples = samplesRef.current;

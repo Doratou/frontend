@@ -142,9 +142,7 @@ function PremiumPerksCarousel() {
               }}
               className={cn(
                 'absolute flex h-28 w-36 cursor-pointer flex-col items-center justify-center rounded-md border bg-[#fffdf8] px-3 py-2.5 text-center transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]',
-                isCenter
-                  ? 'border-[#ebdcb9]'
-                  : 'border-[#efe7d6]',
+                isCenter ? 'border-[#ebdcb9]' : 'border-[#efe7d6]',
               )}
             >
               <Icon
@@ -153,13 +151,13 @@ function PremiumPerksCarousel() {
               />
               <span
                 dir="rtl"
-                className="mt-1.5 text-xs font-semibold text-neutral-90"
+                className="text-neutral-90 mt-1.5 text-xs font-semibold"
               >
                 {perk.title}
               </span>
               <span
                 dir="rtl"
-                className="mt-0.5 line-clamp-2 text-[11px] font-normal leading-4 text-neutral-60"
+                className="mt-0.5 line-clamp-2 text-[11px] leading-4 font-normal text-neutral-60"
               >
                 {perk.subtitle}
               </span>
@@ -225,7 +223,7 @@ function MobilePlanSliderCard({
   return (
     <section className="flex flex-col gap-3 rounded-md border border-neutral-20/80 bg-white px-3.5 py-3.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[13px] font-bold text-neutral-90">{title}</span>
+        <span className="text-neutral-90 text-[13px] font-bold">{title}</span>
         <span className="text-xs font-normal text-neutral-60 tabular-nums">
           {subtitle}
         </span>
@@ -258,7 +256,7 @@ function MobilePlanSliderCard({
             >
               <Plus className="size-3.5" />
             </button>
-            <span className="min-w-10 text-center text-xs font-semibold whitespace-nowrap text-neutral-90 tabular-nums">
+            <span className="text-neutral-90 min-w-10 text-center text-xs font-semibold whitespace-nowrap tabular-nums">
               {formatNumber(value)} {stepper.unit}
             </span>
             <button
@@ -626,7 +624,7 @@ export function PremiumNormalMobileView({
 
       {/* Section Title */}
       <div className="flex items-center justify-between px-0.5">
-        <h3 className="text-base font-bold text-neutral-90">
+        <h3 className="text-neutral-90 text-base font-bold">
           ساخت پلن دلخواه شما
         </h3>
 
@@ -687,8 +685,10 @@ export function PremiumNormalMobileView({
       {/* Bottom Sticky-like Action Bar to Step 2 */}
       <div className="mt-1 flex items-center justify-between gap-3 rounded-md border border-neutral-20/80 bg-white p-3">
         <div className="flex flex-col text-right">
-          <span className="text-xs font-normal text-neutral-60">هزینه کل پلن</span>
-          <span className="text-[15px] font-bold text-neutral-90 tabular-nums">
+          <span className="text-xs font-normal text-neutral-60">
+            هزینه کل پلن
+          </span>
+          <span className="text-neutral-90 text-[15px] font-bold tabular-nums">
             {isQuoteLoading && !quote
               ? '...'
               : quote

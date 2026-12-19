@@ -48,10 +48,12 @@ export function PollDetailsDialog({
   open,
   onOpenChange,
 }: PollDetailsDialogProps) {
-  const { popupRef, backdropRef, headerRef, dragHandlers } = useBottomSheetDrag({
-    open,
-    onClose: () => onOpenChange(false),
-  });
+  const { popupRef, backdropRef, headerRef, dragHandlers } = useBottomSheetDrag(
+    {
+      open,
+      onClose: () => onOpenChange(false),
+    },
+  );
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

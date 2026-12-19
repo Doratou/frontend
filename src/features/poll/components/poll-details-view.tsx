@@ -120,7 +120,7 @@ function ActionRow({
     >
       <span className="shrink-0">{leading}</span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-[13px] font-bold text-neutral-90">{title}</span>
+        <span className="text-neutral-90 text-[13px] font-bold">{title}</span>
         <span className="text-[11px] leading-4 text-neutral-60">
           {description}
         </span>
@@ -315,10 +315,7 @@ export function PollDetailsView({
           aria-labelledby={questionId}
           className="rounded-xl border border-neutral-20/80 bg-neutral-10/35 p-3.5"
         >
-          <h3
-            id={questionId}
-            className="text-[15px] font-bold text-neutral-90"
-          >
+          <h3 id={questionId} className="text-neutral-90 text-[15px] font-bold">
             {poll.title}
           </h3>
           <ul className="mt-3 flex flex-col gap-2">

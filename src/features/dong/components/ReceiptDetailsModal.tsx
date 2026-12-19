@@ -1,5 +1,13 @@
 import React, { useState } from 'react';
-import { Check, Clock, ExternalLink, FileText, Quote, Trash2, X } from 'lucide-react';
+import {
+  Check,
+  Clock,
+  ExternalLink,
+  FileText,
+  Quote,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { UserAvatar } from '@/components/custom/user-avatar';
@@ -31,12 +39,13 @@ export const ReceiptDetailsModal: React.FC<ReceiptDetailsModalProps> = ({
   const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
-  const { popupRef, backdropRef, headerRef, dragHandlers } =
-    useBottomSheetDrag({
+  const { popupRef, backdropRef, headerRef, dragHandlers } = useBottomSheetDrag(
+    {
       open,
       onClose: () => onOpenChange(false),
       mediaQuery: '(max-width: 639px)',
-    });
+    },
+  );
 
   const handleOpenChange = (nextOpen: boolean) => {
     if (!nextOpen) {
@@ -179,7 +188,7 @@ export const ReceiptDetailsModal: React.FC<ReceiptDetailsModalProps> = ({
 
             {/* Unified Metadata Card */}
             <div className="divide-y divide-neutral-10 overflow-hidden rounded-2xl border border-neutral-20/80 bg-white">
-              <div className="grid grid-cols-2 divide-x divide-x-reverse divide-neutral-10">
+              <div className="grid grid-cols-2 divide-x divide-neutral-10 divide-x-reverse">
                 <div className="flex min-w-0 items-center gap-2.5 p-3.5">
                   <UserAvatar
                     name={receipt.receiver.name}
@@ -216,14 +225,14 @@ export const ReceiptDetailsModal: React.FC<ReceiptDetailsModalProps> = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 divide-x divide-x-reverse divide-neutral-10">
+              <div className="grid grid-cols-2 divide-x divide-neutral-10 divide-x-reverse">
                 <div className="min-w-0 p-3.5">
                   <span className="mb-1 block text-[11px] text-neutral-60">
                     کد پیگیری
                   </span>
                   <span
                     dir="ltr"
-                    className="inline-block font-bold text-secondary-70 tabular-nums text-xs"
+                    className="inline-block text-xs font-bold text-secondary-70 tabular-nums"
                   >
                     {receipt.trackingCode
                       ? /^\d+$/.test(receipt.trackingCode)

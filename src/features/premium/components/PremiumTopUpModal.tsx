@@ -1,4 +1,10 @@
-import { useMemo, useState, type PointerEvent, type ReactNode, type Ref } from 'react';
+import {
+  useMemo,
+  useState,
+  type PointerEvent,
+  type ReactNode,
+  type Ref,
+} from 'react';
 import { Calendar, HardDrive, Sparkles, Users, Wallet, X } from 'lucide-react';
 import { LoadingButton } from '@/components/custom/loading-button';
 import { toast } from '@/components/custom/toast';
@@ -259,17 +265,14 @@ export function PremiumTopUpModal({
     onClose();
   };
 
-  const {
-    popupRef,
-    backdropRef,
-    headerRef,
-    dragHandlers,
-  } = useBottomSheetDrag({
-    open: kind !== null,
-    onClose: () => {
-      if (!isPurchasing) handleClose();
+  const { popupRef, backdropRef, headerRef, dragHandlers } = useBottomSheetDrag(
+    {
+      open: kind !== null,
+      onClose: () => {
+        if (!isPurchasing) handleClose();
+      },
     },
-  });
+  );
 
   return (
     <Dialog

@@ -67,7 +67,7 @@ export function DongStepIndicator<T extends number>({
                 {isCompleted && (
                   <span
                     aria-hidden="true"
-                    className="absolute -top-0.5 -end-0.5 grid size-4 place-items-center rounded-full bg-secondary-70 text-white ring-2 ring-white"
+                    className="absolute -end-0.5 -top-0.5 grid size-4 place-items-center rounded-full bg-secondary-70 text-white ring-2 ring-white"
                   >
                     <Check className="size-2.5" strokeWidth={3} />
                   </span>
@@ -91,7 +91,7 @@ export function DongStepIndicator<T extends number>({
               <span
                 aria-hidden="true"
                 className={cn(
-                  'mt-5 h-0 flex-1 -mx-2',
+                  '-mx-2 mt-5 h-0 flex-1',
                   isCompleted
                     ? 'border-t-2 border-secondary-60'
                     : 'border-t-2 border-dashed border-neutral-30',

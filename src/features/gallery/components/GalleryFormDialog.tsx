@@ -59,15 +59,12 @@ export function GalleryFormDialog({
     onOpenChange(next);
   };
 
-  const {
-    popupRef,
-    backdropRef,
-    headerRef,
-    dragHandlers,
-  } = useBottomSheetDrag({
-    open,
-    onClose: () => handleOpenChange(false),
-  });
+  const { popupRef, backdropRef, headerRef, dragHandlers } = useBottomSheetDrag(
+    {
+      open,
+      onClose: () => handleOpenChange(false),
+    },
+  );
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>

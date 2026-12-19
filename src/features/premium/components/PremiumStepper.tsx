@@ -69,7 +69,7 @@ export function PremiumStepper({
           {icon}
         </span>
         <div className="min-w-0 flex-1 text-right">
-          <p className="text-button-md text-neutral-90">{title}</p>
+          <p className="text-neutral-90 text-button-md">{title}</p>
           <p className="text-caption text-neutral-70">{subtitle}</p>
         </div>
       </div>
@@ -118,7 +118,7 @@ export function PremiumStepper({
               style={{
                 width: `${Math.max(1.6, String(value).length * 1.15)}ch`,
               }}
-              className="max-w-full border-0 bg-transparent text-center text-lg font-bold text-neutral-90 tabular-nums outline-hidden disabled:cursor-not-allowed disabled:text-neutral-50"
+              className="text-neutral-90 max-w-full border-0 bg-transparent text-center text-lg font-bold tabular-nums outline-hidden disabled:cursor-not-allowed disabled:text-neutral-50"
             />
             <span className="shrink-0 text-xs font-medium text-neutral-60">
               {unit}
