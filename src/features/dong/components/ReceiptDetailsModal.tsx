@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Check, Clock, ExternalLink, FileText, Trash2, X } from 'lucide-react';
+import { Check, Clock, ExternalLink, FileText, Quote, Trash2, X } from 'lucide-react';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { UserAvatar } from '@/components/custom/user-avatar';
 import { formatNumber, toPersianDigits } from '@/utils/format';
 import { sanitizeExternalUrl } from '@/utils/url';
 import type { Receipt } from '../types';
@@ -69,16 +70,26 @@ export const ReceiptDetailsModal: React.FC<ReceiptDetailsModalProps> = ({
     receipt.status === 'approved'
       ? {
           label: 'تأیید شده',
+          heroLabel: 'تأیید شده (موفق)',
           proofTag: 'موفق',
           pillClass: 'border-success-30 bg-success-10 text-success-60',
+          heroCard: 'border-success-20 bg-success-10/60',
+          heroIconBg: 'bg-success-20/70 text-success-60',
+          heroPill: 'bg-success-20/60 text-success-60',
+          heroIcon: <Check className="size-5 stroke-[2.5]" />,
           proofIconBg: 'bg-success-20 text-success-60',
           proofIcon: <Check className="size-4 stroke-[2.5]" />,
         }
       : receipt.status === 'rejected' || receipt.status === 'canceled'
         ? {
             label: isCanceled ? 'لغو شده' : 'رد شده',
+            heroLabel: isCanceled ? 'لغو شده' : 'رد شده',
             proofTag: isCanceled ? 'لغو شده' : 'رد شده',
             pillClass: 'border-danger-30 bg-danger-10 text-danger-50',
+            heroCard: 'border-danger-20 bg-danger-10/60',
+            heroIconBg: 'bg-danger-20/70 text-danger-50',
+            heroPill: 'bg-danger-20/60 text-danger-50',
+            heroIcon: <X className="size-5 stroke-[2.5]" />,
             proofIconBg: 'bg-danger-20 text-danger-50',
             proofIcon: <X className="size-4 stroke-[2.5]" />,
           }
@@ -86,8 +97,15 @@ export const ReceiptDetailsModal: React.FC<ReceiptDetailsModalProps> = ({
             label: receipt.receiver.isCurrentUser
               ? 'در انتظار بررسی شما'
               : 'در انتظار بررسی',
+            heroLabel: receipt.receiver.isCurrentUser
+              ? 'در انتظار بررسی شما'
+              : 'در انتظار بررسی',
             proofTag: 'موفق',
             pillClass: 'border-warning-30 bg-warning-10 text-warning-60',
+            heroCard: 'border-warning-20 bg-warning-10/60',
+            heroIconBg: 'bg-warning-20/70 text-warning-60',
+            heroPill: 'bg-warning-20/60 text-warning-60',
+            heroIcon: <Clock className="size-5 stroke-[2.2]" />,
             proofIconBg: 'bg-success-20 text-success-60',
             proofIcon: <Check className="size-4 stroke-[2.5]" />,
           };
@@ -101,17 +119,176 @@ export const ReceiptDetailsModal: React.FC<ReceiptDetailsModalProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="flex max-h-[92dvh] max-w-2xl flex-col overflow-hidden">
+      <DialogContent className="top-auto right-0 bottom-0 left-0 flex max-h-[92dvh] w-full max-w-none translate-x-0 translate-y-0 flex-col overflow-hidden rounded-t-3xl rounded-b-none data-ending-style:translate-y-full data-ending-style:scale-100 data-ending-style:opacity-100 data-starting-style:translate-y-full data-starting-style:scale-100 data-starting-style:opacity-100 sm:top-1/2 sm:right-auto sm:bottom-auto sm:left-1/2 sm:w-[calc(100%-2rem)] sm:max-w-2xl sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl sm:data-ending-style:-translate-y-1/2 sm:data-ending-style:scale-95 sm:data-ending-style:opacity-0 sm:data-starting-style:-translate-y-1/2 sm:data-starting-style:scale-95 sm:data-starting-style:opacity-0">
         <DongModalHeader
-          icon={<FileText className="size-5 text-white" />}
+          icon={<FileText className="size-5" />}
           title={titleText}
           description={descriptionText}
           onClose={() => handleOpenChange(false)}
         />
 
-        <div className="flex min-h-0 flex-1 [scrollbar-width:thin] [scrollbar-color:rgba(190,192,222,0.7)_transparent] flex-col gap-4 overflow-y-auto p-5">
-          {/* Two-Column Body: Details (Right in RTL) + Transfer Proof Slip (Left in RTL) */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-12">
+        <div className="flex min-h-0 flex-1 [scrollbar-width:thin] [scrollbar-color:rgba(190,192,222,0.7)_transparent] flex-col gap-4 overflow-y-auto p-4 sm:p-5">
+          {/* Mobile Unified Receipt Layout (< sm) */}
+          <div className="flex flex-col gap-3 sm:hidden">
+            {/* Hero Status + Amount Card */}
+            <div
+              className={`flex flex-col items-center justify-center rounded-2xl border px-4 py-5 text-center ${statusMeta.heroCard}`}
+            >
+              <span
+                aria-hidden="true"
+                className={`mb-3 grid size-11 place-items-center rounded-full ${statusMeta.heroIconBg}`}
+              >
+                {statusMeta.heroIcon}
+              </span>
+              <span className="text-xs font-medium text-neutral-60">
+                مبلغ رسید
+              </span>
+              <span className="mt-1 text-2xl font-extrabold text-neutral-80 tabular-nums">
+                {formatNumber(receipt.amount)} تومان
+              </span>
+              <span
+                className={`mt-2.5 inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold ${statusMeta.heroPill}`}
+              >
+                {statusMeta.heroLabel}
+              </span>
+            </div>
+
+            {/* Unified Metadata Card */}
+            <div className="divide-y divide-neutral-10 overflow-hidden rounded-2xl border border-neutral-20/80 bg-white">
+              <div className="grid grid-cols-2 divide-x divide-x-reverse divide-neutral-10">
+                <div className="flex min-w-0 items-center gap-2.5 p-3.5">
+                  <UserAvatar
+                    name={receipt.receiver.name}
+                    avatarUrl={receipt.receiver.avatarUrl}
+                    fallbackAvatarUrl={receipt.receiver.fallbackAvatarUrl}
+                    size="sm"
+                    className="shrink-0"
+                  />
+                  <div className="min-w-0">
+                    <span className="block text-[11px] text-neutral-60">
+                      گیرنده
+                    </span>
+                    <span className="block truncate text-xs font-bold text-neutral-80">
+                      {receipt.receiver.name}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex min-w-0 items-center gap-2.5 p-3.5">
+                  <UserAvatar
+                    name={receipt.sender.name}
+                    avatarUrl={receipt.sender.avatarUrl}
+                    fallbackAvatarUrl={receipt.sender.fallbackAvatarUrl}
+                    size="sm"
+                    className="shrink-0"
+                  />
+                  <div className="min-w-0">
+                    <span className="block text-[11px] text-neutral-60">
+                      فرستنده
+                    </span>
+                    <span className="block truncate text-xs font-bold text-neutral-80">
+                      {receipt.sender.name}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 divide-x divide-x-reverse divide-neutral-10">
+                <div className="min-w-0 p-3.5">
+                  <span className="mb-1 block text-[11px] text-neutral-60">
+                    کد پیگیری
+                  </span>
+                  <span
+                    dir="ltr"
+                    className="inline-block font-bold text-secondary-70 tabular-nums text-xs"
+                  >
+                    {receipt.trackingCode
+                      ? /^\d+$/.test(receipt.trackingCode)
+                        ? `#${toPersianDigits(receipt.trackingCode)}`
+                        : toPersianDigits(receipt.trackingCode)
+                      : '—'}
+                  </span>
+                </div>
+                <div className="min-w-0 p-3.5">
+                  <span className="mb-1 block text-[11px] text-neutral-60">
+                    تاریخ و ساعت
+                  </span>
+                  <span className="block truncate text-xs font-bold text-neutral-80 tabular-nums">
+                    {toPersianDigits(receipt.date)}
+                    {receipt.time ? ` • ${toPersianDigits(receipt.time)}` : ''}
+                  </span>
+                </div>
+              </div>
+
+              {receipt.note?.trim() && (
+                <div className="p-3.5">
+                  <span className="mb-2 block text-[11px] text-neutral-60">
+                    توضیحات فرستنده
+                  </span>
+                  <div className="flex items-start gap-2 rounded-md bg-neutral-20/40 px-3 py-2.5">
+                    <Quote
+                      aria-hidden="true"
+                      className="mt-0.5 size-3.5 shrink-0 fill-neutral-50/40 text-neutral-50"
+                    />
+                    <p className="text-xs leading-relaxed font-medium text-neutral-80">
+                      «{receipt.note.trim()}»
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {receipt.warnings && receipt.warnings.length > 0 && (
+              <div className="rounded-2xl border border-warning-30 bg-warning-10/60 p-3 text-start text-xs leading-relaxed text-warning-60">
+                {receipt.warnings.map((w) => (
+                  <p key={w.code}>
+                    {w.code === 'SETTLEMENT_BALANCE_CHANGED'
+                      ? 'تراز یا اعضای گروه پس از ثبت این رسید تغییر کرده‌اند. پیش از تأیید مبلغ را بررسی کنید.'
+                      : w.code === 'PAYMENT_EXCEEDS_CURRENT_DEBT'
+                        ? 'مبلغ این رسید از بدهی فعلی بیشتر است.'
+                        : w.message}
+                  </p>
+                ))}
+              </div>
+            )}
+
+            {showUploadedImage && safeImageUrl && (
+              <div className="flex flex-col overflow-hidden rounded-2xl border border-neutral-20/80 bg-neutral-10/40 p-3">
+                <img
+                  src={safeImageUrl}
+                  alt="تصویر فیش واریز"
+                  loading="lazy"
+                  onError={() => setFailedImageUrl(safeImageUrl)}
+                  className="max-h-64 w-full rounded-xl object-contain"
+                />
+                <a
+                  href={safeImageUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 inline-flex items-center justify-center gap-1.5 rounded-xl border border-secondary-30 bg-white py-2 text-xs font-bold text-secondary-70 transition-colors hover:bg-secondary-10"
+                >
+                  <ExternalLink className="size-3.5" />
+                  مشاهده تصویر کامل
+                </a>
+              </div>
+            )}
+
+            {showUnpreviewableAttachment && safeImageUrl && (
+              <a
+                href={safeImageUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-secondary-30 bg-white py-2.5 text-xs font-bold text-secondary-70 transition-colors hover:bg-secondary-10"
+              >
+                <ExternalLink className="size-3.5" />
+                {isPdfAttachment
+                  ? 'مشاهده / دانلود فایل PDF'
+                  : 'باز کردن / دانلود فایل'}
+              </a>
+            )}
+          </div>
+
+          {/* Desktop Two-Column Body (>= sm): Details (Right in RTL) + Transfer Proof Slip (Left in RTL) */}
+          <div className="hidden grid-cols-1 gap-4 sm:grid sm:grid-cols-12">
             {/* Right Column: Amount, Parties, Date, Note, Status */}
             <div className="flex flex-col gap-3 sm:col-span-7">
               {/* Highlight Amount Card */}

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
-import { Check, ChevronLeft, FileText } from 'lucide-react';
+import { CalendarDays, FileCheck, FileText, UserRound } from 'lucide-react';
 import { ConfirmDialog } from '@/components/custom/confirm-dialog';
 import { LoadingButton } from '@/components/custom/loading-button';
 import { toast } from '@/components/custom/toast';
@@ -19,6 +19,7 @@ import {
 import type { DongMember } from '../types';
 import { validateAndNormalizeReceiptFile } from '../utils/receipt-file';
 import { DongModalHeader } from './DongModalHeader';
+import { DongStepIndicator } from './DongStepIndicator';
 import { ReceiptStepAmountDate } from './register-receipt/ReceiptStepAmountDate';
 import { ReceiptStepRecipient } from './register-receipt/ReceiptStepRecipient';
 import { ReceiptStepUploadNote } from './register-receipt/ReceiptStepUploadNote';
@@ -301,11 +302,11 @@ export const RegisterReceiptModal: React.FC<RegisterReceiptModalProps> = ({
     }
   };
 
-  const steps: { id: ModalStep; label: string; shortNum: string }[] = [
-    { id: 1, label: 'مقصد انتقال', shortNum: '۱' },
-    { id: 2, label: 'مبلغ و تاریخ', shortNum: '۲' },
-    { id: 3, label: 'رسید و ثبت', shortNum: '۳' },
-  ];
+  const steps = [
+    { id: 1 as ModalStep, label: 'مقصد انتقال', icon: UserRound },
+    { id: 2 as ModalStep, label: 'مبلغ و تاریخ', icon: CalendarDays },
+    { id: 3 as ModalStep, label: 'رسید و ثبت', icon: FileCheck },
+  ] as const;
 
   return (
     <>
@@ -321,49 +322,17 @@ export const RegisterReceiptModal: React.FC<RegisterReceiptModalProps> = ({
       >
         <DialogContent className="fixed inset-0 flex h-dvh max-h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col overflow-hidden rounded-none sm:inset-auto sm:top-1/2 sm:left-1/2 sm:h-auto sm:max-h-[92dvh] sm:w-[calc(100%-2rem)] sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl">
           <DongModalHeader
-            icon={<FileText className="size-5 text-white" />}
+            icon={<FileText className="size-5" />}
             title={STEP_META[step].title}
             description={STEP_META[step].description}
-            onBack={step > 1 ? () => goToStep(step === 3 ? 2 : 1) : undefined}
             onClose={requestClose}
           />
 
-          <div className="flex shrink-0 items-center justify-between gap-1.5 border-b border-neutral-20/70 bg-neutral-10/45 px-4 py-2.5 sm:px-5">
-            {steps.map((item, idx) => {
-              const isCompleted = step > item.id;
-              const isActive = step === item.id;
-
-              return (
-                <React.Fragment key={item.id}>
-                  <button
-                    type="button"
-                    disabled={!isCompleted}
-                    onClick={() => isCompleted && goToStep(item.id)}
-                    className={`flex min-h-9 min-w-0 items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-ring sm:min-h-0 sm:text-xs ${
-                      isActive
-                        ? 'bg-secondary-70 text-white'
-                        : isCompleted
-                          ? 'cursor-pointer bg-secondary-10 text-secondary-80 hover:bg-secondary-20/70'
-                          : 'bg-neutral-10 text-neutral-60'
-                    }`}
-                  >
-                    <span className="shrink-0 tabular-nums">
-                      {isCompleted ? (
-                        <Check className="size-3 stroke-[2.5]" />
-                      ) : (
-                        item.shortNum
-                      )}
-                    </span>
-                    <span className="truncate">{item.label}</span>
-                  </button>
-
-                  {idx < steps.length - 1 && (
-                    <ChevronLeft className="size-3.5 shrink-0 text-neutral-50" />
-                  )}
-                </React.Fragment>
-              );
-            })}
-          </div>
+          <DongStepIndicator
+            steps={steps}
+            currentStep={step}
+            onStepClick={goToStep}
+          />
 
           <div className="min-h-0 flex-1 [scrollbar-width:thin] [scrollbar-color:rgba(190,192,222,0.7)_transparent] overflow-y-auto">
             <MotionConfig reducedMotion="user">

@@ -79,7 +79,7 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
   onMobileGraphOpenChange,
 }) => {
   const [balanceFilter, setBalanceFilter] = useState<BalanceFilter>('all');
-  const [showAllMembers, setShowAllMembers] = useState(false);
+  const [allMembersOpen, setAllMembersOpen] = useState(false);
   const [showAllPayments, setShowAllPayments] = useState(false);
 
   const categoryCounts = countGraphLinksByCategory(visibleNodes, links);
@@ -115,9 +115,7 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
     if (balanceFilter === 'debtor') return node.balance < 0;
     return true;
   });
-  const visibleMobileNodes = showAllMembers
-    ? filteredMobileNodes
-    : filteredMobileNodes.slice(0, MOBILE_PREVIEW_LIMIT);
+  const visibleMobileNodes = filteredMobileNodes.slice(0, MOBILE_PREVIEW_LIMIT);
   const hasMoreMembers = filteredMobileNodes.length > MOBILE_PREVIEW_LIMIT;
   const maxAbsNodeBalance = Math.max(
     1,
@@ -150,15 +148,229 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
     return { incoming, outgoing };
   })();
 
+  const renderBalanceFilters = () => (
+    <div
+      role="group"
+      aria-label="فیلتر وضعیت تراز اعضا"
+      className="grid grid-cols-3 gap-2"
+    >
+      <button
+        type="button"
+        aria-pressed={balanceFilter === 'all'}
+        onClick={() => setBalanceFilter('all')}
+        className={`inline-flex min-h-8.5 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-bold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-secondary-60 ${
+          balanceFilter === 'all'
+            ? 'border-secondary-70 bg-secondary-10/50 text-neutral-80'
+            : 'border-neutral-20 bg-white text-neutral-70 hover:bg-neutral-10'
+        }`}
+      >
+        <span>همه</span>
+        <span
+          className={`rounded-full px-1.5 py-0.5 text-[10px] leading-none font-bold tabular-nums ${
+            balanceFilter === 'all'
+              ? 'bg-secondary-70 text-white'
+              : 'bg-neutral-10 text-neutral-60'
+          }`}
+        >
+          {toPersianDigits(rankedMobileNodes.length)}
+        </span>
+      </button>
+
+      <button
+        type="button"
+        aria-pressed={balanceFilter === 'creditor'}
+        onClick={() => setBalanceFilter('creditor')}
+        className={`inline-flex min-h-8.5 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-bold whitespace-nowrap tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-secondary-60 ${
+          balanceFilter === 'creditor'
+            ? 'border-secondary-70 bg-secondary-70 text-white'
+            : 'border-secondary-70/25 bg-secondary-10/45 text-secondary-80 hover:bg-secondary-10/75'
+        }`}
+      >
+        <span
+          aria-hidden="true"
+          className={`size-1.5 rounded-full ${
+            balanceFilter === 'creditor' ? 'bg-white' : 'bg-secondary-60'
+          }`}
+        />
+        <span>طلبکاران ({toPersianDigits(creditorCount)})</span>
+      </button>
+
+      <button
+        type="button"
+        aria-pressed={balanceFilter === 'debtor'}
+        onClick={() => setBalanceFilter('debtor')}
+        className={`inline-flex min-h-8.5 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-bold whitespace-nowrap tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-secondary-60 ${
+          balanceFilter === 'debtor'
+            ? 'border-danger-40 bg-danger-40 text-white'
+            : 'border-danger-20/70 bg-danger-10/60 text-danger-50 hover:bg-danger-10'
+        }`}
+      >
+        <span
+          aria-hidden="true"
+          className={`size-1.5 rounded-full ${
+            balanceFilter === 'debtor' ? 'bg-white' : 'bg-danger-40'
+          }`}
+        />
+        <span>بدهکاران ({toPersianDigits(debtorCount)})</span>
+      </button>
+    </div>
+  );
+
+  const renderMemberRow = (node: GraphNode) => {
+    const isPos = node.balance > 0;
+    const isNeg = node.balance < 0;
+    const isFormer = Boolean(node.isFormerMember);
+    const isSelected = activeSelectedNode?.id === node.id;
+    const pct =
+      node.balance === 0
+        ? 0
+        : Math.max(
+            12,
+            Math.round((Math.abs(node.balance) / maxAbsNodeBalance) * 100),
+          );
+
+    const incomingSum = isSelected ? selectedSums.incoming : 0;
+    const outgoingSum = isSelected ? selectedSums.outgoing : 0;
+
+    return (
+      <button
+        key={node.id}
+        type="button"
+        aria-pressed={isSelected}
+        onClick={() =>
+          onSelectMemberId((prev) => (prev === node.id ? null : node.id))
+        }
+        className={`flex w-full cursor-pointer flex-col gap-1.5 px-1 py-2.5 text-start transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
+          isSelected
+            ? 'rounded-xl bg-secondary-10/35 px-2'
+            : 'hover:bg-neutral-10/40'
+        }`}
+      >
+        <div className="grid w-full grid-cols-[minmax(0,1fr)_4.75rem_5.5rem] items-center gap-2.5">
+          <div className="flex min-w-0 items-center gap-2">
+            <UserAvatar
+              name={node.name}
+              avatarUrl={node.avatarUrl}
+              fallbackAvatarUrl={node.fallbackAvatarUrl}
+              size="sm"
+              className={`size-8 shrink-0 ring-1 ${
+                isFormer
+                  ? 'ring-neutral-30/80'
+                  : node.isCurrentUser
+                    ? 'ring-secondary-60/60'
+                    : 'ring-neutral-20/80'
+              }`}
+            />
+            <div className="min-w-0">
+              <span
+                className={`block truncate text-xs font-bold ${
+                  isFormer ? 'text-[#6b7280]' : 'text-neutral-80'
+                }`}
+              >
+                {node.name}
+              </span>
+              {isFormer && (
+                <span className="inline-block rounded-full bg-[#f3f4f6] px-1.5 py-0.5 text-[10px] font-medium text-[#6b7280]">
+                  خارج‌شده
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div
+            aria-hidden="true"
+            className="relative flex h-6 w-full items-center"
+          >
+            <span className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-neutral-20" />
+            <div className="flex h-2 w-full overflow-hidden rounded-full bg-neutral-10">
+              <div
+                className={`flex h-full flex-1 justify-end overflow-hidden ${
+                  isPos && !isFormer ? 'bg-secondary-10/65' : ''
+                }`}
+              >
+                {isPos && (
+                  <span
+                    style={{ width: `${pct}%` }}
+                    className={`h-full rounded-r-full transition-all duration-300 ${
+                      isFormer ? 'bg-[#9ca3af]' : 'bg-secondary-60'
+                    }`}
+                  />
+                )}
+              </div>
+              <div
+                className={`flex h-full flex-1 justify-start overflow-hidden ${
+                  isNeg && !isFormer ? 'bg-danger-10/65' : ''
+                }`}
+              >
+                {isNeg && (
+                  <span
+                    style={{ width: `${pct}%` }}
+                    className={`h-full rounded-l-full transition-all duration-300 ${
+                      isFormer ? 'bg-[#9ca3af]' : 'bg-danger-40'
+                    }`}
+                  />
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex min-w-0 flex-col items-end gap-1 text-end">
+            <span
+              dir="ltr"
+              className={`inline-block text-[11px] font-extrabold whitespace-nowrap tabular-nums ${
+                isFormer
+                  ? 'text-[#6b7280]'
+                  : isPos
+                    ? 'text-secondary-70'
+                    : isNeg
+                      ? 'text-danger-50'
+                      : 'text-neutral-50'
+              }`}
+            >
+              {node.balance === 0
+                ? '۰ تومان'
+                : `${isPos ? '+' : '-'}${formatNumber(Math.abs(node.balance))} ت`}
+            </span>
+
+            <span
+              className={`inline-flex rounded-md px-1.5 py-0.5 text-[9px] leading-none font-bold ${
+                isFormer
+                  ? 'bg-neutral-20/70 text-[#6b7280]'
+                  : isPos
+                    ? 'bg-secondary-10 text-secondary-70'
+                    : isNeg
+                      ? 'bg-danger-10 text-danger-50'
+                      : 'bg-neutral-20/70 text-neutral-60'
+              }`}
+            >
+              {node.balance === 0 ? 'تسویه' : isPos ? 'طلبکار' : 'بدهکار'}
+            </span>
+          </div>
+        </div>
+
+        {isSelected && (
+          <div className="flex w-full items-center justify-between gap-2 border-t border-secondary-20/60 pt-1.5 text-[11px] font-semibold">
+            <span className="text-secondary-80 tabular-nums">
+              دریافتی: {formatNumber(incomingSum)} ت
+            </span>
+            <span className="text-danger-50 tabular-nums">
+              پرداختی: {formatNumber(outgoingSum)} ت
+            </span>
+          </div>
+        )}
+      </button>
+    );
+  };
+
   return (
     <>
       <div className="flex flex-col gap-3.5 lg:hidden">
         {/* Unified 2-Column Mobile Summary Card */}
         <section
           aria-label="خلاصه وضعیت مالی شما در گزارش"
-          className="grid grid-cols-2 overflow-hidden rounded-2xl border border-secondary-20/70 bg-white shadow-2xs"
+          className="grid grid-cols-2 overflow-hidden rounded-2xl border border-neutral-20/80 bg-white shadow-2xs"
         >
-          <div className="flex min-w-0 flex-col divide-y divide-neutral-20/70 border-e border-neutral-20/70">
+          <div className="flex min-w-0 flex-col divide-y divide-neutral-20/80 border-e border-neutral-20/80">
             <div className="flex items-center gap-2 px-2.5 py-2.5">
               <span
                 aria-hidden="true"
@@ -170,7 +382,7 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
                 <span className="block truncate text-[10px] font-medium text-neutral-60">
                   {graphType === 'full' ? 'سهم هزینه‌ها' : 'تعداد پرداخت'}
                 </span>
-                <span className="mt-0.5 block truncate text-xs font-extrabold text-primary-80 tabular-nums">
+                <span className="mt-0.5 block truncate text-xs font-extrabold text-neutral-80 tabular-nums">
                   {toPersianDigits(primaryCount)} مورد
                 </span>
               </div>
@@ -187,7 +399,7 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
                 <span className="block truncate text-[10px] font-medium text-neutral-60">
                   {graphType === 'full' ? 'جمع سهم هزینه‌ها' : 'کل جابه‌جایی'}
                 </span>
-                <span className="mt-0.5 block truncate text-[11px] font-extrabold text-primary-80 tabular-nums min-[390px]:text-xs">
+                <span className="mt-0.5 block truncate text-[11px] font-extrabold text-neutral-80 tabular-nums min-[390px]:text-xs">
                   {formatNumber(totalTransferAmount)} تومان
                 </span>
               </div>
@@ -209,7 +421,7 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
             >
               {isDebtor ? 'بدهکار' : isCreditor ? 'طلبکار' : 'تسویه'}
             </span>
-            <div className="mt-0.5 flex max-w-full items-baseline justify-center gap-1 whitespace-nowrap text-primary-80">
+            <div className="mt-0.5 flex max-w-full items-baseline justify-center gap-1 whitespace-nowrap text-neutral-80">
               {myNetBalance === 0 ? (
                 <span className="text-sm font-extrabold tabular-nums">
                   ۰ تومان
@@ -238,14 +450,14 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
         {/* Member Financial Balances Card */}
         <section
           aria-label="تراز مالی اعضا"
-          className="rounded-2xl border border-secondary-20/70 bg-white p-3.5 shadow-2xs"
+          className="rounded-2xl border border-neutral-20/80 bg-white p-3.5 shadow-2xs"
         >
           <div className="mb-3 flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
-              <h2 className="truncate text-sm font-bold text-primary-80">
+              <h2 className="truncate text-sm font-bold text-neutral-80">
                 تراز مالی اعضا
               </h2>
-              <span className="shrink-0 rounded-md bg-neutral-20/55 px-2 py-0.5 text-[11px] font-medium text-neutral-70 tabular-nums">
+              <span className="shrink-0 rounded-full bg-neutral-10 px-2 py-0.5 text-[11px] font-medium text-neutral-60 tabular-nums">
                 {toPersianDigits(rankedMobileNodes.length)} عضو
               </span>
             </div>
@@ -253,64 +465,14 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
             <button
               type="button"
               onClick={() => onMobileGraphOpenChange(true)}
-              className="flex min-h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-secondary-60/80 bg-white px-3 text-xs font-bold text-secondary-70 transition-colors hover:bg-secondary-10/40 focus-visible:outline-2 focus-visible:outline-ring active:scale-97"
+              className="flex min-h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-neutral-20 bg-white px-3 text-xs font-bold text-secondary-70 transition-colors hover:bg-neutral-10/60 focus-visible:outline-2 focus-visible:outline-secondary-60 active:scale-97"
             >
               <BarChart3 className="size-3.5" aria-hidden="true" />
               <span>نمایش گراف</span>
             </button>
           </div>
 
-          <div
-            role="group"
-            aria-label="فیلتر وضعیت تراز اعضا"
-            className="mb-3 flex [scrollbar-width:none] items-center gap-1.5 overflow-x-auto pb-0.5 [&::-webkit-scrollbar]:hidden"
-          >
-            {(
-              [
-                {
-                  id: 'all',
-                  label: `همه (${toPersianDigits(rankedMobileNodes.length)})`,
-                  activeClass: 'bg-secondary-70 text-white shadow-2xs',
-                  idleClass:
-                    'bg-neutral-20/50 text-primary-80 hover:bg-neutral-20/80',
-                },
-                {
-                  id: 'creditor',
-                  label: `+ طلبکاران (${toPersianDigits(creditorCount)})`,
-                  activeClass:
-                    'bg-secondary-70 text-white ring-1 ring-secondary-70 shadow-2xs',
-                  idleClass:
-                    'bg-secondary-10/75 text-secondary-80 hover:bg-secondary-10',
-                },
-                {
-                  id: 'debtor',
-                  label: `- بدهکاران (${toPersianDigits(debtorCount)})`,
-                  activeClass:
-                    'bg-danger-50 text-white ring-1 ring-danger-50 shadow-2xs',
-                  idleClass:
-                    'bg-danger-10/75 text-danger-50 hover:bg-danger-10',
-                },
-              ] as const
-            ).map((tab) => {
-              const isActive = balanceFilter === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  aria-pressed={isActive}
-                  onClick={() => {
-                    setBalanceFilter(tab.id);
-                    setShowAllMembers(false);
-                  }}
-                  className={`min-h-8 shrink-0 cursor-pointer rounded-full px-3 py-1 text-[11px] font-bold whitespace-nowrap tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
-                    isActive ? tab.activeClass : tab.idleClass
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
+          <div className="mb-3">{renderBalanceFilters()}</div>
 
           {visibleMobileNodes.length === 0 ? (
             <div className="rounded-xl border border-dashed border-neutral-20 py-6 text-center text-caption text-neutral-60">
@@ -318,180 +480,20 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
             </div>
           ) : (
             <div className="divide-y divide-neutral-20/60">
-              {visibleMobileNodes.map((node) => {
-                const isPos = node.balance > 0;
-                const isNeg = node.balance < 0;
-                const isFormer = Boolean(node.isFormerMember);
-                const isSelected = activeSelectedNode?.id === node.id;
-                const pct =
-                  node.balance === 0
-                    ? 0
-                    : Math.max(
-                        12,
-                        Math.round(
-                          (Math.abs(node.balance) / maxAbsNodeBalance) * 100,
-                        ),
-                      );
-
-                const incomingSum = isSelected ? selectedSums.incoming : 0;
-                const outgoingSum = isSelected ? selectedSums.outgoing : 0;
-
-                return (
-                  <button
-                    key={node.id}
-                    type="button"
-                    aria-pressed={isSelected}
-                    onClick={() =>
-                      onSelectMemberId((prev) =>
-                        prev === node.id ? null : node.id,
-                      )
-                    }
-                    className={`flex w-full cursor-pointer flex-col gap-1.5 px-1 py-2.5 text-start transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
-                      isSelected
-                        ? 'rounded-xl bg-secondary-10/35 px-2'
-                        : 'hover:bg-neutral-10/40'
-                    }`}
-                  >
-                    <div className="grid w-full grid-cols-[minmax(0,1fr)_4.75rem_5.5rem] items-center gap-2.5">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <UserAvatar
-                          name={node.name}
-                          avatarUrl={node.avatarUrl}
-                          fallbackAvatarUrl={node.fallbackAvatarUrl}
-                          size="sm"
-                          className={`size-8 shrink-0 ring-1 ${
-                            isFormer
-                              ? 'ring-neutral-30/80'
-                              : node.isCurrentUser
-                                ? 'ring-secondary-60/60'
-                                : 'ring-primary-20/80'
-                          }`}
-                        />
-                        <div className="min-w-0">
-                          <span
-                            className={`block truncate text-xs font-bold ${
-                              isFormer ? 'text-[#6b7280]' : 'text-primary-80'
-                            }`}
-                          >
-                            {node.name}
-                          </span>
-                          {isFormer && (
-                            <span className="inline-block rounded-full bg-[#f3f4f6] px-1.5 py-0.5 text-[10px] font-medium text-[#6b7280]">
-                              خارج‌شده
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Center Vertical Zero-Line Diverging Bar */}
-                      <div
-                        aria-hidden="true"
-                        className="relative flex h-6 w-full items-center"
-                      >
-                        <span className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-neutral-20" />
-                        <div className="flex h-2 w-full overflow-hidden rounded-full bg-neutral-10">
-                          <div
-                            className={`flex h-full flex-1 justify-end overflow-hidden ${
-                              isPos && !isFormer ? 'bg-secondary-10/65' : ''
-                            }`}
-                          >
-                            {isPos && (
-                              <span
-                                style={{ width: `${pct}%` }}
-                                className={`h-full rounded-r-full transition-all duration-300 ${
-                                  isFormer ? 'bg-[#9ca3af]' : 'bg-secondary-60'
-                                }`}
-                              />
-                            )}
-                          </div>
-                          <div
-                            className={`flex h-full flex-1 justify-start overflow-hidden ${
-                              isNeg && !isFormer ? 'bg-danger-10/65' : ''
-                            }`}
-                          >
-                            {isNeg && (
-                              <span
-                                style={{ width: `${pct}%` }}
-                                className={`h-full rounded-l-full transition-all duration-300 ${
-                                  isFormer ? 'bg-[#9ca3af]' : 'bg-danger-40'
-                                }`}
-                              />
-                            )}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="flex min-w-0 flex-col items-end gap-1 text-end">
-                        <span
-                          dir="ltr"
-                          className={`inline-block text-[11px] font-extrabold whitespace-nowrap tabular-nums ${
-                            isFormer
-                              ? 'text-[#6b7280]'
-                              : isPos
-                                ? 'text-secondary-70'
-                                : isNeg
-                                  ? 'text-danger-50'
-                                  : 'text-neutral-50'
-                          }`}
-                        >
-                          {node.balance === 0
-                            ? '۰ تومان'
-                            : `${isPos ? '+' : '-'}${formatNumber(Math.abs(node.balance))} ت`}
-                        </span>
-
-                        <span
-                          className={`inline-flex rounded-md px-1.5 py-0.5 text-[9px] leading-none font-bold ${
-                            isFormer
-                              ? 'bg-neutral-20/70 text-[#6b7280]'
-                              : isPos
-                                ? 'bg-secondary-10 text-secondary-70'
-                                : isNeg
-                                  ? 'bg-danger-10 text-danger-50'
-                                  : 'bg-neutral-20/70 text-neutral-60'
-                          }`}
-                        >
-                          {node.balance === 0
-                            ? 'تسویه'
-                            : isPos
-                              ? 'طلبکار'
-                              : 'بدهکار'}
-                        </span>
-                      </div>
-                    </div>
-
-                    {isSelected && (
-                      <div className="flex w-full items-center justify-between gap-2 border-t border-secondary-20/60 pt-1.5 text-[11px] font-semibold">
-                        <span className="text-secondary-80 tabular-nums">
-                          دریافتی: {formatNumber(incomingSum)} ت
-                        </span>
-                        <span className="text-danger-50 tabular-nums">
-                          پرداختی: {formatNumber(outgoingSum)} ت
-                        </span>
-                      </div>
-                    )}
-                  </button>
-                );
-              })}
+              {visibleMobileNodes.map((node) => renderMemberRow(node))}
             </div>
           )}
 
           {hasMoreMembers && (
             <button
               type="button"
-              onClick={() => setShowAllMembers((prev) => !prev)}
-              className="mt-1 flex min-h-10 w-full cursor-pointer items-center justify-center gap-1 border-t border-neutral-20/70 pt-2.5 text-xs font-bold text-primary-80 transition-colors hover:text-secondary-70 focus-visible:outline-2 focus-visible:outline-ring"
+              onClick={() => setAllMembersOpen(true)}
+              className="mt-1 flex min-h-10 w-full cursor-pointer items-center justify-center gap-1 border-t border-neutral-20/70 pt-2.5 text-xs font-bold text-neutral-80 transition-colors hover:text-secondary-70 focus-visible:outline-2 focus-visible:outline-secondary-60"
             >
               <span>
-                {showAllMembers
-                  ? 'نمایش کمتر'
-                  : `مشاهده همه ${toPersianDigits(filteredMobileNodes.length)} عضو`}
+                مشاهده همه {toPersianDigits(filteredMobileNodes.length)} عضو
               </span>
-              <ChevronLeft
-                aria-hidden="true"
-                className={`size-3.5 transition-transform ${
-                  showAllMembers ? '-rotate-90' : ''
-                }`}
-              />
+              <ChevronLeft aria-hidden="true" className="size-3.5" />
             </button>
           )}
         </section>
@@ -499,7 +501,7 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
         {/* Mobile Payments Breakdown */}
         <section
           aria-label="لیست پرداخت‌ها"
-          className="rounded-2xl border border-secondary-20/70 bg-white p-3.5 shadow-2xs"
+          className="rounded-2xl border border-neutral-20/80 bg-white p-3.5 shadow-2xs"
         >
           <div className="mb-2.5 flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
@@ -615,6 +617,46 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
           )}
         </section>
       </div>
+
+      {/* Mobile Fullscreen All Member Balances Page */}
+      <Dialog open={allMembersOpen} onOpenChange={setAllMembersOpen}>
+        <DialogContent className="fixed inset-0 flex h-dvh max-h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col overflow-hidden rounded-none bg-white p-0">
+          <header className="flex shrink-0 items-center justify-between gap-3 border-b border-neutral-20 bg-white px-4 py-3.5">
+            <div className="flex min-w-0 items-center gap-2">
+              <DialogTitle className="truncate text-sm font-bold text-neutral-80">
+                تراز مالی اعضا
+              </DialogTitle>
+              <span className="shrink-0 rounded-full bg-neutral-10 px-2 py-0.5 text-[11px] font-medium text-neutral-60 tabular-nums">
+                {toPersianDigits(rankedMobileNodes.length)} عضو
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setAllMembersOpen(false)}
+              aria-label="بستن"
+              className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-neutral-20 bg-white text-neutral-60 transition-colors hover:bg-neutral-10 focus-visible:outline-2 focus-visible:outline-secondary-60"
+            >
+              <X className="size-4.5" />
+            </button>
+          </header>
+
+          <div className="shrink-0 border-b border-neutral-10 bg-white px-4 py-3">
+            {renderBalanceFilters()}
+          </div>
+
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 py-2">
+            {filteredMobileNodes.length === 0 ? (
+              <div className="my-6 rounded-xl border border-dashed border-neutral-20 py-8 text-center text-caption text-neutral-60">
+                عضوی در این دسته وجود ندارد.
+              </div>
+            ) : (
+              <div className="divide-y divide-neutral-20/60">
+                {filteredMobileNodes.map((node) => renderMemberRow(node))}
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Mobile Fullscreen Interactive Graph Modal */}
       <Dialog open={mobileGraphOpen} onOpenChange={onMobileGraphOpenChange}>

@@ -263,7 +263,7 @@ export function PremiumActiveSection({
                         startIcon={<Sparkles className="size-4.5" />}
                         className={
                           isHamyarExhausted
-                            ? 'w-full text-accent-80 hover:text-accent-80'
+                            ? 'w-full'
                             : outlineActionClass
                         }
                       >

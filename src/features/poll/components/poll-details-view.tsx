@@ -1,20 +1,25 @@
-import { useId, useState, type ComponentType } from 'react';
+import { useId, useMemo, useState, type ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 import {
-  ArrowLeft,
   BarChart2,
   CalendarCheck,
   CheckSquare,
-  LoaderPinwheel,
+  ChevronLeft,
   Trash2,
   Undo2,
   Users,
   X,
 } from 'lucide-react';
+import emptyWheelImg from '@/assets/lottery/empty-wheel.jpg';
 import { ConfirmDialog } from '@/components/custom/confirm-dialog';
+import { UserAvatar } from '@/components/custom/user-avatar';
 import { Button } from '@/components/ui/button';
+import { pollVotersQueryOptions } from '@/features/poll/api/get-poll-voters';
 import { formatPollPeriod } from '@/features/poll/format';
 import { useGroupId } from '@/hooks/use-group-id';
+import { useAttachmentUrl } from '@/hooks/use-attachment-url';
+import { useGroupMembersCache } from '@/hooks/use-group-members-cache';
 import { useIsPollOwner } from '@/features/poll/hooks/use-is-poll-owner';
 import {
   useClosePoll,
@@ -30,16 +35,17 @@ import {
   isPollVotable,
   toggleSelection,
 } from '@/features/poll/utils';
+import { getAttachmentDownloadUrl } from '@/lib/api/attachments';
 import { cn } from '@/lib/utils';
 import { formatNumber } from '@/utils/format';
 import { PollDialogHeader } from './poll-dialog-header';
 import { PollOptionBar } from './poll-option-bar';
 import { PollVisibilityBadge } from './poll-visibility-badge';
-import type { Poll, PollOption } from '@/features/poll/types';
+import type { Poll, PollOption, PollVoter } from '@/features/poll/types';
 
 const badgeTones = {
-  info: 'border-info-40 bg-info-10 text-info-50',
-  neutral: 'border-neutral-40 bg-neutral-10 text-neutral-70',
+  info: 'border-info-40/60 bg-info-10 text-info-50',
+  neutral: 'border-neutral-30 bg-neutral-10/60 text-neutral-70',
 } as const;
 
 function MetaBadge({
@@ -52,7 +58,7 @@ function MetaBadge({
   return (
     <span
       className={cn(
-        'inline-flex h-6 items-center rounded-md border px-2 text-caption',
+        'inline-flex h-6 items-center rounded-full border px-2.5 text-[11px] font-medium',
         badgeTones[tone],
       )}
     >
@@ -61,35 +67,64 @@ function MetaBadge({
   );
 }
 
+function StackedVoterAvatar({
+  voter,
+  cachedAvatarUrl,
+}: {
+  voter: PollVoter;
+  cachedAvatarUrl?: string;
+}) {
+  const { data: resolvedUrl } = useAttachmentUrl(
+    cachedAvatarUrl ? null : voter.avatarAttachmentId,
+  );
+  const fallbackUrl = voter.avatarAttachmentId
+    ? getAttachmentDownloadUrl(voter.avatarAttachmentId)
+    : undefined;
+
+  return (
+    <UserAvatar
+      name={voter.name}
+      avatarUrl={cachedAvatarUrl ?? resolvedUrl}
+      fallbackAvatarUrl={fallbackUrl}
+      size="md"
+      className="size-8 shrink-0 bg-primary-50 text-[11px] text-white ring-2 ring-white"
+    />
+  );
+}
+
 function ActionRow({
-  icon: Icon,
+  leading,
   title,
   description,
+  badge,
   onClick,
 }: {
-  icon: ComponentType<{ className?: string }>;
+  leading: ReactNode;
   title: string;
   description: string;
+  badge?: string;
   onClick: () => void;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="flex w-full items-center gap-3 rounded-xl border border-neutral-20 p-3 text-start outline-hidden transition-colors hover:bg-primary-10/50 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none"
+      className="flex w-full cursor-pointer items-center gap-3 rounded-xl border border-neutral-20/80 bg-white p-3 text-start outline-hidden transition-colors hover:bg-neutral-10/60 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none"
     >
-      <span
-        aria-hidden="true"
-        className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary-10 text-primary-70"
-      >
-        <Icon className="size-5" />
+      <span className="shrink-0">{leading}</span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="text-[13px] font-bold text-neutral-90">{title}</span>
+        <span className="text-[11px] leading-4 text-neutral-60">
+          {description}
+        </span>
       </span>
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="text-button-sm font-bold">{title}</span>
-        <span className="text-caption text-neutral-60">{description}</span>
-      </span>
-      <ArrowLeft
-        className="size-5 shrink-0 text-primary-70"
+      {badge && (
+        <span className="shrink-0 rounded-full bg-accent-10 px-2 py-0.5 text-[11px] font-semibold text-accent-70">
+          {badge}
+        </span>
+      )}
+      <ChevronLeft
+        className="size-4.5 shrink-0 text-neutral-50"
         aria-hidden="true"
       />
     </button>
@@ -155,6 +190,39 @@ export function PollDetailsView({
   const deletePoll = useDeletePoll(groupId);
   const [confirming, setConfirming] = useState<'close' | 'delete' | null>(null);
 
+  const shouldLoadVoters = !poll.isAnonymous && poll.totalVoters > 0;
+  const { members: groupMembers } = useGroupMembersCache(groupId);
+  const { data: votersGroups } = useQuery({
+    ...pollVotersQueryOptions(groupId, poll.id),
+    enabled: shouldLoadVoters,
+  });
+
+  const avatarByAttachmentId = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const member of groupMembers) {
+      if (member.avatarAttachmentId && member.avatarUrl) {
+        map.set(member.avatarAttachmentId, member.avatarUrl);
+      }
+    }
+    return map;
+  }, [groupMembers]);
+
+  const uniqueVoters = useMemo(() => {
+    if (!votersGroups) return [];
+    const seen = new Set<string>();
+    const list: PollVoter[] = [];
+    for (const group of votersGroups) {
+      for (const voter of group.voters) {
+        const key = voter.id;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        list.push(voter);
+        if (list.length >= 3) return list;
+      }
+    }
+    return list;
+  }, [votersGroups]);
+
   const isActive = poll.status === 'active';
   const isVotable = isPollVotable(poll);
   const canConvert = isOwner && isVotable;
@@ -201,20 +269,23 @@ export function PollDetailsView({
         }
       />
 
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 sm:p-5">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-caption text-neutral-70">
-          <span className="flex items-center gap-1.5">
-            <Users className="size-4" aria-hidden="true" />
+      <div className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto p-4 sm:p-5">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-neutral-60">
+          <span className="flex items-center gap-1.5 tabular-nums">
+            <Users className="size-4 text-neutral-50" aria-hidden="true" />
             {formatNumber(poll.totalVoters)} رأی
           </span>
-          <span className="flex items-center gap-1.5">
-            <CalendarCheck className="size-4" aria-hidden="true" />
+          <span className="flex items-center gap-1.5 tabular-nums">
+            <CalendarCheck
+              className="size-4 text-neutral-50"
+              aria-hidden="true"
+            />
             <span className="sr-only">
               {isActive ? 'تاریخ ایجاد:' : 'از ایجاد تا پایان:'}
             </span>
             {formatPollPeriod(poll.createdAt, poll.closedAt)}
           </span>
-          <span className="ms-auto flex items-center gap-2">
+          <span className="ms-auto flex flex-wrap items-center gap-1.5">
             <PollVisibilityBadge isAnonymous={poll.isAnonymous} />
             {poll.allowMultiple && (
               <MetaBadge tone="neutral">چندگزینه‌ای</MetaBadge>
@@ -227,11 +298,11 @@ export function PollDetailsView({
 
         <section
           aria-labelledby={questionId}
-          className="rounded-xl border border-primary-20 bg-primary-10/60 p-3"
+          className="rounded-xl border border-neutral-20/80 bg-neutral-10/35 p-3.5"
         >
           <h3
             id={questionId}
-            className="border-b border-primary-20 pb-3 text-button-sm font-bold text-primary-80"
+            className="text-[15px] font-bold text-neutral-90"
           >
             {poll.title}
           </h3>
@@ -251,7 +322,7 @@ export function PollDetailsView({
             ))}
           </ul>
           {poll.allowMultiple && (
-            <p className="mt-3 text-caption text-neutral-60">
+            <p className="mt-3 text-[11px] leading-5 text-neutral-60">
               درصد هر گزینه نسبت به تعداد رأی‌دهندگان است و مجموع درصدها
               می‌تواند بیشتر از ۱۰۰ شود.
             </p>
@@ -261,10 +332,10 @@ export function PollDetailsView({
               <Button
                 type="button"
                 variant="ghost"
-                startIcon={<Undo2 className="size-4" />}
+                startIcon={<Undo2 className="size-3.5" />}
                 disabled={vote.isPending}
                 onClick={() => vote.mutate({ pollId: poll.id, optionIds: [] })}
-                className="text-neutral-70"
+                className="h-8 px-2 text-xs text-neutral-60 hover:text-neutral-80"
               >
                 پس‌گرفتن همه‌ی رأی‌ها
               </Button>
@@ -275,7 +346,30 @@ export function PollDetailsView({
         {/* Anonymous polls never reveal who voted, so there is nothing to open. */}
         {!poll.isAnonymous && (
           <ActionRow
-            icon={Users}
+            leading={
+              uniqueVoters.length > 0 ? (
+                <span className="flex items-center -space-x-2.5 space-x-reverse">
+                  {uniqueVoters.map((voter) => (
+                    <StackedVoterAvatar
+                      key={voter.id}
+                      voter={voter}
+                      cachedAvatarUrl={
+                        voter.avatarAttachmentId
+                          ? avatarByAttachmentId.get(voter.avatarAttachmentId)
+                          : undefined
+                      }
+                    />
+                  ))}
+                </span>
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="grid size-10 shrink-0 place-items-center rounded-full bg-neutral-10 text-primary-70"
+                >
+                  <Users className="size-5" />
+                </span>
+              )
+            }
             title="مشاهده رأی‌دهندگان"
             description="چه کسانی به هر گزینه رأی داده‌اند"
             onClick={onShowVoters}
@@ -285,22 +379,35 @@ export function PollDetailsView({
         {/* Only the creator of an open poll can hand its result over to a lottery. */}
         {canConvert && (
           <ActionRow
-            icon={LoaderPinwheel}
+            leading={
+              <span
+                aria-hidden="true"
+                className="grid size-13 shrink-0 place-items-center overflow-hidden rounded-xl"
+              >
+                <img
+                  src={emptyWheelImg}
+                  alt=""
+                  className="size-full scale-150 object-cover"
+                />
+              </span>
+            }
             title="تبدیل به قرعه‌کشی"
             description="انتخاب برنده بین گزینه‌ها؛ پس از ساخت قرعه‌کشی نظرسنجی بسته می‌شود"
+            badge="ویژه"
             onClick={convertToLottery}
           />
         )}
       </div>
 
       {isOwner && !poll.isFrozen && (
-        <footer className="flex items-center gap-3 border-t border-neutral-20 p-4">
+        <footer className="flex shrink-0 items-center gap-2.5 border-t border-neutral-10 bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {isActive && (
             <Button
               type="button"
               size="lg"
-              className="flex-1"
-              endIcon={<CheckSquare className="size-5" />}
+              radius="lg"
+              className="h-10.5 flex-1 bg-primary-60 text-[13px] font-semibold text-white hover:bg-primary-70"
+              startIcon={<CheckSquare className="size-4.5" />}
               onClick={() => setConfirming('close')}
             >
               پایان نظرسنجی
@@ -310,10 +417,11 @@ export function PollDetailsView({
             type="button"
             variant="outline"
             size="lg"
-            endIcon={<Trash2 className="size-5" />}
+            radius="lg"
+            startIcon={<Trash2 className="size-4" />}
             onClick={() => setConfirming('delete')}
             className={cn(
-              'border-danger-50 text-danger-50 hover:bg-danger-10 active:bg-danger-20',
+              'h-10.5 border-danger-40 text-[13px] font-semibold text-danger-50 hover:bg-danger-10 active:bg-danger-20',
               !isActive && 'flex-1',
             )}
           >

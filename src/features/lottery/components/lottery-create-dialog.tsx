@@ -1,11 +1,16 @@
 import { useMemo } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { LoaderPinwheel, Plus } from 'lucide-react';
+import { LoaderPinwheel, Plus, X } from 'lucide-react';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
-import { DialogTitleBar } from '@/components/custom/dialog-title-bar';
-import { TextField } from '@/components/custom/text-field';
+import { FormField } from '@/components/custom/form-field';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import {
   LOTTERY_MAX_OPTIONS,
   LOTTERY_TITLE_MAX_LENGTH,
@@ -166,14 +171,40 @@ export function LotteryCreateDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent>
-        <DialogTitleBar
-          icon={<LoaderPinwheel className="size-6" />}
-          title="قرعه‌کشی جدید"
-          description="گزینه‌ها و نوع قرعه‌کشی را تنظیم کنید"
-          tone="primary"
-          onClose={() => handleOpenChange(false)}
+      <DialogContent className="top-auto right-0 bottom-0 left-0 max-h-[92dvh] w-full max-w-none translate-x-0 translate-y-0 rounded-t-3xl rounded-b-none data-ending-style:translate-y-full data-ending-style:scale-100 data-ending-style:opacity-100 data-starting-style:translate-y-full data-starting-style:scale-100 data-starting-style:opacity-100 md:top-1/2 md:right-auto md:bottom-auto md:left-1/2 md:max-h-[calc(100dvh-2rem)] md:w-[calc(100%-2rem)] md:max-w-lg md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-3xl md:data-ending-style:-translate-y-1/2 md:data-ending-style:scale-95 md:data-ending-style:opacity-0 md:data-starting-style:-translate-y-1/2 md:data-starting-style:scale-95 md:data-starting-style:opacity-0">
+        <div
+          aria-hidden="true"
+          className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-neutral-30/90 md:hidden"
         />
+        <header className="flex items-center justify-between gap-3 border-b border-neutral-10 bg-background px-4 py-2.5 md:px-5 md:py-3.5">
+          <div className="flex min-w-0 items-center gap-2.5 md:gap-3">
+            <span
+              aria-hidden="true"
+              className="grid size-9 shrink-0 place-items-center text-primary-70 md:size-10"
+            >
+              <LoaderPinwheel className="size-5" />
+            </span>
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <DialogTitle className="text-sm font-bold text-primary-80 md:text-heading-5">
+                قرعه‌کشی جدید
+              </DialogTitle>
+              <DialogDescription className="truncate text-[11px] text-neutral-60 md:text-caption">
+                گزینه‌ها و نوع قرعه‌کشی را تنظیم کنید
+              </DialogDescription>
+            </div>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon-md"
+            radius="md"
+            aria-label="بستن"
+            onClick={() => handleOpenChange(false)}
+            className="size-8.5 shrink-0 rounded-lg border-neutral-20 bg-background text-neutral-70 hover:bg-neutral-10 md:size-9"
+          >
+            <X className="size-4.5 md:size-5" />
+          </Button>
+        </header>
 
         <form
           noValidate
@@ -188,18 +219,30 @@ export function LotteryCreateDialog({
             }
             void handleSubmit(onSubmit)(event);
           }}
-          className="flex flex-col"
+          className="flex min-h-0 flex-1 flex-col"
         >
-          <div className="flex max-h-[60dvh] flex-col gap-5 overflow-y-auto p-4 sm:p-5">
-            <TextField
-              label="عنوان قرعه‌کشی"
-              autoComplete="off"
-              maxLength={LOTTERY_TITLE_MAX_LENGTH}
-              error={errors.title?.message}
-              {...register('title')}
-            />
+          <div className="flex flex-col divide-y divide-neutral-10 overflow-y-auto px-4 md:px-5">
+            <div className="py-3.5 md:py-4">
+              <FormField
+                label="عنوان قرعه‌کشی"
+                error={errors.title?.message}
+                className="[&_label]:mb-2 [&_label]:text-[13px] [&_label]:font-bold [&_label]:text-primary-80 md:[&_label]:text-heading-mobile-6"
+              >
+                <Input
+                  autoComplete="off"
+                  maxLength={LOTTERY_TITLE_MAX_LENGTH}
+                  placeholder="مثلاً: قرعه‌کشی شام امشب"
+                  className="h-10.5 rounded-lg px-3 text-[13px] md:text-sm"
+                  {...register('title')}
+                />
+              </FormField>
+            </div>
 
-            <div className="border-t pt-5">
+            <div className="py-3.5 md:py-4">
+              <CreateCustomOption onAdd={addCustomOption} />
+            </div>
+
+            <div className="py-3.5 md:py-4">
               <CreateMembersPicker
                 members={members}
                 status={membersStatus}
@@ -211,15 +254,11 @@ export function LotteryCreateDialog({
               />
             </div>
 
-            <div className="border-t pt-5">
-              <CreateCustomOption onAdd={addCustomOption} />
-            </div>
-
-            <div className="border-t pt-5">
+            <div className="py-3.5 md:py-4">
               <CreateModeSwitch value={mode} onChange={changeMode} />
             </div>
 
-            <div className="border-t pt-5">
+            <div className="py-3.5 md:py-4">
               <CreateOptionsList
                 mode={mode}
                 rows={rows}
@@ -231,16 +270,23 @@ export function LotteryCreateDialog({
             </div>
           </div>
 
-          <footer className="flex gap-2 border-t p-4">
+          <footer className="flex items-center gap-2.5 border-t border-neutral-20 bg-background px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:gap-3 md:p-4">
             <Button
               type="submit"
-              className="flex-1"
+              size="lg"
+              className="h-10.5 flex-1 text-[13px] font-bold md:text-button-lg"
               disabled={createLottery.isPending}
               endIcon={<Plus className="size-4" />}
             >
               {createLottery.isPending ? 'در حال ساخت…' : 'افزودن قرعه‌کشی'}
             </Button>
-            <Button variant="outline" onClick={() => handleOpenChange(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              className="h-10.5 px-4 text-[13px] font-bold md:px-5 md:text-button-lg"
+              onClick={() => handleOpenChange(false)}
+            >
               انصراف
             </Button>
           </footer>

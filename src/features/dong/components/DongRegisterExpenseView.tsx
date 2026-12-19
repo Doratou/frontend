@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { MotionConfig, useReducedMotion } from 'motion/react';
-import { ArrowRight, X } from 'lucide-react';
+import { Receipt, X } from 'lucide-react';
 import { ConfirmDialog } from '@/components/custom/confirm-dialog';
 import { toast } from '@/components/custom/toast';
 import { useMediaQuery } from '@/hooks/use-media-query';
@@ -548,29 +548,24 @@ export const DongRegisterExpenseView: React.FC<
         onSubmit={handleSubmit}
         className="flex flex-col gap-5 sm:gap-6"
       >
-        {/* Top Bar with Header & Mobile Step Back + Exit Button */}
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-2.5">
-            {mobileStep > 1 && (
-              <button
-                type="button"
-                onClick={() => setMobileStep((s) => (s === 3 ? 2 : 1))}
-                aria-label="مرحله قبل"
-                title="مرحله قبل"
-                className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-secondary-20 bg-secondary-10/60 text-primary-80 shadow-2xs transition-colors hover:bg-secondary-10 focus-visible:outline-2 focus-visible:outline-ring sm:hidden"
-              >
-                <ArrowRight className="size-4.5" />
-              </button>
-            )}
-            <div className="min-w-0">
-              <h2 className="truncate text-heading-5 font-bold text-primary-80">
+        {/* Top Bar matching minimal white header */}
+        <header className="-mx-4 -mt-4 flex shrink-0 items-center justify-between gap-3 border-b border-neutral-20 bg-white px-4 py-3.5 sm:mx-0 sm:mt-0 sm:rounded-2xl sm:border sm:border-neutral-20/80 sm:px-5 sm:py-4">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+            <span
+              aria-hidden="true"
+              className="grid size-10 shrink-0 place-items-center rounded-xl bg-secondary-10 text-secondary-70 sm:size-11"
+            >
+              <Receipt className="size-5" />
+            </span>
+            <div className="flex min-w-0 flex-col gap-0.5 text-start">
+              <h2 className="truncate text-heading-5 font-bold text-neutral-80">
                 {isEditMode ? 'ویرایش هزینه' : 'ثبت هزینه‌ی جدید'}
               </h2>
-              <span className="mt-0.5 block truncate text-caption text-neutral-60">
+              <p className="truncate text-caption text-neutral-60">
                 {isEditMode
                   ? 'عنوان، مبلغ، توضیحات یا نحوهٔ تقسیم این هزینه را اصلاح کنید'
                   : 'فاکتور، اعضای مشمول و روش تقسیم هزینه را مشخص کنید'}
-              </span>
+              </p>
             </div>
           </div>
 
@@ -579,11 +574,11 @@ export const DongRegisterExpenseView: React.FC<
             onClick={handleRequestBack}
             aria-label="بستن و بازگشت"
             title="بستن و بازگشت"
-            className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-neutral-30 bg-white text-primary-80 shadow-xs transition-colors hover:border-danger-30 hover:bg-danger-10 hover:text-danger-50 focus-visible:outline-2 focus-visible:outline-ring sm:size-10"
+            className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-neutral-20 bg-background text-neutral-60 transition-colors hover:border-danger-30 hover:bg-danger-10 hover:text-danger-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-60 active:scale-95"
           >
-            <X className="size-5" />
+            <X className="size-4.5 stroke-[2.2]" />
           </button>
-        </div>
+        </header>
 
         {isDesktop ? (
           <DesktopExpenseSections

@@ -20,7 +20,7 @@ export const DongModalHeader: React.FC<DongModalHeaderProps> = ({
   onClose,
 }) => {
   return (
-    <header className="flex shrink-0 items-center justify-between gap-3 border-b border-secondary-20/80 bg-secondary-10 px-4 py-3.5 sm:px-5 sm:py-4">
+    <header className="flex shrink-0 items-center justify-between gap-3 border-b border-neutral-20 bg-white px-4 py-3.5 sm:px-5 sm:py-4">
       <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
         {onBack ? (
           <button
@@ -28,20 +28,20 @@ export const DongModalHeader: React.FC<DongModalHeaderProps> = ({
             onClick={onBack}
             aria-label={backLabel}
             title={backLabel}
-            className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-secondary-20 bg-card/95 text-primary-80 shadow-2xs transition-colors hover:border-secondary-50 hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-95"
+            className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-neutral-20 bg-background text-neutral-70 transition-colors hover:bg-neutral-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-60 active:scale-95"
           >
             <ChevronRight className="size-5 stroke-[2.2]" />
           </button>
         ) : (
           <span
             aria-hidden="true"
-            className="grid size-10 shrink-0 place-items-center rounded-xl bg-secondary-70 text-white shadow-xs sm:size-11"
+            className="grid size-10 shrink-0 place-items-center rounded-xl bg-secondary-10 text-secondary-70 sm:size-11"
           >
             {icon}
           </span>
         )}
-        <div className="flex min-w-0 flex-col text-start">
-          <DialogTitle className="truncate text-heading-5 font-bold text-primary-80">
+        <div className="flex min-w-0 flex-col gap-0.5 text-start">
+          <DialogTitle className="truncate text-heading-5 font-bold text-neutral-80">
             {title}
           </DialogTitle>
           {description && (
@@ -56,7 +56,7 @@ export const DongModalHeader: React.FC<DongModalHeaderProps> = ({
         type="button"
         onClick={onClose}
         aria-label="بستن"
-        className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-secondary-20 bg-card/95 text-neutral-60 shadow-2xs transition-colors hover:border-danger-30 hover:bg-danger-10 hover:text-danger-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-95 sm:size-9"
+        className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-neutral-20 bg-background text-neutral-60 transition-colors hover:border-danger-30 hover:bg-danger-10 hover:text-danger-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-60 active:scale-95"
       >
         <X className="size-4.5 stroke-[2.2]" />
       </button>

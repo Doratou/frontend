@@ -1,13 +1,12 @@
-import { Trash2 } from 'lucide-react';
+import { Copy } from 'lucide-react';
 import type { FieldErrors, UseFormRegister } from 'react-hook-form';
-import { Button } from '@/components/ui/button';
+import { DeleteIconButton } from '@/components/custom/delete-icon-button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { formatNumber } from '@/utils/format';
 import { LOTTERY_WEIGHT_TOTAL } from '@/features/lottery/config';
 import { summarizeWeights } from '@/features/lottery/utils';
 import { OptionAvatar } from '@/features/lottery/components/option-avatar';
-import { ValueChip } from '@/features/lottery/components/lottery-badges';
 import type { CreateLotteryFormValues } from '@/features/lottery/schemas';
 import type { LotteryMember, LotteryMode } from '@/features/lottery/types';
 
@@ -54,35 +53,37 @@ export function CreateOptionsList({
   const listError = errors.options?.message ?? errors.options?.root?.message;
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <h3 className="text-heading-mobile-6">گزینه‌ها</h3>
-          <ValueChip>{formatNumber(rows.length)} گزینه</ValueChip>
-          {isWeighted && (
-            <span
-              className={cn(
-                'inline-flex items-center rounded-md border px-2 py-0.5 text-caption',
-                isTotalBadgeValid
-                  ? 'border-success/40 bg-success/10 text-success'
-                  : 'border-destructive/40 bg-destructive/10 text-destructive',
-              )}
-            >
-              مجموع شانس: {formatNumber(total)}٪
-            </span>
-          )}
+    <div className="flex flex-col gap-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5">
+          <h3 className="text-[13px] font-bold text-primary-80 md:text-heading-mobile-6">
+            گزینه‌های انتخاب شده
+          </h3>
+          <span className="text-xs text-neutral-60 md:text-caption">
+            ({formatNumber(rows.length)} گزینه)
+          </span>
         </div>
-        <p className="text-caption text-muted-foreground">
-          {isWeighted
-            ? 'سهم گزینه‌ها را به درصد وارد کنید؛ درصد گزینه‌ی آخر خودکار از باقی‌مانده حساب می‌شود'
-            : 'در حالت شانس برابر، سهم همه‌ی گزینه‌ها یکسان است'}
-        </p>
+        {isWeighted && rows.length > 0 && (
+          <span
+            className={cn(
+              'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium',
+              isTotalBadgeValid
+                ? 'border-success/40 bg-success/10 text-success'
+                : 'border-destructive/40 bg-destructive/10 text-destructive',
+            )}
+          >
+            مجموع شانس: {formatNumber(total)}٪
+          </span>
+        )}
       </div>
 
       {rows.length === 0 ? (
-        <p className="rounded-xl border border-dashed p-4 text-center text-paragraph-sm text-muted-foreground">
-          هنوز گزینه‌ای اضافه نشده است.
-        </p>
+        <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-neutral-20 bg-neutral-10/35 px-4 py-6 text-center">
+          <Copy className="size-6 text-neutral-40" aria-hidden="true" />
+          <p className="text-[13px] text-neutral-60">
+            هنوز گزینه‌ای انتخاب نشده است
+          </p>
+        </div>
       ) : (
         <ul className="flex flex-col gap-2">
           {rows.map((row) => {
@@ -91,13 +92,19 @@ export function CreateOptionsList({
             const isAuto = isWeighted && row.index === lastIndex;
             return (
               <li key={row.key} className="flex flex-col gap-1">
-                <div className="flex items-center gap-3 rounded-xl border p-2">
-                  {row.member && <OptionAvatar member={row.member} size="xs" />}
-                  <span className="min-w-0 flex-1 truncate text-paragraph-sm">
+                <div className="flex items-center gap-2.5 rounded-xl border border-neutral-20 bg-background p-2.5">
+                  {row.member && (
+                    <OptionAvatar
+                      member={row.member}
+                      size="xs"
+                      className="size-6.5 text-[11px] md:size-6 md:text-caption"
+                    />
+                  )}
+                  <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-primary-80 md:text-paragraph-sm">
                     {row.label}
                   </span>
                   {isWeighted && (
-                    <div className="relative w-24 shrink-0">
+                    <div className="relative w-22 shrink-0 md:w-24">
                       {isAuto ? (
                         <Input
                           readOnly
@@ -106,7 +113,7 @@ export function CreateOptionsList({
                           title="باقی‌مانده‌ی درصد گزینه‌های دیگر"
                           aria-label={`درصد ${row.label} (محاسبه‌ی خودکار)`}
                           aria-invalid={rowError ? true : undefined}
-                          className="h-9 bg-muted ps-2 pe-7 text-center text-muted-foreground"
+                          className="h-9 bg-muted ps-2 pe-6 text-center text-[13px] text-muted-foreground md:pe-7"
                         />
                       ) : (
                         <Input
@@ -117,7 +124,7 @@ export function CreateOptionsList({
                           step={1}
                           aria-label={`درصد ${row.label}`}
                           aria-invalid={rowError ? true : undefined}
-                          className="h-9 ps-2 pe-7 text-center"
+                          className="h-9 ps-2 pe-6 text-center text-[13px] md:pe-7"
                           {...register(`options.${row.index}.weight`, {
                             valueAsNumber: true,
                           })}
@@ -125,25 +132,20 @@ export function CreateOptionsList({
                       )}
                       <span
                         aria-hidden="true"
-                        className="pointer-events-none absolute inset-y-0 inset-e-3 grid place-items-center text-caption text-muted-foreground"
+                        className="pointer-events-none absolute inset-y-0 inset-e-2.5 grid place-items-center text-xs text-muted-foreground md:inset-e-3 md:text-caption"
                       >
                         ٪
                       </span>
                     </div>
                   )}
-                  <Button
-                    variant="outline"
-                    size="icon-md"
-                    radius="md"
+                  <DeleteIconButton
                     aria-label={`حذف ${row.label}`}
-                    className="shrink-0"
+                    className="size-9"
                     onClick={() => onRemove(row.index)}
-                  >
-                    <Trash2 className="size-4" />
-                  </Button>
+                  />
                 </div>
                 {rowError && (
-                  <p role="alert" className="text-caption text-destructive">
+                  <p role="alert" className="text-xs text-destructive">
                     {rowError}
                   </p>
                 )}
@@ -154,7 +156,7 @@ export function CreateOptionsList({
       )}
 
       {listError && (
-        <p role="alert" className="text-caption text-destructive">
+        <p role="alert" className="text-xs text-destructive">
           {listError}
         </p>
       )}

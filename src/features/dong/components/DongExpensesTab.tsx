@@ -1,4 +1,4 @@
-import { Check, Plus, Tag } from 'lucide-react';
+import { Plus, Receipt, Tag } from 'lucide-react';
 import { SegmentedSwitch } from '@/components/custom/segmented-switch';
 import { UserAvatar } from '@/components/custom/user-avatar';
 import { formatNumber, toPersianDigits } from '@/utils/format';
@@ -58,13 +58,25 @@ export function DongExpensesTab({
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
       {/* Mobile Compact Contextual Action Header (< sm) */}
-      <div className="flex items-center justify-between gap-2 rounded-2xl border border-secondary-20/80 bg-secondary-10/55 px-3.5 py-2.5 sm:hidden">
-        <div className="min-w-0">
-          <h2 className="text-sm font-bold text-primary-80">هزینه‌های اکیپ</h2>
-          <span className="block text-[11px] font-medium text-neutral-60 tabular-nums">
-            {toPersianDigits(totalCount ?? expenses.length)} هزینه • سهم من{' '}
-            {formatNumber(myShareTotal)} ت
-          </span>
+      <div className="flex items-end justify-between gap-3 rounded-2xl bg-linear-to-r from-[#005249] to-[#018576] px-4 py-3.5 text-white shadow-md sm:hidden">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <div className="flex items-center gap-2">
+            <h2 className="truncate text-sm font-bold text-white">
+              هزینه‌های اکیپ
+            </h2>
+            <span className="shrink-0 rounded-md bg-white/15 px-2 py-0.5 text-[11px] font-medium text-white/90 tabular-nums">
+              {toPersianDigits(totalCount ?? expenses.length)} مورد
+            </span>
+          </div>
+          <div className="flex flex-col">
+            <span className="text-[11px] text-white/80">سهم شما:</span>
+            <p className="flex items-baseline gap-1 text-white">
+              <span className="text-lg font-extrabold tabular-nums">
+                {formatNumber(myShareTotal)}
+              </span>
+              <span className="text-xs font-bold text-white/90">تومان</span>
+            </p>
+          </div>
         </div>
         <button
           type="button"
@@ -134,27 +146,31 @@ export function DongExpensesTab({
       </div>
 
       {/* Main Table Card */}
-      <div className="rounded-2xl border border-secondary-20/70 bg-white p-4 shadow-xs sm:p-6">
+      <div className="rounded-2xl border border-neutral-20/80 bg-white p-4 shadow-xs sm:p-6">
         {/* Header row with Title & Filter Pills */}
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-neutral-20/70 pb-4">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:border-b sm:border-neutral-20/70 sm:pb-4">
           {/* Title & Count Badge (RTL Start / Right) */}
-          <div className="flex items-center gap-2">
-            <div className="flex size-8 items-center justify-center rounded-xl bg-secondary-10 text-secondary-70">
-              <Tag className="size-4" />
+          <div className="flex items-center gap-2.5">
+            <div className="flex size-9 items-center justify-center rounded-full bg-neutral-10 text-neutral-60 sm:hidden">
+              <Receipt className="size-4.5" aria-hidden="true" />
             </div>
-            <h2 className="text-heading-6 font-bold text-primary-80">
+            <div className="hidden size-8 items-center justify-center rounded-xl bg-secondary-10 text-secondary-70 sm:flex">
+              <Tag className="size-4" aria-hidden="true" />
+            </div>
+            <h2 className="text-heading-6 font-bold text-neutral-80">
               لیست هزینه‌ها
             </h2>
-            <span className="rounded-full bg-secondary-10 px-2.5 py-0.5 text-[11px] font-bold text-secondary-80 tabular-nums">
-              {toPersianDigits(totalCount)} هزینه
+            <span className="text-xs font-medium text-neutral-60 tabular-nums sm:rounded-full sm:bg-secondary-10 sm:px-2.5 sm:py-0.5 sm:text-[11px] sm:font-bold sm:text-secondary-80">
+              <span className="sm:hidden">({toPersianDigits(totalCount)} هزینه)</span>
+              <span className="hidden sm:inline">{toPersianDigits(totalCount)} هزینه</span>
             </span>
           </div>
 
-          {/* Mobile Compact Pill Filters (< sm) */}
+          {/* Mobile Underline Tabs (< sm) */}
           <div
             role="radiogroup"
             aria-label="فیلتر هزینه‌ها"
-            className="flex w-full flex-nowrap items-center gap-1.5 sm:hidden"
+            className="flex w-full items-center justify-between gap-2 border-b border-neutral-20/80 sm:hidden"
           >
             {MOBILE_FILTER_OPTIONS.map((option) => {
               const isSelected = filter === option.id;
@@ -165,20 +181,13 @@ export function DongExpensesTab({
                   role="radio"
                   aria-checked={isSelected}
                   onClick={() => onFilterChange(option.id)}
-                  className={`inline-flex min-h-10 min-w-0 flex-auto cursor-pointer items-center justify-center gap-1 rounded-full border px-2 py-1.5 text-[11px] whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
+                  className={`-mb-px inline-flex min-h-9 shrink-0 cursor-pointer items-center justify-center border-b-2 px-1.5 pb-2 text-xs whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-secondary-60 ${
                     isSelected
-                      ? 'border-secondary-70 bg-secondary-70 font-bold text-white shadow-2xs'
-                      : 'border-neutral-20 bg-white font-medium text-primary-80 hover:bg-neutral-10/60'
+                      ? 'border-secondary-70 font-bold text-secondary-70'
+                      : 'border-transparent font-medium text-neutral-60 hover:text-neutral-80'
                   }`}
                 >
-                  {isSelected && (
-                    <Check
-                      className="size-3 shrink-0"
-                      strokeWidth={2.5}
-                      aria-hidden="true"
-                    />
-                  )}
-                  <span>{option.label}</span>
+                  {option.label}
                 </button>
               );
             })}

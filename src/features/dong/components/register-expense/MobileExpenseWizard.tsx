@@ -1,6 +1,6 @@
 import React from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Check, Users } from 'lucide-react';
+import { Calculator, Check, FileCheck, FilePenLine, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { LoadingButton } from '@/components/custom/loading-button';
 import { PersianDatePicker } from '@/components/custom/persian-picker';
@@ -10,6 +10,7 @@ import { TextareaField } from '@/components/custom/textarea-field';
 import { formatNumber, toEnglishDigits, toPersianDigits } from '@/utils/format';
 import { MAX_EXPENSE_TITLE_LENGTH } from '../../api/dong-api';
 import type { DongMember, ExpenseAttachment, SplitMethod } from '../../types';
+import { DongStepIndicator } from '../DongStepIndicator';
 import { PayerSelectionGrid } from '../PayerSelectionGrid';
 import { ExpenseAttachmentsBox } from './ExpenseAttachmentsBox';
 import {
@@ -120,37 +121,16 @@ export const MobileExpenseWizard: React.FC<MobileExpenseWizardProps> = ({
   return (
     <div className="flex flex-col gap-4 sm:hidden">
       {/* Step Indicator */}
-      <div className="grid grid-cols-3 gap-1.5 rounded-2xl border border-neutral-20/80 bg-neutral-10 p-1.5">
-        {(
-          [
-            { step: 1 as const, label: '۱. اطلاعات' },
-            { step: 2 as const, label: '۲. تقسیم' },
-            { step: 3 as const, label: '۳. بررسی و ثبت' },
-          ] as const
-        ).map((item) => {
-          const isCurrent = mobileStep === item.step;
-          const isDone = mobileStep > item.step;
-          return (
-            <button
-              key={item.step}
-              type="button"
-              onClick={() => {
-                if (isDone) onStepChange(item.step);
-              }}
-              className={`flex min-h-[38px] items-center justify-center gap-1 rounded-xl px-2 py-1.5 text-[11px] font-bold transition-colors ${
-                isCurrent
-                  ? 'bg-secondary-70 text-white shadow-2xs'
-                  : isDone
-                    ? 'cursor-pointer bg-secondary-10 text-secondary-80'
-                    : 'text-neutral-50'
-              }`}
-            >
-              {isDone && <Check className="size-3 shrink-0" />}
-              <span className="truncate">{item.label}</span>
-            </button>
-          );
-        })}
-      </div>
+      <DongStepIndicator
+        currentStep={mobileStep}
+        onStepClick={onStepChange}
+        className="-mx-4 -mt-4"
+        steps={[
+          { id: 1, label: 'اطلاعات', icon: FilePenLine },
+          { id: 2, label: 'تقسیم', icon: Calculator },
+          { id: 3, label: 'بررسی و ثبت', icon: FileCheck },
+        ]}
+      />
 
       <AnimatePresence mode="wait" initial={false}>
         {mobileStep === 1 && (
@@ -160,7 +140,7 @@ export const MobileExpenseWizard: React.FC<MobileExpenseWizardProps> = ({
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: 16 }}
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-            className="flex flex-col gap-4 rounded-2xl border border-secondary-20/70 bg-white p-4"
+            className="flex flex-col gap-4"
           >
             <TextField
               label="عنوان هزینه"
@@ -188,7 +168,7 @@ export const MobileExpenseWizard: React.FC<MobileExpenseWizardProps> = ({
                 );
                 onTotalAmountChange(raw);
               }}
-              className="font-bold text-primary-80 tabular-nums"
+              className="font-bold text-neutral-80 tabular-nums"
             />
 
             <PersianDatePicker
@@ -226,11 +206,11 @@ export const MobileExpenseWizard: React.FC<MobileExpenseWizardProps> = ({
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
             className="flex flex-col gap-4"
           >
-            <div className="rounded-2xl border border-secondary-20/70 bg-white p-4">
+            <div className="rounded-2xl border border-neutral-20/80 bg-white p-4">
               <div className="mb-3 flex items-center justify-between border-b border-neutral-20/70 pb-2.5">
                 <div className="flex items-center gap-2">
                   <Users className="size-4 text-secondary-70" />
-                  <h3 className="text-sm font-bold text-primary-80">
+                  <h3 className="text-sm font-bold text-neutral-80">
                     اعضای مشمول ({toPersianDigits(selectedMemberIds.length)})
                   </h3>
                 </div>
@@ -255,7 +235,7 @@ export const MobileExpenseWizard: React.FC<MobileExpenseWizardProps> = ({
                       onClick={() => onToggleMember(member.id)}
                       className={`flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-start transition-colors ${
                         isChecked
-                          ? 'border-secondary-60 bg-secondary-10/55 text-primary-80'
+                          ? 'border-secondary-60 bg-secondary-10/55 text-neutral-80'
                           : 'border-neutral-20 bg-white text-neutral-60'
                       }`}
                     >
@@ -277,9 +257,9 @@ export const MobileExpenseWizard: React.FC<MobileExpenseWizardProps> = ({
               </div>
             </div>
 
-            <div className="flex flex-col gap-3 rounded-2xl border border-secondary-20/70 bg-white p-4">
+            <div className="flex flex-col gap-3 rounded-2xl border border-neutral-20/80 bg-white p-4">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-primary-80">
+                <h3 className="text-sm font-bold text-neutral-80">
                   نحوه تقسیم
                 </h3>
                 <span className="text-xs font-bold text-secondary-70 tabular-nums">
@@ -329,7 +309,7 @@ export const MobileExpenseWizard: React.FC<MobileExpenseWizardProps> = ({
                             : 'grid grid-cols-[minmax(0,1fr)_auto_5.25rem] items-center gap-2'
                         }`}
                       >
-                        <span className="truncate text-xs font-bold text-primary-80">
+                        <span className="truncate text-xs font-bold text-neutral-80">
                           {member.name}
                         </span>
 
@@ -384,13 +364,13 @@ export const MobileExpenseWizard: React.FC<MobileExpenseWizardProps> = ({
             className="flex flex-col gap-4"
           >
             <div className="rounded-2xl border border-secondary-20/80 bg-secondary-10/35 p-4">
-              <h3 className="mb-3 text-sm font-bold text-primary-80">
+              <h3 className="mb-3 text-sm font-bold text-neutral-80">
                 خلاصه هزینه پیش از ثبت
               </h3>
               <div className="flex flex-col gap-2 text-xs">
                 <div className="flex justify-between">
                   <span className="text-neutral-60">عنوان:</span>
-                  <span className="font-bold text-primary-80">
+                  <span className="font-bold text-neutral-80">
                     {title.trim()}
                   </span>
                 </div>
@@ -402,13 +382,13 @@ export const MobileExpenseWizard: React.FC<MobileExpenseWizardProps> = ({
                 </div>
                 <div className="flex justify-between">
                   <span className="text-neutral-60">پرداخت‌کننده:</span>
-                  <span className="font-bold text-primary-80">
+                  <span className="font-bold text-neutral-80">
                     {members.find((m) => m.id === payerId)?.name ?? '—'}
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-neutral-60">اعضای مشمول:</span>
-                  <span className="font-bold text-primary-80 tabular-nums">
+                  <span className="font-bold text-neutral-80 tabular-nums">
                     {toPersianDigits(selectedMemberIds.length)} نفر
                   </span>
                 </div>

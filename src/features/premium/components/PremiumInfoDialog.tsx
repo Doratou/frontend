@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Cloud,
   CreditCard,
+  Crown,
   ShieldCheck,
   Sparkles,
   Users,
@@ -70,39 +71,46 @@ export function PremiumInfoDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="inset-x-0 top-auto bottom-0 max-h-[88dvh] w-full max-w-full translate-x-0 translate-y-0 rounded-t-2xl rounded-b-none border border-neutral-20 bg-white p-0 shadow-xl transition-[opacity,transform] duration-200 data-ending-style:translate-y-4 data-starting-style:translate-y-4 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:max-h-[85dvh] sm:w-[calc(100%-2rem)] sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:data-ending-style:translate-y-0 sm:data-starting-style:translate-y-0">
+      <DialogContent className="inset-x-0 top-auto bottom-0 max-h-[88dvh] w-full max-w-full translate-x-0 translate-y-0 rounded-t-3xl rounded-b-none border-0 bg-white p-0 shadow-xl data-ending-style:translate-y-full data-ending-style:scale-100 data-ending-style:opacity-100 data-starting-style:translate-y-full data-starting-style:scale-100 data-starting-style:opacity-100 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:max-h-[85dvh] sm:w-[calc(100%-2rem)] sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:border sm:border-neutral-20 sm:data-ending-style:-translate-y-1/2 sm:data-ending-style:scale-95 sm:data-ending-style:opacity-0 sm:data-starting-style:-translate-y-1/2 sm:data-starting-style:scale-95 sm:data-starting-style:opacity-0">
         <div dir="rtl" className="flex max-h-[88dvh] flex-col overflow-hidden">
-          {/* Top Handle + Compact Clean Header */}
-          <div className="relative flex flex-col items-center bg-linear-to-b from-[#fff8ec] to-white px-4 pt-3 pb-3 text-center">
-            <span
-              aria-hidden="true"
-              className="mb-2.5 h-1 w-10 rounded-full bg-neutral-30 sm:hidden"
-            />
-
+          {/* Top Handle + Minimal White Header */}
+          <div
+            aria-hidden="true"
+            className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-neutral-30/90 sm:hidden"
+          />
+          <header className="flex items-center justify-between gap-3 border-b border-neutral-10 bg-white px-4 py-2.5 sm:px-5 sm:py-3.5">
+            <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+              <span
+                aria-hidden="true"
+                className="grid size-9 shrink-0 place-items-center text-accent-70 sm:size-10"
+              >
+                <Crown className="size-5" />
+              </span>
+              <div className="flex min-w-0 flex-col gap-0.5 text-right">
+                <div className="flex items-center gap-2">
+                  <DialogTitle className="text-sm font-bold text-accent-80 sm:text-heading-5">
+                    راهنمای پریمیوم اکیپ
+                  </DialogTitle>
+                  {isPremiumActive && (
+                    <span className="rounded-full border border-[#14b8a6]/40 bg-[#ecfdf5] px-2 py-0.5 text-[10.5px] font-semibold text-[#018576]">
+                      فعال
+                    </span>
+                  )}
+                </div>
+                <p className="truncate text-[11px] text-neutral-60 sm:text-caption">
+                  امکانات، نحوه پرداخت و قوانین اشتراک
+                </p>
+              </div>
+            </div>
             <button
               type="button"
               onClick={handleClose}
               aria-label="بستن"
-              className="hover:text-neutral-90 absolute top-3.5 left-3.5 flex size-8 cursor-pointer items-center justify-center rounded-full text-neutral-60 transition-colors hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-60"
+              className="grid size-8.5 shrink-0 cursor-pointer place-items-center rounded-lg border border-accent-20 bg-accent-10/40 text-accent-70 transition-colors hover:border-accent-30 hover:bg-accent-10 hover:text-accent-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-50 sm:size-9"
             >
-              <X className="size-4.5" />
+              <X className="size-4.5 sm:size-5" />
             </button>
-
-            <div className="flex items-center justify-center gap-2">
-              <DialogTitle className="text-neutral-90 text-base font-bold">
-                راهنمای پریمیوم اکیپ
-              </DialogTitle>
-              {isPremiumActive && (
-                <span className="rounded-full border border-[#14b8a6]/40 bg-[#ecfdf5] px-2 py-0.5 text-[10.5px] font-bold text-[#018576]">
-                  فعال
-                </span>
-              )}
-            </div>
-
-            <p className="mt-0.5 text-xs text-neutral-60">
-              امکانات، نحوه پرداخت و قوانین اشتراک
-            </p>
-          </div>
+          </header>
 
           {/* Scrollable Body */}
           <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 pb-4">
