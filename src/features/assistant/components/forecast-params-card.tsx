@@ -124,11 +124,11 @@ export function ForecastParamsCard({
         <div className="flex items-center gap-2.5">
           <span
             aria-hidden="true"
-            className="grid size-8 shrink-0 place-items-center rounded-lg bg-secondary-10 text-secondary-70"
+            className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary-10 text-primary-70"
           >
             <CalendarCheck className="size-4.5" />
           </span>
-          <h2 className="text-heading-6 text-foreground">مشخصات پیش‌بینی</h2>
+          <h2 className="text-heading-6 text-primary-80">مشخصات پیش‌بینی</h2>
         </div>
 
         {/* Selected Location Summary */}
@@ -138,7 +138,9 @@ export function ForecastParamsCard({
               'flex items-center gap-3 rounded-xl border px-3 py-2.5 transition-colors',
               locationError
                 ? 'border-danger-40 bg-danger-10/40'
-                : 'border-secondary-20/70 bg-secondary-10/60',
+                : location
+                  ? 'border-secondary-60/40 bg-secondary-10/45'
+                  : 'border-neutral-20 bg-neutral-10/60',
             )}
           >
             <span
@@ -147,7 +149,9 @@ export function ForecastParamsCard({
                 'grid size-9 shrink-0 place-items-center rounded-lg',
                 locationError
                   ? 'bg-danger-20/60 text-danger-50'
-                  : 'bg-secondary-20/70 text-secondary-70',
+                  : location
+                    ? 'bg-secondary-20/70 text-secondary-70'
+                    : 'bg-neutral-20/70 text-neutral-60',
               )}
             >
               <Cloud className="size-4.5" />
@@ -201,9 +205,9 @@ export function ForecastParamsCard({
         {/* Max-day Info Banner */}
         <div
           role="note"
-          className="flex items-start gap-2.5 rounded-xl border border-warning-30/60 bg-warning-10 px-3 py-2.5 text-caption leading-relaxed text-warning-60"
+          className="flex items-start gap-2.5 rounded-xl border border-accent-30/60 bg-accent-10/70 px-3 py-2.5 text-caption leading-relaxed text-accent-80"
         >
-          <Info className="mt-0.5 size-4 shrink-0 text-warning-50" />
+          <Info className="mt-0.5 size-4 shrink-0 text-accent-60" />
           <p>
             پیش‌بینی فقط برای امروز تا {toPersianDigits(MAX_FORECAST_DAYS)} روز
             آینده امکان‌پذیر است و بازه‌ی انتخابی نباید از این محدوده بیرون

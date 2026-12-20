@@ -58,7 +58,7 @@ function priorityBadgeClass(priority: string): string {
     return 'border-danger-30/70 bg-danger-10 text-danger-50';
   }
   if (priority === 'پیشنهادی') {
-    return 'border-warning-30/70 bg-warning-10 text-warning-60';
+    return 'border-accent-30/70 bg-accent-10 text-accent-80';
   }
   return 'border-neutral-30 bg-neutral-10 text-neutral-60';
 }
@@ -263,35 +263,35 @@ export function SuggestionDetailsDialog({
           {/* Compact 4 Summary Pills */}
           {suggestion && (
             <div className="grid shrink-0 grid-cols-2 gap-2 sm:grid-cols-4">
-              <div className="rounded-xl border border-secondary-20/70 bg-secondary-10/55 px-2.5 py-1.5 text-center">
+              <div className="rounded-xl border border-neutral-20/80 bg-neutral-10/60 px-2.5 py-1.5 text-center">
                 <div className="text-label-sm text-neutral-50 sm:text-label-md">
                   مقصد
                 </div>
-                <div className="truncate text-caption font-bold text-foreground">
+                <div className="truncate text-caption font-bold text-primary-80">
                   {suggestion.cityName}
                 </div>
               </div>
-              <div className="rounded-xl border border-secondary-20/70 bg-secondary-10/55 px-2.5 py-1.5 text-center">
+              <div className="rounded-xl border border-neutral-20/80 bg-neutral-10/60 px-2.5 py-1.5 text-center">
                 <div className="text-label-sm text-neutral-50 sm:text-label-md">
                   بازه‌ی سفر
                 </div>
-                <div className="truncate text-caption font-bold text-foreground">
+                <div className="truncate text-caption font-bold text-primary-80">
                   {rangeLabel}
                 </div>
               </div>
-              <div className="rounded-xl border border-secondary-20/70 bg-secondary-10/55 px-2.5 py-1.5 text-center">
+              <div className="rounded-xl border border-neutral-20/80 bg-neutral-10/60 px-2.5 py-1.5 text-center">
                 <div className="text-label-sm text-neutral-50 sm:text-label-md">
                   تعداد نفرات
                 </div>
-                <div className="text-caption font-bold text-foreground">
+                <div className="text-caption font-bold text-primary-80">
                   {toPersianDigits(suggestion.peopleCount)} نفر
                 </div>
               </div>
-              <div className="rounded-xl border border-secondary-20/70 bg-secondary-10/55 px-2.5 py-1.5 text-center">
+              <div className="rounded-xl border border-neutral-20/80 bg-neutral-10/60 px-2.5 py-1.5 text-center">
                 <div className="text-label-sm text-neutral-50 sm:text-label-md">
                   ایجاد شده
                 </div>
-                <div className="truncate text-caption font-bold text-foreground">
+                <div className="truncate text-caption font-bold text-primary-80">
                   {formatJalaliCreatedAtWithTime(suggestion.createdAt)}
                 </div>
               </div>

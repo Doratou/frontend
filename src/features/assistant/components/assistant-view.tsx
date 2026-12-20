@@ -287,7 +287,7 @@ export function AssistantView() {
     <div className="flex flex-col gap-3 p-4 md:gap-4 md:p-4 xl:p-0">
       <GroupPageHeader title="همیار" logo={<Sparkles className="size-6" />} />
 
-      <div className="flex flex-col gap-4 md:rounded-2xl md:border md:border-secondary-60/30 md:bg-white md:p-5">
+      <div className="flex flex-col gap-4 md:rounded-3xl md:border md:border-secondary-60 md:p-6">
         {/* Tab Switcher */}
         <div className="-mx-4 -mt-2 sm:hidden">
           <UnderlineTabs
@@ -312,9 +312,9 @@ export function AssistantView() {
             {isNonOwnerMember && (
               <div
                 role="note"
-                className="flex items-start gap-2.5 rounded-xl border border-warning-30/60 bg-warning-10 px-3.5 py-2.5 text-caption text-warning-60"
+                className="flex items-start gap-2.5 rounded-xl border border-accent-30/60 bg-accent-10 px-3.5 py-2.5 text-caption text-accent-80"
               >
-                <Info className="mt-0.5 size-4 shrink-0 text-warning-50" />
+                <Info className="mt-0.5 size-4 shrink-0 text-accent-60" />
                 <p>
                   دریافت پیش‌بینی آب‌وهوا فقط برای مالک اکیپ فعال است؛ در تب
                   «چک‌لیست» می‌توانید پیشنهادهای ثبت‌شده‌ی سفر را مشاهده کنید.

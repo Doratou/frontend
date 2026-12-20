@@ -102,11 +102,11 @@ export function WeatherResults({
       >
         <span
           aria-hidden="true"
-          className="mb-3 grid size-12 place-items-center rounded-xl bg-secondary-20/70 text-secondary-70"
+          className="mb-3 grid size-12 place-items-center rounded-xl bg-primary-10 text-primary-70"
         >
           <Cloud className="size-6" />
         </span>
-        <h2 className="text-heading-6 text-foreground">
+        <h2 className="text-heading-6 text-primary-80">
           هنوز پیش‌بینی‌ای دریافت نشده
         </h2>
         <p className="mt-1.5 max-w-md text-caption leading-relaxed text-neutral-50">
@@ -191,11 +191,11 @@ export function WeatherResults({
             <div className="flex items-center gap-2.5">
               <span
                 aria-hidden="true"
-                className="grid size-8 shrink-0 place-items-center rounded-lg bg-secondary-10 text-secondary-70"
+                className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary-10 text-primary-70"
               >
                 <Cloud className="size-4.5" />
               </span>
-              <h2 className="text-heading-6 text-foreground">هوای فعلی</h2>
+              <h2 className="text-heading-6 text-primary-80">هوای فعلی</h2>
             </div>
             <span className="text-caption text-neutral-50">
               {current.localTime} · {current.dateLabel}
@@ -208,7 +208,7 @@ export function WeatherResults({
             <div className="flex flex-col items-center">
               <span
                 dir="ltr"
-                className="text-display-2 leading-tight font-bold text-foreground"
+                className="text-display-2 leading-tight font-bold text-primary-80"
               >
                 {formatPersianDecimal(current.temperature, 1)}°
               </span>
@@ -224,14 +224,14 @@ export function WeatherResults({
             {currentMetrics.map((metric) => (
               <div
                 key={metric.label}
-                className="flex flex-col items-center justify-center gap-1 rounded-xl border border-secondary-20/60 bg-secondary-10/55 px-3 py-3 text-center"
+                className="flex flex-col items-center justify-center gap-1 rounded-xl border border-neutral-20/80 bg-neutral-10/50 px-3 py-3 text-center"
               >
                 <span className="text-label-md text-neutral-50">
                   {metric.label}
                 </span>
                 <span
                   dir={metric.ltr ? 'ltr' : undefined}
-                  className="text-paragraph-sm font-bold text-foreground"
+                  className="text-paragraph-sm font-bold text-primary-80"
                 >
                   {metric.value}
                 </span>
@@ -253,7 +253,7 @@ export function WeatherResults({
               >
                 <CalendarCheck className="size-4.5" />
               </span>
-              <h2 className="text-heading-6 text-foreground">
+              <h2 className="text-heading-6 text-primary-80">
                 پیش‌بینی روزانه
               </h2>
             </div>
@@ -277,7 +277,7 @@ export function WeatherResults({
                 return (
                   <article
                     key={day.dateApi}
-                    className="flex flex-col gap-2.5 rounded-xl border border-secondary-20/70 bg-secondary-10/45 p-3.5"
+                    className="flex flex-col gap-2.5 rounded-xl border border-neutral-20/80 bg-background p-3.5"
                   >
                     {/* Day Header */}
                     <div className="flex items-start justify-between gap-2">
@@ -304,7 +304,7 @@ export function WeatherResults({
                     <div className="flex items-baseline gap-2">
                       <span
                         dir="ltr"
-                        className="text-heading-6 font-bold text-foreground"
+                        className="text-heading-6 font-bold text-primary-80"
                       >
                         {formatPersianDecimal(day.tempMax, 1)}°
                       </span>
