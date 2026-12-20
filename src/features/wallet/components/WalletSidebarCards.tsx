@@ -17,7 +17,7 @@ export function WalletTokenValueCard({
   return (
     <section
       aria-label="ارزش توکن"
-      className="relative isolate flex flex-col gap-5 overflow-hidden rounded-[24px] border border-primary-10 bg-gradient-to-br from-white via-white to-accent-10/70 p-5 sm:p-6"
+      className="relative isolate flex flex-col gap-2.5 overflow-hidden rounded-[20px] border border-primary-10 bg-gradient-to-br from-white via-white to-accent-10/70 p-3.5 sm:gap-5 sm:rounded-[24px] sm:p-6"
     >
       <span
         aria-hidden="true"
@@ -33,17 +33,17 @@ export function WalletTokenValueCard({
       />
 
       <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5 sm:gap-3">
           <span
             aria-hidden="true"
-            className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-white shadow-[0_2px_10px_rgba(58,53,135,0.12)] ring-4 ring-accent-10"
+            className="flex size-9 shrink-0 items-center justify-center rounded-2xl bg-white shadow-[0_2px_10px_rgba(58,53,135,0.12)] ring-4 ring-accent-10 sm:size-11"
           >
             <img
               src={coinIcon}
               alt=""
               width={24}
               height={24}
-              className="size-6 object-contain"
+              className="size-5 object-contain sm:size-6"
             />
           </span>
           <div>
@@ -67,7 +67,7 @@ export function WalletTokenValueCard({
       <div className="flex items-baseline gap-2">
         {tokenRateToman != null ? (
           <>
-            <span className="text-[38px] leading-none font-extrabold tracking-tight text-primary-80 tabular-nums">
+            <span className="text-[28px] leading-none font-extrabold tracking-tight text-primary-80 tabular-nums sm:text-[38px]">
               {formatNumber(tokenRateToman)}
             </span>
             <span className="text-body-2 font-semibold text-neutral-60">
@@ -81,7 +81,7 @@ export function WalletTokenValueCard({
         )}
       </div>
 
-      <p className="flex items-start gap-2 border-t border-primary-10 pt-3.5 text-caption leading-5 text-neutral-50">
+      <p className="flex items-start gap-2 border-t border-primary-10 pt-2.5 text-caption leading-5 text-neutral-50 sm:pt-3.5">
         <Info
           className="mt-0.5 size-4 shrink-0 text-primary-60"
           aria-hidden="true"
@@ -116,7 +116,7 @@ export function WalletFreeTokensCard({
   return (
     <section
       aria-label="توکن رایگان بگیرید"
-      className="flex flex-col gap-3.5 rounded-[20px] border border-accent-20 bg-accent-10/70 p-4.5 sm:p-5"
+      className="flex flex-col gap-2.5 rounded-[20px] border border-accent-20 bg-accent-10/70 p-3.5 sm:gap-3.5 sm:p-5"
     >
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
@@ -135,7 +135,7 @@ export function WalletFreeTokensCard({
           aria-hidden="true"
           width={56}
           height={56}
-          className="size-13 shrink-0 object-contain drop-shadow-[0_6px_12px_rgba(167,112,13,0.22)] select-none"
+          className="size-10 shrink-0 object-contain drop-shadow-[0_6px_12px_rgba(167,112,13,0.22)] select-none sm:size-13"
         />
       </div>
 
@@ -165,7 +165,7 @@ export function WalletFreeTokensCard({
         size="lg"
         radius="lg"
         asChild
-        className="w-full border-accent-30 bg-white text-button-sm font-semibold text-accent-80 hover:bg-accent-10"
+        className="h-9.5 w-full border-accent-30 bg-white text-button-sm font-semibold text-accent-80 hover:bg-accent-10 sm:h-10.5"
       >
         <Link to="/home/profile">
           {isCompleted ? 'مشاهده‌ی پروفایل' : 'تکمیل پروفایل'}
@@ -183,7 +183,7 @@ export function WalletSupportCard({ onOpenSupport }: WalletSupportCardProps) {
   return (
     <section
       aria-label="پشتیبانی پرداخت"
-      className="relative isolate flex flex-col gap-4 overflow-hidden rounded-[24px] border border-primary-10 bg-gradient-to-br from-white via-white to-primary-10/70 p-5 sm:p-6"
+      className="relative isolate flex flex-col gap-2.5 overflow-hidden rounded-[20px] border border-primary-10 bg-gradient-to-br from-white via-white to-primary-10/70 p-3.5 sm:gap-4 sm:rounded-[24px] sm:p-6"
     >
       {/* تزئین پس‌زمینه: درخشش نرم + آیکون بزرگ و کم‌رنگ */}
       <span
@@ -196,18 +196,18 @@ export function WalletSupportCard({ onOpenSupport }: WalletSupportCardProps) {
         className="pointer-events-none absolute -start-6 -bottom-6 -z-10 size-32 rotate-[-12deg] text-primary-60 opacity-[0.08]"
       />
 
-      <div className="flex items-start gap-3">
+      <div className="flex items-start gap-2.5 sm:gap-3">
         <span
           aria-hidden="true"
-          className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-white text-primary-70 shadow-[0_2px_10px_rgba(58,53,135,0.12)] ring-4 ring-primary-10"
+          className="flex size-9 shrink-0 items-center justify-center rounded-2xl bg-white text-primary-70 shadow-[0_2px_10px_rgba(58,53,135,0.12)] ring-4 ring-primary-10 sm:size-11"
         >
-          <Headphones className="size-5" />
+          <Headphones className="size-4.5 sm:size-5" />
         </span>
         <div className="min-w-0">
           <h2 className="text-heading-6 font-bold text-primary-80">
             مشکلی در پرداخت دارید؟
           </h2>
-          <p className="mt-1 text-caption leading-5 text-neutral-50">
+          <p className="mt-0.5 text-caption leading-5 text-neutral-50 sm:mt-1">
             اگر مبلغ کسر شد ولی توکن اضافه نشد، با ما تماس بگیرید.
           </p>
         </div>
@@ -220,7 +220,7 @@ export function WalletSupportCard({ onOpenSupport }: WalletSupportCardProps) {
         size="lg"
         radius="lg"
         onClick={onOpenSupport}
-        className="group w-full justify-between border-primary-20 bg-white/80 text-button-sm font-semibold text-primary-80 shadow-[0_2px_8px_rgba(58,53,135,0.06)] hover:bg-white"
+        className="group h-9.5 w-full justify-between border-primary-20 bg-white/80 text-button-sm font-semibold text-primary-80 shadow-[0_2px_8px_rgba(58,53,135,0.06)] hover:bg-white sm:h-10.5"
       >
         <span>ارتباط با پشتیبانی</span>
         <ChevronLeft
