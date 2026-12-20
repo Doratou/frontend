@@ -3,6 +3,7 @@ import type { LucideIcon } from 'lucide-react';
 import {
   LayoutGrid,
   Users,
+  UsersRound,
   Image as ImageIcon,
   UserCheck,
   Wallet,
@@ -10,6 +11,8 @@ import {
   Coins,
   CheckSquare,
   BarChart2,
+  ChartLine,
+  Flag,
   LoaderPinwheel,
   Sparkles,
   Crown,
@@ -67,6 +70,35 @@ export const SIDEBAR_NAV_ITEMS: Record<SidebarPage, SidebarNavItem[]> = {
       accent: true,
     },
   ],
+  admin: [
+    {
+      id: 'dashboard',
+      label: 'داشبورد',
+      href: '/admin/dashboard',
+      icon: LayoutGrid,
+    },
+    { id: 'users', label: 'کاربران', href: '/admin/users', icon: Users },
+    {
+      id: 'groups',
+      label: 'اکیپ‌ها',
+      href: '/admin/groups',
+      icon: UsersRound,
+    },
+    {
+      id: 'stats',
+      label: 'آمار سامانه',
+      href: '/admin/stats',
+      icon: ChartLine,
+    },
+    { id: 'tickets', label: 'تیکت‌ها', href: '/admin/tickets', icon: Flag },
+    {
+      id: 'tokens',
+      label: 'توکن و قیمت‌ها',
+      href: '/admin/tokens',
+      icon: Coins,
+    },
+    { id: 'profile', label: 'پروفایل', href: '/admin/profile', icon: User },
+  ],
 };
 
 export interface PageThemeClasses {
@@ -115,5 +147,19 @@ export const SIDEBAR_PAGE_THEME: Record<SidebarPage, PageThemeClasses> = {
     focusOutlineClass:
       'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-60',
     navTopMarginClass: 'mt-12',
+  },
+  admin: {
+    rootBgClass: 'bg-primary-10',
+    activeItemClass: 'bg-primary-20/80',
+    inactiveItemHoverClass: 'hover:bg-primary-20/45',
+    closedInactiveHoverClass:
+      'hover:bg-primary-20/85 hover:border-primary-40/50 data-[popup-open]:bg-primary-20/85 data-[popup-open]:border-primary-40/50',
+    activeIndicatorClass: 'bg-primary-70',
+    activeClosedBorderClass: 'border-primary-40',
+    tooltipClass:
+      'border-primary-50/40 bg-primary-80 text-primary-10 shadow-[0_10px_24px_-4px_rgba(35,31,94,0.36),0_2px_6px_-1px_rgba(35,31,94,0.18)]',
+    focusOutlineClass:
+      'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-60',
+    navTopMarginClass: 'mt-16',
   },
 };
