@@ -87,7 +87,7 @@ export function ChecklistOverview({
               <Sparkles className="size-5" />
             </span>
             <div className="flex flex-col gap-1">
-              <h2 className="text-heading-6 text-foreground">
+              <h2 className="text-heading-6 text-primary-80">
                 پیشنهاد سفر هوشمند
               </h2>
               <p className="text-caption leading-relaxed text-neutral-60">
@@ -102,7 +102,7 @@ export function ChecklistOverview({
               {/* <span className="rounded-full border border-neutral-20 bg-white px-3 py-1 text-label-md text-neutral-60">
                 حداکثر ۶۰ روز سفر
               </span> */}
-              <span className="rounded-full border border-warning-30/70 bg-warning-10 px-3 py-1 text-label-md text-warning-60">
+              <span className="rounded-full border border-accent-30/70 bg-accent-10 px-3 py-1 text-label-md text-accent-80">
                 پیش‌بینی هواشناسی تا ۱۴ روز آینده
               </span>
             </div>
@@ -151,11 +151,11 @@ export function ChecklistOverview({
                   <div className="flex items-center gap-2">
                     <span
                       aria-hidden="true"
-                      className="grid size-7 shrink-0 place-items-center rounded-lg bg-secondary-10 text-secondary-70"
+                      className="grid size-7 shrink-0 place-items-center rounded-lg bg-primary-10 text-primary-70"
                     >
                       <CheckSquare className="size-4" />
                     </span>
-                    <h2 className="text-paragraph-sm font-bold text-foreground">
+                    <h2 className="text-paragraph-sm font-bold text-primary-80">
                       آخرین پیشنهاد
                     </h2>
                   </div>
@@ -229,7 +229,7 @@ export function ChecklistOverview({
                 <Button
                   type="button"
                   variant="outline"
-                  tone="secondary"
+                  tone="primary"
                   radius="lg"
                   onClick={() => onOpenDetails(latestSuggestion)}
                   className="w-full"
@@ -240,7 +240,7 @@ export function ChecklistOverview({
                 <Button
                   type="button"
                   variant="outline"
-                  tone="secondary"
+                  tone="primary"
                   radius="lg"
                   disabled
                   className="w-full"
@@ -251,7 +251,7 @@ export function ChecklistOverview({
                 <Button
                   type="button"
                   variant="outline"
-                  tone="secondary"
+                  tone="primary"
                   radius="lg"
                   disabled={!onCheckStatus || isCheckingStatus}
                   onClick={onCheckStatus}
@@ -277,7 +277,7 @@ export function ChecklistOverview({
             <div className="flex flex-1 flex-col items-center justify-center py-4 text-center">
               <span
                 aria-hidden="true"
-                className="mb-2 grid size-10 place-items-center rounded-xl bg-secondary-10 text-secondary-70"
+                className="mb-2 grid size-10 place-items-center rounded-xl bg-primary-10 text-primary-70"
               >
                 <CheckSquare className="size-5" />
               </span>
@@ -301,11 +301,11 @@ export function ChecklistOverview({
           <div className="flex items-center gap-2.5">
             <span
               aria-hidden="true"
-              className="grid size-8 shrink-0 place-items-center rounded-lg bg-secondary-10 text-secondary-70"
+              className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary-10 text-primary-70"
             >
               <CheckSquare className="size-4.5" />
             </span>
-            <h2 className="text-heading-6 text-foreground">پیشنهادهای سفر</h2>
+            <h2 className="text-heading-6 text-primary-80">پیشنهادهای سفر</h2>
           </div>
           <span className="text-caption text-neutral-50">
             {toPersianDigits(total)} درخواست
@@ -338,7 +338,7 @@ export function ChecklistOverview({
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-right">
                 <thead className="hidden sm:table-header-group">
-                  <tr className="rounded-lg bg-secondary-10/70 text-caption font-medium text-neutral-60">
+                  <tr className="rounded-lg bg-primary-10/60 text-caption font-medium text-primary-80">
                     <th className="rounded-r-lg px-3 py-2.5 font-medium">
                       درخواست
                     </th>
@@ -362,13 +362,13 @@ export function ChecklistOverview({
                     return (
                       <tr
                         key={row.id}
-                        className="transition-colors hover:bg-secondary-10/25"
+                        className="transition-colors hover:bg-primary-10/25"
                       >
                         <td className="px-1 py-3 sm:px-3">
                           <div className="flex items-center gap-3">
                             <span
                               aria-hidden="true"
-                              className="grid size-9 shrink-0 place-items-center rounded-xl bg-secondary-10 text-secondary-70"
+                              className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary-10 text-primary-70"
                             >
                               <Cloud className="size-4.5" />
                             </span>
@@ -401,7 +401,7 @@ export function ChecklistOverview({
                             <Button
                               type="button"
                               variant="outline"
-                              tone="secondary"
+                              tone="primary"
                               radius="md"
                               onClick={() => onOpenDetails(row)}
                             >

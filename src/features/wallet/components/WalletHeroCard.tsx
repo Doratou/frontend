@@ -32,7 +32,7 @@ export function WalletHeroCard({
   return (
     <section
       aria-label="موجودی کیف پول"
-      className="relative isolate overflow-hidden rounded-[26px] p-5 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] sm:p-7"
+      className="relative isolate overflow-hidden rounded-[22px] p-4 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] sm:rounded-[26px] sm:p-7"
       style={{
         // نور طلایی دقیقاً پشت ستون سکه‌ها (سمت چپ کارت) قرار می‌گیرد
         backgroundImage:
@@ -88,23 +88,23 @@ export function WalletHeroCard({
         <path d="M8 0L9.8 6.2L16 8L9.8 9.8L8 16L6.2 9.8L0 8L6.2 6.2L8 0Z" />
       </svg>
 
-      <div className="flex flex-col gap-7 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-        <div className="flex min-w-0 flex-col gap-7">
-          <div className="flex flex-col items-start gap-2">
-            <div className="flex items-center gap-2.5">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+        <div className="flex min-w-0 flex-col gap-3.5 sm:gap-7">
+          <div className="flex flex-col items-start gap-1.5 sm:gap-2">
+            <div className="flex items-center gap-2 sm:gap-2.5">
               <span
                 aria-hidden="true"
-                className="flex size-9 items-center justify-center rounded-xl bg-gradient-to-br from-accent-30 to-accent-40 text-accent-80 shadow-[0_4px_14px_rgba(249,178,51,0.45)] ring-4 ring-accent-40/20"
+                className="flex size-8 items-center justify-center rounded-xl bg-gradient-to-br from-accent-30 to-accent-40 text-accent-80 shadow-[0_4px_14px_rgba(249,178,51,0.45)] ring-4 ring-accent-40/20 sm:size-9"
               >
-                <Coins className="size-5" />
+                <Coins className="size-4.5 sm:size-5" />
               </span>
               <span className="text-paragraph-sm font-medium text-white/80">
                 موجودی توکن شما
               </span>
             </div>
 
-            <div className="mt-1 flex items-baseline gap-2">
-              <span className="text-[48px] leading-none font-extrabold tracking-tight tabular-nums drop-shadow-[0_2px_10px_rgba(15,10,50,0.35)] sm:text-[60px]">
+            <div className="mt-0.5 flex items-baseline gap-2 sm:mt-1">
+              <span className="text-[36px] leading-none font-extrabold tracking-tight tabular-nums drop-shadow-[0_2px_10px_rgba(15,10,50,0.35)] sm:text-[60px]">
                 {formatNumber(balance)}
               </span>
               <span className="text-heading-5 font-bold text-accent-40">
@@ -113,7 +113,7 @@ export function WalletHeroCard({
             </div>
 
             {estimatedValueToman != null && (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3.5 py-1 text-caption text-white/90 backdrop-blur-xs">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-0.5 text-caption text-white/90 backdrop-blur-xs sm:px-3.5 sm:py-1">
                 ارزش موجودی ≈
                 <b className="font-bold tabular-nums">
                   {formatNumber(estimatedValueToman)}
@@ -123,13 +123,13 @@ export function WalletHeroCard({
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-3 sm:flex">
-            <div className="flex items-center gap-3 rounded-2xl border border-white/12 bg-gradient-to-b from-white/[0.13] to-white/[0.05] px-3.5 py-3 backdrop-blur-xs sm:min-w-52 sm:px-4">
+          <div className="grid grid-cols-2 gap-2.5 sm:flex sm:gap-3">
+            <div className="flex items-center gap-2.5 rounded-2xl border border-white/12 bg-gradient-to-b from-white/[0.13] to-white/[0.05] px-3 py-2 backdrop-blur-xs sm:min-w-52 sm:gap-3 sm:px-4 sm:py-3">
               <span
                 aria-hidden="true"
-                className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white sm:size-10"
+                className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white sm:size-10"
               >
-                <ArrowDownLeft className="size-4.5 sm:size-5" />
+                <ArrowDownLeft className="size-4 sm:size-5" />
               </span>
               <div className="min-w-0">
                 <p className="text-caption text-white/70">
@@ -142,12 +142,12 @@ export function WalletHeroCard({
               </div>
             </div>
 
-            <div className="flex items-center gap-3 rounded-2xl border border-white/12 bg-gradient-to-b from-white/[0.13] to-white/[0.05] px-3.5 py-3 backdrop-blur-xs sm:min-w-52 sm:px-4">
+            <div className="flex items-center gap-2.5 rounded-2xl border border-white/12 bg-gradient-to-b from-white/[0.13] to-white/[0.05] px-3 py-2 backdrop-blur-xs sm:min-w-52 sm:gap-3 sm:px-4 sm:py-3">
               <span
                 aria-hidden="true"
-                className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent-40/20 text-accent-40 sm:size-10"
+                className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-accent-40/20 text-accent-40 sm:size-10"
               >
-                <ArrowUpRight className="size-4.5 sm:size-5" />
+                <ArrowUpRight className="size-4 sm:size-5" />
               </span>
               <div className="min-w-0">
                 <p className="text-caption text-white/70">مصرف‌شده</p>
@@ -159,8 +159,8 @@ export function WalletHeroCard({
           </div>
         </div>
 
-        <div className="flex flex-col items-center gap-5 sm:w-60 sm:shrink-0">
-          <div className="absolute end-3 top-3 size-28 sm:relative sm:end-auto sm:top-auto sm:size-44">
+        <div className="flex flex-col items-center gap-3 sm:w-60 sm:shrink-0 sm:gap-5">
+          <div className="absolute end-2 top-2 size-22 sm:relative sm:end-auto sm:top-auto sm:size-44">
             <span
               aria-hidden="true"
               className="pointer-events-none absolute -inset-7 hidden rounded-full border border-white/10 sm:block"
@@ -254,7 +254,7 @@ export function WalletHeroCard({
             size="lg"
             radius="md"
             onClick={onOpenTransactions}
-            className="group h-11 w-full justify-center gap-1.5 bg-white px-5 text-button-sm font-bold text-primary-80 shadow-[0_6px_18px_rgba(15,10,50,0.25)] hover:bg-primary-10 active:bg-primary-20 sm:h-10 sm:w-auto"
+            className="group h-9.5 w-full justify-center gap-1.5 bg-white px-5 text-button-sm font-bold text-primary-80 shadow-[0_6px_18px_rgba(15,10,50,0.25)] hover:bg-primary-10 active:bg-primary-20 sm:h-10 sm:w-auto"
           >
             <span>تاریخچه‌ی تراکنش‌ها</span>
             <ChevronLeft

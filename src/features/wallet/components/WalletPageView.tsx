@@ -62,7 +62,7 @@ export function WalletPageView({
   const rateUpdatedAt = offers?.rateUpdatedAt ?? summary.rateUpdatedAt;
 
   return (
-    <div className="flex w-full flex-col gap-4 pb-4">
+    <div className="flex w-full flex-col gap-3 pb-2 sm:gap-4 sm:pb-4">
       {returnContext && (
         <div className="flex flex-col gap-3 rounded-2xl border border-accent-30 bg-accent-10 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-center gap-3">
@@ -107,7 +107,7 @@ export function WalletPageView({
         onOpenTransactions={() => setIsTransactionsOpen(true)}
       />
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_20.5rem] xl:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-[minmax(0,1fr)_20.5rem] xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0">
           <WalletTopUpCard
             offers={offers}
@@ -120,7 +120,7 @@ export function WalletPageView({
           />
         </div>
 
-        <div className="flex min-w-0 flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-3 sm:gap-4">
           <WalletTokenValueCard
             tokenRateToman={tokenRateToman}
             rateUpdatedAt={rateUpdatedAt}

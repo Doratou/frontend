@@ -180,11 +180,11 @@ export function WeatherMapPicker({
         <div className="flex items-center gap-2.5">
           <span
             aria-hidden="true"
-            className="grid size-8 shrink-0 place-items-center rounded-lg bg-secondary-10 text-secondary-70"
+            className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary-10 text-primary-70"
           >
             <Cloud className="size-4.5" />
           </span>
-          <h2 className="text-heading-6 text-foreground">{title}</h2>
+          <h2 className="text-heading-6 text-primary-80">{title}</h2>
         </div>
 
         {/* City / Address Search */}
@@ -267,7 +267,7 @@ export function WeatherMapPicker({
       </div>
 
       {/* Interactive Leaflet Map of Iran */}
-      <div className="relative h-64 w-full overflow-hidden rounded-xl border border-secondary-60/25 md:h-70">
+      <div className="relative h-64 w-full overflow-hidden rounded-xl border border-neutral-20 md:h-70">
         {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Interactive map container supports Enter/Space center selection. */}
         <div
           ref={containerRef}
@@ -297,21 +297,21 @@ export function WeatherMapPicker({
         />
 
         {/* Zoom Controls (+ / -) */}
-        <div className="absolute end-3 top-3 z-20 flex flex-col overflow-hidden rounded-lg border border-secondary-60/30 bg-white/95 shadow-xs">
+        <div className="absolute end-3 top-3 z-20 flex flex-col overflow-hidden rounded-lg border border-neutral-20 bg-white/95 shadow-xs">
           <button
             type="button"
             aria-label="بزرگ‌نمایی نقشه"
             onClick={() => mapRef.current?.zoomIn()}
-            className="grid size-8 place-items-center text-foreground transition-colors hover:bg-secondary-10"
+            className="grid size-8 place-items-center text-foreground transition-colors hover:bg-primary-10"
           >
             <Plus className="size-4" />
           </button>
-          <div className="h-px bg-secondary-60/20" />
+          <div className="h-px bg-neutral-20" />
           <button
             type="button"
             aria-label="کوچک‌نمایی نقشه"
             onClick={() => mapRef.current?.zoomOut()}
-            className="grid size-8 place-items-center text-foreground transition-colors hover:bg-secondary-10"
+            className="grid size-8 place-items-center text-foreground transition-colors hover:bg-primary-10"
           >
             <Minus className="size-4" />
           </button>
@@ -320,8 +320,8 @@ export function WeatherMapPicker({
         {/* Empty prompt overlay */}
         {location === null ? (
           <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center px-4">
-            <div className="flex items-center gap-2.5 rounded-xl border border-secondary-60/20 bg-white/95 px-4 py-2.5 shadow-sm">
-              <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-secondary-10 text-secondary-70">
+            <div className="flex items-center gap-2.5 rounded-xl border border-neutral-20 bg-white/95 px-4 py-2.5 shadow-sm">
+              <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-primary-10 text-primary-70">
                 <Search className="size-4" />
               </span>
               <span className="text-caption font-medium text-neutral-70">
@@ -332,7 +332,7 @@ export function WeatherMapPicker({
         ) : (
           <div
             className={cn(
-              'pointer-events-none absolute end-3 bottom-3 z-20 rounded-lg border border-secondary-60/25 bg-white/95 px-3 py-1.5 text-label-md font-medium text-neutral-60 shadow-xs',
+              'pointer-events-none absolute end-3 bottom-3 z-20 rounded-lg border border-neutral-20 bg-white/95 px-3 py-1.5 text-label-md font-medium text-neutral-60 shadow-xs',
             )}
           >
             عرض و طول جغرافیایی:{' '}

@@ -32,6 +32,7 @@ interface SidebarBackgroundProps {
 const SIDEBAR_BACKDROP_GRADIENT: Record<SidebarPage, string> = {
   homepage: 'linear-gradient(180deg, #e5dbfd 0%, #ede4fd 50%, #e1d4fd 100%)',
   group: 'linear-gradient(180deg, #cef5f0 0%, #ddf7f6 50%, #e3f6fa 100%)',
+  admin: 'linear-gradient(180deg, #dcd2ff 0%, #ede7ff 50%, #e1d6ff 100%)',
 };
 
 const TOP_ART_MASK = 'linear-gradient(to bottom, black 78%, transparent 100%)';
@@ -210,7 +211,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   ) => (
     <nav
       aria-label="منوی اصلی"
-      className={`${isMobile ? (page === 'homepage' ? 'mt-28' : 'mt-16') : theme.navTopMarginClass} flex w-full flex-col gap-1.5`}
+      className={`${isMobile ? (page === 'homepage' || page === 'admin' ? 'mt-28' : 'mt-16') : theme.navTopMarginClass} flex w-full flex-col gap-1.5`}
     >
       {navItems.map((item) => {
         const IconComponent = item.icon;
@@ -243,6 +244,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
               }`;
             }}
           >
+            {page === 'admin' && !collapsed && (
+              <span
+                aria-hidden="true"
+                className={`absolute inset-y-2 right-0 w-1 rounded-l-full opacity-0 transition-opacity duration-200 group-aria-[current=page]:opacity-100 ${theme.activeIndicatorClass}`}
+              />
+            )}
             <span className="flex h-full w-10.25 shrink-0 items-center justify-center">
               <IconComponent
                 className={`pointer-events-none h-4.5 w-4.5 shrink-0 transition-transform duration-150 motion-reduce:transition-none ${
