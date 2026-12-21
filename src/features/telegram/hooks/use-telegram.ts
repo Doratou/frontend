@@ -32,12 +32,15 @@ export function useUnlinkTelegramMutation() {
   return useMutation({
     mutationFn: () => unlinkTelegramAccount(),
     onSuccess: () => {
-      queryClient.setQueryData<TelegramStatus>(telegramKeys.status(), (prev) => ({
-        linked: false,
-        telegramUserId: null,
-        telegramChatId: null,
-        botUsername: prev?.botUsername ?? null,
-      }));
+      queryClient.setQueryData<TelegramStatus>(
+        telegramKeys.status(),
+        (prev) => ({
+          linked: false,
+          telegramUserId: null,
+          telegramChatId: null,
+          botUsername: prev?.botUsername ?? null,
+        }),
+      );
       void queryClient.invalidateQueries({ queryKey: ROOT_QUERY_KEYS.profile });
       void queryClient.invalidateQueries({ queryKey: ROOT_QUERY_KEYS.wallet });
     },

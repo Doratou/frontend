@@ -18,7 +18,7 @@ export function TelegramDirectLinkCard({
           {formatNumber(1)}
         </span>
         <div className="min-w-0 flex-1">
-          <h3 className="flex items-center gap-1.5 text-paragraph-sm font-bold text-neutral-90">
+          <h3 className="text-neutral-90 flex items-center gap-1.5 text-paragraph-sm font-bold">
             <Star
               aria-hidden="true"
               className="hidden size-4 fill-[#2a7ab8] text-[#2a7ab8] sm:block"

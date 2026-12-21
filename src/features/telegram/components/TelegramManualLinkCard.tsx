@@ -32,7 +32,7 @@ export function TelegramManualLinkCard({
             {formatNumber(2)}
           </span>
           <div className="min-w-0 flex-1">
-            <h3 className="text-paragraph-sm font-bold text-neutral-90">
+            <h3 className="text-neutral-90 text-paragraph-sm font-bold">
               <span className="hidden sm:inline">
                 روش دوم: ارسال دستور دستی در چت
               </span>
@@ -87,14 +87,11 @@ export function TelegramManualLinkCard({
           <button
             type="button"
             onClick={() => onCopy(otpCode, 'code')}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-[#cce2f2] bg-white px-3 py-1.5 text-[11px] font-medium text-neutral-60 transition-colors hover:border-[#2a7ab8]/50 hover:text-neutral-90"
+            className="hover:text-neutral-90 inline-flex cursor-pointer items-center gap-2 rounded-md border border-[#cce2f2] bg-white px-3 py-1.5 text-[11px] font-medium text-neutral-60 transition-colors hover:border-[#2a7ab8]/50"
             aria-label="کپی کد تأیید"
           >
             <span>کد تأیید:</span>
-            <code
-              dir="ltr"
-              className="font-bold tracking-wider text-[#2a7ab8]"
-            >
+            <code dir="ltr" className="font-bold tracking-wider text-[#2a7ab8]">
               {otpCode}
             </code>
             {copiedField === 'code' ? (

@@ -181,7 +181,7 @@ export function TelegramLinkPanel({
           <div className="min-w-0">
             {asDialog ? (
               <>
-                <DialogTitle className="truncate text-heading-6 font-bold text-neutral-90">
+                <DialogTitle className="text-neutral-90 truncate text-heading-6 font-bold">
                   اتصال به ربات تلگرام
                 </DialogTitle>
                 <DialogDescription className="truncate text-caption text-neutral-60">
@@ -190,7 +190,7 @@ export function TelegramLinkPanel({
               </>
             ) : (
               <>
-                <h2 className="truncate text-heading-6 font-bold text-neutral-90">
+                <h2 className="text-neutral-90 truncate text-heading-6 font-bold">
                   اتصال به ربات تلگرام
                 </h2>
                 <p className="truncate text-caption text-neutral-60">
@@ -207,7 +207,7 @@ export function TelegramLinkPanel({
           size="icon-md"
           aria-label="بستن"
           onClick={onClose}
-          className="shrink-0 rounded-md text-neutral-60 hover:bg-neutral-10 hover:text-neutral-90"
+          className="hover:text-neutral-90 shrink-0 rounded-md text-neutral-60 hover:bg-neutral-10"
         >
           <ArrowLeft className="size-5 sm:hidden" strokeWidth={2} />
           <X className="hidden size-4.5 sm:block" strokeWidth={2} />
@@ -240,7 +240,7 @@ export function TelegramLinkPanel({
           </div>
         ) : token ? (
           <>
-            <p className="text-caption font-bold text-neutral-90 sm:hidden">
+            <p className="text-neutral-90 text-caption font-bold sm:hidden">
               گام اول: اتصال سریع
             </p>
 

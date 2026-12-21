@@ -58,7 +58,7 @@ export function TelegramLinkStatusBar({
                 />
                 <span className="truncate">
                   در حال بررسی اتصال…{' '}
-                  <span className="font-bold text-neutral-90 tabular-nums">
+                  <span className="text-neutral-90 font-bold tabular-nums">
                     ({formatCountdown(remainingSeconds)})
                   </span>
                 </span>
@@ -68,7 +68,7 @@ export function TelegramLinkStatusBar({
                 type="button"
                 onClick={onRecheck}
                 disabled={isFetching}
-                className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md border border-neutral-20 bg-white px-2.5 py-1 text-caption font-semibold text-neutral-70 transition-colors hover:bg-neutral-10 hover:text-neutral-90 disabled:opacity-60"
+                className="hover:text-neutral-90 inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md border border-neutral-20 bg-white px-2.5 py-1 text-caption font-semibold text-neutral-70 transition-colors hover:bg-neutral-10 disabled:opacity-60"
               >
                 <RefreshCw
                   aria-hidden="true"

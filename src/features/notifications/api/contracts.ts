@@ -75,9 +75,7 @@ export const notificationPreferencesListDtoSchema = z.union([
     .object({
       platforms: z.array(notificationPreferencePlatformGroupSchema),
     })
-    .transform((value) =>
-      value.platforms.flatMap((group) => group.events),
-    ),
+    .transform((value) => value.platforms.flatMap((group) => group.events)),
   z
     .object({
       items: z.array(notificationPreferenceItemDtoSchema),

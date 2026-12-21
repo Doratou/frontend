@@ -8,7 +8,7 @@ export function TelegramMobileQrCard({ deepLink }: TelegramMobileQrCardProps) {
   return (
     <section className="flex items-center justify-between gap-3 rounded-2xl border border-[#cce2f2] bg-[#f1f7fc] p-3.5 sm:hidden">
       <div className="min-w-0 flex-1">
-        <h3 className="text-paragraph-sm font-bold text-neutral-90">
+        <h3 className="text-neutral-90 text-paragraph-sm font-bold">
           اسکن QR کد
         </h3>
         <p className="mt-0.5 text-caption leading-5 text-neutral-60">
