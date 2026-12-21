@@ -13,6 +13,7 @@ import { getApiErrorMessage } from '@/lib/api/error';
 import { isVisibleNotification } from '../api/contracts';
 import { NotificationError } from '../api/notification-error';
 import {
+  batchUpsertNotificationPreferences,
   deleteNotificationById,
   getNotificationPreferences,
   getNotifications,
@@ -21,6 +22,7 @@ import {
   resetNotificationPreferences,
   upsertNotificationPreference,
 } from '../api/notifications-api';
+import { getToggleableNotificationEvents } from '../notifications.config';
 import {
   getNotificationListFilters,
   notificationKeys,
@@ -382,6 +384,69 @@ export function useUpdateNotificationPreference() {
           variables.event,
           context.prevEnabled,
         );
+      }
+      showNotificationError(error, 'ذخیره تنظیمات اعلان انجام نشد.');
+    },
+  });
+}
+
+export function useBatchUpdateNotificationPreferences() {
+  const queryClient = useQueryClient();
+  const setPlatformEventsEnabled = useNotificationPreferencesStore(
+    (state) => state.setPlatformEventsEnabled,
+  );
+  const applyServerPreferences = useNotificationPreferencesStore(
+    (state) => state.applyServerPreferences,
+  );
+
+  return useMutation({
+    mutationFn: async (variables: {
+      platform: NotificationPlatform;
+      enabled: boolean;
+    }) => {
+      const items = getToggleableNotificationEvents(variables.platform).map(
+        (event) => ({
+          platform: variables.platform,
+          event,
+          enabled: variables.enabled,
+        }),
+      );
+      try {
+        const updated = await batchUpsertNotificationPreferences(items);
+        return { synced: true as const, items: updated };
+      } catch (error) {
+        if (isPreferencesEndpointUnavailable(error)) {
+          return { synced: false as const, items: [] };
+        }
+        throw error;
+      }
+    },
+    onMutate: (variables) => {
+      const prevOverrides = {
+        ...useNotificationPreferencesStore.getState().overrides[
+          variables.platform
+        ],
+      };
+      setPlatformEventsEnabled(variables.platform, variables.enabled);
+      return { prevOverrides };
+    },
+    onSuccess: (result) => {
+      if (result.synced) {
+        applyServerPreferences(result.items);
+        queryClient.setQueryData(notificationKeys.preferences(), {
+          synced: true as const,
+          items: result.items,
+        });
+      }
+    },
+    onError: (error, variables, context) => {
+      if (context) {
+        const { enableAllForPlatform, setEventEnabled } =
+          useNotificationPreferencesStore.getState();
+        enableAllForPlatform(variables.platform);
+        for (const [event, enabled] of Object.entries(context.prevOverrides)) {
+          setEventEnabled(variables.platform, event, enabled);
+        }
       }
       showNotificationError(error, 'ذخیره تنظیمات اعلان انجام نشد.');
     },
