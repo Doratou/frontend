@@ -41,6 +41,7 @@ const ProfilePasswordDialog = lazy(() =>
 
 export interface ProfilePageViewProps {
   profile: ProfileData;
+  tokenPriceToman?: number | null;
   preferences: ProfilePreferences;
   isUploadingAvatar?: boolean;
   isRegeneratingFriendCode?: boolean;
@@ -80,6 +81,7 @@ export interface ProfilePageViewProps {
 
 export function ProfilePageView({
   profile,
+  tokenPriceToman,
   preferences,
   isUploadingAvatar = false,
   isRegeneratingFriendCode = false,
@@ -439,6 +441,7 @@ export function ProfilePageView({
         <div className="min-w-0 lg:col-start-2 lg:row-start-1">
           <ProfileWalletCard
             balance={profile.walletBalance}
+            tokenPriceToman={tokenPriceToman}
             onIncreaseTokens={onIncreaseTokens}
           />
         </div>
