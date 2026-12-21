@@ -26,6 +26,10 @@ export interface NotificationPreferencesStore {
     event: string,
     enabled: boolean,
   ) => void;
+  setPlatformEventsEnabled: (
+    platform: NotificationPlatform,
+    enabled: boolean,
+  ) => void;
   applyServerPreferences: (
     items: NotificationPreferenceItem[],
     platform?: NotificationPlatform,
@@ -49,6 +53,33 @@ export const useNotificationPreferencesStore =
               delete nextPlatform[event];
             } else {
               nextPlatform[event] = false;
+            }
+            return {
+              overrides: {
+                ...state.overrides,
+                [platform]: nextPlatform,
+              },
+            };
+          });
+        },
+        setPlatformEventsEnabled: (platform, enabled) => {
+          set((state) => {
+            if (enabled) {
+              return {
+                overrides: {
+                  ...state.overrides,
+                  [platform]: {},
+                },
+              };
+            }
+            const nextPlatform: Record<string, boolean> = {};
+            for (const policy of NOTIFICATION_EVENT_POLICIES) {
+              if (
+                policy.platforms.includes(platform) &&
+                !policy.mandatoryOn.includes(platform)
+              ) {
+                nextPlatform[policy.event] = false;
+              }
             }
             return {
               overrides: {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import { useNavigate } from 'react-router';
@@ -26,14 +26,35 @@ import {
 import { profileKeys } from '@/features/profile/api/query-keys';
 import { getProfileErrorMessage } from '@/features/profile/api/profile-error';
 import { ROOT_QUERY_KEYS } from '@/lib/query-keys';
+import { NotificationSettingsDialog } from '@/features/notifications/components/NotificationSettingsDialog';
+import {
+  useBatchUpdateNotificationPreferences,
+  useNotificationPreferencesQuery,
+} from '@/features/notifications/hooks/use-notifications';
+import { getToggleableNotificationEvents } from '@/features/notifications/notifications.config';
+import {
+  isNotificationEventEnabled,
+  useNotificationPreferencesStore,
+} from '@/features/notifications/stores/notification-preferences-store';
+import type { NotificationPlatform } from '@/features/notifications/types';
+import {
+  useTelegramStatusQuery,
+  useUnlinkTelegramMutation,
+} from '@/features/telegram/hooks/use-telegram';
+import { getTelegramErrorMessage } from '@/features/telegram/api/telegram-error';
+import {
+  TelegramLinkDialog,
+  TelegramLinkPanel,
+} from '@/features/telegram/components/TelegramLinkDialog';
+import { ProfilePageView } from '@/features/profile/components/ProfilePageView';
 import type { ContactOtpChallenge } from '@/features/profile/components/ProfileContactDialog';
 import type { PasswordChangeResult } from '@/features/profile/components/ProfilePasswordDialog';
-import { ProfilePageView } from '@/features/profile/components/ProfilePageView';
-import { useProfilePreferences } from '@/features/profile/hooks/use-profile-preferences';
+import { formatNumber } from '@/utils/format';
 import type {
   CardVisibility,
   ContactDialogField,
   ProfileData,
+  ProfilePreferences,
   UserProfile,
 } from '@/features/profile/types';
 import { useWalletSummaryQuery } from '@/features/wallet/api/wallet-api';
@@ -46,8 +67,9 @@ export function Component() {
   const setUser = useAuthStore((state) => state.setUser);
   const clearSession = useAuthStore((state) => state.clearSession);
   const { logout, isLoggingOut } = useLogout();
-  const { preferences, handleChangePreference, handleToggleTelegram } =
-    useProfilePreferences();
+  const [telegramLinkDialogOpen, setTelegramLinkDialogOpen] = useState(false);
+  const [notificationSettingsOpen, setNotificationSettingsOpen] =
+    useState(false);
 
   const syncSessionUser = useCallback(
     (next: UserProfile) => {
@@ -88,9 +110,75 @@ export function Component() {
   const profileQuery = useMyProfileQuery({
     enabled: Boolean(authUser),
   });
+  const telegramStatusQuery = useTelegramStatusQuery({
+    enabled: Boolean(authUser),
+  });
+  const unlinkTelegramMutation = useUnlinkTelegramMutation();
   const walletSummaryQuery = useWalletSummaryQuery({
     enabled: Boolean(authUser),
   });
+
+  const remoteProfile = profileQuery.data;
+  const isTelegramConnected =
+    telegramStatusQuery.data?.linked ??
+    remoteProfile?.isTelegramConnected ??
+    false;
+
+  const overrides = useNotificationPreferencesStore((state) => state.overrides);
+  useNotificationPreferencesQuery(Boolean(authUser));
+  const batchPrefMutation = useBatchUpdateNotificationPreferences();
+
+  const appCounts = useMemo(() => {
+    const events = getToggleableNotificationEvents('WEBSOCKET');
+    const enabled = events.filter((event) =>
+      isNotificationEventEnabled(overrides, 'WEBSOCKET', event),
+    ).length;
+    return { enabled, total: events.length };
+  }, [overrides]);
+
+  const telegramCounts = useMemo(() => {
+    const events = getToggleableNotificationEvents('TELEGRAM');
+    const enabled = events.filter((event) =>
+      isNotificationEventEnabled(overrides, 'TELEGRAM', event),
+    ).length;
+    return { enabled, total: events.length };
+  }, [overrides]);
+
+  const preferences: ProfilePreferences = {
+    appNotifications: appCounts.enabled > 0,
+    telegramNotifications: telegramCounts.enabled > 0,
+  };
+
+  const appDescription =
+    appCounts.enabled === appCounts.total
+      ? 'دریافت اعلان درخواست‌ها و رویدادها'
+      : appCounts.enabled === 0
+        ? 'فقط اعلان‌های ضروری فعال هستند'
+        : `${formatNumber(appCounts.enabled)} از ${formatNumber(appCounts.total)} نوع اعلان فعال است`;
+
+  const telegramDescription = !isTelegramConnected
+    ? 'ابتدا حساب تلگرام را وصل کنید'
+    : telegramCounts.enabled === telegramCounts.total
+      ? 'دریافت اعلان‌ها در ربات تلگرام'
+      : telegramCounts.enabled === 0
+        ? 'فقط اعلان‌های ضروری تلگرام فعال هستند'
+        : `${formatNumber(telegramCounts.enabled)} از ${formatNumber(telegramCounts.total)} نوع اعلان فعال است`;
+
+  const isUpdatingApp =
+    batchPrefMutation.isPending &&
+    batchPrefMutation.variables?.platform === 'WEBSOCKET';
+  const isUpdatingTelegram =
+    batchPrefMutation.isPending &&
+    batchPrefMutation.variables?.platform === 'TELEGRAM';
+
+  const handleChangePreference = <K extends keyof ProfilePreferences>(
+    key: K,
+    value: ProfilePreferences[K],
+  ) => {
+    const platform: NotificationPlatform =
+      key === 'appNotifications' ? 'WEBSOCKET' : 'TELEGRAM';
+    batchPrefMutation.mutate({ platform, enabled: value });
+  };
 
   useEffect(() => {
     if (profileQuery.data) {
@@ -155,7 +243,6 @@ export function Component() {
     };
   }, [localAvatarPreview]);
 
-  const remoteProfile = profileQuery.data;
   const effectiveAvatarAttachmentId =
     remoteProfile?.avatarAttachmentId ?? authUser?.avatarAttachmentId ?? null;
   const avatarAttachmentKey =
@@ -192,7 +279,7 @@ export function Component() {
     cardVisibility:
       remoteProfile?.cardVisibility ?? authUser?.cardVisibility ?? 'PRIVATE',
     passwordLastChangedLabel: 'برای امنیت بیشتر، رمز عبور قوی انتخاب کنید',
-    isTelegramConnected: remoteProfile?.isTelegramConnected ?? false,
+    isTelegramConnected,
   };
 
   const handleAvatarChange = (file: File) => {
@@ -351,6 +438,19 @@ export function Component() {
     }
   };
 
+  const handleDisconnectTelegram = async () => {
+    try {
+      await unlinkTelegramMutation.mutateAsync();
+      toast.success('اتصال حساب تلگرام با موفقیت قطع شد.');
+    } catch (error) {
+      if (axios.isCancel(error)) return;
+      toast.error(
+        getTelegramErrorMessage(error, 'unlink') ??
+          'قطع اتصال تلگرام انجام نشد.',
+      );
+    }
+  };
+
   const handleDeleteAccount = () => {
     void runProfileAction(() => deleteAccountMutation.mutateAsync(), {
       operation: 'deleteAccount',
@@ -383,6 +483,15 @@ export function Component() {
         profile={profile}
         tokenPriceToman={walletSummaryQuery.data?.token_price_toman ?? null}
         preferences={preferences}
+        telegramBotUsername={telegramStatusQuery.data?.botUsername ?? null}
+        isTelegramStatusLoading={
+          telegramStatusQuery.isLoading && !telegramStatusQuery.data
+        }
+        isUnlinkingTelegram={unlinkTelegramMutation.isPending}
+        appNotificationsDescription={appDescription}
+        telegramNotificationsDescription={telegramDescription}
+        isUpdatingAppNotifications={isUpdatingApp}
+        isUpdatingTelegramNotifications={isUpdatingTelegram}
         isUploadingAvatar={updateAvatarMutation.isPending}
         isRegeneratingFriendCode={regenerateFriendCodeMutation.isPending}
         isSavingName={updateNameMutation.isPending}
@@ -397,10 +506,32 @@ export function Component() {
         onSendContactOtp={handleSendContactOtp}
         onVerifyAndSaveContact={handleVerifyAndSaveContact}
         onChangePassword={handleChangePassword}
-        onToggleTelegram={handleToggleTelegram}
+        onConnectTelegram={() => setTelegramLinkDialogOpen(true)}
+        onDisconnectTelegram={() => void handleDisconnectTelegram()}
+        renderMobileTelegramLink={(onClose) => (
+          <TelegramLinkPanel active onClose={onClose} />
+        )}
         onChangePreference={handleChangePreference}
+        onOpenDetailedNotificationSettings={() =>
+          setNotificationSettingsOpen(true)
+        }
         onLogout={logout}
         onDeleteAccount={handleDeleteAccount}
+      />
+
+      <TelegramLinkDialog
+        open={telegramLinkDialogOpen}
+        onOpenChange={setTelegramLinkDialogOpen}
+      />
+
+      <NotificationSettingsDialog
+        open={notificationSettingsOpen}
+        onOpenChange={setNotificationSettingsOpen}
+        isTelegramConnected={isTelegramConnected}
+        isTelegramStatusLoading={
+          telegramStatusQuery.isLoading && !telegramStatusQuery.data
+        }
+        onConnectTelegram={() => setTelegramLinkDialogOpen(true)}
       />
     </div>
   );

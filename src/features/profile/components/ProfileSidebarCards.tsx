@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   LogOut,
   Send,
+  SlidersHorizontal,
   Trash2,
   X,
   type LucideIcon,
@@ -25,66 +26,111 @@ import type { ProfilePreferences } from '../types';
 
 export interface ProfileTelegramCardProps {
   isConnected: boolean;
-  onToggleConnection: () => void;
+  botUsername?: string | null;
+  isLoading?: boolean;
+  isUnlinking?: boolean;
+  onConnect: () => void;
+  onDisconnect: () => void;
 }
 
 export function ProfileTelegramCard({
   isConnected,
-  onToggleConnection,
+  botUsername,
+  isLoading = false,
+  isUnlinking = false,
+  onConnect,
+  onDisconnect,
 }: ProfileTelegramCardProps) {
+  const [unlinkDialogOpen, setUnlinkDialogOpen] = useState(false);
+
   return (
-    <section
-      aria-label="ربات تلگرام"
-      className="relative isolate flex flex-col gap-3.5 overflow-hidden rounded-[20px] border border-white bg-gradient-to-br from-white via-white to-info-10/50 p-[17px] shadow-[0_4px_18px_rgba(58,53,135,0.05)] transition-shadow duration-200 hover:shadow-[0_8px_24px_rgba(58,53,135,0.08)] sm:gap-4 sm:p-5"
-    >
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <div
-            aria-hidden="true"
-            className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-white shadow-[0_2px_10px_rgba(58,53,135,0.12)] ring-4 ring-info-10"
-          >
-            <img
-              src={telegramIcon}
-              alt=""
-              width={28}
-              height={28}
-              className="size-7 object-contain"
-            />
+    <>
+      <section
+        aria-label="ربات تلگرام"
+        className="relative isolate flex flex-col gap-3.5 overflow-hidden rounded-[20px] border border-white bg-gradient-to-br from-white via-white to-info-10/50 p-[17px] shadow-[0_4px_18px_rgba(58,53,135,0.05)] transition-shadow duration-200 hover:shadow-[0_8px_24px_rgba(58,53,135,0.08)] sm:gap-4 sm:p-5"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <div
+              aria-hidden="true"
+              className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-white shadow-[0_2px_10px_rgba(58,53,135,0.12)] ring-4 ring-info-10"
+            >
+              <img
+                src={telegramIcon}
+                alt=""
+                width={28}
+                height={28}
+                className="size-7 object-contain"
+              />
+            </div>
+            <div className="min-w-0">
+              <h2 className="truncate text-heading-6 leading-6 font-bold text-primary-80">
+                ربات تلگرام
+              </h2>
+              {botUsername && isConnected ? (
+                <p
+                  dir="ltr"
+                  className="truncate text-start text-[11px] font-medium text-neutral-60"
+                >
+                  @{botUsername}
+                </p>
+              ) : null}
+            </div>
           </div>
-          <h2 className="truncate text-heading-6 leading-6 font-bold text-primary-80">
-            ربات تلگرام
-          </h2>
+
+          <span
+            className={cn(
+              'inline-flex h-8 shrink-0 items-center rounded-[8px] border-[1.5px] px-3 text-caption font-semibold',
+              isConnected
+                ? 'border-success-50 bg-success-10 text-success-60'
+                : 'border-accent-40 bg-accent-10 text-accent-60',
+            )}
+          >
+            {isConnected ? 'متصل شده' : 'متصل نشده'}
+          </span>
         </div>
 
-        <span
-          className={cn(
-            'inline-flex h-8 shrink-0 items-center rounded-[8px] border-[1.5px] px-3 text-caption font-semibold',
-            isConnected
-              ? 'border-success-50 bg-success-10 text-success-60'
-              : 'border-accent-40 bg-accent-10 text-accent-60',
-          )}
+        <p className="text-caption leading-[18px] text-neutral-70">
+          {isConnected
+            ? 'حساب شما به ربات دوراتو متصل است و اعلان‌ها در تلگرام ارسال می‌شوند.'
+            : 'حساب خود را به ربات دوراتو وصل کنید تا اعلان‌ها و یادآوری‌ها را در تلگرام دریافت کنید.'}
+        </p>
+
+        <LoadingButton
+          type="button"
+          variant={isConnected ? 'outline' : 'default'}
+          size="lg"
+          isLoading={isLoading || isUnlinking}
+          loadingText={isUnlinking ? 'در حال قطع اتصال…' : 'در حال بررسی…'}
+          onClick={() => {
+            if (isConnected) {
+              setUnlinkDialogOpen(true);
+            } else {
+              onConnect();
+            }
+          }}
+          startIcon={<Send className="size-5" />}
+          className="h-[42px] w-full cursor-pointer touch-manipulation rounded-[12px] text-button-lg font-medium transition-transform active:scale-[0.99]"
         >
-          {isConnected ? 'متصل شده' : 'متصل نشده'}
-        </span>
-      </div>
+          {isConnected ? 'قطع اتصال تلگرام' : 'اتصال به تلگرام'}
+        </LoadingButton>
+      </section>
 
-      <p className="text-caption leading-[18px] text-neutral-70">
-        {isConnected
-          ? 'حساب شما به ربات دوراتو متصل است و اعلان‌ها در تلگرام ارسال می‌شوند.'
-          : 'حساب خود را به ربات دوراتو وصل کنید تا اعلان‌ها و یادآوری‌ها را در تلگرام دریافت کنید.'}
-      </p>
-
-      <Button
-        type="button"
-        variant={isConnected ? 'outline' : 'default'}
-        size="lg"
-        onClick={onToggleConnection}
-        startIcon={<Send className="size-5" />}
-        className="h-[42px] w-full cursor-pointer touch-manipulation rounded-[12px] text-button-lg font-medium transition-transform active:scale-[0.99]"
-      >
-        {isConnected ? 'قطع اتصال تلگرام' : 'اتصال به تلگرام'}
-      </Button>
-    </section>
+      <ConfirmDialog
+        open={unlinkDialogOpen}
+        onOpenChange={setUnlinkDialogOpen}
+        title="قطع اتصال تلگرام"
+        description="آیا مطمئن هستید که می‌خواهید اتصال حساب خود به ربات تلگرام دوراتو را قطع کنید؟ پس از قطع اتصال، تا زمانی که دوباره وصل نشوید، اعلانی در تلگرام دریافت نخواهید کرد."
+        confirmLabel="قطع اتصال"
+        loadingText="در حال قطع اتصال…"
+        tone="danger"
+        isLoading={isUnlinking}
+        onConfirm={() => {
+          setUnlinkDialogOpen(false);
+          onDisconnect();
+        }}
+      />
+    </>
   );
 }
 
@@ -150,17 +196,27 @@ function SettingsToggleRow({
 export interface ProfileSettingsCardProps {
   preferences: ProfilePreferences;
   isTelegramConnected: boolean;
+  appDescription?: string;
+  telegramDescription?: string;
+  isUpdatingApp?: boolean;
+  isUpdatingTelegram?: boolean;
   onChangePreference: <K extends keyof ProfilePreferences>(
     key: K,
     value: ProfilePreferences[K],
   ) => void;
+  onOpenDetailedSettings?: () => void;
   forceExpanded?: boolean;
 }
 
 export function ProfileSettingsCard({
   preferences,
   isTelegramConnected,
+  appDescription = 'دریافت اعلان درخواست‌ها و رویدادها',
+  telegramDescription,
+  isUpdatingApp = false,
+  isUpdatingTelegram = false,
   onChangePreference,
+  onOpenDetailedSettings,
   forceExpanded = false,
 }: ProfileSettingsCardProps) {
   const [isMobileExpanded, setIsMobileExpanded] = useState(false);
@@ -180,26 +236,41 @@ export function ProfileSettingsCard({
           </p>
         </div>
 
-        {!forceExpanded && (
-          <Button
-            type="button"
-            variant="outline"
-            size="icon-md"
-            radius="full"
-            aria-expanded={isMobileExpanded}
-            aria-label={isMobileExpanded ? 'بستن تنظیمات' : 'نمایش تنظیمات'}
-            onClick={() => setIsMobileExpanded((open) => !open)}
-            className="size-8.5 shrink-0 cursor-pointer border-primary-20 bg-primary-10/70 text-primary-70 after:absolute after:inset-0 hover:bg-primary-10 md:hidden md:after:hidden"
-          >
-            <ChevronDown
-              aria-hidden="true"
-              className={cn(
-                'size-4 transition-transform duration-200 motion-reduce:transition-none',
-                isMobileExpanded && 'rotate-180',
-              )}
-            />
-          </Button>
-        )}
+        <div className="flex shrink-0 items-center gap-1.5">
+          {onOpenDetailedSettings && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="md"
+              onClick={onOpenDetailedSettings}
+              startIcon={<SlidersHorizontal className="size-3.5" />}
+              className="relative z-10 h-8 cursor-pointer rounded-lg px-2.5 text-caption font-semibold text-primary-70 hover:bg-primary-10"
+            >
+              جزئیات
+            </Button>
+          )}
+
+          {!forceExpanded && (
+            <Button
+              type="button"
+              variant="outline"
+              size="icon-md"
+              radius="full"
+              aria-expanded={isMobileExpanded}
+              aria-label={isMobileExpanded ? 'بستن تنظیمات' : 'نمایش تنظیمات'}
+              onClick={() => setIsMobileExpanded((open) => !open)}
+              className="size-8.5 shrink-0 cursor-pointer border-primary-20 bg-primary-10/70 text-primary-70 after:absolute after:inset-0 hover:bg-primary-10 md:hidden md:after:hidden"
+            >
+              <ChevronDown
+                aria-hidden="true"
+                className={cn(
+                  'size-4 transition-transform duration-200 motion-reduce:transition-none',
+                  isMobileExpanded && 'rotate-180',
+                )}
+              />
+            </Button>
+          )}
+        </div>
       </div>
 
       <div
@@ -211,7 +282,8 @@ export function ProfileSettingsCard({
         <SettingsToggleRow
           icon={Bell}
           title="اعلان‌های برنامه"
-          description="دریافت اعلان درخواست‌ها و رویدادها"
+          description={appDescription}
+          disabled={isUpdatingApp}
           checked={preferences.appNotifications}
           onCheckedChange={(checked) =>
             onChangePreference('appNotifications', checked)
@@ -224,11 +296,12 @@ export function ProfileSettingsCard({
           icon={Send}
           title="اعلان‌های تلگرام"
           description={
-            isTelegramConnected
+            telegramDescription ??
+            (isTelegramConnected
               ? 'دریافت اعلان‌ها در ربات تلگرام'
-              : 'ابتدا حساب تلگرام را وصل کنید'
+              : 'ابتدا حساب تلگرام را وصل کنید')
           }
-          disabled={!isTelegramConnected}
+          disabled={!isTelegramConnected || isUpdatingTelegram}
           checked={isTelegramConnected && preferences.telegramNotifications}
           className="pt-3"
           onCheckedChange={(checked) =>

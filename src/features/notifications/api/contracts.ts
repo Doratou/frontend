@@ -54,14 +54,30 @@ export const deleteNotificationDtoSchema = z.object({
 export const notificationPlatformSchema = z.enum(['WEBSOCKET', 'TELEGRAM']);
 
 export const notificationPreferenceItemDtoSchema = z.object({
+  id: z.number().int().positive().optional(),
   platform: notificationPlatformSchema,
   event: z.string().min(1),
   enabled: z.boolean(),
+  toggleable: z.boolean().optional(),
   mandatory: z.boolean().optional(),
+  is_default: z.boolean().optional(),
+  updated_at: z.string().optional(),
+});
+
+const notificationPreferencePlatformGroupSchema = z.object({
+  platform: notificationPlatformSchema,
+  events: z.array(notificationPreferenceItemDtoSchema).default([]),
 });
 
 export const notificationPreferencesListDtoSchema = z.union([
   z.array(notificationPreferenceItemDtoSchema),
+  z
+    .object({
+      platforms: z.array(notificationPreferencePlatformGroupSchema),
+    })
+    .transform((value) =>
+      value.platforms.flatMap((group) => group.events),
+    ),
   z
     .object({
       items: z.array(notificationPreferenceItemDtoSchema),
