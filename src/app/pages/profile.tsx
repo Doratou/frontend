@@ -36,6 +36,7 @@ import type {
   ProfileData,
   UserProfile,
 } from '@/features/profile/types';
+import { useWalletSummaryQuery } from '@/features/wallet/api/wallet-api';
 import { runProfileAction } from '@/features/profile/utils/profile-action';
 
 export function Component() {
@@ -85,6 +86,9 @@ export function Component() {
   );
 
   const profileQuery = useMyProfileQuery({
+    enabled: Boolean(authUser),
+  });
+  const walletSummaryQuery = useWalletSummaryQuery({
     enabled: Boolean(authUser),
   });
 
@@ -377,6 +381,7 @@ export function Component() {
 
       <ProfilePageView
         profile={profile}
+        tokenPriceToman={walletSummaryQuery.data?.token_price_toman ?? null}
         preferences={preferences}
         isUploadingAvatar={updateAvatarMutation.isPending}
         isRegeneratingFriendCode={regenerateFriendCodeMutation.isPending}
