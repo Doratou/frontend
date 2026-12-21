@@ -188,6 +188,16 @@ export function isMandatoryNotificationEvent(
   return policy ? policy.mandatoryOn.includes(platform) : false;
 }
 
+export function getToggleableNotificationEvents(
+  platform: NotificationPlatform,
+): string[] {
+  return NOTIFICATION_EVENT_POLICIES.filter(
+    (policy) =>
+      policy.platforms.includes(platform) &&
+      !policy.mandatoryOn.includes(platform),
+  ).map((policy) => policy.event);
+}
+
 export interface NotificationCategoryMeta {
   label: string;
   icon: LucideIcon;

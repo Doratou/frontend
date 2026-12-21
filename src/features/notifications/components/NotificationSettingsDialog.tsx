@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { ChevronDown, Lock, SlidersHorizontal, X } from 'lucide-react';
+import { ChevronDown, Lock, Send, SlidersHorizontal, X } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import telegramIcon from '@/assets/profile/telegram.svg';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -56,11 +57,17 @@ const CATEGORY_GROUP_LABELS: Record<NotificationCategory, string> = {
 export interface NotificationSettingsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  isTelegramConnected?: boolean;
+  isTelegramStatusLoading?: boolean;
+  onConnectTelegram?: () => void;
 }
 
 export function NotificationSettingsDialog({
   open,
   onOpenChange,
+  isTelegramConnected,
+  isTelegramStatusLoading = false,
+  onConnectTelegram,
 }: NotificationSettingsDialogProps) {
   const [platform, setPlatform] = useState<NotificationPlatform>('WEBSOCKET');
   const [expandedCategories, setExpandedCategories] = useState<
@@ -179,6 +186,47 @@ export function NotificationSettingsDialog({
             </div>
           ) : (
             <>
+              {platform === 'TELEGRAM' &&
+                !isTelegramStatusLoading &&
+                isTelegramConnected === false && (
+                  <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-accent-30 bg-accent-10/60 px-3.5 py-2.5">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span
+                        aria-hidden="true"
+                        className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-white ring-1 ring-accent-20"
+                      >
+                        <img
+                          src={telegramIcon}
+                          alt=""
+                          width={18}
+                          height={18}
+                          className="size-4.5 object-contain"
+                        />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-caption font-bold text-primary-80">
+                          حساب تلگرام متصل نیست
+                        </p>
+                        <p className="text-[11px] text-neutral-70">
+                          برای دریافت این اعلان‌ها ابتدا ربات را وصل کنید.
+                        </p>
+                      </div>
+                    </div>
+
+                    {onConnectTelegram && (
+                      <Button
+                        type="button"
+                        size="md"
+                        onClick={onConnectTelegram}
+                        startIcon={<Send className="size-3.5" />}
+                        className="h-8 shrink-0 rounded-lg bg-primary-70 px-3 text-caption font-semibold text-white hover:bg-primary-80"
+                      >
+                        اتصال
+                      </Button>
+                    )}
+                  </div>
+                )}
+
               <div className="flex flex-col gap-2.5">
                 {groupedToggleablePolicies.map(({ category, items }) => {
                   const meta = NOTIFICATION_CATEGORY_META[category];

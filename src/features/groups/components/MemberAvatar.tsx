@@ -63,12 +63,14 @@ export function GroupMemberStack({
   onMembersClick,
   overflowSizeClass = 'size-8 text-[11px]',
   overflowPosition = 'start',
+  tooltipAlign = 'auto',
 }: {
   members: GroupHeaderMember[];
   maxVisibleMembers?: number;
   onMembersClick?: (event: React.MouseEvent<HTMLButtonElement>) => void;
   overflowSizeClass?: string;
   overflowPosition?: 'start' | 'end';
+  tooltipAlign?: 'auto' | 'left';
 }) {
   const [randomSeed] = useState(() => Math.random());
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
@@ -189,7 +191,11 @@ export function GroupMemberStack({
                 dir="auto"
                 className={cn(
                   'pointer-events-none absolute bottom-full z-40 mb-2 rounded-xl border border-[#14b8a6]/75 bg-white px-2.5 py-0.5 text-[11px] leading-4.5 font-bold whitespace-nowrap text-[#018576] shadow-[0_4px_14px_rgba(1,133,118,0.28)]',
-                  isLast ? 'right-0' : 'left-1/2 -translate-x-1/2',
+                  tooltipAlign === 'left'
+                    ? 'left-0'
+                    : isLast
+                      ? 'right-0'
+                      : 'left-1/2 -translate-x-1/2',
                 )}
               >
                 {member.name}
@@ -197,7 +203,11 @@ export function GroupMemberStack({
                   aria-hidden="true"
                   className={cn(
                     'absolute top-full -mt-px size-2 -translate-y-1/2 rotate-45 border-r border-b border-[#14b8a6]/75 bg-white',
-                    isLast ? 'right-2.5' : 'left-1/2 -translate-x-1/2',
+                    tooltipAlign === 'left'
+                      ? 'left-2.5'
+                      : isLast
+                        ? 'right-2.5'
+                        : 'left-1/2 -translate-x-1/2',
                   )}
                 />
               </span>

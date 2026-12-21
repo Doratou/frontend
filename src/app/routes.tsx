@@ -104,7 +104,8 @@ export const routes: RouteObject[] = [
     children: [
       {
         index: true,
-        element: <Navigate to="groups" replace />,
+        handle: { title: 'داشبورد | دوراتو' },
+        lazy: () => import('@/app/pages/home/dashboard'),
       },
       {
         path: 'groups',

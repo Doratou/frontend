@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState } from 'react';
+import { lazy, Suspense, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import {
   ArrowRight,
@@ -41,7 +41,15 @@ const ProfilePasswordDialog = lazy(() =>
 
 export interface ProfilePageViewProps {
   profile: ProfileData;
+  tokenPriceToman?: number | null;
   preferences: ProfilePreferences;
+  telegramBotUsername?: string | null;
+  isTelegramStatusLoading?: boolean;
+  isUnlinkingTelegram?: boolean;
+  appNotificationsDescription?: string;
+  telegramNotificationsDescription?: string;
+  isUpdatingAppNotifications?: boolean;
+  isUpdatingTelegramNotifications?: boolean;
   isUploadingAvatar?: boolean;
   isRegeneratingFriendCode?: boolean;
   isSavingName?: boolean;
@@ -69,18 +77,29 @@ export interface ProfilePageViewProps {
     oldPassword: string;
     newPassword: string;
   }) => Promise<PasswordChangeResult>;
-  onToggleTelegram: () => void;
+  onConnectTelegram: () => void;
+  onDisconnectTelegram: () => void;
+  renderMobileTelegramLink?: (onClose: () => void) => ReactNode;
   onChangePreference: <K extends keyof ProfilePreferences>(
     key: K,
     value: ProfilePreferences[K],
   ) => void;
+  onOpenDetailedNotificationSettings?: () => void;
   onLogout: () => void;
   onDeleteAccount: () => void;
 }
 
 export function ProfilePageView({
   profile,
+  tokenPriceToman,
   preferences,
+  telegramBotUsername,
+  isTelegramStatusLoading = false,
+  isUnlinkingTelegram = false,
+  appNotificationsDescription,
+  telegramNotificationsDescription,
+  isUpdatingAppNotifications = false,
+  isUpdatingTelegramNotifications = false,
   isUploadingAvatar = false,
   isRegeneratingFriendCode = false,
   isSavingName = false,
@@ -95,8 +114,11 @@ export function ProfilePageView({
   onSendContactOtp,
   onVerifyAndSaveContact,
   onChangePassword,
-  onToggleTelegram,
+  onConnectTelegram,
+  onDisconnectTelegram,
+  renderMobileTelegramLink,
   onChangePreference,
+  onOpenDetailedNotificationSettings,
   onLogout,
   onDeleteAccount,
 }: ProfilePageViewProps) {
@@ -273,7 +295,7 @@ export function ProfilePageView({
               onEditPhone={() => openContactDialog('phone')}
               onEditEmail={() => openContactDialog('email')}
               onEditCard={focusCardInput}
-              onConnectTelegram={onToggleTelegram}
+              onConnectTelegram={onConnectTelegram}
               onMobileOpen={() => setMobileSection('completion')}
             />
 
@@ -327,6 +349,12 @@ export function ProfilePageView({
               })}
             </nav>
           </>
+        ) : mobileSection === 'telegram' &&
+          !profile.isTelegramConnected &&
+          renderMobileTelegramLink ? (
+          <div className="fixed inset-0 z-50 flex flex-col bg-white">
+            {renderMobileTelegramLink(() => setMobileSection(null))}
+          </div>
         ) : (
           <div className="flex flex-col gap-3">
             <div className="-mx-4 -mt-3 flex items-center gap-2 border-b border-primary-20/70 bg-white px-4 py-2.5">
@@ -365,7 +393,7 @@ export function ProfilePageView({
                 onEditPhone={() => openContactDialog('phone')}
                 onEditEmail={() => openContactDialog('email')}
                 onEditCard={focusCardInput}
-                onConnectTelegram={onToggleTelegram}
+                onConnectTelegram={onConnectTelegram}
               />
             )}
 
@@ -398,7 +426,11 @@ export function ProfilePageView({
             {mobileSection === 'telegram' && (
               <ProfileTelegramCard
                 isConnected={profile.isTelegramConnected}
-                onToggleConnection={onToggleTelegram}
+                botUsername={telegramBotUsername}
+                isLoading={isTelegramStatusLoading}
+                isUnlinking={isUnlinkingTelegram}
+                onConnect={onConnectTelegram}
+                onDisconnect={onDisconnectTelegram}
               />
             )}
 
@@ -407,7 +439,12 @@ export function ProfilePageView({
                 forceExpanded
                 preferences={preferences}
                 isTelegramConnected={profile.isTelegramConnected}
+                appDescription={appNotificationsDescription}
+                telegramDescription={telegramNotificationsDescription}
+                isUpdatingApp={isUpdatingAppNotifications}
+                isUpdatingTelegram={isUpdatingTelegramNotifications}
                 onChangePreference={onChangePreference}
+                onOpenDetailedSettings={onOpenDetailedNotificationSettings}
               />
             )}
 
@@ -439,6 +476,7 @@ export function ProfilePageView({
         <div className="min-w-0 lg:col-start-2 lg:row-start-1">
           <ProfileWalletCard
             balance={profile.walletBalance}
+            tokenPriceToman={tokenPriceToman}
             onIncreaseTokens={onIncreaseTokens}
           />
         </div>
@@ -458,7 +496,7 @@ export function ProfilePageView({
             onEditPhone={() => openContactDialog('phone')}
             onEditEmail={() => openContactDialog('email')}
             onEditCard={focusCardInput}
-            onConnectTelegram={onToggleTelegram}
+            onConnectTelegram={onConnectTelegram}
           />
         </div>
 
@@ -494,7 +532,11 @@ export function ProfilePageView({
         <div className="min-w-0 lg:col-start-2 lg:row-start-2">
           <ProfileTelegramCard
             isConnected={profile.isTelegramConnected}
-            onToggleConnection={onToggleTelegram}
+            botUsername={telegramBotUsername}
+            isLoading={isTelegramStatusLoading}
+            isUnlinking={isUnlinkingTelegram}
+            onConnect={onConnectTelegram}
+            onDisconnect={onDisconnectTelegram}
           />
         </div>
 
@@ -502,7 +544,12 @@ export function ProfilePageView({
           <ProfileSettingsCard
             preferences={preferences}
             isTelegramConnected={profile.isTelegramConnected}
+            appDescription={appNotificationsDescription}
+            telegramDescription={telegramNotificationsDescription}
+            isUpdatingApp={isUpdatingAppNotifications}
+            isUpdatingTelegram={isUpdatingTelegramNotifications}
             onChangePreference={onChangePreference}
+            onOpenDetailedSettings={onOpenDetailedNotificationSettings}
           />
         </div>
 

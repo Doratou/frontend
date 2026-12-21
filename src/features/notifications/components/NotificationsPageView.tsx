@@ -18,8 +18,14 @@ import { NotificationSettingsDialog } from './NotificationSettingsDialog';
 
 export function NotificationsPageView({
   groupId: propGroupId,
+  isTelegramConnected,
+  isTelegramStatusLoading,
+  onConnectTelegram,
 }: {
   groupId?: string;
+  isTelegramConnected?: boolean;
+  isTelegramStatusLoading?: boolean;
+  onConnectTelegram?: () => void;
 } = {}) {
   const { groupId: paramGroupId } = useParams<{ groupId?: string }>();
   const groupId = propGroupId ?? paramGroupId;
@@ -127,6 +133,9 @@ export function NotificationsPageView({
       <NotificationSettingsDialog
         open={isSettingsOpen}
         onOpenChange={setIsSettingsOpen}
+        isTelegramConnected={isTelegramConnected}
+        isTelegramStatusLoading={isTelegramStatusLoading}
+        onConnectTelegram={onConnectTelegram}
       />
     </div>
   );
