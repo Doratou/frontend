@@ -19,38 +19,13 @@
     overflow-y: auto;
     overflow-x: hidden;
     overscroll-behavior-y: contain;
+    scrollbar-width: none;
     gap: 0.75rem;
-    padding-block: calc(1rem + env(safe-area-inset-top))
-      max(1rem, env(safe-area-inset-bottom));
+    padding-block: calc(1rem + env(safe-area-inset-top)) 0;
   }
 
   .auth-layout::-webkit-scrollbar {
-    width: 6px;
-  }
-
-  .auth-layout::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  .auth-layout::-webkit-scrollbar-thumb {
-    border-radius: 9999px;
-    background: color-mix(in srgb, var(--color-primary-60) 32%, transparent);
-  }
-
-  .auth-layout::-webkit-scrollbar-thumb:hover {
-    background: color-mix(in srgb, var(--color-primary-60) 52%, transparent);
-  }
-
-  @supports not selector(::-webkit-scrollbar) {
-    .auth-layout {
-      scrollbar-width: thin;
-      scrollbar-color: color-mix(
-          in srgb,
-          var(--color-primary-60) 35%,
-          transparent
-        )
-        transparent;
-    }
+    display: none;
   }
 
   .auth-backdrop {
@@ -63,7 +38,8 @@
     margin-inline: auto;
     background: url('../../../assets/auth/mobile-background.webp') center top /
       100% auto no-repeat;
-    mask-image: linear-gradient(black 85%, transparent);
+    filter: brightness(1.03) contrast(1.03);
+    mix-blend-mode: multiply;
     pointer-events: none;
   }
 
@@ -72,9 +48,11 @@
     width: min(100%, 28rem);
     aspect-ratio: 852 / 380;
     margin-block-start: auto;
+    padding-block-end: env(safe-area-inset-bottom);
     background: url('../../../assets/auth/mobile-background.webp') center
       bottom / 100% auto no-repeat;
-    mask-image: linear-gradient(transparent, black 10%);
+    filter: brightness(1.03) contrast(1.03);
+    mix-blend-mode: multiply;
     pointer-events: none;
   }
 
@@ -167,6 +145,8 @@
       aspect-ratio: auto;
       background: url('../../../assets/auth/desktop-background.webp') center /
         cover no-repeat;
+      filter: none;
+      mix-blend-mode: normal;
       mask-image: none;
     }
 
