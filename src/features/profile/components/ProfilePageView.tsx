@@ -11,6 +11,7 @@ import {
 import type {
   CardVisibility,
   ContactDialogField,
+  ProfileCompletionSnapshot,
   ProfileData,
   ProfilePreferences,
 } from '../types';
@@ -47,6 +48,7 @@ const ProfileAvatarPickerDialog = lazy(() =>
 
 export interface ProfilePageViewProps {
   profile: ProfileData;
+  profileCompletion?: ProfileCompletionSnapshot | null;
   tokenPriceToman?: number | null;
   preferences: ProfilePreferences;
   telegramBotUsername?: string | null;
@@ -100,6 +102,7 @@ export interface ProfilePageViewProps {
 
 export function ProfilePageView({
   profile,
+  profileCompletion,
   tokenPriceToman,
   preferences,
   telegramBotUsername,
@@ -274,6 +277,26 @@ export function ProfilePageView({
     },
   ];
 
+  const completionSteps = profileCompletion?.steps;
+  const completionFlags = {
+    hasDisplayName:
+      completionSteps?.full_name ??
+      (profile.displayName.trim().length >= 2 &&
+        profile.displayName !== 'کاربر دوراتو'),
+    hasAvatar:
+      completionSteps?.profile_photo ??
+      Boolean(profile.avatarUrl || profile.fallbackAvatarUrl),
+    hasVerifiedPhone:
+      completionSteps?.verified_phone ??
+      (Boolean(profile.phone?.trim()) && profile.isPhoneVerified),
+    hasEmail:
+      completionSteps?.verified_email ??
+      (Boolean(profile.email?.trim()) && profile.isEmailVerified),
+    hasCardNumber: completionSteps?.card_number ?? Boolean(profile.cardNumber),
+    isTelegramConnected:
+      completionSteps?.telegram_connected ?? profile.isTelegramConnected,
+  };
+
   return (
     <div className="flex w-full flex-col gap-3 pb-4 sm:gap-4">
       <div className={mobileSection !== null ? 'hidden lg:block' : undefined}>
@@ -302,16 +325,7 @@ export function ProfilePageView({
         {mobileSection === null ? (
           <>
             <ProfileCompletionCard
-              hasDisplayName={profile.displayName.trim().length >= 2}
-              hasAvatar={Boolean(
-                profile.avatarUrl || profile.fallbackAvatarUrl,
-              )}
-              hasVerifiedPhone={
-                Boolean(profile.phone?.trim()) && profile.isPhoneVerified
-              }
-              hasEmail={Boolean(profile.email?.trim())}
-              hasCardNumber={Boolean(profile.cardNumber)}
-              isTelegramConnected={profile.isTelegramConnected}
+              {...completionFlags}
               onEditName={focusNameInput}
               onUploadAvatar={openAvatarPicker}
               onEditPhone={() => openContactDialog('phone')}
@@ -400,16 +414,7 @@ export function ProfilePageView({
             {mobileSection === 'completion' && (
               <ProfileCompletionCard
                 forceExpanded
-                hasDisplayName={profile.displayName.trim().length >= 2}
-                hasAvatar={Boolean(
-                  profile.avatarUrl || profile.fallbackAvatarUrl,
-                )}
-                hasVerifiedPhone={
-                  Boolean(profile.phone?.trim()) && profile.isPhoneVerified
-                }
-                hasEmail={Boolean(profile.email?.trim())}
-                hasCardNumber={Boolean(profile.cardNumber)}
-                isTelegramConnected={profile.isTelegramConnected}
+                {...completionFlags}
                 onEditName={focusNameInput}
                 onUploadAvatar={openAvatarPicker}
                 onEditPhone={() => openContactDialog('phone')}
@@ -505,14 +510,7 @@ export function ProfilePageView({
 
         <div className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">
           <ProfileCompletionCard
-            hasDisplayName={profile.displayName.trim().length >= 2}
-            hasAvatar={Boolean(profile.avatarUrl || profile.fallbackAvatarUrl)}
-            hasVerifiedPhone={
-              Boolean(profile.phone?.trim()) && profile.isPhoneVerified
-            }
-            hasEmail={Boolean(profile.email?.trim())}
-            hasCardNumber={Boolean(profile.cardNumber)}
-            isTelegramConnected={profile.isTelegramConnected}
+            {...completionFlags}
             onEditName={focusNameInput}
             onUploadAvatar={openAvatarPicker}
             onEditPhone={() => openContactDialog('phone')}

@@ -525,6 +525,7 @@ export function Component() {
 
       <ProfilePageView
         profile={profile}
+        profileCompletion={walletSummaryQuery.data?.profile_completion ?? null}
         tokenPriceToman={walletSummaryQuery.data?.token_price_toman ?? null}
         preferences={preferences}
         telegramBotUsername={telegramStatusQuery.data?.botUsername ?? null}
