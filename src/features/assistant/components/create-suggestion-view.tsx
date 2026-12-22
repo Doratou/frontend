@@ -84,7 +84,7 @@ function SelectChip({
         'rounded-lg border px-3 py-1.5 text-caption font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-secondary-60/40',
         selected
           ? 'border-secondary-70 bg-secondary-70 text-white'
-          : 'border-secondary-20 bg-white text-secondary-80 hover:border-secondary-60/50 hover:bg-secondary-10/50',
+          : 'border-neutral-20 bg-white text-neutral-70 hover:border-primary-30 hover:bg-primary-10/40 hover:text-primary-80',
       )}
     >
       {children}
@@ -544,9 +544,9 @@ export function CreateSuggestionView({
       {/* Warning Banner */}
       <div
         role="note"
-        className="flex items-start gap-2.5 rounded-xl border border-warning-30/60 bg-warning-10 px-3.5 py-2.5 text-caption text-warning-60"
+        className="flex items-start gap-2.5 rounded-xl border border-accent-30/60 bg-accent-10/70 px-3.5 py-2.5 text-caption text-accent-80"
       >
-        <Info className="mt-0.5 size-4 shrink-0 text-warning-50" />
+        <Info className="mt-0.5 size-4 shrink-0 text-accent-60" />
         <p>
           تاریخ سفر باید از امروز تا ۱۴ روز آینده باشد. پس از ثبت، پیشنهاد آماده
           شده در فهرست «پیشنهادهای سفر» قرار می‌گیرد.
@@ -557,10 +557,10 @@ export function CreateSuggestionView({
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <section className="flex flex-col gap-3 rounded-2xl border border-neutral-20 bg-white p-4 lg:order-2 lg:col-span-5">
           <div className="flex items-center gap-2.5">
-            <span className="grid size-8 place-items-center rounded-lg bg-secondary-10 text-secondary-70">
+            <span className="grid size-8 place-items-center rounded-lg bg-primary-10 text-primary-70">
               <Cloud className="size-4.5" />
             </span>
-            <h3 className="text-heading-6 text-foreground">مقصد سفر</h3>
+            <h3 className="text-heading-6 text-primary-80">مقصد سفر</h3>
           </div>
 
           <div className="flex flex-col gap-1.5">

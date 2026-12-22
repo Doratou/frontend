@@ -104,7 +104,8 @@ export const routes: RouteObject[] = [
     children: [
       {
         index: true,
-        element: <Navigate to="groups" replace />,
+        handle: { title: 'داشبورد | دوراتو' },
+        lazy: () => import('@/app/pages/home/dashboard'),
       },
       {
         path: 'groups',
@@ -210,6 +211,61 @@ export const routes: RouteObject[] = [
         path: 'premium',
         handle: { title: 'اشتراک ویژه | دوراتو' },
         lazy: () => import('@/app/pages/group/premium'),
+      },
+      {
+        path: '*',
+        handle: { title: 'صفحه پیدا نشد | دوراتو' },
+        lazy: () => import('@/app/pages/not-found'),
+      },
+    ],
+  },
+  {
+    path: '/admin',
+    ErrorBoundary: RouteError,
+    HydrateFallback: PageLoading,
+    lazy: () =>
+      import('./layouts/AdminLayout').then((m) => ({
+        Component: m.AdminLayout,
+      })),
+    children: [
+      {
+        index: true,
+        element: <Navigate to="stats" replace />,
+      },
+      {
+        path: 'dashboard',
+        handle: { title: 'داشبورد مدیریت | دوراتو' },
+        element: <ComingSoonPage title="داشبورد مدیریت" />,
+      },
+      {
+        path: 'users',
+        handle: { title: 'کاربران | دوراتو' },
+        element: <ComingSoonPage title="مدیریت کاربران" />,
+      },
+      {
+        path: 'groups',
+        handle: { title: 'اکیپ‌ها | دوراتو' },
+        element: <ComingSoonPage title="مدیریت اکیپ‌ها" />,
+      },
+      {
+        path: 'stats',
+        handle: { title: 'آمار سامانه | دوراتو' },
+        lazy: () => import('@/app/pages/admin/stats'),
+      },
+      {
+        path: 'tickets',
+        handle: { title: 'تیکت‌ها | دوراتو' },
+        element: <ComingSoonPage title="تیکت‌ها" />,
+      },
+      {
+        path: 'tokens',
+        handle: { title: 'توکن و قیمت‌ها | دوراتو' },
+        element: <ComingSoonPage title="توکن و قیمت‌ها" />,
+      },
+      {
+        path: 'profile',
+        handle: { title: 'پروفایل ادمین | دوراتو' },
+        element: <ComingSoonPage title="پروفایل ادمین" />,
       },
       {
         path: '*',

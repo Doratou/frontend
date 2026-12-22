@@ -1,10 +1,11 @@
-export type SidebarPage = 'homepage' | 'group';
+export type SidebarPage = 'homepage' | 'group' | 'admin';
 export type SidebarMode = 'open' | 'closed';
 
 import bgHomeOpen from '../../../assets/sidebar/home-open.svg';
 import bgHomeClose from '../../../assets/sidebar/home-close.svg';
 import bgGroupOpen from '../../../assets/sidebar/group-open.jpg';
 import bgGroupClose from '../../../assets/sidebar/group-close.svg';
+import bgAdminOpen from '../../../assets/sidebar/admin-open.png';
 import logoSidebarOpen from '../../../assets/sidebar/logo-sidebar-open.svg';
 import logoSidebarClose from '../../../assets/sidebar/logo-sidebar-close.svg';
 
@@ -17,6 +18,10 @@ const BACKGROUNDS: Record<SidebarPage, Record<SidebarMode, string>> = {
     open: bgGroupOpen, // bg-group-open.png (350×1024)
     closed: bgGroupClose, // bg-group-closed.png (100×1024)
   },
+  admin: {
+    open: bgAdminOpen,
+    closed: bgAdminOpen,
+  },
 };
 
 const LOGOS = {
@@ -24,6 +29,7 @@ const LOGOS = {
   closed: {
     homepage: logoSidebarClose, // logo-closed-homepage.png (60×64)
     group: logoSidebarClose, // logo-closed-group.png (60×64)
+    admin: logoSidebarClose,
   },
 };
 

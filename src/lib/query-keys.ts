@@ -26,4 +26,6 @@ export const ROOT_QUERY_KEYS = {
   premiumGroup: (groupId: string) => ['premium', groupId] as const,
   wallet: ['wallet'] as const,
   profile: ['profile'] as const,
+  telegram: ['telegram'] as const,
+  notificationPreferences: ['notifications', 'preferences'] as const,
 } as const;

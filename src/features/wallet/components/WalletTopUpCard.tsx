@@ -225,7 +225,7 @@ export function WalletTopUpCard({
   return (
     <section
       aria-label="افزایش توکن"
-      className="flex flex-col gap-4 rounded-[20px] border border-primary-20/80 bg-white p-4.5 shadow-[0_2px_12px_rgba(58,53,135,0.05)] sm:gap-5 sm:p-6 md:border-white md:shadow-none"
+      className="flex flex-col gap-3 rounded-[20px] border border-primary-20/80 bg-white p-3.5 shadow-[0_2px_12px_rgba(58,53,135,0.05)] sm:gap-5 sm:p-6 md:border-white md:shadow-none"
     >
       {/* Header */}
       <div>
@@ -241,10 +241,10 @@ export function WalletTopUpCard({
       <div
         role="radiogroup"
         aria-label="انتخاب بسته توکن"
-        className="flex flex-col gap-3"
+        className="flex flex-col gap-2.5 sm:gap-3"
       >
         {offers.packages.length > 0 && (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
             {offers.packages.map((pkg) => {
               const isSelected = selection === pkg.id;
               return (
@@ -255,7 +255,7 @@ export function WalletTopUpCard({
                   aria-checked={isSelected}
                   onClick={() => setUserSelection(pkg.id)}
                   className={cn(
-                    'group flex cursor-pointer flex-col justify-between gap-3 rounded-2xl border p-3.5 text-start transition-all sm:gap-3.5 sm:p-4',
+                    'group flex cursor-pointer flex-col justify-between gap-2 rounded-2xl border p-2.5 text-start transition-all sm:gap-3.5 sm:p-4',
                     isSelected
                       ? 'border-[1.5px] border-primary-60 bg-primary-10/40 shadow-[0_6px_16px_rgba(86,80,176,0.12)]'
                       : 'border-primary-10 bg-white hover:border-primary-20 hover:bg-primary-10/15',
@@ -271,7 +271,7 @@ export function WalletTopUpCard({
                     <RadioIndicator selected={isSelected} />
                   </div>
 
-                  <div className="flex flex-col gap-0.5 border-t border-primary-10/80 pt-2.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-2">
+                  <div className="flex flex-col gap-0.5 border-t border-primary-10/80 pt-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-2 sm:pt-2.5">
                     <span className="text-paragraph-sm font-bold text-primary-80 tabular-nums sm:text-paragraph-md">
                       {formatNumber(pkg.priceToman)} تومان
                     </span>
@@ -292,18 +292,18 @@ export function WalletTopUpCard({
           aria-checked={isCustom}
           onClick={() => setUserSelection('custom')}
           className={cn(
-            'flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border p-3.5 text-start transition-all sm:px-4 sm:py-3.5',
+            'flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border p-2.5 text-start transition-all sm:px-4 sm:py-3.5',
             isCustom
               ? 'border-[1.5px] border-primary-60 bg-primary-10/35 shadow-[0_4px_14px_rgba(86,80,176,0.08)]'
               : 'border-primary-10 bg-white hover:border-primary-20 hover:bg-primary-10/15',
           )}
         >
-          <div className="flex min-w-0 items-center gap-3">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
             <span
               aria-hidden="true"
-              className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-10 text-primary-60"
+              className="flex size-8.5 shrink-0 items-center justify-center rounded-xl bg-primary-10 text-primary-60 sm:size-10"
             >
-              <SlidersHorizontal className="size-4.5" />
+              <SlidersHorizontal className="size-4 sm:size-4.5" />
             </span>
             <div className="min-w-0">
               <p className="text-heading-mobile-6 font-bold text-primary-80 sm:text-heading-6">
@@ -400,7 +400,7 @@ export function WalletTopUpCard({
       </div>
 
       {/* Payment summary & CTA */}
-      <div className="flex flex-col gap-3 border-t border-primary-10 pt-3.5">
+      <div className="flex flex-col gap-2 border-t border-primary-10 pt-2.5 sm:gap-3 sm:pt-3.5">
         <div className="flex items-center justify-between gap-3">
           <div>
             <p className="text-paragraph-sm font-semibold text-primary-80">
@@ -424,7 +424,7 @@ export function WalletTopUpCard({
           loadingText="در حال ثبت پرداخت…"
           onClick={handlePayClick}
           startIcon={<Shield className="size-4.5" />}
-          className="h-12 w-full bg-primary-70 text-button-md font-bold text-white shadow-[0_6px_18px_rgba(58,53,135,0.22)] hover:bg-primary-80 active:bg-primary-80"
+          className="h-10.5 w-full bg-primary-70 text-button-md font-bold text-white shadow-[0_6px_18px_rgba(58,53,135,0.22)] hover:bg-primary-80 active:bg-primary-80 sm:h-12"
         >
           پرداخت و افزایش توکن
         </LoadingButton>

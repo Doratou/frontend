@@ -1,4 +1,5 @@
 import type { QueryKey } from '@tanstack/react-query';
+import { ROOT_QUERY_KEYS } from '@/lib/query-keys';
 import type { NotificationFilterStatus, NotificationPlatform } from '../types';
 
 export interface NotificationListFilters {
@@ -18,7 +19,7 @@ export const notificationKeys = {
   unreadCount: (groupId?: string) =>
     [...all, 'unread-count', groupId ?? 'all'] as const,
   preferences: (platform?: NotificationPlatform) =>
-    [...all, 'preferences', platform ?? 'all'] as const,
+    [...ROOT_QUERY_KEYS.notificationPreferences, platform ?? 'all'] as const,
 };
 
 export function getNotificationListFilters(
