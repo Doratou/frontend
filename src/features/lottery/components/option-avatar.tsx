@@ -27,6 +27,7 @@ export function OptionAvatar({
   return (
     <UserAvatar
       name={member.name}
+      seed={member.id}
       avatarUrl={member.avatarUrl}
       fallbackAvatarUrl={member.fallbackAvatarUrl}
       size={avatarSize}

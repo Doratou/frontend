@@ -28,6 +28,8 @@ export interface ProfileData {
   joinedAtMs: number | null;
   avatarUrl?: string | null;
   fallbackAvatarUrl?: string | null;
+  avatarSeed: string;
+  avatarPresetId?: string | null;
   friendCode: string | null;
   walletBalance: number;
   email?: string | null;

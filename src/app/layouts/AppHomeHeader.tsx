@@ -5,6 +5,7 @@ import { useAttachmentUrl } from '@/hooks/use-attachment-url';
 import { getAttachmentDownloadUrl } from '@/lib/api/attachments';
 import { useLogout } from '@/features/auth/hooks/use-logout';
 import { useAuthStore } from '@/stores/auth-store';
+import { useAvatarSelectionStore } from '@/stores/avatar-selection-store';
 import { HomeHeader } from '@/features/home-header/components/HomeHeader';
 import { NotificationsMenu } from '@/features/home-header/components/NotificationsMenu';
 import { ProfileMenu } from '@/features/home-header/components/ProfileMenu';
@@ -53,6 +54,9 @@ export interface AppHomeHeaderProps {
 export function AppHomeHeader({ headerProps }: AppHomeHeaderProps) {
   const location = useLocation();
   const authUser = useAuthStore((state) => state.user);
+  const savedPresetId = useAvatarSelectionStore((state) =>
+    authUser?.id ? (state.selectedPresetIds[authUser.id] ?? null) : null,
+  );
   const accessToken = useAuthStore(
     (state) => state.tokens?.accessToken ?? null,
   );
@@ -87,6 +91,8 @@ export function AppHomeHeader({ headerProps }: AppHomeHeaderProps) {
     fallbackAvatarUrl: avatarAttachmentId
       ? getAttachmentDownloadUrl(avatarAttachmentId)
       : null,
+    avatarSeed: authUser?.id ?? null,
+    avatarPresetId: savedPresetId,
     walletBalance: authUser?.wallet ?? 0,
   };
 

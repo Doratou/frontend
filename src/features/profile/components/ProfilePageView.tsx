@@ -39,6 +39,12 @@ const ProfilePasswordDialog = lazy(() =>
   })),
 );
 
+const ProfileAvatarPickerDialog = lazy(() =>
+  import('./ProfileAvatarPickerDialog').then((m) => ({
+    default: m.ProfileAvatarPickerDialog,
+  })),
+);
+
 export interface ProfilePageViewProps {
   profile: ProfileData;
   preferences: ProfilePreferences;
@@ -49,6 +55,9 @@ export interface ProfilePageViewProps {
   isLoggingOut?: boolean;
   isDeletingAccount?: boolean;
   onAvatarChange: (file: File) => void;
+  avatarBaseSeed: string;
+  selectedPresetId?: string | null;
+  onSelectPresetAvatar: (presetId: string) => Promise<boolean>;
   onRefreshFriendCode: () => void;
   onIncreaseTokens: () => void;
   onSaveDisplayName: (nextName: string) => Promise<boolean>;
@@ -88,6 +97,9 @@ export function ProfilePageView({
   isLoggingOut = false,
   isDeletingAccount = false,
   onAvatarChange,
+  avatarBaseSeed,
+  selectedPresetId,
+  onSelectPresetAvatar,
   onRefreshFriendCode,
   onIncreaseTokens,
   onSaveDisplayName,
@@ -109,6 +121,8 @@ export function ProfilePageView({
     useState<ContactDialogField>('email');
   const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
   const [passwordDialogSession, setPasswordDialogSession] = useState(0);
+  const [avatarPickerOpen, setAvatarPickerOpen] = useState(false);
+  const [avatarPickerSession, setAvatarPickerSession] = useState(0);
   const [isPersonalMobileOpen, setIsPersonalMobileOpen] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const rawSection = searchParams.get('section');
@@ -158,6 +172,11 @@ export function ProfilePageView({
   const openPasswordDialog = () => {
     setPasswordDialogSession((session) => session + 1);
     setPasswordDialogOpen(true);
+  };
+
+  const openAvatarPicker = () => {
+    setAvatarPickerSession((session) => session + 1);
+    setAvatarPickerOpen(true);
   };
 
   const focusNameInput = () => {
@@ -242,12 +261,15 @@ export function ProfilePageView({
           joinedAtMs={profile.joinedAtMs}
           avatarUrl={profile.avatarUrl}
           fallbackAvatarUrl={profile.fallbackAvatarUrl}
+          avatarSeed={profile.avatarSeed}
+          avatarPresetId={profile.avatarPresetId}
           friendCode={profile.friendCode}
           walletBalance={profile.walletBalance}
           isUploadingAvatar={isUploadingAvatar}
           isRegeneratingFriendCode={isRegeneratingFriendCode}
           avatarInputRef={avatarInputRef}
           onAvatarChange={onAvatarChange}
+          onOpenAvatarPicker={openAvatarPicker}
           onRefreshFriendCode={onRefreshFriendCode}
           onIncreaseTokens={onIncreaseTokens}
         />
@@ -269,7 +291,7 @@ export function ProfilePageView({
               hasCardNumber={Boolean(profile.cardNumber)}
               isTelegramConnected={profile.isTelegramConnected}
               onEditName={focusNameInput}
-              onUploadAvatar={() => avatarInputRef.current?.click()}
+              onUploadAvatar={openAvatarPicker}
               onEditPhone={() => openContactDialog('phone')}
               onEditEmail={() => openContactDialog('email')}
               onEditCard={focusCardInput}
@@ -361,7 +383,7 @@ export function ProfilePageView({
                 hasCardNumber={Boolean(profile.cardNumber)}
                 isTelegramConnected={profile.isTelegramConnected}
                 onEditName={focusNameInput}
-                onUploadAvatar={() => avatarInputRef.current?.click()}
+                onUploadAvatar={openAvatarPicker}
                 onEditPhone={() => openContactDialog('phone')}
                 onEditEmail={() => openContactDialog('email')}
                 onEditCard={focusCardInput}
@@ -454,7 +476,7 @@ export function ProfilePageView({
             hasCardNumber={Boolean(profile.cardNumber)}
             isTelegramConnected={profile.isTelegramConnected}
             onEditName={focusNameInput}
-            onUploadAvatar={() => avatarInputRef.current?.click()}
+            onUploadAvatar={openAvatarPicker}
             onEditPhone={() => openContactDialog('phone')}
             onEditEmail={() => openContactDialog('email')}
             onEditCard={focusCardInput}
@@ -539,6 +561,21 @@ export function ProfilePageView({
             sessionKey={passwordDialogSession}
             onClose={() => setPasswordDialogOpen(false)}
             onChangePassword={onChangePassword}
+          />
+        </Suspense>
+      )}
+
+      {avatarPickerSession > 0 && (
+        <Suspense fallback={null}>
+          <ProfileAvatarPickerDialog
+            open={avatarPickerOpen}
+            sessionKey={avatarPickerSession}
+            baseSeed={avatarBaseSeed}
+            selectedPresetId={selectedPresetId}
+            isSaving={isUploadingAvatar}
+            onClose={() => setAvatarPickerOpen(false)}
+            onSelectPreset={onSelectPresetAvatar}
+            onUploadPhoto={() => avatarInputRef.current?.click()}
           />
         </Suspense>
       )}

@@ -36,6 +36,7 @@ export function ChecklistAvatar({
   return (
     <UserAvatar
       name={name}
+      seed={userId}
       avatarUrl={directAvatarUrl ?? resolvedAccessUrl}
       fallbackAvatarUrl={fallbackAvatarUrl}
       size="xs"

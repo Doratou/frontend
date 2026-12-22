@@ -27,6 +27,7 @@ export function MemberAvatar({
   return (
     <UserAvatar
       name={member.name ?? ''}
+      seed={member.id}
       avatarUrl={member.avatarSrc ?? resolvedAccessUrl}
       fallbackAvatarUrl={
         attachmentId ? getAttachmentDownloadUrl(attachmentId) : undefined

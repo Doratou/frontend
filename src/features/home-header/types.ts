@@ -6,6 +6,8 @@ export interface HomeHeaderUser {
   contactLabel?: string | null;
   avatarUrl?: string | null;
   fallbackAvatarUrl?: string | null;
+  avatarSeed?: string | null;
+  avatarPresetId?: string | null;
   walletBalance?: number;
 }
 

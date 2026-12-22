@@ -215,6 +215,8 @@ export function HomeHeader({
               </span>
               <UserAvatar
                 name={user.displayName}
+                seed={user.avatarSeed}
+                avatarPresetId={user.avatarPresetId}
                 avatarUrl={user.avatarUrl}
                 fallbackAvatarUrl={user.fallbackAvatarUrl}
                 size="sm"

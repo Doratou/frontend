@@ -114,9 +114,12 @@ export function VerifyCodeForm({
                 flow.setChallenge(null);
                 flow.setRegistration(null);
                 if (result.type === 'authenticated') {
-                  if (challenge.purpose === 'signup')
+                  if (challenge.purpose === 'signup') {
                     toast.success('حساب شما ساخته شد');
-                  complete(result.user);
+                    complete(result.user, undefined, '/signup/avatar');
+                  } else {
+                    complete(result.user);
+                  }
                 } else {
                   flow.setResetGrant(result.grant);
                   void navigate('/reset-password', { replace: true });

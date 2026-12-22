@@ -15,6 +15,7 @@ import { RequestCodeForm } from './request-code-form';
 import { VerifyCodeForm } from './verify-code-form';
 import { ResetPasswordForm } from './reset-password-form';
 import { ChangePasswordForm } from './change-password-form';
+import { AvatarSetupForm } from './avatar-setup-form';
 import { AuthTransition } from './auth-transition';
 
 const titles: Record<AuthView, string> = {
@@ -23,6 +24,7 @@ const titles: Record<AuthView, string> = {
   'verify-login': 'ورود به دوراتو',
   signup: 'به دوراتو خوش آمدید',
   'verify-signup': 'به دوراتو خوش آمدید',
+  'setup-avatar': 'ساخت آواتار کاراکتر',
   'request-reset': 'بازیابی رمز عبور',
   'verify-reset': 'تأیید هویت',
   'reset-password': 'تغییر رمز عبور',
@@ -63,9 +65,10 @@ function AuthScreen({ view }: { view: AuthView }) {
   }, [view]);
 
   const isChange = view === 'change-password';
-  if (isChange && status !== 'authenticated')
+  const isSetupAvatar = view === 'setup-avatar';
+  if ((isChange || isSetupAvatar) && status !== 'authenticated')
     return <Navigate to="/login" replace />;
-  if (!isChange && status === 'authenticated')
+  if (!isChange && !isSetupAvatar && status === 'authenticated')
     return <Navigate to="/home" replace />;
 
   const isPasswordSuccess =
@@ -168,6 +171,7 @@ function AuthScreen({ view }: { view: AuthView }) {
           onSuccess={() => setSucceededView('change-password')}
         />
       )}
+      {isSetupAvatar && <AvatarSetupForm disabled={busy} />}
       {isReset || isChange ? (
         <div className="text-center">
           <Button
