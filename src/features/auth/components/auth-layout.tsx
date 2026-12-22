@@ -25,7 +25,9 @@ export function Component() {
   const view = resolveAuthView(useMatches().at(-1)?.handle);
   const authStatus = useAuthStore((state) => state.status);
   const isRedirectingAuthenticated =
-    view !== 'change-password' && authStatus === 'authenticated';
+    view !== 'change-password' &&
+    view !== 'setup-avatar' &&
+    authStatus === 'authenticated';
   const isLogin = location.pathname.startsWith('/login');
   const [identifier, setIdentifier] = useState('');
   const [challenge, setChallenge] = useState<OtpChallenge | null>(null);
@@ -76,7 +78,12 @@ export function Component() {
       {isRedirectingAuthenticated ? (
         outlet
       ) : (
-        <main id="auth-content" className="auth-card">
+        <main
+          id="auth-content"
+          className={
+            view === 'setup-avatar' ? 'auth-card sm:max-w-[30rem]' : 'auth-card'
+          }
+        >
           <AuthTransition
             transitionKey={isLogin ? '/login' : location.pathname}
             animateHeight={!isLogin}

@@ -11,6 +11,7 @@ import {
 import type {
   CardVisibility,
   ContactDialogField,
+  ProfileCompletionSnapshot,
   ProfileData,
   ProfilePreferences,
 } from '../types';
@@ -39,8 +40,15 @@ const ProfilePasswordDialog = lazy(() =>
   })),
 );
 
+const ProfileAvatarPickerDialog = lazy(() =>
+  import('./ProfileAvatarPickerDialog').then((m) => ({
+    default: m.ProfileAvatarPickerDialog,
+  })),
+);
+
 export interface ProfilePageViewProps {
   profile: ProfileData;
+  profileCompletion?: ProfileCompletionSnapshot | null;
   tokenPriceToman?: number | null;
   preferences: ProfilePreferences;
   telegramBotUsername?: string | null;
@@ -57,6 +65,9 @@ export interface ProfilePageViewProps {
   isLoggingOut?: boolean;
   isDeletingAccount?: boolean;
   onAvatarChange: (file: File) => void;
+  avatarBaseSeed: string;
+  selectedPresetId?: string | null;
+  onSelectPresetAvatar: (presetId: string) => Promise<boolean>;
   onRefreshFriendCode: () => void;
   onIncreaseTokens: () => void;
   onSaveDisplayName: (nextName: string) => Promise<boolean>;
@@ -91,6 +102,7 @@ export interface ProfilePageViewProps {
 
 export function ProfilePageView({
   profile,
+  profileCompletion,
   tokenPriceToman,
   preferences,
   telegramBotUsername,
@@ -107,6 +119,9 @@ export function ProfilePageView({
   isLoggingOut = false,
   isDeletingAccount = false,
   onAvatarChange,
+  avatarBaseSeed,
+  selectedPresetId,
+  onSelectPresetAvatar,
   onRefreshFriendCode,
   onIncreaseTokens,
   onSaveDisplayName,
@@ -131,6 +146,8 @@ export function ProfilePageView({
     useState<ContactDialogField>('email');
   const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
   const [passwordDialogSession, setPasswordDialogSession] = useState(0);
+  const [avatarPickerOpen, setAvatarPickerOpen] = useState(false);
+  const [avatarPickerSession, setAvatarPickerSession] = useState(0);
   const [isPersonalMobileOpen, setIsPersonalMobileOpen] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const rawSection = searchParams.get('section');
@@ -180,6 +197,11 @@ export function ProfilePageView({
   const openPasswordDialog = () => {
     setPasswordDialogSession((session) => session + 1);
     setPasswordDialogOpen(true);
+  };
+
+  const openAvatarPicker = () => {
+    setAvatarPickerSession((session) => session + 1);
+    setAvatarPickerOpen(true);
   };
 
   const focusNameInput = () => {
@@ -255,6 +277,26 @@ export function ProfilePageView({
     },
   ];
 
+  const completionSteps = profileCompletion?.steps;
+  const completionFlags = {
+    hasDisplayName:
+      completionSteps?.full_name ??
+      (profile.displayName.trim().length >= 2 &&
+        profile.displayName !== 'کاربر دوراتو'),
+    hasAvatar:
+      completionSteps?.profile_photo ??
+      Boolean(profile.avatarUrl || profile.fallbackAvatarUrl),
+    hasVerifiedPhone:
+      completionSteps?.verified_phone ??
+      (Boolean(profile.phone?.trim()) && profile.isPhoneVerified),
+    hasEmail:
+      completionSteps?.verified_email ??
+      (Boolean(profile.email?.trim()) && profile.isEmailVerified),
+    hasCardNumber: completionSteps?.card_number ?? Boolean(profile.cardNumber),
+    isTelegramConnected:
+      completionSteps?.telegram_connected ?? profile.isTelegramConnected,
+  };
+
   return (
     <div className="flex w-full flex-col gap-3 pb-4 sm:gap-4">
       <div className={mobileSection !== null ? 'hidden lg:block' : undefined}>
@@ -264,12 +306,15 @@ export function ProfilePageView({
           joinedAtMs={profile.joinedAtMs}
           avatarUrl={profile.avatarUrl}
           fallbackAvatarUrl={profile.fallbackAvatarUrl}
+          avatarSeed={profile.avatarSeed}
+          avatarPresetId={profile.avatarPresetId}
           friendCode={profile.friendCode}
           walletBalance={profile.walletBalance}
           isUploadingAvatar={isUploadingAvatar}
           isRegeneratingFriendCode={isRegeneratingFriendCode}
           avatarInputRef={avatarInputRef}
           onAvatarChange={onAvatarChange}
+          onOpenAvatarPicker={openAvatarPicker}
           onRefreshFriendCode={onRefreshFriendCode}
           onIncreaseTokens={onIncreaseTokens}
         />
@@ -280,18 +325,9 @@ export function ProfilePageView({
         {mobileSection === null ? (
           <>
             <ProfileCompletionCard
-              hasDisplayName={profile.displayName.trim().length >= 2}
-              hasAvatar={Boolean(
-                profile.avatarUrl || profile.fallbackAvatarUrl,
-              )}
-              hasVerifiedPhone={
-                Boolean(profile.phone?.trim()) && profile.isPhoneVerified
-              }
-              hasEmail={Boolean(profile.email?.trim())}
-              hasCardNumber={Boolean(profile.cardNumber)}
-              isTelegramConnected={profile.isTelegramConnected}
+              {...completionFlags}
               onEditName={focusNameInput}
-              onUploadAvatar={() => avatarInputRef.current?.click()}
+              onUploadAvatar={openAvatarPicker}
               onEditPhone={() => openContactDialog('phone')}
               onEditEmail={() => openContactDialog('email')}
               onEditCard={focusCardInput}
@@ -378,18 +414,9 @@ export function ProfilePageView({
             {mobileSection === 'completion' && (
               <ProfileCompletionCard
                 forceExpanded
-                hasDisplayName={profile.displayName.trim().length >= 2}
-                hasAvatar={Boolean(
-                  profile.avatarUrl || profile.fallbackAvatarUrl,
-                )}
-                hasVerifiedPhone={
-                  Boolean(profile.phone?.trim()) && profile.isPhoneVerified
-                }
-                hasEmail={Boolean(profile.email?.trim())}
-                hasCardNumber={Boolean(profile.cardNumber)}
-                isTelegramConnected={profile.isTelegramConnected}
+                {...completionFlags}
                 onEditName={focusNameInput}
-                onUploadAvatar={() => avatarInputRef.current?.click()}
+                onUploadAvatar={openAvatarPicker}
                 onEditPhone={() => openContactDialog('phone')}
                 onEditEmail={() => openContactDialog('email')}
                 onEditCard={focusCardInput}
@@ -483,16 +510,9 @@ export function ProfilePageView({
 
         <div className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">
           <ProfileCompletionCard
-            hasDisplayName={profile.displayName.trim().length >= 2}
-            hasAvatar={Boolean(profile.avatarUrl || profile.fallbackAvatarUrl)}
-            hasVerifiedPhone={
-              Boolean(profile.phone?.trim()) && profile.isPhoneVerified
-            }
-            hasEmail={Boolean(profile.email?.trim())}
-            hasCardNumber={Boolean(profile.cardNumber)}
-            isTelegramConnected={profile.isTelegramConnected}
+            {...completionFlags}
             onEditName={focusNameInput}
-            onUploadAvatar={() => avatarInputRef.current?.click()}
+            onUploadAvatar={openAvatarPicker}
             onEditPhone={() => openContactDialog('phone')}
             onEditEmail={() => openContactDialog('email')}
             onEditCard={focusCardInput}
@@ -586,6 +606,21 @@ export function ProfilePageView({
             sessionKey={passwordDialogSession}
             onClose={() => setPasswordDialogOpen(false)}
             onChangePassword={onChangePassword}
+          />
+        </Suspense>
+      )}
+
+      {avatarPickerSession > 0 && (
+        <Suspense fallback={null}>
+          <ProfileAvatarPickerDialog
+            open={avatarPickerOpen}
+            sessionKey={avatarPickerSession}
+            baseSeed={avatarBaseSeed}
+            selectedPresetId={selectedPresetId}
+            isSaving={isUploadingAvatar}
+            onClose={() => setAvatarPickerOpen(false)}
+            onSelectPreset={onSelectPresetAvatar}
+            onUploadPhoto={() => avatarInputRef.current?.click()}
           />
         </Suspense>
       )}

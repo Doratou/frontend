@@ -16,14 +16,14 @@ export function showSignInSuccessToast(duration = SIGN_IN_REDIRECT_DELAY_MS) {
 export function useCompleteSignIn() {
   const navigate = useNavigate();
   return useCallback(
-    (user: SessionUser, tokens?: AuthTokens) => {
+    (user: SessionUser, tokens?: AuthTokens, redirectTo = '/home') => {
       const state = useAuthStore.getState();
       if (tokens) {
         state.setSession(user, tokens);
       } else if (state.user !== user || state.status !== 'authenticated') {
         state.setUser(user);
       }
-      void navigate('/home', { replace: true });
+      void navigate(redirectTo, { replace: true });
     },
     [navigate],
   );
