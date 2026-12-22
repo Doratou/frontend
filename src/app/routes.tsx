@@ -245,7 +245,12 @@ export const routes: RouteObject[] = [
       {
         path: 'groups',
         handle: { title: 'اکیپ‌ها | دوراتو' },
-        element: <ComingSoonPage title="مدیریت اکیپ‌ها" />,
+        lazy: () => import('@/app/pages/admin/groups'),
+      },
+      {
+        path: 'groups/:groupId',
+        handle: { title: 'مشاهده اکیپ (حالت ادمین) | دوراتو' },
+        lazy: () => import('@/app/pages/admin/group-entry'),
       },
       {
         path: 'stats',
