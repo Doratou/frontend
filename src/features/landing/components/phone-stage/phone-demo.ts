@@ -45,8 +45,8 @@ async function load(src: string) {
   return image;
 }
 
-// On phones the browser composites the WebP directly, without drawing to a canvas.
-export function mountMobileDemo(
+// Keep the demo playable when WebGL is unavailable.
+export function mountFallbackDemo(
   image: HTMLImageElement,
   tap: HTMLSpanElement,
   screen: Screen,
@@ -121,7 +121,7 @@ export async function createDemo(screen: Screen) {
   const canvas = document.createElement('canvas');
   canvas.width = 630;
   canvas.height = 1346;
-  const ctx = canvas.getContext('2d')!;
+  const ctx = canvas.getContext('2d', { alpha: false, colorSpace: 'srgb' })!;
   let index = 0;
   let image = await load(sequence[0]!.src);
   let timer: number | undefined;

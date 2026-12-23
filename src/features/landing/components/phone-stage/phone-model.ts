@@ -99,7 +99,26 @@ export function createPhone(map: THREE.CanvasTexture, screen: Screen) {
   for (let i = 0; i < uv.count; i++) {
     uv.setXY(i, uv.getX(i) / 1.85 + 0.5, uv.getY(i) / 3.95 + 0.5);
   }
-  add(display, new THREE.MeshBasicMaterial({ map }), 0, 0, 0.142);
+  // The phone always faces the camera. Composite the screen after the shell
+  // so multisampling cannot mix the nearly coplanar black bezel into the UI.
+  function addOverlay(
+    geometry: THREE.BufferGeometry,
+    color: number,
+    x: number,
+    y: number,
+    z: number,
+    order: number,
+    texture: THREE.Texture | null = null,
+  ) {
+    const material = new THREE.MeshBasicMaterial({
+      color,
+      map: texture,
+      depthTest: false,
+      depthWrite: false,
+    });
+    add(geometry, material, x, y, z).renderOrder = order;
+  }
+  addOverlay(display, 0xffffff, 0, 0, 0.142, 1, map);
   add(
     new THREE.ShapeGeometry(outline(0.32, 0.015, 0.007)),
     black,
@@ -107,33 +126,37 @@ export function createPhone(map: THREE.CanvasTexture, screen: Screen) {
     1.992,
     0.143,
   );
-  add(
+  addOverlay(
     new THREE.ShapeGeometry(outline(0.54, 0.137, 0.068)),
-    black,
+    0x060609,
     0,
     1.855,
     0.145,
+    2,
   );
-  add(
+  addOverlay(
     new THREE.CircleGeometry(0.042, 32),
-    new THREE.MeshBasicMaterial({ color: 0x202335 }),
+    0x202335,
     0.19,
     1.855,
     0.148,
+    3,
   );
-  add(
+  addOverlay(
     new THREE.CircleGeometry(0.023, 32),
-    new THREE.MeshBasicMaterial({ color: 0x394680 }),
+    0x394680,
     0.19,
     1.855,
     0.15,
+    4,
   );
-  add(
+  addOverlay(
     new THREE.ShapeGeometry(outline(0.57, 0.019, 0.009)),
-    graphite,
+    0x10111b,
     0,
     -1.92,
     0.145,
+    2,
   );
 
   for (const [side, y, length] of [

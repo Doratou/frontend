@@ -68,9 +68,9 @@ export function PhoneStage({
     let cancelled = false;
     let cleanup: (() => void) | undefined;
     async function setup() {
-      const { createDemo, mountMobileDemo } = await import('./phone-demo');
+      const { createDemo, mountFallbackDemo } = await import('./phone-demo');
       if (cancelled) return;
-      if (desktop && canvas) {
+      if (canvas) {
         try {
           const [{ mountPhone }, demo] = await Promise.all([
             import('./phone-renderer'),
@@ -90,7 +90,7 @@ export function PhoneStage({
           // Keep the CSS handset and image player if WebGL is unavailable.
         }
       }
-      if (!cancelled) return mountMobileDemo(image!, tap!, screen);
+      if (!cancelled) return mountFallbackDemo(image!, tap!, screen);
     }
     void setup()
       .then((instance) => {
@@ -108,12 +108,10 @@ export function PhoneStage({
       cancelled = true;
       cleanup?.();
     };
-  }, [visible, desktop, screen, smoothX, smoothY]);
+  }, [visible, screen, smoothX, smoothY]);
 
   const phoneX = useTransform(smoothX, [-1, 1], [-14, 14]);
   const phoneY = useTransform(smoothY, [-1, 1], [-10, 10]);
-  const rotateY = useTransform(smoothX, [-1, 1], [-9, 9]);
-  const rotateX = useTransform(smoothY, [-1, 1], [7, -7]);
 
   function handlePointerMove(event: PointerEvent<HTMLDivElement>) {
     if (reducedMotion || event.pointerType !== 'mouse') return;
@@ -217,19 +215,7 @@ export function PhoneStage({
       ))}
 
       <motion.div
-        style={
-          reducedMotion
-            ? undefined
-            : {
-                x: phoneX,
-                y: phoneY,
-                ...(!desktop && {
-                  rotateX,
-                  rotateY,
-                  transformPerspective: 900,
-                }),
-              }
-        }
+        style={reducedMotion ? undefined : { x: phoneX, y: phoneY }}
         className="pointer-events-none absolute inset-0"
       >
         <motion.div
@@ -279,13 +265,11 @@ export function PhoneStage({
             </div>
             <div className="absolute bottom-[1.3%] left-[35%] h-[0.5%] w-[30%] rounded-full bg-black" />
           </div>
-          {desktop && (
-            <canvas
-              ref={canvasRef}
-              aria-hidden="true"
-              className="absolute inset-0 size-full opacity-0"
-            />
-          )}
+          <canvas
+            ref={canvasRef}
+            aria-hidden="true"
+            className="absolute inset-0 size-full [color-scheme:light] opacity-0"
+          />
         </motion.div>
       </motion.div>
     </div>
