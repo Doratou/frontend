@@ -16,7 +16,7 @@ import {
 
 const INITIAL_RECONNECT_MS = 1_000;
 const MAX_RECONNECT_MS = 30_000;
-const MAX_CONSECUTIVE_HANDSHAKE_FAILURES = 3;
+const CONNECT_TIMEOUT_MS = 15_000;
 const SYNC_DEBOUNCE_MS = 180;
 
 function extractEventGroupId(
@@ -51,16 +51,15 @@ export function useNotificationsRealtime({
   useEffect(() => {
     getAccessTokenRef.current = getAccessToken;
   }, [getAccessToken]);
-  const reconnectAttemptRef = useRef(0);
-  const consecutiveHandshakeFailuresRef = useRef(0);
-  const hasConnectedBeforeRef = useRef(false);
-
   useEffect(() => {
     if (!enabled || !sessionKey) return;
 
     let socket: WebSocket | null = null;
     let reconnectTimer: number | null = null;
+    let connectTimer: number | null = null;
     let syncTimer: number | null = null;
+    let reconnectDelay = INITIAL_RECONNECT_MS;
+    let needsCatchUp = false;
     let connectInFlight = false;
     let syncInFlight = false;
     let pendingSync = false;
@@ -72,6 +71,24 @@ export function useNotificationsRealtime({
         window.clearTimeout(reconnectTimer);
         reconnectTimer = null;
       }
+    };
+
+    const clearConnectTimer = () => {
+      if (connectTimer === null) return;
+      window.clearTimeout(connectTimer);
+      connectTimer = null;
+    };
+
+    const disconnectSocket = () => {
+      clearConnectTimer();
+      const current = socket;
+      socket = null;
+      if (!current) return;
+
+      current.onopen = null;
+      current.onmessage = null;
+      current.onclose = null;
+      if (current.readyState < WebSocket.CLOSING) current.close(1000);
     };
 
     const runSync = async (forceListInvalidateOnEmpty = false) => {
@@ -147,20 +164,11 @@ export function useNotificationsRealtime({
 
     const scheduleReconnect = () => {
       if (disposed || reconnectTimer !== null) return;
-      if (
-        consecutiveHandshakeFailuresRef.current >=
-        MAX_CONSECUTIVE_HANDSHAKE_FAILURES
-      ) {
-        return;
-      }
-      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-        return;
-      }
-      const delay = Math.min(
-        INITIAL_RECONNECT_MS * 2 ** reconnectAttemptRef.current,
-        MAX_RECONNECT_MS,
-      );
-      reconnectAttemptRef.current += 1;
+      needsCatchUp = true;
+      if (!navigator.onLine) return;
+
+      const delay = reconnectDelay * (0.8 + 0.2 * Math.random());
+      reconnectDelay = Math.min(reconnectDelay * 2, MAX_RECONNECT_MS);
       reconnectTimer = window.setTimeout(() => {
         reconnectTimer = null;
         void connect();
@@ -176,9 +184,7 @@ export function useNotificationsRealtime({
       ) {
         return;
       }
-      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-        return;
-      }
+      if (!navigator.onLine) return;
 
       connectInFlight = true;
       let token: string | null;
@@ -192,7 +198,7 @@ export function useNotificationsRealtime({
         connectInFlight = false;
       }
 
-      if (disposed) return;
+      if (disposed || !navigator.onLine) return;
       if (!token) {
         if (useAuthStore.getState().status === 'authenticated') {
           scheduleReconnect();
@@ -200,29 +206,28 @@ export function useNotificationsRealtime({
         return;
       }
 
-      let wsUrl: string;
+      let ws: WebSocket;
       try {
-        wsUrl = buildNotificationsWsUrl(token);
+        ws = new WebSocket(buildNotificationsWsUrl(token));
       } catch {
+        scheduleReconnect();
         return;
       }
 
-      const ws = new WebSocket(wsUrl);
       socket = ws;
-      let openedThisAttempt = false;
+      connectTimer = window.setTimeout(() => {
+        disconnectSocket();
+        scheduleReconnect();
+      }, CONNECT_TIMEOUT_MS);
 
       ws.onopen = () => {
-        if (disposed || socket !== ws) {
-          ws.close(1000, 'component unmounted');
-          return;
-        }
-        openedThisAttempt = true;
-        reconnectAttemptRef.current = 0;
-        consecutiveHandshakeFailuresRef.current = 0;
-        if (hasConnectedBeforeRef.current) {
+        if (disposed || socket !== ws) return;
+        clearConnectTimer();
+        reconnectDelay = INITIAL_RECONNECT_MS;
+        if (needsCatchUp) {
+          needsCatchUp = false;
           scheduleSync();
         }
-        hasConnectedBeforeRef.current = true;
       };
 
       ws.onmessage = (messageEvent) => {
@@ -262,6 +267,40 @@ export function useNotificationsRealtime({
           });
           void queryClient.invalidateQueries({
             queryKey: ROOT_QUERY_KEYS.premium,
+          });
+          return;
+        }
+        if (event === 'telegram.verified') {
+          const telegramUserId =
+            typeof data?.telegram_user_id === 'number' ||
+            typeof data?.telegram_user_id === 'string'
+              ? String(data.telegram_user_id)
+              : null;
+          const telegramChatId =
+            typeof data?.chat_id === 'number' ||
+            typeof data?.chat_id === 'string'
+              ? String(data.chat_id)
+              : null;
+          queryClient.setQueryData(
+            [...ROOT_QUERY_KEYS.telegram, 'status'],
+            (prev: { botUsername?: string | null } | undefined) => ({
+              linked: true,
+              telegramUserId,
+              telegramChatId,
+              botUsername: prev?.botUsername ?? null,
+            }),
+          );
+          void queryClient.invalidateQueries({
+            queryKey: ROOT_QUERY_KEYS.telegram,
+          });
+          void queryClient.invalidateQueries({
+            queryKey: ROOT_QUERY_KEYS.profile,
+          });
+          void queryClient.invalidateQueries({
+            queryKey: ROOT_QUERY_KEYS.wallet,
+          });
+          void queryClient.invalidateQueries({
+            queryKey: ROOT_QUERY_KEYS.notificationPreferences,
           });
           return;
         }
@@ -372,90 +411,44 @@ export function useNotificationsRealtime({
         }
       };
 
-      ws.onclose = (closeEvent) => {
+      ws.onclose = () => {
         if (disposed || socket !== ws) return;
-        if (!openedThisAttempt) {
-          consecutiveHandshakeFailuresRef.current += 1;
-        }
-        if (import.meta.env.DEV) {
-          if (
-            !openedThisAttempt &&
-            consecutiveHandshakeFailuresRef.current >=
-              MAX_CONSECUTIVE_HANDSHAKE_FAILURES
-          ) {
-            console.warn(
-              '[WS] Handshake repeatedly rejected; pausing automatic reconnects until network/session changes.',
-              closeEvent.code,
-            );
-          } else {
-            console.warn('[WS] Closed:', closeEvent.code, closeEvent.reason);
-          }
-        }
-        ws.onopen = null;
-        ws.onmessage = null;
-        ws.onclose = null;
-        ws.onerror = null;
-        socket = null;
+        disconnectSocket();
         scheduleReconnect();
       };
     };
 
-    const handleVisibilityOrOnline = (event?: Event) => {
-      if (disposed || document.visibilityState !== 'visible') return;
-      if (event?.type === 'online') {
-        consecutiveHandshakeFailuresRef.current = 0;
-      }
-      const isSocketOpen = socket?.readyState === WebSocket.OPEN;
-      const isSocketActive =
-        isSocketOpen || socket?.readyState === WebSocket.CONNECTING;
-      if (!isSocketOpen) {
-        scheduleSync();
-      }
-      if (
-        !isSocketActive &&
-        !connectInFlight &&
-        consecutiveHandshakeFailuresRef.current <
-          MAX_CONSECUTIVE_HANDSHAKE_FAILURES
-      ) {
-        clearReconnectTimer();
-        reconnectAttemptRef.current = 0;
-        void connect();
-      }
+    const handleOffline = () => {
+      needsCatchUp = true;
+      clearReconnectTimer();
+      disconnectSocket();
+    };
+
+    const handleOnline = () => {
+      clearReconnectTimer();
+      void connect();
+    };
+
+    const handleVisibility = () => {
+      if (document.visibilityState !== 'visible' || !navigator.onLine) return;
+      if (socket?.readyState === WebSocket.OPEN) return;
+      scheduleSync();
+      if (reconnectTimer === null) void connect();
     };
 
     void connect();
-    window.addEventListener('online', handleVisibilityOrOnline);
-    document.addEventListener('visibilitychange', handleVisibilityOrOnline);
+    window.addEventListener('offline', handleOffline);
+    window.addEventListener('online', handleOnline);
+    document.addEventListener('visibilitychange', handleVisibility);
 
     return () => {
       disposed = true;
-      hasConnectedBeforeRef.current = false;
-      reconnectAttemptRef.current = 0;
-      consecutiveHandshakeFailuresRef.current = 0;
-      window.removeEventListener('online', handleVisibilityOrOnline);
-      document.removeEventListener(
-        'visibilitychange',
-        handleVisibilityOrOnline,
-      );
+      window.removeEventListener('offline', handleOffline);
+      window.removeEventListener('online', handleOnline);
+      document.removeEventListener('visibilitychange', handleVisibility);
       clearReconnectTimer();
       if (syncTimer !== null) window.clearTimeout(syncTimer);
-      if (socket) {
-        const currentSocket = socket;
-        socket = null;
-        currentSocket.onmessage = null;
-        currentSocket.onclose = null;
-        currentSocket.onerror = null;
-        if (currentSocket.readyState === WebSocket.OPEN) {
-          currentSocket.onopen = null;
-          currentSocket.close(1000, 'component unmounted');
-        } else if (currentSocket.readyState === WebSocket.CONNECTING) {
-          currentSocket.onopen = () => {
-            currentSocket.close(1000, 'component unmounted');
-          };
-        } else {
-          currentSocket.onopen = null;
-        }
-      }
+      disconnectSocket();
     };
   }, [enabled, sessionKey, queryClient]);
 }

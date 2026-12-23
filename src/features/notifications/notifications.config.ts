@@ -30,8 +30,8 @@ export const NOTIFICATION_PLATFORM_META: Record<
 
 /**
  * Mirrors backend notification_policy.go:
- * - WEBSOCKET: 17 supported (12 toggleable, 5 mandatory)
- * - TELEGRAM: 9 supported (5 toggleable, 4 mandatory)
+ * - WEBSOCKET: 20 supported (14 toggleable, 6 mandatory)
+ * - TELEGRAM: 11 supported (6 toggleable, 5 mandatory)
  */
 export const NOTIFICATION_EVENT_POLICIES: readonly NotificationEventPolicy[] = [
   // Mandatory across both WEBSOCKET & TELEGRAM
@@ -64,6 +64,14 @@ export const NOTIFICATION_EVENT_POLICIES: readonly NotificationEventPolicy[] = [
     category: 'announcement',
     label: 'اطلاعیه اکیپ',
     description: 'اعلان‌های مهم ادمین اکیپ برای همه اعضا',
+    platforms: ['WEBSOCKET', 'TELEGRAM'],
+    mandatoryOn: ['WEBSOCKET', 'TELEGRAM'],
+  },
+  {
+    event: 'user.app_review_reminder',
+    category: 'announcement',
+    label: 'یادآوری ثبت نظر در دوراتو',
+    description: 'درخواست ثبت امتیاز و بازخورد پس از ۳۰ روز استفاده',
     platforms: ['WEBSOCKET', 'TELEGRAM'],
     mandatoryOn: ['WEBSOCKET', 'TELEGRAM'],
   },
@@ -118,6 +126,14 @@ export const NOTIFICATION_EVENT_POLICIES: readonly NotificationEventPolicy[] = [
     platforms: ['WEBSOCKET', 'TELEGRAM'],
     mandatoryOn: [],
   },
+  {
+    event: 'settlement.dong_reminder',
+    category: 'wallet',
+    label: 'یادآوری دنگ اکیپ',
+    description: 'یادآوری بدهی تسویه‌نشده به اعضای اکیپ‌های فعال',
+    platforms: ['WEBSOCKET', 'TELEGRAM'],
+    mandatoryOn: [],
+  },
 
   // Toggleable on WEBSOCKET only
   {
@@ -133,6 +149,14 @@ export const NOTIFICATION_EVENT_POLICIES: readonly NotificationEventPolicy[] = [
     category: 'join_request',
     label: 'خروج عضو از اکیپ',
     description: 'خروج یکی از اعضا از اکیپ',
+    platforms: ['WEBSOCKET'],
+    mandatoryOn: [],
+  },
+  {
+    event: 'group.premium_expiring',
+    category: 'join_request',
+    label: 'نزدیک‌شدن پایان پریمیوم اکیپ',
+    description: 'هشدار هنگام باقی‌ماندن کمتر از ۲۰ درصد مدت اشتراک پریمیوم اکیپ',
     platforms: ['WEBSOCKET'],
     mandatoryOn: [],
   },
