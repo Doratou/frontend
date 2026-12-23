@@ -23,7 +23,16 @@ export function OrbitRing({
         left: `${offset}%`,
         top: `${offset}%`,
       }}
-      animate={animate ? { rotate: 360 * orbit.direction } : undefined}
+      animate={
+        animate
+          ? {
+              transform: [
+                'rotate(0deg)',
+                `rotate(${360 * orbit.direction}deg)`,
+              ],
+            }
+          : undefined
+      }
       transition={{
         duration: orbit.duration,
         ease: 'linear',
@@ -69,7 +78,11 @@ export function OrbitRing({
           {planet.moon && (
             <motion.span
               className="absolute -inset-[110%]"
-              animate={animate ? { rotate: -360 } : undefined}
+              animate={
+                animate
+                  ? { transform: ['rotate(0deg)', 'rotate(-360deg)'] }
+                  : undefined
+              }
               transition={{ duration: 7, ease: 'linear', repeat: Infinity }}
             >
               <span className="absolute top-0 left-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white" />

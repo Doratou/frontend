@@ -10,7 +10,7 @@ export interface FeatureCard {
 }
 
 export interface ShowcaseBlock {
-  id: string;
+  id: 'personal' | 'group';
   tabLabel: string;
   title: string;
   subtitle: string;

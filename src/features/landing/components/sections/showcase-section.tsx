@@ -63,7 +63,12 @@ function ShowcaseBlockView({ block }: { block: ShowcaseBlock }) {
           ))}
         </ul>
         <Reveal delay={0.1} className="max-lg:order-first max-lg:mb-4">
-          <PhoneStage src={block.image} alt={block.imageAlt} tone="dark" />
+          <PhoneStage
+            screen={block.id}
+            src={block.image}
+            alt={block.imageAlt}
+            tone="dark"
+          />
         </Reveal>
         <ul className="flex flex-col lg:gap-12">
           {block.endItems.map((item) => (
