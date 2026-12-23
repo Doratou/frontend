@@ -4,7 +4,10 @@ import { useNavigate } from 'react-router';
 import { TextField } from '@/components/custom/text-field';
 import { LoadingButton } from '@/components/custom/loading-button';
 import { authApi } from '@/features/auth/api/auth-api';
-import { AuthError } from '@/features/auth/api/auth-error';
+import {
+  AuthError,
+  isAccountExistsError,
+} from '@/features/auth/api/auth-error';
 import { signUpSchema, type SignUpValues } from '@/features/auth/schemas';
 import { useAuthFlow } from '@/features/auth/hooks/use-auth-flow';
 import { useAuthMutation } from '@/features/auth/hooks/use-auth-mutation';
@@ -47,12 +50,18 @@ export function SignupForm({ disabled }: { disabled: boolean }) {
               form.reset();
               void navigate('/signup/verify');
             },
-            onError: (error) =>
+            onError: (error) => {
+              if (isAccountExistsError(error)) {
+                flow.setIdentifier(values.identifier);
+                void navigate('/login', { replace: true });
+                return;
+              }
               applyAuthFieldErrors(error, form.setError, [
                 'identifier',
                 'password',
                 'confirmPassword',
-              ]),
+              ]);
+            },
           },
         );
       })}

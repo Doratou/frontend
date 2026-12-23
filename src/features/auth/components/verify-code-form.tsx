@@ -7,7 +7,10 @@ import { OtpInput } from '@/components/custom/otp-input';
 import { LoadingButton } from '@/components/custom/loading-button';
 import { Button } from '@/components/ui/button';
 import { authApi } from '@/features/auth/api/auth-api';
-import { AuthError } from '@/features/auth/api/auth-error';
+import {
+  AuthError,
+  isAccountExistsError,
+} from '@/features/auth/api/auth-error';
 import type { OtpChallenge, ResetGrant } from '@/features/auth/types';
 import { useCompleteSignIn } from '@/features/auth/hooks/use-complete-sign-in';
 import { verificationSchema } from '@/features/auth/schemas';
@@ -114,16 +117,30 @@ export function VerifyCodeForm({
                 flow.setChallenge(null);
                 flow.setRegistration(null);
                 if (result.type === 'authenticated') {
-                  if (challenge.purpose === 'signup')
+                  if (challenge.purpose === 'signup') {
                     toast.success('حساب شما ساخته شد');
-                  complete(result.user);
+                    complete(result.user, undefined, '/signup/avatar');
+                  } else {
+                    complete(result.user);
+                  }
                 } else {
                   flow.setResetGrant(result.grant);
                   void navigate('/reset-password', { replace: true });
                 }
               },
-              onError: (error) =>
-                applyAuthFieldErrors(error, form.setError, ['code']),
+              onError: (error) => {
+                if (
+                  challenge.purpose === 'signup' &&
+                  isAccountExistsError(error)
+                ) {
+                  flow.setIdentifier(challenge.identifier);
+                  flow.setChallenge(null);
+                  flow.setRegistration(null);
+                  void navigate('/login', { replace: true });
+                  return;
+                }
+                applyAuthFieldErrors(error, form.setError, ['code']);
+              },
             },
           );
         },

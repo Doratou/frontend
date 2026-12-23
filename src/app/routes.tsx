@@ -245,12 +245,12 @@ export const routes: RouteObject[] = [
     children: [
       {
         index: true,
-        element: <Navigate to="stats" replace />,
+        element: <Navigate to="dashboard" replace />,
       },
       {
         path: 'dashboard',
         handle: { title: 'داشبورد مدیریت | دوراتو' },
-        element: <ComingSoonPage title="داشبورد مدیریت" />,
+        lazy: () => import('@/app/pages/admin/dashboard'),
       },
       {
         path: 'users',

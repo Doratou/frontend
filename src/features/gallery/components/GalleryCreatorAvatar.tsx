@@ -29,6 +29,7 @@ export function GalleryCreatorAvatar({
   return (
     <UserAvatar
       name={creator.name}
+      seed={creator.id}
       avatarUrl={creator.avatarUrl ?? resolvedAccessUrl}
       fallbackAvatarUrl={fallbackAvatarUrl}
       size={size}

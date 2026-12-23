@@ -32,6 +32,7 @@ export function FriendAvatar({ user, size, className }: FriendAvatarProps) {
   return (
     <UserAvatar
       name={user.name}
+      seed={user.id}
       avatarUrl={candidates[0] ?? null}
       fallbackAvatarUrl={candidates[1] ?? null}
       size={size}

@@ -28,6 +28,8 @@ export interface ProfileData {
   joinedAtMs: number | null;
   avatarUrl?: string | null;
   fallbackAvatarUrl?: string | null;
+  avatarSeed: string;
+  avatarPresetId?: string | null;
   friendCode: string | null;
   walletBalance: number;
   email?: string | null;
@@ -46,3 +48,18 @@ export interface ProfilePreferences {
 }
 
 export type ContactDialogField = 'email' | 'phone';
+
+export interface ProfileCompletionSnapshot {
+  steps: {
+    full_name: boolean;
+    profile_photo: boolean;
+    verified_email: boolean;
+    verified_phone: boolean;
+    telegram_connected: boolean;
+    card_number?: boolean;
+  };
+  completed_steps: number;
+  total_steps: number;
+  progress_percent: number;
+  reward_tokens: number;
+}

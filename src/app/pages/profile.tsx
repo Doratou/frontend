@@ -13,7 +13,9 @@ import { prepareProfileAvatarUpload } from '@/lib/avatar-cache';
 import { authApi } from '@/features/auth/api/auth-api';
 import { AuthError, authErrorMessage } from '@/features/auth/api/auth-error';
 import { useLogout } from '@/features/auth/hooks/use-logout';
+import { renderPresetToPngFile } from '@/lib/avatar-presets';
 import { useAuthStore } from '@/stores/auth-store';
+import { useAvatarSelectionStore } from '@/stores/avatar-selection-store';
 import {
   regenerateFriendCode,
   updateProfile,
@@ -244,6 +246,13 @@ export function Component() {
     };
   }, [localAvatarPreview]);
 
+  const userId = remoteProfile?.id || authUser?.id || '';
+  const savedPresetId = useAvatarSelectionStore((state) =>
+    userId ? (state.selectedPresetIds[userId] ?? null) : null,
+  );
+  const setPresetId = useAvatarSelectionStore((state) => state.setPresetId);
+  const clearPresetId = useAvatarSelectionStore((state) => state.clearPresetId);
+  const avatarBaseSeed = userId || authUser?.displayName || 'dorato-user';
   const effectiveAvatarAttachmentId =
     remoteProfile?.avatarAttachmentId ?? authUser?.avatarAttachmentId ?? null;
   const avatarAttachmentKey =
@@ -261,6 +270,8 @@ export function Component() {
     fallbackAvatarUrl: avatarAttachmentKey
       ? getAttachmentDownloadUrl(avatarAttachmentKey)
       : null,
+    avatarSeed: avatarBaseSeed,
+    avatarPresetId: savedPresetId,
     friendCode: remoteProfile?.friendCode || authUser?.friendCode || null,
     walletBalance: remoteProfile?.walletBalance ?? authUser?.wallet ?? 0,
     email:
@@ -290,7 +301,40 @@ export function Component() {
       operation: 'updateAvatar',
       errorTitle: 'به‌روزرسانی تصویر انجام نشد',
       successMessage: 'تصویر پروفایل به‌روزرسانی شد.',
-      onSuccess: syncSessionUser,
+      onSuccess: (next) => {
+        if (userId) clearPresetId(userId);
+        syncSessionUser(next);
+      },
+      onError: () => {
+        setLocalAvatarPreview((prev) => (prev === previewUrl ? null : prev));
+      },
+    });
+  };
+
+  const handleSelectPresetAvatar = async (
+    presetId: string,
+  ): Promise<boolean> => {
+    let file: File;
+    try {
+      file = await renderPresetToPngFile(presetId);
+    } catch (error) {
+      toast.error('ساخت تصویر آواتار انجام نشد', {
+        description:
+          error instanceof Error ? error.message : 'لطفاً دوباره تلاش کنید.',
+      });
+      return false;
+    }
+
+    const previewUrl = URL.createObjectURL(file);
+    setLocalAvatarPreview(previewUrl);
+    return runProfileAction(() => updateAvatarMutation.mutateAsync(file), {
+      operation: 'updateAvatar',
+      errorTitle: 'ذخیره آواتار انجام نشد',
+      successMessage: 'آواتار جدید شما ذخیره شد.',
+      onSuccess: (next) => {
+        if (userId) setPresetId(userId, presetId);
+        syncSessionUser(next);
+      },
       onError: () => {
         setLocalAvatarPreview((prev) => (prev === previewUrl ? null : prev));
       },
@@ -482,6 +526,7 @@ export function Component() {
 
       <ProfilePageView
         profile={profile}
+        profileCompletion={walletSummaryQuery.data?.profile_completion ?? null}
         tokenPriceToman={walletSummaryQuery.data?.token_price_toman ?? null}
         preferences={preferences}
         telegramBotUsername={telegramStatusQuery.data?.botUsername ?? null}
@@ -500,6 +545,9 @@ export function Component() {
         isLoggingOut={isLoggingOut}
         isDeletingAccount={deleteAccountMutation.isPending}
         onAvatarChange={handleAvatarChange}
+        avatarBaseSeed={avatarBaseSeed}
+        selectedPresetId={savedPresetId}
+        onSelectPresetAvatar={handleSelectPresetAvatar}
         onRefreshFriendCode={handleRefreshFriendCode}
         onIncreaseTokens={() => void navigate('/home/wallet')}
         onSaveDisplayName={handleSaveDisplayName}

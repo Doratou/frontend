@@ -117,7 +117,10 @@ export function Component() {
   const fallbackCompletedSteps = [
     displayName.trim().length >= 2 && displayName !== 'دوست عزیز',
     Boolean(remoteProfile?.avatarAttachmentId ?? authUser?.avatarAttachmentId),
-    Boolean(remoteProfile?.email?.trim() ?? authUser?.email?.trim()),
+    Boolean(
+      (remoteProfile?.email?.trim() ?? authUser?.email?.trim()) &&
+      remoteProfile?.isEmailVerified,
+    ),
     Boolean(
       (remoteProfile?.phone?.trim() ?? authUser?.phone?.trim()) &&
       remoteProfile?.isPhoneVerified,

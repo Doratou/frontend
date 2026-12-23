@@ -4,6 +4,7 @@ export const authViews = [
   { path: '/login/verify', view: 'verify-login' },
   { path: '/signup', view: 'signup' },
   { path: '/signup/verify', view: 'verify-signup' },
+  { path: '/signup/avatar', view: 'setup-avatar' },
   { path: '/forgot-password', view: 'request-reset' },
   { path: '/forgot-password/verify', view: 'verify-reset' },
   { path: '/reset-password', view: 'reset-password' },
