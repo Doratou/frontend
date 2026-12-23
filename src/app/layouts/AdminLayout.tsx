@@ -1,6 +1,6 @@
 import React from 'react';
 import { Outlet, useLocation } from 'react-router';
-import { ChartLine, type LucideIcon } from 'lucide-react';
+import { LayoutGrid, type LucideIcon } from 'lucide-react';
 import { useAttachmentUrl } from '@/hooks/use-attachment-url';
 import { getAttachmentDownloadUrl } from '@/lib/api/attachments';
 import { useLogout } from '@/features/auth/hooks/use-logout';
@@ -20,8 +20,8 @@ interface AdminRouteMeta {
 }
 
 const DEFAULT_ADMIN_META: AdminRouteMeta = {
-  title: 'آمار سامانه',
-  icon: ChartLine,
+  title: 'داشبورد',
+  icon: LayoutGrid,
 };
 
 const normalizePath = (path: string) => path.replace(/\/+$/, '') || '/admin';
