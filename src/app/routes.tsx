@@ -9,6 +9,7 @@ import { PublicLayout } from '@/app/layouts/public-layout';
 import { RouteError } from '@/app/pages/route-error';
 import { PageLoading } from '@/components/custom/page-loading';
 import { authViews } from '@/features/auth/config';
+import { SIGN_IN_DESTINATION_PATH } from '@/features/auth/lib/sign-in-destination';
 import { legalDocs } from '@/features/landing/data/legal';
 
 export const routes: RouteObject[] = [
@@ -87,11 +88,18 @@ export const routes: RouteObject[] = [
     },
     ErrorBoundary: RouteError,
     HydrateFallback: PageLoading,
-    children: authViews.map(({ path, view }) => ({
-      path,
-      handle: view,
-      lazy: () => import('@/features/auth/components/auth-screen'),
-    })),
+    children: [
+      ...authViews.map(({ path, view }) => ({
+        path,
+        handle: view,
+        lazy: () => import('@/features/auth/components/auth-screen'),
+      })),
+      {
+        path: SIGN_IN_DESTINATION_PATH,
+        handle: { title: 'انتخاب مقصد ورود | دوراتو' },
+        lazy: () => import('@/features/auth/components/sign-in-destination'),
+      },
+    ],
   },
   {
     path: '/home',
@@ -220,6 +228,13 @@ export const routes: RouteObject[] = [
     ],
   },
   {
+    path: '/admin/groups/:groupId/:section?/:resourceId?',
+    ErrorBoundary: RouteError,
+    HydrateFallback: PageLoading,
+    handle: { title: 'مشاهده اکیپ (حالت ادمین) | دوراتو' },
+    lazy: () => import('@/app/pages/admin/group-entry'),
+  },
+  {
     path: '/admin',
     ErrorBoundary: RouteError,
     HydrateFallback: PageLoading,
@@ -246,11 +261,6 @@ export const routes: RouteObject[] = [
         path: 'groups',
         handle: { title: 'اکیپ‌ها | دوراتو' },
         lazy: () => import('@/app/pages/admin/groups'),
-      },
-      {
-        path: 'groups/:groupId',
-        handle: { title: 'مشاهده اکیپ (حالت ادمین) | دوراتو' },
-        lazy: () => import('@/app/pages/admin/group-entry'),
       },
       {
         path: 'stats',

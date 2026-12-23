@@ -3,6 +3,8 @@ export const ROOT_QUERY_KEYS = {
   groupInvitations: ['groups', 'invitations'] as const,
   groupLists: ['groups', 'list'] as const,
   groupFriends: ['groups', 'friends'] as const,
+  groupCoverBlob: (attachmentId: string) =>
+    ['groups', 'cover-blob', attachmentId] as const,
   groupSettings: (groupId: string) =>
     ['groups', 'detail', groupId, 'settings'] as const,
   groupMembers: (groupId: string) =>

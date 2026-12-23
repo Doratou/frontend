@@ -57,7 +57,7 @@ export const galleryStorageDtoSchema = z.object({
 
 export const listAlbumsResponseDtoSchema = z.object({
   group_id: z.coerce.number().int().positive(),
-  viewer_member_id: z.coerce.number().int().positive(),
+  viewer_member_id: z.coerce.number().int().nonnegative().nullish(),
   is_frozen: z.boolean(),
   can_create_album: z.boolean(),
   summary: gallerySummaryDtoSchema,

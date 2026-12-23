@@ -4,6 +4,7 @@ import { closePoll } from '@/features/poll/api/close-poll';
 import { deletePoll } from '@/features/poll/api/delete-poll';
 import { pollKeys } from '@/features/poll/api/query-keys';
 import type { Poll } from '@/features/poll/types';
+import { useGroupAdminMode } from '@/hooks/use-group-admin-mode';
 import { getApiErrorMessage } from '@/lib/api/error';
 import {
   flushPollRefreshIfSettled,
@@ -14,11 +15,12 @@ import {
 /** Ends a poll (owner only). The poll becomes read-only for everyone. */
 export function useClosePoll(groupId: string) {
   const queryClient = useQueryClient();
-  const listKey = pollKeys.list(groupId);
+  const admin = useGroupAdminMode();
+  const listKey = admin ? ['admin-groups', 'polls', groupId] as const : pollKeys.list(groupId);
 
   return useMutation({
     mutationKey: pollKeys.group(groupId),
-    mutationFn: (pollId: string) => closePoll({ groupId, pollId }),
+    mutationFn: (pollId: string) => closePoll({ groupId, pollId, admin }),
     onSuccess: (_data, pollId) => {
       toast.success('نظرسنجی پایان یافت');
       const current = queryClient.getQueryData<Poll[]>(listKey);
@@ -37,26 +39,30 @@ export function useClosePoll(groupId: string) {
         );
       }
       // Refresh only the list (for authoritative closed_at), never voters.
-      markPollListDirty(groupId);
+      if (admin) void queryClient.invalidateQueries({ queryKey: listKey });
+      else markPollListDirty(groupId);
     },
     onError: (error, pollId) => {
       toast.error('پایان نظرسنجی انجام نشد', {
         description: getApiErrorMessage(error),
       });
-      markPollDirtyIfStale(groupId, error, pollId);
+      if (!admin) markPollDirtyIfStale(groupId, error, pollId);
     },
-    onSettled: () => flushPollRefreshIfSettled(queryClient, groupId),
+    onSettled: () => {
+      if (!admin) return flushPollRefreshIfSettled(queryClient, groupId);
+    },
   });
 }
 
 /** Deletes a poll with all its votes (owner only) without refetching deleted voters. */
 export function useDeletePoll(groupId: string) {
   const queryClient = useQueryClient();
-  const listKey = pollKeys.list(groupId);
+  const admin = useGroupAdminMode();
+  const listKey = admin ? ['admin-groups', 'polls', groupId] as const : pollKeys.list(groupId);
 
   return useMutation({
     mutationKey: pollKeys.group(groupId),
-    mutationFn: (pollId: string) => deletePoll({ groupId, pollId }),
+    mutationFn: (pollId: string) => deletePoll({ groupId, pollId, admin }),
     onSuccess: (_data, pollId) => {
       toast.success('نظرسنجی حذف شد');
       queryClient.removeQueries({ queryKey: pollKeys.voters(groupId, pollId) });
@@ -66,15 +72,18 @@ export function useDeletePoll(groupId: string) {
           polls?.filter((poll) => poll.id !== pollId),
         );
       } else {
-        markPollListDirty(groupId);
+        if (admin) void queryClient.invalidateQueries({ queryKey: listKey });
+      else markPollListDirty(groupId);
       }
     },
     onError: (error, pollId) => {
       toast.error('حذف نظرسنجی انجام نشد', {
         description: getApiErrorMessage(error),
       });
-      markPollDirtyIfStale(groupId, error, pollId);
+      if (!admin) markPollDirtyIfStale(groupId, error, pollId);
     },
-    onSettled: () => flushPollRefreshIfSettled(queryClient, groupId),
+    onSettled: () => {
+      if (!admin) return flushPollRefreshIfSettled(queryClient, groupId);
+    },
   });
 }

@@ -139,6 +139,7 @@ export const apiSettlementSchema = z.object({
 export const apiSettlementListResponseSchema = z.object({
   items: z.array(apiSettlementSchema),
   pagination: paginationSchema,
+  group_counts: apiSettlementDirectionCountsSchema.optional(),
   counts: z
     .object({
       incoming: apiSettlementDirectionCountsSchema,
@@ -253,6 +254,7 @@ export const apiFinancialOverviewSchema = z.object({
   my_confirmed_received_toman: z.number(),
   my_net_paid_toman: z.number(),
   net_amount_toman: z.number(),
+  group_receipt_counts: apiSettlementDirectionCountsSchema.optional(),
   receipt_counts: z.object({
     incoming: apiSettlementDirectionCountsSchema,
     outgoing: apiSettlementDirectionCountsSchema,

@@ -18,6 +18,9 @@ import {
   apiSettlementListResponseSchema,
   apiSettlementSchema,
 } from './schemas';
+import { z } from 'zod';
+
+const adminViewerMember = { viewer_member_id: z.number().nullish().transform(() => 0) };
 
 // --- Backend DTO Types (from Doratou API Docs) ---
 
@@ -177,6 +180,7 @@ export interface ApiSettlement {
 export interface ApiSettlementListResponse {
   items: ApiSettlement[];
   pagination: ApiPagination;
+  group_counts?: ApiSettlementDirectionCounts;
   counts?: {
     incoming: ApiSettlementDirectionCounts;
     outgoing: ApiSettlementDirectionCounts;
@@ -295,6 +299,7 @@ export interface ApiFinancialOverview {
   my_confirmed_received_toman: number;
   my_net_paid_toman: number;
   net_amount_toman: number;
+  group_receipt_counts?: ApiSettlementDirectionCounts;
   receipt_counts: {
     incoming: ApiSettlementDirectionCounts;
     outgoing: ApiSettlementDirectionCounts;
@@ -306,8 +311,8 @@ export interface ApiFinancialOverview {
 
 // --- API Functions ---
 
-function groupBase(groupId: string) {
-  return `/groups/${encodeURIComponent(groupId)}`;
+function groupBase(groupId: string, admin = false) {
+  return `${admin ? '/admin' : ''}/groups/${encodeURIComponent(groupId)}`;
 }
 
 function safeId(id: number, label: string): string {
@@ -336,9 +341,10 @@ export function getExpenses(
   groupId: string,
   params: { page?: number; limit?: number; scope?: ApiExpenseScope } = {},
   signal?: AbortSignal,
+  admin = false,
 ): Promise<{ items: ApiExpense[]; pagination: ApiPagination }> {
   return dongRequest(async () => {
-    const res = await apiClient.get<unknown>(`${groupBase(groupId)}/expenses`, {
+    const res = await apiClient.get<unknown>(`${groupBase(groupId, admin)}/expenses`, {
       params,
       signal,
     });
@@ -350,10 +356,11 @@ export function getExpense(
   groupId: string,
   expenseId: number,
   signal?: AbortSignal,
+  admin = false,
 ): Promise<ApiExpense> {
   return dongRequest(async () => {
     const res = await apiClient.get<unknown>(
-      `${groupBase(groupId)}/expenses/${safeId(expenseId, 'expenseId')}`,
+      `${groupBase(groupId, admin)}/expenses/${safeId(expenseId, 'expenseId')}`,
       { signal },
     );
     return unwrapEnvelope(res.data, apiExpenseSchema);
@@ -419,10 +426,11 @@ export function getSettlements(
     status?: ApiSettlementStatus;
   } = {},
   signal?: AbortSignal,
+  admin = false,
 ): Promise<ApiSettlementListResponse> {
   return dongRequest(async () => {
     const res = await apiClient.get<unknown>(
-      `${groupBase(groupId)}/settlements`,
+      `${groupBase(groupId, admin)}/settlements`,
       { params, signal },
     );
     return unwrapEnvelope(res.data, apiSettlementListResponseSchema);
@@ -433,10 +441,11 @@ export function getSettlement(
   groupId: string,
   settlementId: number,
   signal?: AbortSignal,
+  admin = false,
 ): Promise<ApiSettlement> {
   return dongRequest(async () => {
     const res = await apiClient.get<unknown>(
-      `${groupBase(groupId)}/settlements/${safeId(settlementId, 'settlementId')}`,
+      `${groupBase(groupId, admin)}/settlements/${safeId(settlementId, 'settlementId')}`,
       { signal },
     );
     return unwrapEnvelope(res.data, apiSettlementSchema);
@@ -494,26 +503,28 @@ export function deleteSettlement(
 export function getRawExpenseGraph(
   groupId: string,
   signal?: AbortSignal,
+  admin = false,
 ): Promise<ApiRawExpenseGraph> {
   return dongRequest(async () => {
     const res = await apiClient.get<unknown>(
-      `${groupBase(groupId)}/reports/expenses/graph`,
+      `${groupBase(groupId, admin)}/reports/expenses/graph`,
       { signal },
     );
-    return unwrapEnvelope(res.data, apiRawExpenseGraphSchema);
+    return unwrapEnvelope(res.data, admin ? apiRawExpenseGraphSchema.extend(adminViewerMember) : apiRawExpenseGraphSchema);
   });
 }
 
 export function getMinimumSettlementGraph(
   groupId: string,
   signal?: AbortSignal,
+  admin = false,
 ): Promise<ApiMinimumSettlementGraph> {
   return dongRequest(async () => {
     const res = await apiClient.get<unknown>(
-      `${groupBase(groupId)}/reports/settlements/graph`,
+      `${groupBase(groupId, admin)}/reports/settlements/graph`,
       { signal },
     );
-    return unwrapEnvelope(res.data, apiMinimumSettlementGraphSchema);
+    return unwrapEnvelope(res.data, admin ? apiMinimumSettlementGraphSchema.extend(adminViewerMember) : apiMinimumSettlementGraphSchema);
   });
 }
 
@@ -533,12 +544,13 @@ export function getMySettlementPlan(
 export function getFinancialOverview(
   groupId: string,
   signal?: AbortSignal,
+  admin = false,
 ): Promise<ApiFinancialOverview> {
   return dongRequest(async () => {
     const res = await apiClient.get<unknown>(
-      `${groupBase(groupId)}/reports/overview`,
+      `${groupBase(groupId, admin)}/reports/overview`,
       { signal },
     );
-    return unwrapEnvelope(res.data, apiFinancialOverviewSchema);
+    return unwrapEnvelope(res.data, admin ? apiFinancialOverviewSchema.extend(adminViewerMember) : apiFinancialOverviewSchema);
   });
 }

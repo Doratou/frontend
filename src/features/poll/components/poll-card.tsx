@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import { BarChart2, Lock, Users } from 'lucide-react';
+import { useGroupAdminMode } from '@/hooks/use-group-admin-mode';
 import { useGroupId } from '@/hooks/use-group-id';
 import { useVotePoll } from '@/features/poll/hooks/use-vote-poll';
 import { isPollVotable } from '@/features/poll/utils';
@@ -15,7 +16,7 @@ export function PollCard({ poll }: { poll: Poll }) {
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const vote = useVotePoll(groupId);
   const isClosed = poll.status === 'closed';
-  const canVote = isPollVotable(poll);
+  const canVote = !useGroupAdminMode() && isPollVotable(poll);
   const hasVoted = poll.votedOptionIds.length > 0;
 
   return (

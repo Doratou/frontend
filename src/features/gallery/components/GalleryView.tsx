@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { Image as ImageIcon, Plus } from 'lucide-react';
 import { ConfirmDialog } from '@/components/custom/confirm-dialog';
@@ -25,6 +25,7 @@ import type {
 } from '@/features/gallery/types';
 import { downloadMediaFile } from '@/features/gallery/utils/download-photo';
 import { useGroupId } from '@/hooks/use-group-id';
+import { GroupAdminModeration, useGroupAdminMode } from '@/hooks/use-group-admin-mode';
 import { AddPhotoDialog } from './add-photo/AddPhotoDialog';
 import { AlbumDetailView } from './albums/AlbumDetailView';
 import { AlbumsGridView } from './albums/AlbumsGridView';
@@ -57,9 +58,12 @@ function GallerySkeleton() {
 
 export function GalleryView() {
   const groupId = useGroupId();
-  const { albumId } = useParams<{ albumId?: string }>();
+  const admin = useGroupAdminMode();
+  const canModerate = useContext(GroupAdminModeration);
+  const { albumId: memberAlbumId, resourceId } = useParams<{ albumId?: string; resourceId?: string }>();
+  const albumId = admin ? resourceId : memberAlbumId;
   const navigate = useNavigate();
-  const basePath = `/group/${encodeURIComponent(groupId)}/gallery`;
+  const basePath = `${admin ? '/admin/groups' : '/group'}/${encodeURIComponent(groupId)}/gallery`;
 
   // Albums list query state
   const [albumsPage, setAlbumsPage] = useState(1);
@@ -103,8 +107,8 @@ export function GalleryView() {
     kind: mediaKind === 'ALL' ? undefined : mediaKind,
   });
 
-  const deleteAlbumMutation = useDeleteGalleryAlbum(groupId);
-  const deleteMediaMutation = useDeleteGalleryMedia(groupId, albumId ?? '');
+  const deleteAlbumMutation = useDeleteGalleryAlbum(groupId, admin);
+  const deleteMediaMutation = useDeleteGalleryMedia(groupId, albumId ?? '', admin);
 
   const openAlbum = (id: string) => {
     setMediaPage(1);
@@ -172,9 +176,11 @@ export function GalleryView() {
     !isDetailAlbumNotFound &&
     !activeAlbum;
 
-  const canShowHeaderAction = albumId
-    ? Boolean(activeAlbum && activeAlbum.canAddMedia && !activeAlbum.isFrozen)
-    : albumsQuery.canCreateAlbum && !albumsQuery.isFrozen;
+  const canShowHeaderAction =
+    !admin &&
+    (albumId
+      ? Boolean(activeAlbum && activeAlbum.canAddMedia && !activeAlbum.isFrozen)
+      : albumsQuery.canCreateAlbum && !albumsQuery.isFrozen);
 
   return (
     <div className="flex flex-col gap-3 p-4 md:p-0">
@@ -227,7 +233,16 @@ export function GalleryView() {
             />
           ) : activeAlbum ? (
             <AlbumDetailView
-              album={activeAlbum}
+              album={
+                admin
+                  ? {
+                      ...activeAlbum,
+                      canEdit: false,
+                      canAddMedia: false,
+                      canDelete: canModerate && activeAlbum.canDelete,
+                    }
+                  : activeAlbum
+              }
               media={detailQuery.media}
               pagination={detailQuery.pagination}
               isFetchingMedia={detailQuery.isFetching}
@@ -265,7 +280,16 @@ export function GalleryView() {
           />
         ) : (
           <AlbumsGridView
-            albums={albumsQuery.albums}
+            albums={
+              admin
+                ? albumsQuery.albums.map((album) => ({
+                    ...album,
+                    canEdit: false,
+                    canAddMedia: false,
+                    canDelete: canModerate && album.canDelete,
+                  }))
+                : albumsQuery.albums
+            }
             summary={albumsQuery.summary}
             storage={albumsQuery.storage}
             pagination={albumsQuery.pagination}
@@ -285,21 +309,25 @@ export function GalleryView() {
         )}
       </div>
 
-      <CreateAlbumDialog
-        groupId={groupId}
-        open={isCreateAlbumOpen}
-        onOpenChange={setIsCreateAlbumOpen}
-        onCreated={openAlbum}
-      />
+      {!admin && (
+        <>
+          <CreateAlbumDialog
+            groupId={groupId}
+            open={isCreateAlbumOpen}
+            onOpenChange={setIsCreateAlbumOpen}
+            onCreated={openAlbum}
+          />
 
-      <EditAlbumDialog
-        groupId={groupId}
-        album={editingAlbum}
-        open={Boolean(editingAlbum)}
-        onOpenChange={(nextOpen) => {
-          if (!nextOpen) setEditingAlbum(null);
-        }}
-      />
+          <EditAlbumDialog
+            groupId={groupId}
+            album={editingAlbum}
+            open={Boolean(editingAlbum)}
+            onOpenChange={(nextOpen) => {
+              if (!nextOpen) setEditingAlbum(null);
+            }}
+          />
+        </>
+      )}
 
       <ConfirmDialog
         open={Boolean(deletingAlbum)}
@@ -323,16 +351,18 @@ export function GalleryView() {
 
       {activeAlbum && (
         <>
-          <AddPhotoDialog
-            groupId={groupId}
-            albumId={activeAlbum.id}
-            albumTitle={activeAlbum.title}
-            availableBytes={albumsQuery.storage?.availableBytes}
-            maxImageBytes={albumsQuery.storage?.maxImageBytes}
-            maxVideoBytes={albumsQuery.storage?.maxVideoBytes}
-            open={isAddMediaOpen}
-            onOpenChange={setIsAddMediaOpen}
-          />
+          {!admin && (
+            <AddPhotoDialog
+              groupId={groupId}
+              albumId={activeAlbum.id}
+              albumTitle={activeAlbum.title}
+              availableBytes={albumsQuery.storage?.availableBytes}
+              maxImageBytes={albumsQuery.storage?.maxImageBytes}
+              maxVideoBytes={albumsQuery.storage?.maxVideoBytes}
+              open={isAddMediaOpen}
+              onOpenChange={setIsAddMediaOpen}
+            />
+          )}
 
           <PhotoViewerDialog
             groupId={groupId}

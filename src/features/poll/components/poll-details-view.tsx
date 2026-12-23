@@ -24,6 +24,8 @@ import { UserAvatar } from '@/components/custom/user-avatar';
 import { Button } from '@/components/ui/button';
 import { pollVotersQueryOptions } from '@/features/poll/api/get-poll-voters';
 import { formatPollPeriod } from '@/features/poll/format';
+import { useContext } from 'react';
+import { useGroupAdminMode, GroupAdminModeration } from '@/hooks/use-group-admin-mode';
 import { useGroupId } from '@/hooks/use-group-id';
 import { useAttachmentUrl } from '@/hooks/use-attachment-url';
 import { useGroupMembersCache } from '@/hooks/use-group-members-cache';
@@ -150,8 +152,10 @@ interface ChoiceRowProps {
 // The same option row as on the poll card (results included), wrapped in the bordered
 // box from the design. Clicking the chosen option again takes the vote back.
 function ChoiceRow({ option, poll, maxVotes, isBusy, onVote }: ChoiceRowProps) {
-  const isVotable = isPollVotable(poll);
-  const isSelected = poll.votedOptionIds.includes(option.id);
+  const admin = useGroupAdminMode();
+  const isVotable = !admin && isPollVotable(poll);
+  const hasVoted = !admin && poll.votedOptionIds.length > 0;
+  const isSelected = hasVoted && poll.votedOptionIds.includes(option.id);
 
   return (
     <div
@@ -166,7 +170,7 @@ function ChoiceRow({ option, poll, maxVotes, isBusy, onVote }: ChoiceRowProps) {
         isLeading={maxVotes > 0 && option.votes === maxVotes}
         isClosed={poll.status === 'closed'}
         isSelected={isSelected}
-        showIndicator={isVotable || poll.votedOptionIds.length > 0}
+        showIndicator={isVotable || hasVoted}
         multiple={poll.allowMultiple}
         onSelect={
           isVotable ? () => onVote(toggleSelection(poll, option.id)) : undefined
@@ -194,6 +198,8 @@ export function PollDetailsView({
 }: PollDetailsViewProps) {
   const questionId = useId();
   const groupId = useGroupId();
+  const admin = useGroupAdminMode();
+  const canModerate = useContext(GroupAdminModeration);
   const isOwner = useIsPollOwner(poll.createdByMemberId);
   const navigate = useNavigate();
   const vote = useVotePoll(groupId);
@@ -204,7 +210,7 @@ export function PollDetailsView({
   const shouldLoadVoters = !poll.isAnonymous && poll.totalVoters > 0;
   const { members: groupMembers } = useGroupMembersCache(groupId);
   const { data: votersGroups } = useQuery({
-    ...pollVotersQueryOptions(groupId, poll.id),
+    ...pollVotersQueryOptions(groupId, poll.id, admin),
     enabled: shouldLoadVoters,
   });
 
@@ -235,11 +241,11 @@ export function PollDetailsView({
   }, [votersGroups]);
 
   const isActive = poll.status === 'active';
-  const isVotable = isPollVotable(poll);
+  const isVotable = !admin && isPollVotable(poll);
   const canConvert = isOwner && isVotable;
-  const hasVoted = poll.votedOptionIds.length > 0;
+  const hasVoted = !admin && poll.votedOptionIds.length > 0;
   const maxVotes = Math.max(0, ...poll.options.map((option) => option.votes));
-  const subtitle = !isActive
+  const subtitle = admin ? undefined : !isActive
     ? 'این نظرسنجی پایان یافته است'
     : poll.isFrozen
       ? 'گروه غیرفعال است و امکان تغییر رأی وجود ندارد'
@@ -411,7 +417,7 @@ export function PollDetailsView({
         )}
       </div>
 
-      {isOwner && !poll.isFrozen && (
+      {(admin ? canModerate : isOwner) && !poll.isFrozen && (
         <footer className="flex shrink-0 items-center gap-2.5 border-t border-neutral-10 bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {isActive && (
             <Button

@@ -60,8 +60,7 @@ export interface ToolsUsageStats {
 export interface TokenPremiumStats {
   walletBalanceTokens: number;
   bestSellingPackageTitle: string;
-  bestSellingPackageCount: number;
-  bestSellingPackageSublabel?: string;
+  bestSellingPackageSublabel: string;
   avgPremiumPurchaseLabel: string;
   avgPremiumStorageLabel: string;
 }
@@ -82,6 +81,5 @@ export interface TopListsStats {
 
 export interface SystemHealthStats {
   openReports: number;
-  avgResponseHours: number;
-  avgResponseHoursLabel?: string;
+  avgResponseHoursLabel: string;
 }

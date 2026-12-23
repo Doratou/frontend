@@ -80,7 +80,7 @@ const summaryDtoSchema = z.object({
 export const checklistPageSchema = z
   .object({
     group_id: id,
-    viewer_member_id: id,
+    viewer_member_id: count.nullish(),
     is_frozen: z.boolean(),
     summary: summaryDtoSchema,
     member_claims: z.array(memberClaimDtoSchema),
@@ -90,7 +90,7 @@ export const checklistPageSchema = z
   .transform((dto) => ({
     checklist: {
       groupId: String(dto.group_id),
-      viewerMemberId: String(dto.viewer_member_id),
+      viewerMemberId: dto.viewer_member_id ? String(dto.viewer_member_id) : '',
       isFrozen: dto.is_frozen,
       summary: {
         totalItems: dto.summary.total_items,

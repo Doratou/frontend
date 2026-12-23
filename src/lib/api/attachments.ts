@@ -45,6 +45,17 @@ export function getAttachmentDownloadUrl(
   return `${base}/attachments/${encodeURIComponent(String(attachmentId))}/download`;
 }
 
+export async function downloadAttachmentBlob(
+  attachmentId: string,
+  signal?: AbortSignal,
+): Promise<Blob> {
+  const response = await apiClient.get<Blob>(
+    `/attachments/${encodeURIComponent(attachmentId)}/download`,
+    { responseType: 'blob', signal },
+  );
+  return response.data;
+}
+
 /** Resolves an attachment id (for example a profile picture) to a viewable URL. */
 export async function getAttachmentUrl(
   attachmentId: string,

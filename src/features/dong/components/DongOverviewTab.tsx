@@ -1,3 +1,4 @@
+import { useGroupAdminMode } from '@/hooks/use-group-admin-mode';
 import React from 'react';
 import { formatNumber } from '@/utils/format';
 import type { ApiGroupStatus } from '../api/dong-api';
@@ -74,6 +75,7 @@ export const DongOverviewTab: React.FC<DongOverviewTabProps> = ({
   mobileDetailSection,
   onMobileDetailSectionChange,
 }) => {
+  const admin = useGroupAdminMode();
   const absNet = Math.abs(myNetBalance);
   const isDebtor = myNetBalance < 0;
   const isCreditor = myNetBalance > 0;
@@ -93,7 +95,7 @@ export const DongOverviewTab: React.FC<DongOverviewTabProps> = ({
 
   return (
     <div className="@container/overview flex flex-col gap-5 sm:gap-6">
-      <MobileOverviewSection
+      {!admin && <MobileOverviewSection
         groupName={groupName}
         groupStatus={groupStatus}
         settlementDeadlineAt={settlementDeadlineAt}
@@ -126,7 +128,7 @@ export const DongOverviewTab: React.FC<DongOverviewTabProps> = ({
         onRejectReceipt={onRejectReceipt}
         mobileDetailSection={mobileDetailSection}
         onMobileDetailSectionChange={onMobileDetailSectionChange}
-      />
+      />}
 
       <DesktopOverviewHero
         groupName={groupName}

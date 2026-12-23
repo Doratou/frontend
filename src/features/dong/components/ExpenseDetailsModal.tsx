@@ -1,3 +1,4 @@
+import { useGroupAdminMode } from '@/hooks/use-group-admin-mode';
 import React, { useId, useMemo, useState } from 'react';
 import {
   Calendar,
@@ -175,6 +176,7 @@ export const ExpenseDetailsModal: React.FC<ExpenseDetailsModalProps> = ({
   onDelete,
   isDeleting = false,
 }) => {
+  const admin = useGroupAdminMode();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const crumpleFilterId = `receipt-crumple-${useId().replace(/[:]/g, '')}`;
 
@@ -273,7 +275,7 @@ export const ExpenseDetailsModal: React.FC<ExpenseDetailsModalProps> = ({
                       }`}
                     >
                       <span className="text-center text-[10px] leading-tight font-extrabold">
-                        {isPaidByMe ? 'پرداخت شما' : 'سهم شما'}
+                        {admin ? 'هزینه اکیپ' : isPaidByMe ? 'پرداخت شما' : 'سهم شما'}
                       </span>
                     </div>
                   </div>
@@ -298,9 +300,9 @@ export const ExpenseDetailsModal: React.FC<ExpenseDetailsModalProps> = ({
                       {formatNumber(expense.amount)} تومان
                     </span>
 
-                    <div className="mt-2.5 rounded-xl border border-dashed border-[#497a54]/60 bg-[#cbe2c8]/85 px-3 py-1.5 text-caption font-bold text-[#1d3b22] tabular-nums mix-blend-multiply">
+                    {!admin && <div className="mt-2.5 rounded-xl border border-dashed border-[#497a54]/60 bg-[#cbe2c8]/85 px-3 py-1.5 text-caption font-bold text-[#1d3b22] tabular-nums mix-blend-multiply">
                       سهم من: {formatNumber(expense.myShare)} تومان
-                    </div>
+                    </div>}
                   </div>
 
                   {/* Date & Payer Metadata */}

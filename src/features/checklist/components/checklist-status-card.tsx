@@ -20,8 +20,10 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
 export function ChecklistStatusCard({
   summary,
+  hidePersonal = false,
 }: {
   summary: ChecklistSummary;
+  hidePersonal?: boolean;
 }) {
   const titleId = useId();
   const hasGroupItems = summary.groupItemCount > 0;
@@ -170,12 +172,12 @@ export function ChecklistStatusCard({
           <StatBox label="منتظر برداشت" value={summary.unclaimedItemCount} />
         </div>
 
-        <p className="flex items-center gap-2 rounded-xl border border-secondary-60/40 bg-secondary-10 px-3 py-2 text-caption text-secondary-80">
+        {!hidePersonal && <p className="flex items-center gap-2 rounded-xl border border-secondary-60/40 bg-secondary-10 px-3 py-2 text-caption text-secondary-80">
           <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
           {summary.myClaimedItemCount > 0
             ? `${formatItemCount(summary.myClaimedItemCount)} را شما برداشته‌اید`
             : 'شما هنوز آیتمی برنداشته‌اید'}
-        </p>
+        </p>}
       </section>
     </>
   );

@@ -27,13 +27,14 @@ import type {
 export async function getGalleryAlbums(
   { groupId, page = 1, limit = 20, sort = 'newest', search }: ListAlbumsParams,
   signal?: AbortSignal,
+  admin = false,
 ): Promise<GalleryAlbumsPage> {
   const trimmed = search?.trim();
   const boundedSearch = trimmed
     ? Array.from(trimmed).slice(0, 100).join('')
     : undefined;
   return runGalleryRequest(async () => {
-    const response = await apiClient.get<unknown>(galleryAlbumsPath(groupId), {
+    const response = await apiClient.get<unknown>(`${admin ? '/admin' : ''}${galleryAlbumsPath(groupId)}`, {
       params: {
         page,
         limit,
@@ -89,10 +90,11 @@ export async function updateGalleryAlbum(
 export async function deleteGalleryAlbum(
   { groupId, albumId }: { groupId: string; albumId: string },
   signal?: AbortSignal,
+  admin = false,
 ): Promise<void> {
   await runGalleryRequest(async () => {
     const response = await apiClient.delete<unknown>(
-      galleryAlbumPath(groupId, albumId),
+      `${admin ? '/admin' : ''}${galleryAlbumPath(groupId, albumId)}`,
       { signal },
     );
     parseDeleteResponse(response.status, response.data);
@@ -102,21 +104,23 @@ export async function deleteGalleryAlbum(
 export function useGalleryAlbumsQuery(
   params: ListAlbumsParams,
   enabled = true,
+  admin = false,
 ) {
   const { groupId, page = 1, limit = 20, sort = 'newest', search } = params;
   const trimmedSearch = search?.trim() || undefined;
 
   return useQuery({
-    queryKey: galleryKeys.albumsList(groupId, {
+    queryKey: [...(admin ? ['admin-groups', 'gallery'] : []), ...galleryKeys.albumsList(groupId, {
       page,
       limit,
       sort,
       search: trimmedSearch,
-    }),
+    })],
     queryFn: ({ signal }) =>
       getGalleryAlbums(
         { groupId, page, limit, sort, search: trimmedSearch },
         signal,
+        admin,
       ),
     enabled: enabled && Boolean(groupId),
     staleTime: (query) =>
@@ -154,13 +158,14 @@ export function useUpdateGalleryAlbum(groupId: string) {
   });
 }
 
-export function useDeleteGalleryAlbum(groupId: string) {
+export function useDeleteGalleryAlbum(groupId: string, admin = false) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (albumId: string) => deleteGalleryAlbum({ groupId, albumId }),
+    mutationFn: (albumId: string) =>
+      deleteGalleryAlbum({ groupId, albumId }, undefined, admin),
     onSuccess: () => {
       void queryClient.invalidateQueries({
-        queryKey: galleryKeys.group(groupId),
+        queryKey: admin ? ['admin-groups', 'gallery'] : galleryKeys.group(groupId),
       });
     },
   });

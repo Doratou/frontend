@@ -119,7 +119,7 @@ export function toGalleryAlbumsPage(
 ): GalleryAlbumsPage {
   return {
     groupId: String(dto.group_id),
-    viewerMemberId: String(dto.viewer_member_id),
+    viewerMemberId: dto.viewer_member_id ? String(dto.viewer_member_id) : '',
     isFrozen: dto.is_frozen,
     canCreateAlbum: dto.can_create_album,
     summary: {

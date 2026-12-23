@@ -1,6 +1,7 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api/client';
 import { fetchAllPages } from '@/lib/api/pagination';
+import { groupApiPath } from '@/lib/api/group-path';
 import { checklistPageSchema } from './contracts';
 import { checklistRequest, groupChecklistPath, unwrap } from './checklist-http';
 import { checklistKeys } from './query-keys';
@@ -16,6 +17,7 @@ const CHECKLIST_MAX_PAGES = 50;
 export async function getChecklist(
   groupId: string,
   signal?: AbortSignal,
+  admin = false,
 ): Promise<Checklist> {
   const summaryRef: { current: Omit<Checklist, 'items'> | null } = {
     current: null,
@@ -23,7 +25,7 @@ export async function getChecklist(
 
   const items = await fetchAllPages(async (page, limit) => {
     const response = await checklistRequest(() =>
-      apiClient.get<unknown>(groupChecklistPath(groupId), {
+      apiClient.get<unknown>(admin ? `${groupApiPath(groupId, true)}/checklist` : groupChecklistPath(groupId), {
         params: { filter: 'all', page, limit },
         signal,
       }),
@@ -37,16 +39,17 @@ export async function getChecklist(
     throw new Error('Checklist response missing summary metadata');
   }
 
+  if (admin) return { ...summaryRef.current, viewerMemberId: '', items };
   return { ...summaryRef.current, items };
 }
 
-export const checklistQueryOptions = (groupId: string, viewerUserId: string) =>
+export const checklistQueryOptions = (groupId: string, viewerUserId: string, admin = false) =>
   queryOptions({
-    queryKey: checklistKeys.detail(groupId, viewerUserId),
-    queryFn: ({ signal }) => getChecklist(groupId, signal),
+    queryKey: admin ? ['admin-groups', 'checklist', groupId, viewerUserId] : checklistKeys.detail(groupId, viewerUserId),
+    queryFn: ({ signal }) => getChecklist(groupId, signal, admin),
     enabled: Boolean(groupId && viewerUserId),
   });
 
-export function useChecklist(groupId: string, viewerUserId: string) {
-  return useQuery(checklistQueryOptions(groupId, viewerUserId));
+export function useChecklist(groupId: string, viewerUserId: string, admin = false) {
+  return useQuery(checklistQueryOptions(groupId, viewerUserId, admin));
 }

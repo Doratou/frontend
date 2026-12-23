@@ -94,19 +94,21 @@ export function GroupHeader({
         </div>
 
         <div className="absolute bottom-3 left-3 z-10 flex items-center gap-2">
-          <button
-            type="button"
-            onClick={onSettingsClick}
-            className="m-0 flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#018576] bg-white px-3 text-[#018576] transition-all hover:bg-neutral-10/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#018576]"
-          >
-            <span
-              dir="auto"
-              className="text-xs leading-5 font-medium whitespace-nowrap text-[#018576]"
+          {onSettingsClick && (
+            <button
+              type="button"
+              onClick={onSettingsClick}
+              className="m-0 flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#018576] bg-white px-3 text-[#018576] transition-all hover:bg-neutral-10/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#018576]"
             >
-              {GROUP_HEADER_LABELS.settings}
-            </span>
-            <Settings className="pointer-events-none size-3.75 stroke-[1.8] text-[#018576]" />
-          </button>
+              <span
+                dir="auto"
+                className="text-xs leading-5 font-medium whitespace-nowrap text-[#018576]"
+              >
+                {GROUP_HEADER_LABELS.settings}
+              </span>
+              <Settings className="pointer-events-none size-3.75 stroke-[1.8] text-[#018576]" />
+            </button>
+          )}
 
           {onPremiumClick && (
             <button
