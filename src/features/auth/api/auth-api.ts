@@ -7,6 +7,7 @@ import type { z } from 'zod';
 import { apiClient } from '@/lib/api/client';
 import { unwrapEnvelope } from '@/lib/api/envelope';
 import { env } from '@/lib/api/env';
+import { extractApiErrorCode } from '@/lib/api/error';
 import { useAuthStore } from '@/stores/auth-store';
 import type {
   AuthApi,
@@ -175,7 +176,7 @@ export function installAuthHeaders() {
     },
   );
 
-  const retriedRequests = new WeakSet<InternalAxiosRequestConfig>();
+  const NON_REFRESH_401_CODES = new Set(['INVITE_PASSWORD_INVALID']);
 
   const responseInterceptor = apiClient.interceptors.response.use(
     (response) => response,
@@ -186,16 +187,22 @@ export function installAuthHeaders() {
         return Promise.reject(toRejectError(error));
       }
 
-      const originalRequest = axiosError.config;
+      const errorCode = extractApiErrorCode(error);
+      if (errorCode && NON_REFRESH_401_CODES.has(errorCode)) {
+        return Promise.reject(toRejectError(error));
+      }
+
+      const originalRequest = axiosError.config as
+        (InternalAxiosRequestConfig & { _authRetried?: boolean }) | undefined;
       if (
         !originalRequest ||
-        retriedRequests.has(originalRequest) ||
+        originalRequest._authRetried ||
         !isProtectedApiRequest(originalRequest)
       ) {
         return Promise.reject(toRejectError(error));
       }
 
-      retriedRequests.add(originalRequest);
+      originalRequest._authRetried = true;
 
       const sentAuth = originalRequest.headers.get('Authorization');
       const current = useAuthStore.getState().tokens;

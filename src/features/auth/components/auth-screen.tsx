@@ -6,6 +6,7 @@ import { PasswordChangedSuccess } from '@/components/custom/password-changed-suc
 import { Button } from '@/components/ui/button';
 import { authKeys } from '@/features/auth/api/query-keys';
 import type { AuthView } from '@/features/auth/config';
+import { peekPostAuthRedirect } from '@/lib/auth-redirect';
 import { useAuthStore } from '@/stores/auth-store';
 import { useAuthFlow } from '@/features/auth/hooks/use-auth-flow';
 import { AuthFooter, AuthMethods, AuthRecovery } from './auth-form-parts';
@@ -69,7 +70,7 @@ function AuthScreen({ view }: { view: AuthView }) {
   if ((isChange || isSetupAvatar) && status !== 'authenticated')
     return <Navigate to="/login" replace />;
   if (!isChange && !isSetupAvatar && status === 'authenticated')
-    return <Navigate to="/home" replace />;
+    return <Navigate to={peekPostAuthRedirect('/home')} replace />;
 
   const isPasswordSuccess =
     (view === 'reset-password' || view === 'change-password') &&
