@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { GroupPageHeader } from '@/components/custom/group-page-header';
 
 export interface LotteryPageHeaderProps {
-  onCreate: () => void;
+  onCreate?: () => void;
   disabled?: boolean;
   // Shown as a tooltip while the button is disabled.
   disabledReason?: string;
@@ -18,7 +18,7 @@ export function LotteryPageHeader({
     <GroupPageHeader
       title="قرعه‌کشی"
       logo={<LoaderPinwheel className="size-5" />}
-      action={
+      action={onCreate && (
         <Button
           tone="secondary"
           radius="md"
@@ -30,7 +30,7 @@ export function LotteryPageHeader({
         >
           <span className="max-sm:sr-only">قرعه‌کشی جدید</span>
         </Button>
-      }
+      )}
     />
   );
 }

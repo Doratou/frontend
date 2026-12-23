@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useMemo } from 'react';
 import * as echarts from 'echarts/core';
 import { LineChart, type LineSeriesOption } from 'echarts/charts';
 import {
@@ -12,6 +12,7 @@ import { TrendingUp } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
 import { formatNumber, toPersianDigits } from '@/utils/format';
 import type { GrowthPoint } from '../types';
+import { useStatsChart } from '../hooks/use-stats-chart';
 
 echarts.use([LineChart, GridComponent, TooltipComponent, CanvasRenderer]);
 
@@ -19,33 +20,12 @@ type ChartOption = echarts.ComposeOption<
   LineSeriesOption | GridComponentOption | TooltipComponentOption
 >;
 
-export interface UserGrowthChartProps {
+interface UserGrowthChartProps {
   data: GrowthPoint[];
 }
 
 export function UserGrowthChart({ data }: UserGrowthChartProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const chartRef = useRef<echarts.ECharts | null>(null);
   const shouldReduceMotion = Boolean(useReducedMotion());
-
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-
-    const instance = echarts.init(el, undefined, { renderer: 'canvas' });
-    chartRef.current = instance;
-
-    const observer = new ResizeObserver(() => {
-      instance.resize();
-    });
-    observer.observe(el);
-
-    return () => {
-      observer.disconnect();
-      instance.dispose();
-      chartRef.current = null;
-    };
-  }, []);
 
   const option = useMemo<ChartOption>(() => {
     const labels = data.map((point) => point.label);
@@ -152,9 +132,7 @@ export function UserGrowthChart({ data }: UserGrowthChartProps) {
     };
   }, [data, shouldReduceMotion]);
 
-  useEffect(() => {
-    chartRef.current?.setOption(option, true);
-  }, [option]);
+  const containerRef = useStatsChart(option);
 
   return (
     <div className="mt-3 rounded-2xl border border-primary-20/70 bg-primary-10/25 p-3.5 sm:p-4">

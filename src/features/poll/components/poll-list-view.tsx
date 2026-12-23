@@ -6,6 +6,7 @@ import { UnderlineTabs } from '@/components/custom/underline-tabs';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { GroupPageHeader } from '@/components/custom/group-page-header';
+import { useGroupAdminMode } from '@/hooks/use-group-admin-mode';
 import { useGroupId } from '@/hooks/use-group-id';
 import { usePolls } from '@/features/poll/hooks/use-polls';
 import { cn } from '@/lib/utils';
@@ -61,6 +62,7 @@ function PollListSkeleton() {
 
 export function PollListView() {
   const groupId = useGroupId();
+  const admin = useGroupAdminMode();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [mobileStatusTab, setMobileStatusTab] = useState<'active' | 'closed'>(
     'active',
@@ -78,7 +80,7 @@ export function PollListView() {
       <GroupPageHeader
         title="نظرسنجی"
         logo={<BarChart2 className="size-5" />}
-        action={
+        action={admin ? null : (
           <Button
             tone="secondary"
             radius="md"
@@ -88,7 +90,7 @@ export function PollListView() {
           >
             <span className="max-sm:sr-only">نظرسنجی جدید</span>
           </Button>
-        }
+        )}
       />
 
       <div className="flex flex-col gap-4 md:gap-8 md:rounded-3xl md:border md:border-secondary-60 md:p-6">
@@ -103,12 +105,12 @@ export function PollListView() {
         ) : data.length === 0 ? (
           <EmptyState
             title="هنوز نظرسنجی‌ای ساخته نشده"
-            description="با ساخت اولین نظرسنجی، نظر اعضای اکیپ را بپرسید."
-            action={
+            description={admin ? undefined : 'با ساخت اولین نظرسنجی، نظر اعضای اکیپ را بپرسید.'}
+            action={!admin && (
               <Button tone="secondary" onClick={() => setIsCreateOpen(true)}>
                 نظرسنجی جدید
               </Button>
-            }
+            )}
           />
         ) : (
           <>

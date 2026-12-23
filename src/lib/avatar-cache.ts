@@ -4,6 +4,7 @@ import { isUnreachableInternalUrl } from '@/utils/url';
 
 const AVATAR_CACHE_NAME = 'dorato-avatar-thumbs-v1';
 const THUMB_MAX_PX = 96;
+const PROFILE_AVATAR_MAX_PX = 384;
 const THUMB_QUALITY = 0.78;
 const SKIP_RESIZE_MAX_BYTES = 24 * 1024;
 const MAX_MEMORY_ENTRIES = 200;
@@ -365,6 +366,42 @@ async function encodeCanvasBlob(
   });
 }
 
+export async function prepareProfileAvatarUpload(file: File): Promise<File> {
+  if (
+    file.type !== 'image/jpeg' ||
+    file.size <= SKIP_RESIZE_MAX_BYTES ||
+    typeof createImageBitmap !== 'function'
+  ) {
+    return file;
+  }
+
+  let bitmap: ImageBitmap | undefined;
+  try {
+    bitmap = await createImageBitmap(file);
+    const scale = PROFILE_AVATAR_MAX_PX / Math.max(bitmap.width, bitmap.height);
+    if (scale >= 1) return file;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return file;
+
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const resized = await encodeCanvasBlob(canvas, 'image/jpeg', 0.85);
+    return resized?.type === 'image/jpeg' &&
+      resized.size > 0 &&
+      resized.size < file.size
+      ? new File([resized], file.name, { type: resized.type })
+      : file;
+  } catch {
+    return file;
+  } finally {
+    bitmap?.close();
+  }
+}
+
 async function downscaleToThumbnail(blob: Blob): Promise<Blob> {
   if (
     blob.type &&
@@ -433,9 +470,9 @@ async function fetchOriginalBlob(
   parsed: URL,
 ): Promise<{ blob: Blob } | { directOnly: true } | { failed: true }> {
   const apiBaseHref = getApiBaseHref();
-  if (apiBaseHref && parsed.href.startsWith(apiBaseHref)) {
+  if (apiBaseHref && parsed.href.startsWith(`${apiBaseHref}/`)) {
     try {
-      const response = await apiClient.get<Blob>(rawUrl, {
+      const response = await apiClient.get<Blob>(parsed.href, {
         responseType: 'blob',
       });
       return { blob: response.data };
@@ -452,7 +489,6 @@ async function fetchOriginalBlob(
     const response = await fetch(rawUrl, {
       mode: 'cors',
       credentials: 'omit',
-      cache: 'no-store',
     });
     if (!response.ok) {
       return { failed: true };

@@ -204,14 +204,12 @@ export function mapOverviewDto(dto: AdminOverviewDataDto): MappedOverviewStats {
     tokenPremium: {
       walletBalanceTokens: wallets.remaining_tokens,
       bestSellingPackageTitle,
-      bestSellingPackageCount: bestPkg?.sales ?? 0,
       bestSellingPackageSublabel,
       avgPremiumPurchaseLabel,
       avgPremiumStorageLabel,
     },
     health: {
       openReports: reports.open,
-      avgResponseHours: reports.average_response_hours ?? 0,
       avgResponseHoursLabel,
     },
   };

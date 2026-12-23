@@ -12,8 +12,8 @@ import {
   UsersRound,
   Wallet,
 } from 'lucide-react';
-import phoneMenuGroup from '@/assets/landing/phone-menu-group.webp';
-import phoneMenuPersonal from '@/assets/landing/phone-menu-personal.webp';
+import checklistPreview from '@/assets/landing/screens/check.webp';
+import friendsPreview from '@/assets/landing/screens/friends.webp';
 import type { FeatureCard, ShowcaseBlock } from './types';
 
 export const whyCards: readonly FeatureCard[] = [
@@ -41,8 +41,8 @@ export const showcaseBlocks: readonly ShowcaseBlock[] = [
     title: 'بخش شخصی؛ مرکز فرمان تو',
     subtitle:
       'از اینجا اکیپ‌ها، دوستان و کیف پولت را مدیریت می‌کنی؛ قبل و بعد از هر برنامه.',
-    image: phoneMenuPersonal,
-    imageAlt: 'منوی بخش شخصی دوراتو روی گوشی',
+    image: friendsPreview,
+    imageAlt: 'نمایش دوستان، درخواست‌ها و کیف پول دوراتو',
     startItems: [
       {
         icon: UsersRound,
@@ -74,8 +74,8 @@ export const showcaseBlocks: readonly ShowcaseBlock[] = [
     title: 'داخل اکیپ؛ همه‌ی ابزارها کنار هم',
     subtitle:
       'هر برنامه یک اکیپ است و هر چه لازم دارد یک‌جا دارد، از دنگ تا عکس‌ها.',
-    image: phoneMenuGroup,
-    imageAlt: 'منوی ابزارهای داخل اکیپ دوراتو روی گوشی',
+    image: checklistPreview,
+    imageAlt: 'نمایش چک‌لیست، قرعه‌کشی و هزینه‌های اکیپ',
     startItems: [
       {
         icon: Coins,

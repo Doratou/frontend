@@ -1,5 +1,6 @@
 import { Plus, Receipt, Tag } from 'lucide-react';
 import { SegmentedSwitch } from '@/components/custom/segmented-switch';
+import { useGroupAdminMode } from '@/hooks/use-group-admin-mode';
 import { UserAvatar } from '@/components/custom/user-avatar';
 import { formatNumber, toPersianDigits } from '@/utils/format';
 import { EXPENSES_PAGE_SIZE } from '../constants';
@@ -51,12 +52,14 @@ export function DongExpensesTab({
   onRegisterNewExpense,
   onOpenExpenseDetails,
 }: DongExpensesTabProps) {
+  const admin = useGroupAdminMode();
   const totalPages = Math.max(1, Math.ceil(totalCount / EXPENSES_PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
   const startIndex = (safePage - 1) * EXPENSES_PAGE_SIZE;
 
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
+      {!admin && <>
       {/* Mobile Compact Contextual Action Header (< sm) */}
       <div className="flex items-end justify-between gap-3 rounded-2xl bg-linear-to-r from-[#005249] to-[#018576] px-4 py-3.5 text-white shadow-md sm:hidden">
         <div className="flex min-w-0 flex-col gap-1.5">
@@ -145,6 +148,7 @@ export function DongExpensesTab({
         </div>
       </div>
 
+      </>}
       {/* Main Table Card */}
       <div className="rounded-2xl border border-neutral-20/80 bg-white p-4 shadow-xs sm:p-6">
         {/* Header row with Title & Filter Pills */}
@@ -176,7 +180,7 @@ export function DongExpensesTab({
             aria-label="فیلتر هزینه‌ها"
             className="flex w-full items-center justify-between gap-2 border-b border-neutral-20/80 sm:hidden"
           >
-            {MOBILE_FILTER_OPTIONS.map((option) => {
+            {(admin ? MOBILE_FILTER_OPTIONS.filter((option) => option.id === 'all') : MOBILE_FILTER_OPTIONS).map((option) => {
               const isSelected = filter === option.id;
               return (
                 <button
@@ -200,7 +204,7 @@ export function DongExpensesTab({
           {/* Desktop Filter Pills (>= sm) */}
           <div className="hidden sm:block">
             <SegmentedSwitch
-              options={FILTER_OPTIONS}
+              options={admin ? FILTER_OPTIONS.filter((option) => option.id === 'all') : FILTER_OPTIONS}
               value={filter}
               onChange={onFilterChange}
               size="sm"
@@ -260,9 +264,11 @@ export function DongExpensesTab({
                           </span>
                         </div>
 
-                        <span className="shrink-0 rounded-full bg-secondary-10 px-2.5 py-0.5 text-[11px] font-bold text-secondary-80 tabular-nums">
-                          سهم من: {formatNumber(expense.myShare)} ت
-                        </span>
+                        {!admin && (
+                          <span className="shrink-0 rounded-full bg-secondary-10 px-2.5 py-0.5 text-[11px] font-bold text-secondary-80 tabular-nums">
+                            سهم من: {formatNumber(expense.myShare)} ت
+                          </span>
+                        )}
                       </div>
                     </button>
                   );
@@ -289,9 +295,9 @@ export function DongExpensesTab({
                       <th className="px-3 py-3 text-end font-semibold">
                         مبلغ کل
                       </th>
-                      <th className="px-3 py-3 text-end font-semibold">
+                      {!admin && <th className="px-3 py-3 text-end font-semibold">
                         سهم من
-                      </th>
+                      </th>}
                       <th className="w-24 px-3 py-3 text-center font-semibold">
                         عملیات
                       </th>
@@ -368,11 +374,11 @@ export function DongExpensesTab({
                           </td>
 
                           {/* My Share */}
-                          <td className="px-3 py-3.5 text-end whitespace-nowrap">
+                          {!admin && <td className="px-3 py-3.5 text-end whitespace-nowrap">
                             <span className="inline-flex rounded-full bg-secondary-10 px-3 py-1 text-xs font-bold text-secondary-80 tabular-nums">
                               {formatNumber(expense.myShare)} تومان
                             </span>
-                          </td>
+                          </td>}
 
                           {/* Actions */}
                           <td className="px-3 py-3.5 text-center">

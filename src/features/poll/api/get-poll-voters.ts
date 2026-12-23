@@ -11,10 +11,11 @@ export async function getPollVoters(
   groupId: string,
   pollId: string,
   signal?: AbortSignal,
+  admin = false,
 ): Promise<PollOptionVoters[]> {
   const items = await fetchAllPages(async (page, limit) => {
     const response = await pollRequest(() =>
-      apiClient.get<unknown>(`${pollPath(groupId, pollId)}/voters`, {
+      apiClient.get<unknown>(`${admin ? '/admin' : ''}${pollPath(groupId, pollId)}/voters`, {
         params: { page, limit },
         signal,
       }),
@@ -25,8 +26,8 @@ export async function getPollVoters(
   return groupVotersByOption(items);
 }
 
-export const pollVotersQueryOptions = (groupId: string, pollId: string) =>
+export const pollVotersQueryOptions = (groupId: string, pollId: string, admin = false) =>
   queryOptions({
-    queryKey: pollKeys.voters(groupId, pollId),
-    queryFn: ({ signal }) => getPollVoters(groupId, pollId, signal),
+    queryKey: admin ? ['admin-groups', 'polls', groupId, pollId, 'voters'] : pollKeys.voters(groupId, pollId),
+    queryFn: ({ signal }) => getPollVoters(groupId, pollId, signal, admin),
   });

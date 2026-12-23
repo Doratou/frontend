@@ -11,7 +11,8 @@ import {
 } from '@/lib/avatar-cache';
 import { useAuthStore } from '@/stores/auth-store';
 import { sanitizeExternalUrl } from '@/utils/url';
-import { useBatchAttachmentUrls } from './use-batch-attachment-urls';
+import { useBatchAttachmentUrlsQuery } from './use-batch-attachment-urls';
+import { useGroupAdminMode } from './use-group-admin-mode';
 
 const EMPTY_MEMBERS: SharedGroupMember[] = [];
 
@@ -28,7 +29,8 @@ export function useGroupMembersCache(
   groupId: string,
   { prewarmAvatars = false }: UseGroupMembersCacheOptions = {},
 ) {
-  const membersQuery = useQuery(sharedGroupMembersQueryOptions(groupId));
+  const admin = useGroupAdminMode();
+  const membersQuery = useQuery(sharedGroupMembersQueryOptions(groupId, admin));
   const rawMembers = membersQuery.data ?? EMPTY_MEMBERS;
   const authUserId = useAuthStore((state) => state.user?.id);
   const authAvatarAttachmentId = useAuthStore((state) =>
@@ -69,11 +71,13 @@ export function useGroupMembersCache(
     return ids;
   }, [enrichedRawMembers]);
 
-  const batchAvatarUrls = useBatchAttachmentUrls(missingAvatarAttachmentIds);
+  const { data: batchAvatarUrls, isPending: isAvatarBatchPending } =
+    useBatchAttachmentUrlsQuery(missingAvatarAttachmentIds);
 
   const members = useMemo<SharedGroupMember[]>(() => {
     if (enrichedRawMembers.length === 0) return EMPTY_MEMBERS;
-    if (batchAvatarUrls.size === 0) return enrichedRawMembers;
+    if (!batchAvatarUrls?.size && !isAvatarBatchPending)
+      return enrichedRawMembers;
 
     return enrichedRawMembers.map((member) => {
       if (member.avatarUrl || !member.avatarAttachmentId) {
@@ -81,14 +85,17 @@ export function useGroupMembersCache(
       }
       const parsedId = Number(member.avatarAttachmentId);
       if (!Number.isInteger(parsedId) || parsedId <= 0) return member;
-      const resolvedUrl = sanitizeExternalUrl(batchAvatarUrls.get(parsedId));
+      if (isAvatarBatchPending && member.fallbackAvatarUrl) {
+        return { ...member, fallbackAvatarUrl: undefined };
+      }
+      const resolvedUrl = sanitizeExternalUrl(batchAvatarUrls?.get(parsedId));
       if (!resolvedUrl) return member;
       return {
         ...member,
         avatarUrl: resolvedUrl,
       };
     });
-  }, [enrichedRawMembers, batchAvatarUrls]);
+  }, [enrichedRawMembers, batchAvatarUrls, isAvatarBatchPending]);
 
   const byUserId = useMemo(
     () => new Map(members.map((m) => [m.userId, m] as const)),

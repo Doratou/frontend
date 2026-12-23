@@ -1,4 +1,3 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api/client';
 import { unwrapEnvelope } from '@/lib/api/envelope';
 import type {
@@ -17,7 +16,6 @@ import {
   mapRankingsDto,
   type MappedOverviewStats,
 } from './mappers';
-import { adminStatsKeys } from './query-keys';
 
 export async function getAdminPerformanceStats(
   period: StatsTimeRange,
@@ -52,38 +50,4 @@ export async function getAdminRankingsStats(
   });
   const dto = unwrapEnvelope(response.data, adminRankingsDataSchema);
   return mapRankingsDto(dto);
-}
-
-export function useAdminPerformanceStats(
-  period: StatsTimeRange,
-  enabled = true,
-) {
-  return useQuery({
-    queryKey: adminStatsKeys.performance(period),
-    queryFn: ({ signal }) => getAdminPerformanceStats(period, signal),
-    enabled,
-    placeholderData: keepPreviousData,
-    staleTime: 60_000,
-    retry: 1,
-  });
-}
-
-export function useAdminOverviewStats(enabled = true) {
-  return useQuery({
-    queryKey: adminStatsKeys.overview(),
-    queryFn: ({ signal }) => getAdminOverviewStats(signal),
-    enabled,
-    staleTime: 60_000,
-    retry: 1,
-  });
-}
-
-export function useAdminRankingsStats(enabled = true) {
-  return useQuery({
-    queryKey: adminStatsKeys.rankings(),
-    queryFn: ({ signal }) => getAdminRankingsStats(signal),
-    enabled,
-    staleTime: 60_000,
-    retry: 1,
-  });
 }

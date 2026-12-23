@@ -1,3 +1,4 @@
+import { useGroupAdminMode } from '@/hooks/use-group-admin-mode';
 import {
   keepPreviousData,
   skipToken,
@@ -68,18 +69,20 @@ function invalidateAfterSettlementChange(
 }
 
 export function useFinancialOverview(groupId: string) {
+  const admin = useGroupAdminMode();
   return useQuery({
-    queryKey: dongKeys.overview(groupId),
-    queryFn: ({ signal }) => getFinancialOverview(groupId, signal),
+    queryKey: [...(admin ? ['admin-groups'] : []), ...dongKeys.overview(groupId)],
+    queryFn: ({ signal }) => getFinancialOverview(groupId, signal, admin),
     enabled: Boolean(groupId),
   });
 }
 
 export function useExpenseParticipants(groupId: string) {
+  const admin = useGroupAdminMode();
   return useQuery({
-    queryKey: dongKeys.participants(groupId),
+    queryKey: [...(admin ? ['admin-groups'] : []), ...dongKeys.participants(groupId)],
     queryFn: ({ signal }) => getExpenseParticipants(groupId, 1, 100, signal),
-    enabled: Boolean(groupId),
+    enabled: Boolean(groupId) && !admin,
   });
 }
 
@@ -114,10 +117,11 @@ export function useExpenses(
   limit = 20,
   enabled = true,
 ) {
+  const admin = useGroupAdminMode();
   return useQuery({
-    queryKey: dongKeys.expenses(groupId, scope, page, limit),
+    queryKey: [...(admin ? ['admin-groups'] : []), ...dongKeys.expenses(groupId, scope, page, limit)],
     queryFn: ({ signal }) =>
-      getExpenses(groupId, { page, limit, scope }, signal),
+      getExpenses(groupId, { page, limit, scope: admin ? 'all' : scope }, signal, admin),
     enabled: Boolean(groupId) && enabled,
     placeholderData: keepPreviousData,
   });
@@ -130,10 +134,11 @@ export function useExpense(
 ) {
   const validExpenseId = toPositiveInt(expenseId);
   const isReady = Boolean(groupId) && validExpenseId > 0 && enabled;
+  const admin = useGroupAdminMode();
   return useQuery({
-    queryKey: dongKeys.expense(groupId, validExpenseId),
+    queryKey: [...(admin ? ['admin-groups'] : []), ...dongKeys.expense(groupId, validExpenseId)],
     queryFn: isReady
-      ? ({ signal }) => getExpense(groupId, validExpenseId, signal)
+      ? ({ signal }) => getExpense(groupId, validExpenseId, signal, admin)
       : skipToken,
   });
 }
@@ -189,10 +194,11 @@ export function useSettlements(
   limit = 20,
   enabled = true,
 ) {
+  const admin = useGroupAdminMode();
   return useQuery({
-    queryKey: dongKeys.settlements(groupId, direction, status, page, limit),
+    queryKey: [...(admin ? ['admin-groups'] : []), ...dongKeys.settlements(groupId, direction, status, page, limit)],
     queryFn: ({ signal }) =>
-      getSettlements(groupId, { page, limit, direction, status }, signal),
+      getSettlements(groupId, { page, limit, direction: admin ? 'all' : direction, status }, signal, admin),
     enabled: Boolean(groupId) && enabled,
     placeholderData: keepPreviousData,
   });
@@ -205,10 +211,11 @@ export function useSettlement(
 ) {
   const validSettlementId = toPositiveInt(settlementId);
   const isReady = Boolean(groupId) && validSettlementId > 0 && enabled;
+  const admin = useGroupAdminMode();
   return useQuery({
-    queryKey: dongKeys.settlement(groupId, validSettlementId),
+    queryKey: [...(admin ? ['admin-groups'] : []), ...dongKeys.settlement(groupId, validSettlementId)],
     queryFn: isReady
-      ? ({ signal }) => getSettlement(groupId, validSettlementId, signal)
+      ? ({ signal }) => getSettlement(groupId, validSettlementId, signal, admin)
       : skipToken,
   });
 }
@@ -265,17 +272,19 @@ export function useDeleteSettlement(groupId: string) {
 }
 
 export function useMinimumSettlementGraph(groupId: string, enabled = true) {
+  const admin = useGroupAdminMode();
   return useQuery({
-    queryKey: dongKeys.settlementGraph(groupId),
-    queryFn: ({ signal }) => getMinimumSettlementGraph(groupId, signal),
+    queryKey: [...(admin ? ['admin-groups'] : []), ...dongKeys.settlementGraph(groupId)],
+    queryFn: ({ signal }) => getMinimumSettlementGraph(groupId, signal, admin),
     enabled: Boolean(groupId) && enabled,
   });
 }
 
 export function useRawExpenseGraph(groupId: string, enabled = true) {
+  const admin = useGroupAdminMode();
   return useQuery({
-    queryKey: dongKeys.rawExpenseGraph(groupId),
-    queryFn: ({ signal }) => getRawExpenseGraph(groupId, signal),
+    queryKey: [...(admin ? ['admin-groups'] : []), ...dongKeys.rawExpenseGraph(groupId)],
+    queryFn: ({ signal }) => getRawExpenseGraph(groupId, signal, admin),
     enabled: Boolean(groupId) && enabled,
   });
 }

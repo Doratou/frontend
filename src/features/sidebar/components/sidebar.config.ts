@@ -25,6 +25,7 @@ export interface SidebarNavItem {
   href: string;
   icon: LucideIcon;
   accent?: boolean;
+  end?: boolean;
 }
 
 export const FIRST_HOMEPAGE_ITEM_LABEL = 'داشبورد';

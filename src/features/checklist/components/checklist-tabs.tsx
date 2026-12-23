@@ -15,6 +15,7 @@ interface ChecklistTabsProps {
   groupItemCount: number;
   onChange: (tab: ChecklistTab) => void;
   panelId: string;
+  hidePersonalScope?: boolean;
 }
 
 const MOBILE_GROUP_SUB_TABS: readonly {
@@ -33,16 +34,17 @@ export function ChecklistTabs({
   groupItemCount,
   onChange,
   panelId,
+  hidePersonalScope = false,
 }: ChecklistTabsProps) {
   const options = useMemo<SegmentedOption<ChecklistTab>[]>(
     () =>
-      CHECKLIST_TABS.map((tab) => ({
+      CHECKLIST_TABS.filter((tab) => !hidePersonalScope || tab.value !== 'mine').map((tab) => ({
         id: tab.value,
         label: `${tab.label} (${formatNumber(counts[tab.value])})`,
         domId: checklistTabId(tab.value),
         controls: panelId,
       })),
-    [counts, panelId],
+    [counts, hidePersonalScope, panelId],
   );
 
   const mobileCategoryOptions = useMemo<
@@ -88,7 +90,7 @@ export function ChecklistTabs({
             aria-label="فیلتر آیتم‌های گروهی"
             className="flex [scrollbar-width:none] items-center gap-1.5 overflow-x-auto pb-0.5 [&::-webkit-scrollbar]:hidden"
           >
-            {MOBILE_GROUP_SUB_TABS.map((subTab) => {
+            {MOBILE_GROUP_SUB_TABS.filter((subTab) => !hidePersonalScope || subTab.value !== 'mine').map((subTab) => {
               const isActive = value === subTab.value;
               const subTabCount =
                 subTab.value === 'all' ? groupItemCount : counts[subTab.value];

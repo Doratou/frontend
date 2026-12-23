@@ -1,4 +1,5 @@
 import { useGroupId } from '@/hooks/use-group-id';
+import { useGroupAdminMode } from '@/hooks/use-group-admin-mode';
 import { useGroupMembersCache } from '@/hooks/use-group-members-cache';
 import { useAuthStore } from '@/stores/auth-store';
 
@@ -8,8 +9,9 @@ import { useAuthStore } from '@/stores/auth-store';
  * Polls store the creator as a membership id, not a user id.
  */
 export function useMyMemberId(): string | null {
+  const admin = useGroupAdminMode();
   const userId = useAuthStore((state) => state.user?.id);
   const { byUserId } = useGroupMembersCache(useGroupId());
-  if (userId === undefined) return null;
+  if (admin || userId === undefined) return null;
   return byUserId.get(userId)?.memberId ?? null;
 }

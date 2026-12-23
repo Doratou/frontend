@@ -7,6 +7,7 @@ import {
 } from '@/features/gallery/api/media';
 import { galleryKeys } from '@/features/gallery/api/query-keys';
 import type { GalleryMediaKind } from '@/features/gallery/types';
+import { useGroupAdminMode } from '@/hooks/use-group-admin-mode';
 import { useAuthStore } from '@/stores/auth-store';
 import { isUnreachableInternalUrl } from '@/utils/url';
 
@@ -212,6 +213,7 @@ export function useAlbumCoverSrc({
   albumId: string;
   coverMediaId: string | null;
 }) {
+  const admin = useGroupAdminMode();
   const [failedUrls, setFailedUrls] = useState<Record<string, true>>({});
   const sessionUserId = useAuthStore((s) => s.user?.id ?? 'anon');
 
@@ -238,6 +240,7 @@ export function useAlbumCoverSrc({
       const media = await getGalleryMedia(
         { groupId, albumId, mediaId: coverMediaId },
         signal,
+        admin,
       );
       const ids: number[] = [];
       if (media.previewAttachmentId) ids.push(media.previewAttachmentId);

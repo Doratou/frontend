@@ -1,3 +1,4 @@
+import { useGroupAdminMode } from '@/hooks/use-group-admin-mode';
 import React, { useState } from 'react';
 import {
   ArrowLeft,
@@ -78,6 +79,7 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
   onSelectMemberId,
   onMobileGraphOpenChange,
 }) => {
+  const admin = useGroupAdminMode();
   const [balanceFilter, setBalanceFilter] = useState<BalanceFilter>('all');
   const [allMembersOpen, setAllMembersOpen] = useState(false);
   const [showAllPayments, setShowAllPayments] = useState(false);
@@ -406,7 +408,7 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
             </div>
           </div>
 
-          <div className="flex min-w-0 flex-col items-center justify-center gap-1 px-2 py-2.5 text-center">
+          {!admin && <div className="flex min-w-0 flex-col items-center justify-center gap-1 px-2 py-2.5 text-center">
             <span className="text-[10px] font-medium text-neutral-60">
               وضعیت شما
             </span>
@@ -444,7 +446,7 @@ export const MobileReportsSection: React.FC<MobileReportsSectionProps> = ({
                 </>
               )}
             </div>
-          </div>
+          </div>}
         </section>
 
         {/* Member Financial Balances Card */}

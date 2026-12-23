@@ -38,6 +38,7 @@ export function toLottery(dto: DrawDetailDto): Lottery {
     isFrozen: dto.is_frozen,
     canEdit: dto.can_edit,
     canRun: dto.can_run,
+    canDelete: dto.can_delete ?? false,
     options: dto.candidates.map(toOption),
     totalWeight: dto.total_weight,
     createdAt: dto.created_at,

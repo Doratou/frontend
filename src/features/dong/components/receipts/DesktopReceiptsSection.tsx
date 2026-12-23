@@ -1,3 +1,4 @@
+import { useGroupAdminMode } from '@/hooks/use-group-admin-mode';
 import React from 'react';
 import { Coins, FileCheck, FileText, Plus } from 'lucide-react';
 import { UserAvatar } from '@/components/custom/user-avatar';
@@ -71,6 +72,7 @@ export const DesktopReceiptsSection: React.FC<DesktopReceiptsSectionProps> = ({
   onRejectReceipt,
   onDeleteReceipt,
 }) => {
+  const admin = useGroupAdminMode();
   const resolvedReceivedCounts = computeReceiptCounts(
     receivedReceipts,
     receivedCounts,
@@ -79,6 +81,7 @@ export const DesktopReceiptsSection: React.FC<DesktopReceiptsSectionProps> = ({
 
   return (
     <>
+      {!admin && <>
       {/* Top CTA Banner + Sent/Received Summary Cards */}
       <div className="hidden grid-cols-1 items-stretch gap-4 sm:grid lg:grid-cols-12">
         <div className="relative flex flex-col justify-between gap-5 overflow-hidden rounded-3xl bg-linear-to-br from-[#018576] to-[#005249] p-6 text-white shadow-md lg:col-span-5">
@@ -138,8 +141,9 @@ export const DesktopReceiptsSection: React.FC<DesktopReceiptsSectionProps> = ({
         </div>
       </div>
 
+      </>}
       {/* Two Columns Grid: Received + Sent */}
-      <div className="hidden grid-cols-1 gap-5 sm:grid lg:grid-cols-2">
+      <div className={admin ? 'grid grid-cols-1 gap-5' : 'hidden grid-cols-1 gap-5 sm:grid lg:grid-cols-2'}>
         {/* Column 1: Received Receipts */}
         <div className="flex flex-col justify-between rounded-2xl border border-secondary-20/70 bg-white p-5 shadow-xs">
           <div>
@@ -149,7 +153,7 @@ export const DesktopReceiptsSection: React.FC<DesktopReceiptsSectionProps> = ({
                   <FileCheck className="size-4" />
                 </div>
                 <h2 className="truncate text-sm font-bold text-primary-80 sm:text-base">
-                  رسیدهای دریافتی
+                  {admin ? 'رسیدهای تسویه اکیپ' : 'رسیدهای دریافتی'}
                 </h2>
                 <span className="shrink-0 rounded-full bg-secondary-10 px-2 py-0.5 text-[11px] font-bold text-secondary-80 tabular-nums">
                   {toPersianDigits(filteredReceivedCount)} مورد
@@ -172,7 +176,7 @@ export const DesktopReceiptsSection: React.FC<DesktopReceiptsSectionProps> = ({
             >
               {paginatedReceived.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-secondary-20 bg-secondary-10/20 py-10 text-center text-caption text-neutral-60">
-                  رسید دریافتی با این وضعیت وجود ندارد.
+                  رسیدی با این وضعیت وجود ندارد.
                 </div>
               ) : (
                 <div className="flex flex-col gap-2">
@@ -214,7 +218,8 @@ export const DesktopReceiptsSection: React.FC<DesktopReceiptsSectionProps> = ({
                         </div>
 
                         <div className="ms-auto flex shrink-0 items-center gap-1.5 sm:ms-0">
-                          {receipt.status === 'pending' &&
+                          {!admin &&
+                          receipt.status === 'pending' &&
                           (receipt.canConfirm ?? true) &&
                           (receipt.canReject ?? true) ? (
                             <>
@@ -241,13 +246,15 @@ export const DesktopReceiptsSection: React.FC<DesktopReceiptsSectionProps> = ({
                             </span>
                           ) : receipt.status === 'approved' ? (
                             <span className="rounded-full bg-success-10 px-2.5 py-1 text-[11px] font-bold text-success-60">
-                              تأیید کردید
+                              {admin ? 'تأیید شده' : 'تأیید کردید'}
                             </span>
                           ) : (
                             <span className="rounded-full bg-danger-10 px-2.5 py-1 text-[11px] font-bold text-danger-50">
                               {receipt.status === 'canceled'
                                 ? 'لغو شده'
-                                : 'رد کردید'}
+                                : admin
+                                  ? 'رد شده'
+                                  : 'رد کردید'}
                             </span>
                           )}
 
@@ -276,6 +283,7 @@ export const DesktopReceiptsSection: React.FC<DesktopReceiptsSectionProps> = ({
           />
         </div>
 
+        {!admin && <>
         {/* Column 2: Sent Receipts */}
         <div className="flex flex-col justify-between rounded-2xl border border-secondary-20/70 bg-white p-5 shadow-xs">
           <div>
@@ -433,6 +441,7 @@ export const DesktopReceiptsSection: React.FC<DesktopReceiptsSectionProps> = ({
             onPageChange={onSentPageChange}
           />
         </div>
+        </>}
       </div>
     </>
   );
