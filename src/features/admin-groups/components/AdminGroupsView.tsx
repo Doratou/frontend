@@ -28,6 +28,7 @@ import {
 import { formatNumber } from '@/utils/format';
 
 const PAGE_SIZE = 8;
+const PERSIAN_DATE_FORMAT = new Intl.DateTimeFormat('fa-IR-u-ca-persian');
 
 const STATUS_TABS: readonly { id: AdminGroupTab; label: string }[] = [
   { id: 'ALL', label: 'همه' },
@@ -101,12 +102,12 @@ export function AdminGroupsView({
     let dateLabel: string;
     if (filters.dateRange === 'CUSTOM') {
       const fromText = filters.createdFrom
-        ? new Intl.DateTimeFormat('fa-IR-u-ca-persian').format(
+        ? PERSIAN_DATE_FORMAT.format(
             new Date(`${filters.createdFrom}T12:00:00Z`),
           )
         : '…';
       const toText = filters.createdTo
-        ? new Intl.DateTimeFormat('fa-IR-u-ca-persian').format(
+        ? PERSIAN_DATE_FORMAT.format(
             new Date(`${filters.createdTo}T12:00:00Z`),
           )
         : '…';
@@ -256,7 +257,7 @@ export function AdminGroupsView({
         )}
 
         {/* Table or Empty State */}
-        {isTyping || groupsQuery.isPending ? (
+        {!data && (isTyping || groupsQuery.isPending) ? (
           <p
             role="status"
             className="py-10 text-center text-sm text-neutral-60"

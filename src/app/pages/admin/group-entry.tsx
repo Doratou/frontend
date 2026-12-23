@@ -1,7 +1,9 @@
 import { lazy, Suspense } from 'react';
+import { LayoutGrid } from 'lucide-react';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import { ErrorState } from '@/components/custom/error-state';
 import { PageLoading } from '@/components/custom/page-loading';
+import { Button } from '@/components/ui/button';
 import { AdminGroupPlan } from '@/features/admin-groups/components/AdminGroupPlan';
 import { useAdminGroupDetails } from '@/features/admin-groups/hooks/use-admin-groups';
 import { AdminGroupSettings } from '@/features/admin-groups/components/AdminGroupSettings';
@@ -159,6 +161,7 @@ function AdminGroupEntry({ groupId }: { groupId: string }) {
   const group = details.data;
   const canMutate = group ? canMutateAdminGroup(group) : false;
   const navigate = useNavigate();
+  const openMobile = useSidebarStore((state) => state.openMobile);
   const base = `${GROUPS_PATH}/${groupId}`;
   if (section === 'receipts') return <Navigate to={`${base}/coins`} replace />;
   if (resourceId && (section !== 'gallery' || !POSITIVE_ID.test(resourceId)))
@@ -188,6 +191,16 @@ function AdminGroupEntry({ groupId }: { groupId: string }) {
           />
         </div>
         <main className="flex min-h-0 min-w-0 flex-1 flex-col">
+          {(section === 'settings' || section === 'premium') && (
+            <Button
+              variant="outline"
+              className="m-3 self-start md:hidden"
+              onClick={openMobile}
+              startIcon={<LayoutGrid className="size-4" />}
+            >
+              منوی اکیپ
+            </Button>
+          )}
           <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain xl:p-2.5">
             {details.isError ? (
               <ErrorState

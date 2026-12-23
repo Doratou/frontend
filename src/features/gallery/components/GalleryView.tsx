@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from 'react';
+import { useContext, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { Image as ImageIcon, Plus } from 'lucide-react';
 import { ConfirmDialog } from '@/components/custom/confirm-dialog';
@@ -158,6 +158,30 @@ export function GalleryView() {
   };
 
   const activeAlbum = albumId ? detailQuery.album : null;
+  const visibleActiveAlbum = useMemo(
+    () =>
+      activeAlbum && admin
+        ? {
+            ...activeAlbum,
+            canEdit: false,
+            canAddMedia: false,
+            canDelete: canModerate && activeAlbum.canDelete,
+          }
+        : activeAlbum,
+    [activeAlbum, admin, canModerate],
+  );
+  const visibleAlbums = useMemo(
+    () =>
+      admin
+        ? albumsQuery.albums.map((album) => ({
+            ...album,
+            canEdit: false,
+            canAddMedia: false,
+            canDelete: canModerate && album.canDelete,
+          }))
+        : albumsQuery.albums,
+    [admin, albumsQuery.albums, canModerate],
+  );
 
   const showAlbumsLoading =
     !albumId && albumsQuery.isPending && albumsQuery.albums.length === 0;
@@ -233,16 +257,7 @@ export function GalleryView() {
             />
           ) : activeAlbum ? (
             <AlbumDetailView
-              album={
-                admin
-                  ? {
-                      ...activeAlbum,
-                      canEdit: false,
-                      canAddMedia: false,
-                      canDelete: canModerate && activeAlbum.canDelete,
-                    }
-                  : activeAlbum
-              }
+              album={visibleActiveAlbum ?? activeAlbum}
               media={detailQuery.media}
               pagination={detailQuery.pagination}
               isFetchingMedia={detailQuery.isFetching}
@@ -280,16 +295,7 @@ export function GalleryView() {
           />
         ) : (
           <AlbumsGridView
-            albums={
-              admin
-                ? albumsQuery.albums.map((album) => ({
-                    ...album,
-                    canEdit: false,
-                    canAddMedia: false,
-                    canDelete: canModerate && album.canDelete,
-                  }))
-                : albumsQuery.albums
-            }
+            albums={visibleAlbums}
             summary={albumsQuery.summary}
             storage={albumsQuery.storage}
             pagination={albumsQuery.pagination}

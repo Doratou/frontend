@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { jalaliParts } from '@/lib/persian-date';
 import { toEnglishDigits } from '@/utils/format';
 import {
@@ -15,6 +15,8 @@ import type {
 import { requiresAdminGroupDateScan } from '../utils';
 
 const SCAN_PAGE_SIZE = 100;
+const DIGITS_ONLY_RE = /^\d+$/;
+const POSITIVE_ID_RE = /^[1-9]\d*$/;
 
 interface ListOptions {
   tab: AdminGroupTab;
@@ -44,7 +46,7 @@ export function useAdminGroups(
   const searchText = search.trim();
   const numericSearch = toEnglishDigits(searchText);
   const params = {
-    search: /^\d+$/.test(numericSearch)
+    search: DIGITS_ONLY_RE.test(numericSearch)
       ? numericSearch
       : searchText || undefined,
     status: needsDateScan ? undefined : status,
@@ -68,6 +70,7 @@ export function useAdminGroups(
     enabled,
     staleTime: 15_000,
     retry: false,
+    placeholderData: keepPreviousData,
     queryFn: ({ signal }) => getAdminGroups(params, dateScan, signal),
     select: (data) => {
       if (!needsDateScan) {
@@ -89,7 +92,7 @@ export function useAdminGroups(
 export function useAdminGroupDetails(groupId: string) {
   return useQuery({
     queryKey: [...ADMIN_GROUPS_QUERY_KEY, 'details', groupId],
-    enabled: /^[1-9]\d*$/.test(groupId),
+    enabled: POSITIVE_ID_RE.test(groupId),
     retry: false,
     queryFn: ({ signal }) => getAdminGroupDetails(groupId, signal),
   });
