@@ -76,6 +76,13 @@ export const routes: RouteObject[] = [
     lazy: () => import('@/features/auth/components/auth-callback'),
   },
   {
+    path: '/join/:token',
+    handle: { title: 'ورود به اکیپ | دوراتو' },
+    ErrorBoundary: RouteError,
+    HydrateFallback: PageLoading,
+    lazy: () => import('@/app/pages/join'),
+  },
+  {
     lazy: async () => {
       const { preload } = await import('react-dom');
       preload(
