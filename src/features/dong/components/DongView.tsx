@@ -6,7 +6,10 @@ import { PageLoading } from '@/components/custom/page-loading';
 import { useGroupId } from '@/hooks/use-group-id';
 import { getApiErrorMessage } from '@/lib/api/error';
 import { formatNumber } from '@/utils/format';
-import { useDongWorkspace } from '../hooks/use-dong-workspace';
+import {
+  useDongWorkspace,
+  type DongWorkspaceEntry,
+} from '../hooks/use-dong-workspace';
 import { DongExpensesTab } from './DongExpensesTab';
 import { DongHeader, DongTabsBar } from './DongHeader';
 import { DongOverviewTab } from './DongOverviewTab';
@@ -39,11 +42,15 @@ const RegisterReceiptModal = lazy(() =>
 
 export interface DongViewProps {
   groupName?: string;
+  entry?: DongWorkspaceEntry;
 }
 
-export const DongView: React.FC<DongViewProps> = ({ groupName = 'اکیپ' }) => {
+export const DongView: React.FC<DongViewProps> = ({
+  groupName = 'اکیپ',
+  entry,
+}) => {
   const groupId = useGroupId();
-  const ws = useDongWorkspace(groupId);
+  const ws = useDongWorkspace(groupId, entry);
   const [mobileDetailSection, setMobileDetailSection] =
     useState<MobileFullscreenSection>(null);
 

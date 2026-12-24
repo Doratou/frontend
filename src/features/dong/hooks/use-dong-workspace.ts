@@ -95,15 +95,25 @@ function useClampQueryPage<T extends { pagination: { total: number } }>(
   }, [query.data, query.isPlaceholderData, page, pageSize, setPage]);
 }
 
-export function useDongWorkspace(groupId: string) {
+export interface DongWorkspaceEntry {
+  tab?: DongTab;
+  receivedFilter?: ReceiptTabFilter;
+  registerExpense?: boolean;
+}
+
+export function useDongWorkspace(groupId: string, entry?: DongWorkspaceEntry) {
   const qc = useQueryClient();
-  const [activeTab, setActiveTab] = useState<DongTab>('overview');
-  const [isRegisteringExpense, setIsRegisteringExpense] = useState(false);
+  const [activeTab, setActiveTab] = useState<DongTab>(entry?.tab ?? 'overview');
+  const [registerExpenseRequested, setIsRegisteringExpense] = useState(
+    entry?.registerExpense ?? false,
+  );
 
   const [expenseFilter, setExpenseFilter] = useState<ExpenseFilter>('all');
   const [expensePage, setExpensePage] = useState(1);
 
-  const [receivedFilter, setReceivedFilter] = useState<ReceiptTabFilter>('all');
+  const [receivedFilter, setReceivedFilter] = useState<ReceiptTabFilter>(
+    entry?.receivedFilter ?? 'all',
+  );
   const [receivedPage, setReceivedPage] = useState(1);
   const [sentFilter, setSentFilter] = useState<ReceiptTabFilter>('all');
   const [sentPage, setSentPage] = useState(1);
@@ -775,7 +785,9 @@ export function useDongWorkspace(groupId: string) {
   return {
     activeTab,
     setActiveTab,
-    isRegisteringExpense,
+    isRegisteringExpense:
+      registerExpenseRequested &&
+      (editingExpense !== null || canCreateExpenses),
     setIsRegisteringExpense,
     expenseFilter,
     expensePage,
