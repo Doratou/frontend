@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { getAttachmentDownloadUrl } from '@/lib/api/attachments';
 import { apiClient } from '@/lib/api/client';
 import { unwrapEnvelope } from '@/lib/api/envelope';
+import { groupApiPath } from '@/lib/api/group-path';
 import { sanitizeExternalUrl } from '@/utils/url';
 
 // Group membership rarely changes mid-session; WebSocket and group mutations
@@ -60,9 +61,10 @@ function mapSharedGroupMember(
 export async function getSharedGroupMembers(
   groupId: string,
   signal?: AbortSignal,
+  admin = false,
 ): Promise<SharedGroupMember[]> {
   const response = await apiClient.get<unknown>(
-    `/groups/${encodeURIComponent(groupId)}/members`,
+    `${groupApiPath(groupId, admin)}/members`,
     { signal },
   );
   return unwrapEnvelope(response.data, z.array(sharedGroupMemberDtoSchema)).map(
@@ -70,10 +72,10 @@ export async function getSharedGroupMembers(
   );
 }
 
-export const sharedGroupMembersQueryOptions = (groupId: string) =>
+export const sharedGroupMembersQueryOptions = (groupId: string, admin = false) =>
   queryOptions({
-    queryKey: sharedGroupMembersKey(groupId),
-    queryFn: ({ signal }) => getSharedGroupMembers(groupId, signal),
+    queryKey: admin ? ['admin-groups', 'members', groupId] : sharedGroupMembersKey(groupId),
+    queryFn: ({ signal }) => getSharedGroupMembers(groupId, signal, admin),
     enabled: Boolean(groupId),
     staleTime: GROUP_MEMBERS_STALE_MS,
   });

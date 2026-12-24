@@ -4,6 +4,8 @@ import { deleteChecklistItem } from '@/features/checklist/api/delete-checklist-i
 import { checklistKeys } from '@/features/checklist/api/query-keys';
 import type { Checklist } from '@/features/checklist/types';
 import { getApiErrorMessage } from '@/lib/api/error';
+import { useGroupAdminMode } from '@/hooks/use-group-admin-mode';
+import { checklistQueryOptions } from '@/features/checklist/api/get-checklist';
 import {
   flushChecklistRefreshIfSettled,
   markChecklistDirty,
@@ -67,11 +69,16 @@ function removeChecklistItemFromCache(
  */
 export function useDeleteChecklistItem(groupId: string, viewerUserId: string) {
   const queryClient = useQueryClient();
+  const admin = useGroupAdminMode();
   return useMutation({
     mutationKey: checklistKeys.group(groupId),
-    mutationFn: (itemId: string) => deleteChecklistItem({ groupId, itemId }),
+    mutationFn: (itemId: string) => deleteChecklistItem({ groupId, itemId, admin }),
     onSuccess: (_data, itemId) => {
       toast.success('آیتم حذف شد');
+      if (admin) {
+        void queryClient.invalidateQueries({ queryKey: checklistQueryOptions(groupId, viewerUserId, true).queryKey });
+        return;
+      }
       const detailKey = checklistKeys.detail(groupId, viewerUserId);
       const current = queryClient.getQueryData<Checklist>(detailKey);
       if (current) {
@@ -87,10 +94,10 @@ export function useDeleteChecklistItem(groupId: string, viewerUserId: string) {
       toast.error('حذف آیتم انجام نشد', {
         description: getApiErrorMessage(error),
       });
-      markChecklistDirtyIfStale(groupId, error);
+      if (!admin) markChecklistDirtyIfStale(groupId, error);
     },
     onSettled: () => {
-      void flushChecklistRefreshIfSettled(queryClient, groupId);
+      if (!admin) void flushChecklistRefreshIfSettled(queryClient, groupId);
     },
   });
 }

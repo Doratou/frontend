@@ -6,8 +6,9 @@ import { drawPath } from './paths';
 export async function getLottery(
   { groupId, lotteryId }: LotteryRef,
   signal?: AbortSignal,
+  admin = false,
 ): Promise<Lottery> {
-  const response = await apiClient.get<unknown>(drawPath(groupId, lotteryId), {
+  const response = await apiClient.get<unknown>(`${admin ? '/admin' : ''}${drawPath(groupId, lotteryId)}`, {
     signal,
   });
   return parseData(lotteryDetailSchema, response.data);

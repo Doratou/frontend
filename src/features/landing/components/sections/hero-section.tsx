@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import phonePolls from '@/assets/landing/phone-polls.webp';
+import phonePolls from '@/assets/landing/screens/poll.webp';
 import { Button } from '@/components/ui/button';
 import { sectionIds } from '@/features/landing/data/navigation';
 import { useLandingCta } from '@/features/landing/hooks/use-landing-cta';
@@ -71,7 +71,7 @@ export function HeroSection() {
         <Reveal delay={0.2} y={32}>
           <PhoneStage
             src={phonePolls}
-            alt="صفحه‌ی نظرسنجی دوراتو روی گوشی"
+            alt="نمایش رأی دادن، بررسی دنگ و قرعه‌کشی در دوراتو"
             tone="light"
             eager
           />

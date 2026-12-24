@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { UserAvatar } from '@/components/custom/user-avatar';
+import { useGroupAdminMode } from '@/hooks/use-group-admin-mode';
 import { formatNumber, toPersianDigits } from '@/utils/format';
 import type { GraphLink, GraphNode } from '../../types';
 import { DebtFlowGraph } from '../DebtFlowGraph';
@@ -65,6 +66,7 @@ export const DesktopReportsSection: React.FC<DesktopReportsSectionProps> = ({
   displayOptions,
   onDisplayOptionsChange,
 }) => {
+  const admin = useGroupAdminMode();
   const [filterState, setFilterState] = useState<{
     graphType: 'full' | 'simplified';
     memberId: string | null;
@@ -126,7 +128,7 @@ export const DesktopReportsSection: React.FC<DesktopReportsSectionProps> = ({
 
   return (
     <>
-      <div className="hidden grid-cols-1 gap-4 sm:grid-cols-3 lg:grid">
+      <div className={`hidden grid-cols-1 gap-4 ${admin ? 'sm:grid-cols-2' : 'sm:grid-cols-3'} lg:grid`}>
         <ReportMetricCard
           title={graphType === 'full' ? 'سهم هزینه‌ها' : 'تعداد پرداخت‌ها'}
           value={toPersianDigits(primaryCount)}
@@ -164,33 +166,35 @@ export const DesktopReportsSection: React.FC<DesktopReportsSectionProps> = ({
           }
         />
 
-        <ReportMetricCard
-          title="وضعیت تراز شما"
-          value={formatNumber(absNet)}
-          unit="تومان"
-          tone={isDebtor ? 'danger' : isCreditor ? 'success' : 'teal'}
-          icon={<Wallet className="size-7 stroke-[2]" />}
-          badge={
-            <span
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                isDebtor
-                  ? 'bg-danger-10 text-danger-50'
-                  : isCreditor
-                    ? 'bg-success-10 text-success-60'
-                    : 'bg-secondary-10 text-secondary-70'
-              }`}
-            >
-              {isDebtor ? (
-                <ArrowDown className="size-3" />
-              ) : isCreditor ? (
-                <ArrowUp className="size-3" />
-              ) : (
-                <Check className="size-3" />
-              )}
-              {isDebtor ? 'بدهکار' : isCreditor ? 'طلبکار' : 'تسویه'}
-            </span>
-          }
-        />
+        {!admin && (
+          <ReportMetricCard
+            title="وضعیت تراز شما"
+            value={formatNumber(absNet)}
+            unit="تومان"
+            tone={isDebtor ? 'danger' : isCreditor ? 'success' : 'teal'}
+            icon={<Wallet className="size-7 stroke-[2]" />}
+            badge={
+              <span
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                  isDebtor
+                    ? 'bg-danger-10 text-danger-50'
+                    : isCreditor
+                      ? 'bg-success-10 text-success-60'
+                      : 'bg-secondary-10 text-secondary-70'
+                }`}
+              >
+                {isDebtor ? (
+                  <ArrowDown className="size-3" />
+                ) : isCreditor ? (
+                  <ArrowUp className="size-3" />
+                ) : (
+                  <Check className="size-3" />
+                )}
+                {isDebtor ? 'بدهکار' : isCreditor ? 'طلبکار' : 'تسویه'}
+              </span>
+            }
+          />
+        )}
       </div>
 
       <div className="hidden grid-cols-1 gap-5 lg:grid lg:grid-cols-12">

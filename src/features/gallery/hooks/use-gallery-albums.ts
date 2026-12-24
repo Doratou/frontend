@@ -11,6 +11,7 @@ import type {
   GalleryMediaKind,
   GallerySortOrder,
 } from '@/features/gallery/types';
+import { useGroupAdminMode } from '@/hooks/use-group-admin-mode';
 import { useGroupMembersCache } from '@/hooks/use-group-members-cache';
 import { getAttachmentDownloadUrl } from '@/lib/api/attachments';
 import { useAuthStore } from '@/stores/auth-store';
@@ -63,7 +64,7 @@ export function useGalleryAlbums({
   sort?: GallerySortOrder;
   search?: string;
 }) {
-  const query = useGalleryAlbumsQuery({ groupId, page, limit, sort, search });
+  const query = useGalleryAlbumsQuery({ groupId, page, limit, sort, search }, true, useGroupAdminMode());
   const enrichCreator = useCreatorEnricher(groupId);
 
   const albums = useMemo<GalleryAlbum[]>(() => {
@@ -110,6 +111,7 @@ export function useAlbumDetail({
   const query = useAlbumMediaQuery(
     { groupId, albumId, page, limit, sort, search, kind },
     Boolean(albumId),
+    useGroupAdminMode(),
   );
   const enrichCreator = useCreatorEnricher(groupId);
 
@@ -153,6 +155,7 @@ export function useGalleryMediaDetail(
   const query = useGalleryMediaDetailQuery(
     { groupId, albumId, mediaId },
     enabled,
+    useGroupAdminMode(),
   );
   const enrichCreator = useCreatorEnricher(groupId);
 

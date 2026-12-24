@@ -48,6 +48,7 @@ export interface Lottery {
   canEdit: boolean;
   // The server says whether the current member may spin the wheel.
   canRun: boolean;
+  canDelete?: boolean;
   options: LotteryOption[];
   totalWeight: number;
   createdAt: string;

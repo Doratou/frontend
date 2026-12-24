@@ -1,3 +1,4 @@
+import { useGroupAdminMode } from '@/hooks/use-group-admin-mode';
 import { useState } from 'react';
 import type { ApiSettlementDirectionCounts } from '../api/dong-api';
 import { RECEIPTS_PAGE_SIZE } from '../constants';
@@ -102,11 +103,12 @@ export function DongReceiptsTab({
   const activeMobileFetching =
     mobileDirection === 'received' ? isReceivedFetching : isSentFetching;
 
+  const admin = useGroupAdminMode();
   const pendingReceivedCount = resolvedReceivedCounts.pending;
 
   return (
     <div className="flex flex-col gap-5 sm:gap-6">
-      <MobileReceiptsSection
+      {!admin && <MobileReceiptsSection
         mobileDirection={mobileDirection}
         receivedCount={resolvedReceivedCounts.all}
         sentCount={resolvedSentCounts.all}
@@ -129,7 +131,7 @@ export function DongReceiptsTab({
         onApproveReceipt={onApproveReceipt}
         onRejectReceipt={onRejectReceipt}
         onDeleteReceipt={onDeleteReceipt}
-      />
+      />}
 
       <DesktopReceiptsSection
         receivedReceipts={receivedReceipts}

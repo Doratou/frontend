@@ -12,7 +12,7 @@
 - `types.ts` و `constants.ts` — مدل‌های اکیپ (`GroupItem`, `GroupSettingsData`, `GroupMemberItem`, `GroupInviteLink`, `FriendItem`, `GroupInvitation`)، برچسب‌های وضعیت، محدودیت فیلدها و `formatGroupStorage`.
 - `api/` — قراردادها (`contracts.ts`)، خطاها (`group-error.ts`)، کلیدهای کش (`query-keys.ts`) و درخواست‌های فهرست/ساخت/دعوت و تنظیمات (کش مشترک اعضا در `@/lib/api/group-members` و `@/hooks/use-group-members-cache` است).
 - `hooks/`
-  - `use-group-cover-photo.ts` — بارگذاری عکس کاور کارت اکیپ با استفاده از `getAttachmentUrl` و fallback به blob دانلود (`downloadGroupAttachment`).
+  - `use-group-cover-photo.ts` — بارگذاری عکس کاور کارت اکیپ با استفاده از `getAttachmentUrl` و fallback به blob دانلود (`downloadAttachmentBlob`).
   - `use-group-settings.ts` — هوک‌های TanStack Query تنظیمات اکیپ، لیست دوستان (`useFriendsList`) و مدیر تصویر کاور (`useGroupCoverImage` با استفاده از `@/hooks/use-attachment-url`).
   - `use-group-mutations.ts` — mutationهای پذیرش/رد دعوت‌نامه و ساخت/کلون اکیپ.
 - `components/`

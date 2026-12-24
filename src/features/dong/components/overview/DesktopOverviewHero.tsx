@@ -1,3 +1,4 @@
+import { useGroupAdminMode } from '@/hooks/use-group-admin-mode';
 import React from 'react';
 import { ArrowUpRight, Coins, FileCheck, FileText, Wallet } from 'lucide-react';
 import dongHeroBg from '@/assets/dong/dong-hero-bg.webp';
@@ -51,8 +52,9 @@ export const DesktopOverviewHero: React.FC<DesktopOverviewHeroProps> = ({
   onOpenRegisterReceipt,
   onViewReports,
 }) => {
+  const admin = useGroupAdminMode();
   return (
-    <div className="hidden grid-cols-1 items-stretch gap-4 sm:grid @4xl/overview:grid-cols-12">
+    <div className={`${admin ? 'grid' : 'hidden sm:grid'} grid-cols-1 items-stretch gap-4 @4xl/overview:grid-cols-12`}>
       {/* Hero Card Wrapper */}
       <div className="@container/hero order-1 flex flex-col @4xl/overview:order-1 @4xl/overview:col-span-7">
         <div className="relative flex min-h-53 flex-1 flex-col justify-between overflow-hidden rounded-3xl bg-linear-to-br from-[#018576] to-[#00665b] p-5 text-white ring-1 ring-white/25 sm:min-h-61 sm:bg-[linear-gradient(155deg,#004c5a_0%,#006d7f_55%,#018394_100%)] sm:p-6 @xl/hero:min-h-68 @xl/hero:p-7 @2xl/hero:min-h-74 @2xl/hero:p-8 @3xl/hero:min-h-80 @4xl/hero:min-h-86">
@@ -93,7 +95,7 @@ export const DesktopOverviewHero: React.FC<DesktopOverviewHeroProps> = ({
                 <Coins className="size-4 text-white" />
               </div>
               <span className="truncate text-caption font-medium text-white/95 @2xl/hero:text-sm">
-                تراز شما در اکیپ «{groupName}»
+                {admin ? 'کل هزینه‌های اکیپ' : 'تراز شما در اکیپ'} «{groupName}»
               </span>
               {groupStatus === 'CLOSED' ? (
                 <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold text-white ring-1 ring-white/25">
@@ -111,12 +113,12 @@ export const DesktopOverviewHero: React.FC<DesktopOverviewHeroProps> = ({
             <div className="flex flex-col items-start gap-2">
               <div className="flex flex-wrap items-baseline gap-1.5">
                 <span className="text-[26px] leading-none font-extrabold tracking-tight text-white tabular-nums drop-shadow-[0_2px_10px_rgba(0,40,40,0.3)] sm:text-[30px] @2xl/hero:text-[34px] @3xl/hero:text-[36px]">
-                  {formatNumber(absNet)}
+                  {formatNumber(admin ? totalGroupExpenses : absNet)}
                 </span>
                 <span className="text-xs font-bold text-white/90 sm:text-sm">
                   تومان
                 </span>
-                <span
+                {!admin && <span
                   className={`hidden rounded-full px-2 py-0.5 text-[11px] font-bold shadow-xs sm:inline-flex ${
                     isDebtor
                       ? 'bg-danger-10 text-danger-50'
@@ -126,10 +128,10 @@ export const DesktopOverviewHero: React.FC<DesktopOverviewHeroProps> = ({
                   }`}
                 >
                   {isDebtor ? 'بدهکار' : isCreditor ? 'طلبکار' : 'تسویه'}
-                </span>
+                </span>}
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <span
+                {!admin && <span
                   className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-bold shadow-xs sm:hidden ${
                     isDebtor
                       ? 'border border-danger-30 bg-danger-10 text-danger-50'
@@ -139,12 +141,12 @@ export const DesktopOverviewHero: React.FC<DesktopOverviewHeroProps> = ({
                   }`}
                 >
                   {isDebtor ? 'بدهکار' : isCreditor ? 'طلبکار' : 'تسویه'}
-                </span>
+                </span>}
               </div>
             </div>
 
             <div className="flex items-center gap-2 pt-0.5 sm:flex-wrap sm:pt-1">
-              {!isDebtor && onRegisterNewExpense ? (
+              {admin ? null : !isDebtor && onRegisterNewExpense ? (
                 <button
                   type="button"
                   disabled={!canCreateExpenses}
@@ -182,8 +184,14 @@ export const DesktopOverviewHero: React.FC<DesktopOverviewHeroProps> = ({
         </div>
       </div>
 
-      {/* 4 Summary Mini-Cards */}
-      <div className="order-2 grid h-full grid-cols-2 grid-rows-2 gap-3.5 @4xl/overview:order-2 @4xl/overview:col-span-5">
+      {/* Summary Mini-Cards */}
+      <div
+        className={`order-2 grid h-full gap-3.5 @4xl/overview:order-2 @4xl/overview:col-span-5 ${
+          admin
+            ? 'grid-cols-1 sm:grid-cols-2 @4xl/overview:grid-cols-1 @4xl/overview:grid-rows-2'
+            : 'grid-cols-2 grid-rows-2'
+        }`}
+      >
         <SummaryStatCard
           title="کل هزینه‌های اکیپ"
           value={formatNumber(totalGroupExpenses)}
@@ -194,7 +202,7 @@ export const DesktopOverviewHero: React.FC<DesktopOverviewHeroProps> = ({
           illustrationWidth={280}
           illustrationHeight={182}
         />
-        <SummaryStatCard
+        {!admin && <SummaryStatCard
           title="سهم من از هزینه‌ها"
           value={formatNumber(myShareTotal)}
           unit="تومان"
@@ -203,8 +211,8 @@ export const DesktopOverviewHero: React.FC<DesktopOverviewHeroProps> = ({
           renderIllustration={(cls) => (
             <PiggyBankEasterEggTrigger className={cls} />
           )}
-        />
-        <SummaryStatCard
+        />}
+        {!admin && <SummaryStatCard
           title="پرداختی من"
           value={formatNumber(myPaidTotal)}
           unit="تومان"
@@ -213,7 +221,7 @@ export const DesktopOverviewHero: React.FC<DesktopOverviewHeroProps> = ({
           illustrationSrc={statMyPaymentsImg}
           illustrationWidth={280}
           illustrationHeight={219}
-        />
+        />}
         <SummaryStatCard
           title="رسیدهای در انتظار"
           value={toPersianDigits(resolvedPendingCount)}

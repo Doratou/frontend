@@ -272,6 +272,69 @@ function mapEventContent(
       };
     }
 
+    case 'settlement.dong_reminder': {
+      const creditorName = readString(data, 'creditor_name') ?? 'یکی از اعضا';
+      const amount = readNumber(data, 'amount_toman');
+      const amountText =
+        amount !== undefined ? `${formatNumber(amount)} تومان` : 'مبلغی';
+      const deadlineText = formatReminderDeadline(
+        readString(data, 'deadline_at'),
+      );
+      const baseDescription = groupName
+        ? `مبلغ ${amountText} بابت دنگ شما به ${creditorName} در اکیپ «${groupName}» هنوز تسویه نشده است.`
+        : `مبلغ ${amountText} بابت دنگ شما به ${creditorName} هنوز تسویه نشده است.`;
+      return {
+        category: 'wallet',
+        title: groupName
+          ? `یادآوری دنگ در ${groupName}`
+          : 'یادآوری دنگ تسویه‌نشده',
+        description: deadlineText
+          ? `${baseDescription} (مهلت تسویه: ${deadlineText})`
+          : baseDescription,
+        groupName,
+      };
+    }
+
+    case 'group.premium_expiring': {
+      const remainingDays = readNumber(data, 'remaining_days');
+      const remainingHours = readNumber(data, 'remaining_hours');
+      const expiryText = formatReminderDeadline(
+        readString(data, 'premium_until'),
+      );
+      const remainingText =
+        remainingDays !== undefined && remainingDays > 0
+          ? `${formatNumber(remainingDays)} روز`
+          : remainingHours !== undefined && remainingHours > 0
+            ? `${formatNumber(remainingHours)} ساعت`
+            : 'مدت کوتاهی';
+      const targetGroup = groupName || 'اکیپ';
+      const baseDescription = `تنها ${remainingText} تا پایان اشتراک پریمیوم اکیپ «${targetGroup}» باقی مانده است.`;
+      return {
+        category: 'join_request',
+        title: groupName
+          ? `پایان نزدیک پریمیوم ${groupName}`
+          : 'پایان نزدیک اشتراک پریمیوم اکیپ',
+        description: expiryText
+          ? `${baseDescription} (زمان پایان: ${expiryText})`
+          : baseDescription,
+        groupName,
+      };
+    }
+
+    case 'user.app_review_reminder': {
+      const registeredDays = readNumber(data, 'registered_days');
+      const daysText =
+        registeredDays !== undefined && registeredDays > 0
+          ? `پس از ${formatNumber(registeredDays)} روز همراهی با دوراتو، `
+          : '';
+      return {
+        category: 'announcement',
+        title: 'تجربه‌ات از دوراتو چطور بوده؟',
+        description: `${daysText}خوشحال می‌شویم نظرت و امتیازت را درباره دوراتو ثبت کنی.`,
+        groupName: '',
+      };
+    }
+
     case 'settlement.review_reminder': {
       const amount = readNumber(data, 'amount_toman');
       const amountText =

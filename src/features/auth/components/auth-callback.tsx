@@ -11,6 +11,7 @@ import {
   showSignInSuccessToast,
 } from '@/features/auth/hooks/use-complete-sign-in';
 import { GoogleAuthError } from '@/features/auth/lib/google-auth';
+import { getPostSignInPath } from '@/features/auth/lib/sign-in-destination';
 import { consumePostAuthRedirect } from '@/lib/auth-redirect';
 import { useAuthStore } from '@/stores/auth-store';
 import {
@@ -132,7 +133,9 @@ export function Component() {
       }
 
       // Full-page redirect mode: save session, show success toast, then navigate to target
-      const redirectTo = consumePostAuthRedirect('/home');
+      const redirectTo = consumePostAuthRedirect(
+        getPostSignInPath(user.systemRole),
+      );
       useAuthStore.getState().setSession(user, tokens);
       setStatus('success_redirect');
       showSignInSuccessToast();
@@ -169,7 +172,7 @@ export function Component() {
           ورود با موفقیت انجام شد
         </h1>
         <p className="mt-2 text-paragraph-sm text-muted-foreground">
-          در حال انتقال به صفحه اصلی…
+          در حال آماده‌سازی ورود…
         </p>
       </div>
     );

@@ -1,7 +1,14 @@
 import { useState } from 'react';
-import { Link, useLocation, useMatches, useOutlet } from 'react-router';
+import {
+  Link,
+  useLocation,
+  useMatch,
+  useMatches,
+  useOutlet,
+} from 'react-router';
 import doratoMark from '@/assets/auth/dorato-mark.png';
 import { authViews, type AuthView } from '@/features/auth/config';
+import { SIGN_IN_DESTINATION_PATH } from '@/features/auth/lib/sign-in-destination';
 import type {
   OtpChallenge,
   RegistrationInput,
@@ -24,11 +31,14 @@ export function Component() {
   const location = useLocation();
   const view = resolveAuthView(useMatches().at(-1)?.handle);
   const authStatus = useAuthStore((state) => state.status);
+  const isDestinationPicker = useMatch(SIGN_IN_DESTINATION_PATH) !== null;
   const isRedirectingAuthenticated =
     view !== 'change-password' &&
     view !== 'setup-avatar' &&
+    !isDestinationPicker &&
     authStatus === 'authenticated';
-  const isLogin = location.pathname.startsWith('/login');
+  const isLogin =
+    !isDestinationPicker && location.pathname.startsWith('/login');
   const [identifier, setIdentifier] = useState('');
   const [challenge, setChallenge] = useState<OtpChallenge | null>(null);
   const [registration, setRegistration] = useState<RegistrationInput | null>(

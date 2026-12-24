@@ -14,7 +14,7 @@ import {
   STORAGE_STEP_MIB,
 } from '../config';
 import { formatMib, formatPersianLongDate, formatTokens } from '../format';
-import { useDebouncedValue } from '../hooks/use-debounced-value';
+import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { usePremiumQuote } from '../hooks/use-premium-quote';
 import { usePurchasePremium } from '../hooks/use-purchase-premium';
 import {

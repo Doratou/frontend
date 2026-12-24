@@ -1,3 +1,4 @@
+import { useGroupAdminMode } from '@/hooks/use-group-admin-mode';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   getOptionPercent,
@@ -70,7 +71,7 @@ export function PollOptionList({
   }, [updateEdges, poll.options.length]);
 
   const isScrollable = edges.top || edges.bottom;
-  const canVote = isPollVotable(poll);
+  const canVote = !useGroupAdminMode() && isPollVotable(poll);
   const isClosed = poll.status === 'closed';
   const showIndicator = canVote || poll.votedOptionIds.length > 0;
   const maxVotes = Math.max(0, ...poll.options.map((option) => option.votes));

@@ -9,6 +9,7 @@ import {
   getAttachmentDownloadUrl,
   uploadAttachment,
 } from '@/lib/api/attachments';
+import { prepareProfileAvatarUpload } from '@/lib/avatar-cache';
 import { authApi } from '@/features/auth/api/auth-api';
 import { AuthError, authErrorMessage } from '@/features/auth/api/auth-error';
 import { useLogout } from '@/features/auth/hooks/use-logout';
@@ -219,7 +220,7 @@ export function Component() {
   const updateAvatarMutation = useMutation({
     mutationFn: async (file: File) => {
       const uploaded = await uploadAttachment({
-        file,
+        file: await prepareProfileAvatarUpload(file),
         type: 'PROFILE_IMAGE',
         isPublic: true,
       });

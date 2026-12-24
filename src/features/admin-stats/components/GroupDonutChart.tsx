@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useMemo } from 'react';
 import * as echarts from 'echarts/core';
 import { PieChart, type PieSeriesOption } from 'echarts/charts';
 import {
@@ -9,6 +9,7 @@ import { CanvasRenderer } from 'echarts/renderers';
 import { useReducedMotion } from 'motion/react';
 import { formatNumber, toPersianDigits } from '@/utils/format';
 import type { DonutSegment } from '../types';
+import { useStatsChart } from '../hooks/use-stats-chart';
 
 echarts.use([PieChart, TooltipComponent, CanvasRenderer]);
 
@@ -16,7 +17,7 @@ type DonutOption = echarts.ComposeOption<
   PieSeriesOption | TooltipComponentOption
 >;
 
-export interface GroupDonutChartProps {
+interface GroupDonutChartProps {
   title: string;
   total: number;
   totalLabel?: string;
@@ -29,28 +30,7 @@ export function GroupDonutChart({
   totalLabel = 'کل اکیپ‌ها',
   segments,
 }: GroupDonutChartProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const chartRef = useRef<echarts.ECharts | null>(null);
   const shouldReduceMotion = Boolean(useReducedMotion());
-
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-
-    const instance = echarts.init(el, undefined, { renderer: 'canvas' });
-    chartRef.current = instance;
-
-    const observer = new ResizeObserver(() => {
-      instance.resize();
-    });
-    observer.observe(el);
-
-    return () => {
-      observer.disconnect();
-      instance.dispose();
-      chartRef.current = null;
-    };
-  }, []);
 
   const option = useMemo<DonutOption>(
     () => ({
@@ -102,9 +82,7 @@ export function GroupDonutChart({
     [segments, shouldReduceMotion, title],
   );
 
-  useEffect(() => {
-    chartRef.current?.setOption(option, true);
-  }, [option]);
+  const containerRef = useStatsChart(option);
 
   return (
     <div className="flex flex-row items-center justify-between gap-3 rounded-2xl border border-primary-20/70 bg-primary-10/40 p-3.5">

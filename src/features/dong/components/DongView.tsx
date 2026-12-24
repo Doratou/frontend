@@ -1,12 +1,16 @@
-import React, { Suspense, lazy, useState } from 'react';
+import { Suspense, lazy, useState, type FC } from 'react';
 import { MotionConfig, motion } from 'motion/react';
 import { ConfirmDialog } from '@/components/custom/confirm-dialog';
 import { ErrorState } from '@/components/custom/error-state';
 import { PageLoading } from '@/components/custom/page-loading';
+import { useGroupAdminMode } from '@/hooks/use-group-admin-mode';
 import { useGroupId } from '@/hooks/use-group-id';
 import { getApiErrorMessage } from '@/lib/api/error';
 import { formatNumber } from '@/utils/format';
-import { useDongWorkspace } from '../hooks/use-dong-workspace';
+import {
+  useDongWorkspace,
+  type DongWorkspaceEntry,
+} from '../hooks/use-dong-workspace';
 import { DongExpensesTab } from './DongExpensesTab';
 import { DongHeader, DongTabsBar } from './DongHeader';
 import { DongOverviewTab } from './DongOverviewTab';
@@ -39,11 +43,16 @@ const RegisterReceiptModal = lazy(() =>
 
 export interface DongViewProps {
   groupName?: string;
+  entry?: DongWorkspaceEntry;
 }
 
-export const DongView: React.FC<DongViewProps> = ({ groupName = 'اکیپ' }) => {
+export const DongView: FC<DongViewProps> = ({
+  groupName = 'اکیپ',
+  entry,
+}) => {
+  const admin = useGroupAdminMode();
   const groupId = useGroupId();
-  const ws = useDongWorkspace(groupId);
+  const ws = useDongWorkspace(groupId, entry);
   const [mobileDetailSection, setMobileDetailSection] =
     useState<MobileFullscreenSection>(null);
 
@@ -64,6 +73,7 @@ export const DongView: React.FC<DongViewProps> = ({ groupName = 'اکیپ' }) =>
   const confirmTargetReceipt = ws.resolvedPendingConfirmReceipt;
   const confirmAction = ws.pendingReceiptConfirm?.action;
   const canExecutePendingConfirm = Boolean(
+    !admin &&
     confirmTargetReceipt &&
     !ws.isCheckingPendingReceipt &&
     !ws.pendingConfirmError &&
@@ -274,7 +284,7 @@ export const DongView: React.FC<DongViewProps> = ({ groupName = 'اکیپ' }) =>
         </div>
 
         {/* Modals */}
-        {ws.registerReceiptOpen && (
+        {!admin && ws.registerReceiptOpen && (
           <Suspense fallback={null}>
             <RegisterReceiptModal
               key={`${ws.registerReceiptReceiverId ?? ''}-${ws.registerReceiptAmount ?? ''}-${String(ws.registerReceiptOpen)}`}
@@ -295,9 +305,9 @@ export const DongView: React.FC<DongViewProps> = ({ groupName = 'اکیپ' }) =>
               receipt={ws.resolvedSelectedReceipt}
               open={ws.receiptDetailsOpen}
               onOpenChange={ws.setReceiptDetailsOpen}
-              onApprove={ws.requestApproveReceipt}
-              onReject={ws.requestRejectReceipt}
-              onDelete={(r) => ws.handleDeleteReceipt(r)}
+              onApprove={admin ? undefined : ws.requestApproveReceipt}
+              onReject={admin ? undefined : ws.requestRejectReceipt}
+              onDelete={admin ? undefined : (r) => ws.handleDeleteReceipt(r)}
               isDeleting={ws.isDeletingReceipt}
             />
           </Suspense>
@@ -310,8 +320,8 @@ export const DongView: React.FC<DongViewProps> = ({ groupName = 'اکیپ' }) =>
               members={ws.members}
               open={ws.expenseDetailsOpen}
               onOpenChange={ws.setExpenseDetailsOpen}
-              onEdit={ws.handleEditExpense}
-              onDelete={ws.handleDeleteExpense}
+              onEdit={admin ? undefined : ws.handleEditExpense}
+              onDelete={admin ? undefined : ws.handleDeleteExpense}
               isDeleting={ws.isDeletingExpense}
             />
           </Suspense>

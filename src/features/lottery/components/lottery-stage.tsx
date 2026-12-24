@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import type { PrizeWheelRef } from '@mertercelik/react-prize-wheel';
 import { useDrawLottery } from '@/features/lottery/hooks/use-draw-lottery';
+import { useGroupAdminMode } from '@/hooks/use-group-admin-mode';
 import { LotteryDetailsCard } from '@/features/lottery/components/lottery-details-card';
 import { LotteryResultDialog } from '@/features/lottery/components/lottery-result-dialog';
 import { LotteryWheelCard } from '@/features/lottery/components/lottery-wheel-card';
@@ -22,6 +23,7 @@ export function LotteryStage({
   onBusyChange,
   onFinished,
 }: LotteryStageProps) {
+  const admin = useGroupAdminMode();
   const wheelRef = useRef<PrizeWheelRef>(null);
   const completedRef = useRef<Lottery | null>(null);
   const spinningRef = useRef(false);
@@ -41,7 +43,7 @@ export function LotteryStage({
   };
 
   const handleSpin = async () => {
-    if (spinningRef.current) return;
+    if (admin || spinningRef.current) return;
     updateBusy(true);
     try {
       // The server picks the winner; the wheel only animates toward it.
@@ -81,7 +83,7 @@ export function LotteryStage({
         isBusy={isBusy}
         isDrawn={winner !== null}
         isFrozen={lottery.isFrozen}
-        canRun={lottery.canRun}
+        canRun={!admin && lottery.canRun}
         onSpin={() => void handleSpin()}
         onSpinEnd={handleSpinEnd}
       />

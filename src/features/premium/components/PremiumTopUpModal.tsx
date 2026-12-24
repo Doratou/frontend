@@ -18,7 +18,7 @@ import {
 import { useBottomSheetDrag } from '@/hooks/use-bottom-sheet-drag';
 import { getPremiumErrorMessage } from '../api/premium-error';
 import { DEFAULT_TOPUP_AMOUNT, QUOTE_DEBOUNCE_MS } from '../config';
-import { useDebouncedValue } from '../hooks/use-debounced-value';
+import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { usePremiumQuote } from '../hooks/use-premium-quote';
 import {
   buildTopUpQuoteRequest,

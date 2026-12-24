@@ -1,3 +1,4 @@
+import { useGroupAdminMode } from '@/hooks/use-group-admin-mode';
 import { useInfiniteQuery, type InfiniteData } from '@tanstack/react-query';
 import { getLotteryHistoryPage } from '@/features/lottery/api/get-lotteries';
 import { lotteryKeys } from '@/features/lottery/api/query-keys';
@@ -21,10 +22,11 @@ function selectSummaries(
 
 // The complete history, loaded page by page as the list is scrolled.
 export function useLotteryHistory(groupId: string) {
+  const admin = useGroupAdminMode();
   return useInfiniteQuery({
-    queryKey: lotteryKeys.history(groupId),
+    queryKey: [...(admin ? ['admin-groups'] : []), ...lotteryKeys.history(groupId)],
     queryFn: ({ pageParam, signal }) =>
-      getLotteryHistoryPage(groupId, pageParam, signal),
+      getLotteryHistoryPage(groupId, pageParam, signal, admin),
     initialPageParam: 1,
     getNextPageParam: ({ pagination }) =>
       pagination.page * pagination.limit < pagination.total

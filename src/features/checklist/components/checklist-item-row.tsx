@@ -5,6 +5,7 @@ import { DeleteIconButton } from '@/components/custom/delete-icon-button';
 import { useSetPersonalCompletion } from '@/features/checklist/hooks/use-set-personal-completion';
 import { useToggleClaim } from '@/features/checklist/hooks/use-toggle-claim';
 import type { ChecklistItem } from '@/features/checklist/types';
+import { useGroupAdminMode } from '@/hooks/use-group-admin-mode';
 import { useGroupId } from '@/hooks/use-group-id';
 import { cn } from '@/lib/utils';
 import { ChecklistAssigneeChip } from './checklist-assignee-chip';
@@ -14,8 +15,8 @@ interface ChecklistItemRowProps {
   item: ChecklistItem;
   viewerMemberId: string;
   showCreator: boolean;
-  canDelete: boolean;
-  onDelete: (itemId: string) => void;
+  canDelete?: boolean;
+  onDelete?: (itemId: string) => void;
 }
 
 const checkboxClassName =
@@ -28,6 +29,7 @@ function PersonalCompletionCheckbox({
   item: ChecklistItem;
   titleId: string;
 }) {
+  const admin = useGroupAdminMode();
   const groupId = useGroupId();
   const { isPending, mutate } = useSetPersonalCompletion(groupId, item.id);
 
@@ -38,8 +40,10 @@ function PersonalCompletionCheckbox({
       aria-checked={item.myCompleted}
       aria-labelledby={titleId}
       aria-busy={isPending}
-      disabled={!item.canSetCompletion || isPending}
-      onClick={() => mutate(!item.myCompleted)}
+      disabled={admin || !item.canSetCompletion || isPending}
+      onClick={() => {
+        if (!admin) mutate(!item.myCompleted);
+      }}
       className={cn(
         checkboxClassName,
         'enabled:cursor-pointer',
@@ -63,6 +67,7 @@ export function ChecklistItemRow({
   canDelete,
   onDelete,
 }: ChecklistItemRowProps) {
+  const admin = useGroupAdminMode();
   const groupId = useGroupId();
   const titleId = useId();
   const reducedMotion = useReducedMotion();
@@ -71,7 +76,7 @@ export function ChecklistItemRow({
   const isPersonal = item.type === 'PERSONAL';
   const isClaimed = item.assignee !== null;
   const isMine = item.assignee?.memberId === viewerMemberId;
-  const canToggle = item.canClaim || item.canRelease;
+  const canToggle = !admin && (item.canClaim || item.canRelease);
 
   return (
     <>
@@ -136,7 +141,7 @@ export function ChecklistItemRow({
         <ChecklistAssigneeChip assignee={item.assignee} isMine={isMine} />
       )}
 
-      {canDelete && (
+      {canDelete && onDelete && (
         <DeleteIconButton
           aria-label={`حذف «${item.title}»`}
           onClick={() => onDelete(item.id)}

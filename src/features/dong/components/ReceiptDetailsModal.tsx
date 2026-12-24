@@ -14,6 +14,7 @@ import { UserAvatar } from '@/components/custom/user-avatar';
 import { formatNumber, toPersianDigits } from '@/utils/format';
 import { sanitizeExternalUrl } from '@/utils/url';
 import { useBottomSheetDrag } from '@/hooks/use-bottom-sheet-drag';
+import { useGroupAdminMode } from '@/hooks/use-group-admin-mode';
 import type { Receipt } from '../types';
 import { DongModalHeader } from './DongModalHeader';
 
@@ -36,6 +37,7 @@ export const ReceiptDetailsModal: React.FC<ReceiptDetailsModalProps> = ({
   onDelete,
   isDeleting = false,
 }) => {
+  const admin = useGroupAdminMode();
   const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
@@ -57,16 +59,26 @@ export const ReceiptDetailsModal: React.FC<ReceiptDetailsModalProps> = ({
   if (!receipt) return null;
 
   const canApprove =
-    receipt.canConfirm ??
-    (receipt.status === 'pending' && receipt.receiver.isCurrentUser);
+    !admin &&
+    Boolean(
+      onApprove &&
+      (receipt.canConfirm ??
+        (receipt.status === 'pending' && receipt.receiver.isCurrentUser)),
+    );
   const canReject =
-    receipt.canReject ??
-    (receipt.status === 'pending' && receipt.receiver.isCurrentUser);
-  const canDelete = Boolean(
-    onDelete &&
-    (receipt.canDelete ??
-      (receipt.status === 'pending' && receipt.sender.isCurrentUser)),
-  );
+    !admin &&
+    Boolean(
+      onReject &&
+      (receipt.canReject ??
+        (receipt.status === 'pending' && receipt.receiver.isCurrentUser)),
+    );
+  const canDelete =
+    !admin &&
+    Boolean(
+      onDelete &&
+      (receipt.canDelete ??
+        (receipt.status === 'pending' && receipt.sender.isCurrentUser)),
+    );
   const isCanceled = receipt.status === 'canceled';
 
   const safeImageUrl = sanitizeExternalUrl(receipt.imageUrl);
@@ -129,12 +141,16 @@ export const ReceiptDetailsModal: React.FC<ReceiptDetailsModalProps> = ({
             proofIcon: <Check className="size-4 stroke-[2.5]" />,
           };
 
-  const titleText = receipt.receiver.isCurrentUser
-    ? 'جزئیات رسید دریافتی'
-    : 'جزئیات رسید ارسالی';
-  const descriptionText = receipt.receiver.isCurrentUser
-    ? `رسید ارسال‌شده توسط ${receipt.sender.name}`
-    : `رسید ارسال‌شده برای ${receipt.receiver.name}`;
+  const titleText = admin
+    ? 'جزئیات رسید تسویه'
+    : receipt.receiver.isCurrentUser
+      ? 'جزئیات رسید دریافتی'
+      : 'جزئیات رسید ارسالی';
+  const descriptionText = admin
+    ? `پرداخت از ${receipt.sender.name} به ${receipt.receiver.name}`
+    : receipt.receiver.isCurrentUser
+      ? `رسید ارسال‌شده توسط ${receipt.sender.name}`
+      : `رسید ارسال‌شده برای ${receipt.receiver.name}`;
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>

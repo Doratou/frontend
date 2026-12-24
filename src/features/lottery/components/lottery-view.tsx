@@ -1,10 +1,15 @@
-import { useMemo, useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useContext, useMemo, useState } from 'react';
+import { ConfirmDialog } from '@/components/custom/confirm-dialog';
 import { ErrorState } from '@/components/custom/error-state';
 import { UnderlineTabs } from '@/components/custom/underline-tabs';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { GroupAdminModeration, useGroupAdminMode } from '@/hooks/use-group-admin-mode';
 import { useGroupId } from '@/hooks/use-group-id';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import { apiClient } from '@/lib/api/client';
+import { groupApiPath } from '@/lib/api/group-path';
 import { formatNumber } from '@/utils/format';
 import { LotteryCreateDialog } from '@/features/lottery/components/lottery-create-dialog';
 import { LotteryDetailsDialog } from '@/features/lottery/components/lottery-details-dialog';
@@ -64,6 +69,17 @@ function LotteryContent({
   initialDraft = null,
   onCreatedFromDraft,
 }: LotteryContentProps) {
+  const admin = useGroupAdminMode();
+  const canModerate = useContext(GroupAdminModeration);
+  const queryClient = useQueryClient();
+  const [deleteDraft, setDeleteDraft] = useState(false);
+  const removeDraft = useMutation({
+    mutationFn: (id: string) => apiClient.delete(`${groupApiPath(groupId, true)}/draws/${encodeURIComponent(id)}`),
+    onSuccess: () => {
+      setDeleteDraft(false);
+      void queryClient.invalidateQueries({ queryKey: ['admin-groups'] });
+    },
+  });
   const activeQuery = useActiveLottery(groupId);
   const historyQuery = useLotteryHistory(groupId);
   const membersQuery = useLotteryMembers(groupId);
@@ -206,7 +222,7 @@ function LotteryContent({
       />
     );
   } else {
-    stage = <LotteryEmptyState disabled={isLocked} onCreate={openCreate} />;
+    stage = admin ? <p className="p-4">قرعه‌کشی فعالی ثبت نشده است.</p> : <LotteryEmptyState disabled={isLocked} onCreate={openCreate} />;
   }
 
   let historySection;
@@ -237,7 +253,7 @@ function LotteryContent({
         onShowDetails={setDetailId}
         onCreateAgain={handleCreateAgain}
         creatingAgainId={draftBuilder.pendingId}
-        createAgainDisabled={isLocked || isCheckingDraft || hasDraft}
+        createAgainDisabled={admin || isLocked || isCheckingDraft || hasDraft}
         createAgainDisabledReason={
           hasDraft ? 'ابتدا قرعه‌کشی فعلی را اجرا کنید.' : undefined
         }
@@ -257,7 +273,23 @@ function LotteryContent({
         disabledReason={
           hasDraft ? 'ابتدا قرعه‌کشی فعلی را اجرا کنید.' : undefined
         }
-        onCreate={openCreate}
+        onCreate={admin ? undefined : openCreate}
+      />
+      {admin && canModerate && activeQuery.data?.canDelete && (
+        <Button variant="outline" className="self-start" onClick={() => setDeleteDraft(true)}>حذف قرعه‌کشی پیش‌نویس</Button>
+      )}
+      {removeDraft.isError && <ErrorState error={removeDraft.error} />}
+      <ConfirmDialog
+        open={deleteDraft}
+        onOpenChange={(open) => { if (!open && !removeDraft.isPending) setDeleteDraft(false); }}
+        title="حذف قرعه‌کشی پیش‌نویس"
+        description="پیش‌نویس قرعه‌کشی از اکیپ حذف می‌شود."
+        confirmLabel="حذف پیش‌نویس"
+        tone="danger"
+        isLoading={removeDraft.isPending}
+        onConfirm={() => {
+          if (admin && canModerate && activeQuery.data?.canDelete && !removeDraft.isPending) removeDraft.mutate(activeQuery.data.id);
+        }}
       />
       {draft !== null && hasDraft && (
         <div
