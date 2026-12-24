@@ -41,7 +41,7 @@ export function DashboardLottery({
       to="lottery"
       linkLabel="همه"
     >
-      <div className="flex flex-1 flex-col gap-2 [&>*]:flex-1">
+      <div className="flex flex-1 flex-col gap-2 *:flex-1">
         {draft ? (
           <LotteryWheelCard
             preview
