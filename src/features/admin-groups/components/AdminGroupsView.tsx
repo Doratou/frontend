@@ -1,14 +1,11 @@
 import { useState } from 'react';
 import { RotateCcw, Search, UsersRound, X } from 'lucide-react';
 import { EmptyState } from '@/components/custom/empty-state';
-import {
-  SegmentedSwitch,
-  type SegmentedOption,
-} from '@/components/custom/segmented-switch';
 import { TextField } from '@/components/custom/text-field';
 import { Button } from '@/components/ui/button';
 import { AdminGroupsFilterPopover } from './AdminGroupsFilterPopover';
 import { AdminGroupsSortMenu } from './AdminGroupsSortMenu';
+import { AdminGroupsStatusCards } from './AdminGroupsStatusCards';
 import { AdminGroupsTable } from './AdminGroupsTable';
 import { useAdminGroups } from '../hooks/use-admin-groups';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
@@ -25,17 +22,9 @@ import {
   PLAN_FILTER_OPTIONS,
   hasAdminGroupDateFilter,
 } from '../utils';
-import { formatNumber } from '@/utils/format';
 
 const PAGE_SIZE = 8;
 const PERSIAN_DATE_FORMAT = new Intl.DateTimeFormat('fa-IR-u-ca-persian');
-
-const STATUS_TABS: readonly { id: AdminGroupTab; label: string }[] = [
-  { id: 'ALL', label: 'همه' },
-  { id: 'ACTIVE', label: 'فعال' },
-  { id: 'SETTLING', label: 'در حال تسویه' },
-  { id: 'ARCHIVED', label: 'آرشیو شده' },
-];
 
 export function AdminGroupsView({
   onEnterGroup,
@@ -107,9 +96,7 @@ export function AdminGroupsView({
           )
         : '…';
       const toText = filters.createdTo
-        ? PERSIAN_DATE_FORMAT.format(
-            new Date(`${filters.createdTo}T12:00:00Z`),
-          )
+        ? PERSIAN_DATE_FORMAT.format(new Date(`${filters.createdTo}T12:00:00Z`))
         : '…';
       dateLabel = `تاریخ ساخت: ${fromText} تا ${toText}`;
     } else {
@@ -140,17 +127,18 @@ export function AdminGroupsView({
     setPage(1);
   };
 
-  const tabOptions: SegmentedOption<AdminGroupTab>[] = STATUS_TABS.map(
-    (tab) => ({
-      id: tab.id,
-      label: tabCounts
-        ? `${tab.label} (${formatNumber(tabCounts[tab.id])})`
-        : tab.label,
-    }),
-  );
+  const handleTabChange = (next: AdminGroupTab) => {
+    setActiveTab(next);
+    setPage(1);
+  };
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 pb-4">
+      <AdminGroupsStatusCards
+        activeTab={activeTab}
+        counts={tabCounts}
+        onChange={handleTabChange}
+      />
       <section className="md:rounded-3xl md:border md:border-primary-20/75 md:bg-white md:p-5 md:shadow-[0_2px_10px_-3px_rgba(35,31,94,0.06)]">
         {/* Section header matching آمار سامانه (desktop only; mobile uses HomeHeader) */}
         <header className="mb-4 hidden items-center justify-between gap-3 md:flex">
@@ -168,18 +156,6 @@ export function AdminGroupsView({
               </p>
             </div>
           </div>
-
-          <SegmentedSwitch
-            options={tabOptions}
-            value={activeTab}
-            onChange={(next) => {
-              setActiveTab(next);
-              setPage(1);
-            }}
-            size="md"
-            tone="primary"
-            ariaLabel="وضعیت اکیپ‌ها"
-          />
         </header>
 
         {/* Toolbar: Search + (Mobile horizontal chip strip / Desktop Filter + Sort) */}
@@ -206,10 +182,7 @@ export function AdminGroupsView({
             <AdminGroupsFilterPopover
               filters={filters}
               activeTab={activeTab}
-              onTabChange={(nextTab) => {
-                setActiveTab(nextTab);
-                setPage(1);
-              }}
+              onTabChange={handleTabChange}
               searchQuery={search}
               sort={sort}
               onApply={(next) => {
