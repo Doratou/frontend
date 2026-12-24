@@ -1,17 +1,42 @@
-import { Link } from 'react-router';
+import { Compass } from 'lucide-react';
+import { Link, useNavigate } from 'react-router';
+import { ErrorPage } from '@/components/custom/error-page';
 import { Button } from '@/components/ui/button';
 
-export function Component() {
+function NotFoundContent({ fullScreen = false }: { fullScreen?: boolean }) {
+  const navigate = useNavigate();
+
+  const handleBack = () => {
+    if (window.history.length > 1) {
+      void navigate(-1);
+      return;
+    }
+    void navigate('/');
+  };
+
   return (
-    <section className="space-y-5 py-12 text-center">
-      <p className="text-sm text-muted-foreground">۴۰۴</p>
-      <h1 className="text-3xl font-bold">این صفحه پیدا نشد</h1>
-      <p className="text-muted-foreground">
-        آدرس را بررسی کنید یا به صفحه اصلی برگردید.
-      </p>
-      <Button asChild>
-        <Link to="/">بازگشت به خانه</Link>
-      </Button>
-    </section>
+    <ErrorPage
+      variant="404"
+      fullScreen={fullScreen}
+      onBack={handleBack}
+      primaryAction={
+        <Button
+          asChild
+          size="lg"
+          radius="lg"
+          startIcon={<Compass aria-hidden="true" />}
+        >
+          <Link to="/">بازگشت به خانه</Link>
+        </Button>
+      }
+    />
   );
+}
+
+export function Component() {
+  return <NotFoundContent />;
+}
+
+export function FullScreenNotFound() {
+  return <NotFoundContent fullScreen />;
 }

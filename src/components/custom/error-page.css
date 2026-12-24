@@ -1,0 +1,238 @@
+.error-page {
+  --error-paper: #f5f2ff;
+  --error-wash: #e6ddfd;
+  --error-ink: #211743;
+  --error-accent: #6337c8;
+  --error-accent-hover: #5228ad;
+  background:
+    radial-gradient(ellipse at 2% 2%, var(--error-wash), transparent 49%),
+    radial-gradient(ellipse at 100% 100%, var(--error-wash), transparent 47%),
+    var(--error-paper);
+  color: var(--error-ink);
+}
+
+.error-page[data-error-variant='403'] {
+  --error-paper: #fffaf0;
+  --error-wash: #ffedba;
+  --error-ink: #362715;
+  --error-accent: #885206;
+  --error-accent-hover: #6d3f00;
+}
+
+.error-page[data-error-variant='500'] {
+  --error-paper: #fff6f3;
+  --error-wash: #ffded5;
+  --error-ink: #412122;
+  --error-accent: #b13732;
+  --error-accent-hover: #912826;
+}
+
+.error-page[data-error-variant='network'] {
+  --error-paper: #f1fbf8;
+  --error-wash: #d4f1e7;
+  --error-ink: #133831;
+  --error-accent: #087564;
+  --error-accent-hover: #075d4f;
+}
+
+.error-page[data-error-variant='503'] {
+  --error-paper: #f2f8ff;
+  --error-wash: #daeafe;
+  --error-ink: #172f4d;
+  --error-accent: #245caa;
+  --error-accent-hover: #194985;
+}
+
+.error-page[data-error-variant='invite-expired'] {
+  --error-paper: #faf6f0;
+  --error-wash: #f0e2d4;
+  --error-ink: #3a2a27;
+  --error-accent: #795044;
+  --error-accent-hover: #613d34;
+}
+
+.error-page-pattern {
+  position: absolute;
+  z-index: -1;
+  inset: 5% auto 5% 0;
+  width: min(52%, 48rem);
+  color: var(--error-accent);
+  opacity: 0.2;
+  mask-image: linear-gradient(
+    to right,
+    black 35%,
+    rgb(0 0 0 / 65%) 67%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+.error-page-pattern::before,
+.error-page-pattern::after {
+  position: absolute;
+  border: 2px dashed currentColor;
+  border-radius: 50%;
+  opacity: 0.65;
+  content: '';
+}
+
+.error-page-pattern::before {
+  top: 16%;
+  left: -9%;
+  width: 52%;
+  height: 29%;
+  transform: rotate(-24deg);
+  border-color: transparent currentColor currentColor transparent;
+}
+
+.error-page-pattern::after {
+  bottom: 6%;
+  left: 8%;
+  width: 64%;
+  height: 29%;
+  transform: rotate(-22deg);
+  border-color: currentColor transparent transparent currentColor;
+}
+
+.error-page-pattern svg {
+  position: absolute;
+  width: var(--motif-size, clamp(2.5rem, 6vw, 5.5rem));
+  height: auto;
+}
+
+.error-page-pattern svg:nth-child(1) {
+  top: 16%;
+  left: 12%;
+  transform: rotate(-18deg);
+}
+
+.error-page-pattern svg:nth-child(2) {
+  --motif-size: clamp(2rem, 4vw, 3.75rem);
+  top: 36%;
+  left: 50%;
+  transform: rotate(17deg);
+  opacity: 0.72;
+}
+
+.error-page-pattern svg:nth-child(3) {
+  --motif-size: clamp(2rem, 4.5vw, 4.25rem);
+  bottom: 30%;
+  left: 10%;
+  transform: rotate(13deg);
+}
+
+.error-page-pattern svg:nth-child(4) {
+  bottom: 8%;
+  left: 36%;
+  transform: rotate(-11deg);
+  opacity: 0.78;
+}
+
+@media (width < 48rem) {
+  .error-page-pattern {
+    inset: 0;
+    width: auto;
+    opacity: 0.34;
+    mask-image: none;
+  }
+
+  .error-page-pattern::before,
+  .error-page-pattern::after {
+    width: 17%;
+    height: 45%;
+    border-width: 1px;
+    opacity: 0.58;
+  }
+
+  .error-page-pattern::before {
+    top: 27%;
+    left: 3%;
+    transform: rotate(12deg);
+    border-color: transparent transparent currentColor currentColor;
+  }
+
+  .error-page-pattern::after {
+    right: 3%;
+    bottom: 24%;
+    left: auto;
+    transform: rotate(-12deg);
+    border-color: currentColor currentColor transparent transparent;
+  }
+
+  .error-page-pattern svg:nth-child(n) {
+    width: clamp(1.375rem, 7vw, 2rem);
+    opacity: 1;
+  }
+
+  .error-page-pattern svg:nth-child(1) {
+    top: 13%;
+    left: 5%;
+  }
+
+  .error-page-pattern svg:nth-child(2) {
+    top: 7%;
+    right: 5%;
+    left: auto;
+  }
+
+  .error-page-pattern svg:nth-child(3) {
+    bottom: 11%;
+    left: 6%;
+  }
+
+  .error-page-pattern svg:nth-child(4) {
+    right: 5%;
+    bottom: 15%;
+    left: auto;
+  }
+}
+
+@media (forced-colors: active) {
+  .error-page-pattern {
+    display: none;
+  }
+}
+
+.error-page-description {
+  color: color-mix(in srgb, var(--error-ink) 82%, var(--error-paper));
+}
+
+.error-page-status {
+  background: var(--error-wash);
+  color: var(--error-accent);
+}
+
+.error-page-actions [data-slot='button'] {
+  min-height: 2.875rem;
+  padding-inline: 1rem;
+  font-weight: 700;
+  outline-color: var(--error-accent);
+}
+
+.error-page-actions [data-slot='button'] svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.error-page-actions [data-variant='default']:not(:disabled, [data-disabled]) {
+  background-color: var(--error-accent);
+  color: white;
+  box-shadow: 0 5px 14px
+    color-mix(in srgb, var(--error-accent) 22%, transparent);
+}
+
+.error-page-actions
+  [data-variant='default']:not(:disabled, [data-disabled]):hover {
+  background-color: var(--error-accent-hover);
+}
+
+.error-page-actions [data-variant='outline']:not(:disabled, [data-disabled]) {
+  border-color: color-mix(in srgb, var(--error-accent) 25%, transparent);
+  background-color: color-mix(in srgb, var(--error-paper) 78%, white);
+  color: var(--error-accent);
+}
+
+.error-page-actions
+  [data-variant='outline']:not(:disabled, [data-disabled]):hover {
+  background-color: var(--error-wash);
+}

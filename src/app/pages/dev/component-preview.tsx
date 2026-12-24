@@ -439,6 +439,9 @@ export function Component() {
           <p role="status" className="text-sm text-muted-foreground">
             تعداد کلیک روی تلاش دوباره: {formatNumber(retryCount)}
           </p>
+          <Button asChild variant="outline">
+            <Link to="/dev/errors">مشاهده پیش‌نمایش همه صفحه‌های خطا</Link>
+          </Button>
         </div>
       </div>
     </div>

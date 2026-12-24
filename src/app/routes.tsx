@@ -21,6 +21,12 @@ export const routes: RouteObject[] = [
           HydrateFallback: PageLoading,
           lazy: () => import('@/app/pages/dev/dong-preview'),
         },
+        {
+          path: '/dev/errors',
+          ErrorBoundary: RouteError,
+          HydrateFallback: PageLoading,
+          lazy: () => import('@/app/pages/dev/error-pages-preview'),
+        },
       ]
     : []),
   {
@@ -31,7 +37,7 @@ export const routes: RouteObject[] = [
     HydrateFallback: PageLoading,
   },
   {
-    // Pathless layout keeps legal pages, dev preview, and the 404 page inside PublicLayout.
+    // Pathless layout keeps legal pages and dev preview inside PublicLayout.
     Component: PublicLayout,
     ErrorBoundary: RouteError,
     HydrateFallback: PageLoading,
@@ -60,11 +66,6 @@ export const routes: RouteObject[] = [
             },
           ]
         : []),
-      {
-        path: '*',
-        handle: { title: 'صفحه پیدا نشد | دوراتو' },
-        lazy: () => import('@/app/pages/not-found'),
-      },
     ],
   },
   {
@@ -288,5 +289,15 @@ export const routes: RouteObject[] = [
         lazy: () => import('@/app/pages/not-found'),
       },
     ],
+  },
+  {
+    path: '*',
+    handle: { title: 'صفحه پیدا نشد | دوراتو' },
+    ErrorBoundary: RouteError,
+    HydrateFallback: PageLoading,
+    lazy: () =>
+      import('@/app/pages/not-found').then((m) => ({
+        Component: m.FullScreenNotFound,
+      })),
   },
 ];
