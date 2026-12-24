@@ -1,42 +1,20 @@
 import poll from '@/assets/landing/screens/poll.webp';
 import voted from '@/assets/landing/screens/poll2.webp';
-import check from '@/assets/landing/screens/check.webp';
-import claimed from '@/assets/landing/screens/check2.webp';
 import dong from '@/assets/landing/screens/dong.webp';
 import share from '@/assets/landing/screens/dong2.webp';
 import lottery from '@/assets/landing/screens/lottery.webp';
 import winner from '@/assets/landing/screens/lottery2.webp';
-import friends from '@/assets/landing/screens/friends.webp';
-import requests from '@/assets/landing/screens/friends2.webp';
-import wallet from '@/assets/landing/screens/wallet.webp';
-import selected from '@/assets/landing/screens/wallet2.webp';
 import type { Screen } from './phone-model';
 
 // Touch targets use the 630px-wide mobile captures, before the camera inset.
 interface Step {
   src: string;
   tap?: [number, number];
-  scroll?: number;
 }
 const vote: Step[] = [{ src: poll, tap: [551, 522] }, { src: voted }];
 const expenses: Step[] = [{ src: dong, tap: [323, 604] }, { src: share }];
 const draw: Step[] = [{ src: lottery, tap: [315, 918] }, { src: winner }];
-const steps: Record<Screen, Step[]> = {
-  polls: [...vote, ...expenses, ...draw],
-  group: [
-    { src: check },
-    { src: check, scroll: 415, tap: [537, 1251] },
-    { src: claimed },
-    ...draw,
-    ...expenses,
-  ],
-  personal: [
-    { src: friends, tap: [119, 284] },
-    { src: requests },
-    { src: wallet, tap: [360, 896] },
-    { src: selected },
-  ],
-};
+const sequence = [...vote, ...expenses, ...draw];
 
 async function load(src: string) {
   const image = new Image();
@@ -49,9 +27,7 @@ async function load(src: string) {
 export function mountFallbackDemo(
   image: HTMLImageElement,
   tap: HTMLSpanElement,
-  screen: Screen,
 ) {
-  const sequence = steps[screen];
   let index = 0;
   let timer: number | undefined;
   let animation: Animation | undefined;
@@ -80,7 +56,7 @@ export function mountFallbackDemo(
           if (current.tap) {
             const [x, y] = current.tap;
             tap.style.left = (x / 630) * 100 + '%';
-            tap.style.top = ((y - (current.scroll ?? 0)) / 1222) * 100 + '%';
+            tap.style.top = (y / 1222) * 100 + '%';
             animation = tap.animate(
               [
                 { opacity: 1, transform: 'scale(.55)' },
@@ -91,20 +67,7 @@ export function mountFallbackDemo(
             await animation.finished.catch(() => undefined);
             if (id !== generation) return;
           }
-          if (next.scroll) {
-            const offset =
-              (-next.scroll / image.naturalWidth) * image.clientWidth;
-            animation = image.animate(
-              [
-                { transform: 'translateY(0)' },
-                { transform: 'translateY(' + offset + 'px)' },
-              ],
-              { duration: 500, fill: 'forwards', easing: 'ease-in-out' },
-            );
-          } else {
-            image.getAnimations().forEach((item) => item.cancel());
-            image.src = next.src;
-          }
+          image.src = next.src;
           index = nextIndex;
           schedule();
         },
@@ -116,14 +79,13 @@ export function mountFallbackDemo(
   return { play, cleanup: stop };
 }
 
-export async function createDemo(screen: Screen) {
-  const sequence = steps[screen];
+export async function createDemo(screen: Screen, src: string) {
   const canvas = document.createElement('canvas');
   canvas.width = 630;
   canvas.height = 1346;
   const ctx = canvas.getContext('2d', { alpha: false, colorSpace: 'srgb' })!;
   let index = 0;
-  let image = await load(sequence[0]!.src);
+  let image = await load(src);
   let timer: number | undefined;
   let generation = 0;
 
@@ -139,16 +101,16 @@ export async function createDemo(screen: Screen) {
     ctx.fill();
     ctx.fillRect(555, 37, 3, 9);
   }
-  function paint(scroll = 0, radius = 0) {
+  function paint(radius = 0) {
     ctx.fillStyle = 'white';
     ctx.fillRect(0, 0, 630, 1346);
     statusBar();
-    ctx.drawImage(image, 0, scroll, 630, 1222, 0, 78, 630, 1222);
+    ctx.drawImage(image, 0, 0, 630, 1222, 0, 78, 630, 1222);
     const tap = sequence[index]!.tap;
     if (tap && radius) {
       const [x, y] = tap;
       ctx.beginPath();
-      ctx.arc(x, y + 78 - scroll, radius, 0, Math.PI * 2);
+      ctx.arc(x, y + 78, radius, 0, Math.PI * 2);
       ctx.fillStyle = '#6256d64d';
       ctx.fill();
       ctx.strokeStyle = '#554eb7';
@@ -163,6 +125,7 @@ export async function createDemo(screen: Screen) {
     window.clearTimeout(timer);
   }
   function play(refresh: () => void) {
+    if (screen !== 'polls') return;
     stop();
     const id = generation;
     function schedule() {
@@ -182,20 +145,17 @@ export async function createDemo(screen: Screen) {
             return;
           }
           const start = performance.now();
-          const from = current.scroll ?? 0;
-          const to = next.scroll ?? 0;
-          const duration = current.tap ? 450 : from !== to ? 550 : 320;
+          const duration = current.tap ? 450 : 320;
           const transition = () => {
             const t = Math.min(1, (performance.now() - start) / duration);
             const ease = t * t * (3 - 2 * t);
             if (t === 1) {
               image = loaded;
               index = nextIndex;
-              paint(to);
+              paint();
               schedule();
             } else {
-              if (current.tap) paint(from, 18 + 40 * Math.sin(t * Math.PI));
-              else if (from !== to) paint(from + (to - from) * ease);
+              if (current.tap) paint(18 + 40 * Math.sin(t * Math.PI));
               else {
                 paint();
                 ctx.globalAlpha = ease;

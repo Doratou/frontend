@@ -74,7 +74,7 @@ export function PhoneStage({
         try {
           const [{ mountPhone }, demo] = await Promise.all([
             import('./phone-renderer'),
-            createDemo(screen),
+            createDemo(screen, src),
           ]);
           if (cancelled) return;
           const instance = mountPhone(
@@ -90,7 +90,8 @@ export function PhoneStage({
           // Keep the CSS handset and image player if WebGL is unavailable.
         }
       }
-      if (!cancelled) return mountFallbackDemo(image!, tap!, screen);
+      if (!cancelled && screen === 'polls')
+        return mountFallbackDemo(image!, tap!);
     }
     void setup()
       .then((instance) => {
@@ -108,7 +109,7 @@ export function PhoneStage({
       cancelled = true;
       cleanup?.();
     };
-  }, [visible, screen, smoothX, smoothY]);
+  }, [visible, screen, src, smoothX, smoothY]);
 
   const phoneX = useTransform(smoothX, [-1, 1], [-14, 14]);
   const phoneY = useTransform(smoothY, [-1, 1], [-10, 10]);

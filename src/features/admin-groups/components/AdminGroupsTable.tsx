@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useQueries } from '@tanstack/react-query';
 import {
   Archive,
   ArrowLeft,
@@ -13,8 +14,10 @@ import { Button } from '@/components/ui/button';
 import { useBatchAttachmentUrlsQuery } from '@/hooks/use-batch-attachment-urls';
 import { cn } from '@/lib/utils';
 import { formatNumber } from '@/utils/format';
+import { adminGroupPlanOptions } from '../hooks/use-admin-group-plan';
 import type { AdminGroupRecord, AdminGroupStatus } from '../types';
 import { AdminGroupCover } from './AdminGroupCover';
+import { AdminGroupStorage } from './AdminGroupStorage';
 
 function AdminGroupStatusChip({ status }: { status: AdminGroupStatus }) {
   if (status === 'SETTLING') {
@@ -58,6 +61,19 @@ export interface AdminGroupsTableProps {
   onEnterGroup: (group: AdminGroupRecord) => void;
 }
 
+interface AdminGroupRow extends AdminGroupRecord {
+  storage: {
+    limitBytes?: number;
+    usedBytes?: number;
+    isPending: boolean;
+  };
+}
+
+interface GroupRowsProps {
+  groups: AdminGroupRow[];
+  onEnterGroup: AdminGroupsTableProps['onEnterGroup'];
+}
+
 export function AdminGroupsTable({
   groups,
   page,
@@ -74,28 +90,32 @@ export function AdminGroupsTable({
     [groups],
   );
   const avatars = useBatchAttachmentUrlsQuery(missingAvatarIds);
-  const groupsWithAvatars = groups.map((group) => {
-    if (group.ownerAvatarUrl || !group.ownerAvatarAttachmentId) return group;
+  const plans = useQueries({
+    queries: groups.map((group) => adminGroupPlanOptions(group.id)),
+  });
+  const rows = groups.map((group, index): AdminGroupRow => {
+    const plan = plans[index];
+    const needsAvatar = !group.ownerAvatarUrl && group.ownerAvatarAttachmentId;
 
     return {
       ...group,
-      ownerAvatarUrl: avatars.data?.get(group.ownerAvatarAttachmentId),
-      ownerAvatarFallbackUrl: avatars.isPending
-        ? null
-        : group.ownerAvatarFallbackUrl,
+      ownerAvatarUrl: needsAvatar
+        ? avatars.data?.get(needsAvatar)
+        : group.ownerAvatarUrl,
+      ownerAvatarFallbackUrl:
+        needsAvatar && avatars.isPending ? null : group.ownerAvatarFallbackUrl,
+      storage: {
+        limitBytes: plan?.data?.storage_limit_bytes,
+        usedBytes: plan?.data?.storage_used_bytes,
+        isPending: plan?.isPending ?? false,
+      },
     };
   });
 
   return (
     <div className="flex flex-col gap-3">
-      <MobileGroupCards
-        groups={groupsWithAvatars}
-        onEnterGroup={onEnterGroup}
-      />
-      <DesktopGroupRows
-        groups={groupsWithAvatars}
-        onEnterGroup={onEnterGroup}
-      />
+      <MobileGroupCards groups={rows} onEnterGroup={onEnterGroup} />
+      <DesktopGroupRows groups={rows} onEnterGroup={onEnterGroup} />
       <GroupsPagination
         page={page}
         pageSize={pageSize}
@@ -122,10 +142,7 @@ function EnterGroupButton({ onClick }: { onClick: () => void }) {
   );
 }
 
-function MobileGroupCards({
-  groups,
-  onEnterGroup,
-}: Pick<AdminGroupsTableProps, 'groups' | 'onEnterGroup'>) {
+function MobileGroupCards({ groups, onEnterGroup }: GroupRowsProps) {
   return (
     <div className="flex flex-col gap-2.5 md:hidden">
       {groups.map((group) => (
@@ -143,10 +160,10 @@ function MobileGroupCards({
                 <AdminGroupStatusChip status={group.status} />
               </div>
 
-              <p className="truncate text-[11.5px] font-medium text-neutral-50 tabular-nums">
-                {formatNumber(group.storageMb)} مگابایت ·{' '}
-                {formatNumber(Math.round(group.activeDays))} روز
-              </p>
+              <AdminGroupStorage
+                activeDays={group.activeDays}
+                {...group.storage}
+              />
 
               <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1.5">
                 <div className="flex min-w-0 items-center gap-1.5">
@@ -210,17 +227,11 @@ function MobileGroupCards({
   );
 }
 
-function DesktopGroupRows({
-  groups,
-  onEnterGroup,
-}: Pick<AdminGroupsTableProps, 'groups' | 'onEnterGroup'>) {
+function DesktopGroupRows({ groups, onEnterGroup }: GroupRowsProps) {
   return (
     <div className="hidden overflow-hidden rounded-2xl border border-primary-20/75 bg-white md:block">
       <div className="overflow-x-auto">
-        <table
-          style={{ minWidth: 820 }}
-          className="w-full border-collapse text-start"
-        >
+        <table className="w-full min-w-[920px] border-collapse text-start">
           <thead>
             <tr className="border-b border-primary-20/70 bg-primary-10/60 text-[11.5px] font-bold text-primary-70">
               <th className="px-4 py-3 text-start">اکیپ</th>
@@ -228,6 +239,7 @@ function DesktopGroupRows({
               <th className="px-3 py-3 text-center">اعضا</th>
               <th className="px-3 py-3 text-start">نوع</th>
               <th className="px-3 py-3 text-start">وضعیت</th>
+              <th className="px-3 py-3 text-start">حجم باقی‌مانده / عمر</th>
               <th className="px-3 py-3 text-start">تاریخ ساخت</th>
               <th className="px-4 py-3 text-end">عملیات</th>
             </tr>
@@ -242,15 +254,9 @@ function DesktopGroupRows({
                 <td className="px-4 py-3">
                   <div className="flex min-w-0 items-center gap-2.5">
                     <AdminGroupCover group={group} className="size-9 text-sm" />
-                    <div className="flex min-w-0 flex-col">
-                      <span className="truncate font-bold text-primary-80">
-                        {group.title}
-                      </span>
-                      <span className="mt-0.5 text-[11.5px] font-medium text-neutral-50 tabular-nums">
-                        {formatNumber(group.storageMb)} مگابایت،{' '}
-                        {formatNumber(Math.round(group.activeDays))} روز
-                      </span>
-                    </div>
+                    <span className="truncate font-bold text-primary-80">
+                      {group.title}
+                    </span>
                   </div>
                 </td>
 
@@ -297,6 +303,12 @@ function DesktopGroupRows({
 
                 <td className="px-3 py-3">
                   <AdminGroupStatusChip status={group.status} />
+                </td>
+                <td className="px-3 py-3 whitespace-nowrap">
+                  <AdminGroupStorage
+                    activeDays={group.activeDays}
+                    {...group.storage}
+                  />
                 </td>
 
                 <td className="px-3 py-3 text-xs font-medium whitespace-nowrap text-neutral-60 tabular-nums">
