@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useState } from 'react';
+import { Suspense, lazy, useState, type FC } from 'react';
 import { MotionConfig, motion } from 'motion/react';
 import { ConfirmDialog } from '@/components/custom/confirm-dialog';
 import { ErrorState } from '@/components/custom/error-state';
@@ -7,7 +7,10 @@ import { useGroupAdminMode } from '@/hooks/use-group-admin-mode';
 import { useGroupId } from '@/hooks/use-group-id';
 import { getApiErrorMessage } from '@/lib/api/error';
 import { formatNumber } from '@/utils/format';
-import { useDongWorkspace } from '../hooks/use-dong-workspace';
+import {
+  useDongWorkspace,
+  type DongWorkspaceEntry,
+} from '../hooks/use-dong-workspace';
 import { DongExpensesTab } from './DongExpensesTab';
 import { DongHeader, DongTabsBar } from './DongHeader';
 import { DongOverviewTab } from './DongOverviewTab';
@@ -40,12 +43,16 @@ const RegisterReceiptModal = lazy(() =>
 
 export interface DongViewProps {
   groupName?: string;
+  entry?: DongWorkspaceEntry;
 }
 
-export const DongView: React.FC<DongViewProps> = ({ groupName = 'اکیپ' }) => {
+export const DongView: FC<DongViewProps> = ({
+  groupName = 'اکیپ',
+  entry,
+}) => {
   const admin = useGroupAdminMode();
   const groupId = useGroupId();
-  const ws = useDongWorkspace(groupId);
+  const ws = useDongWorkspace(groupId, entry);
   const [mobileDetailSection, setMobileDetailSection] =
     useState<MobileFullscreenSection>(null);
 

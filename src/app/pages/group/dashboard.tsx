@@ -1,6 +1,8 @@
 import { lazy, Suspense, useCallback, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { z } from 'zod';
+import dashboardBanner from '@/assets/group/dashboard-header.svg';
+import dashboardMobileBanner from '@/assets/group/banner.webp';
 import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/stores/auth-store';
 import { GroupHeader } from '@/features/groups/components/GroupHeader';
@@ -25,6 +27,7 @@ import {
   useGroupEntryStore,
 } from '@/stores/group-entry-store';
 import { useSidebarStore } from '@/stores/sidebar-store';
+import { GroupDashboardOverview } from './dashboard/group-dashboard-overview';
 
 const DESKTOP_MEDIA_QUERY = '(min-width: 768px)';
 
@@ -84,7 +87,8 @@ export function Component() {
   } = useGroupSettings(groupId);
   const { data: groupPlan } = useGroupPlan(groupId, Boolean(groupId));
   const { byMemberId: cachedMembersById } = useGroupMembersCache(groupId);
-  const { bannerSrc, mobileBannerSrc } = useGroupBanner(groupId);
+  const { bannerSrc, mobileBannerSrc, hasSavedBanner } =
+    useGroupBanner(groupId);
   const group =
     fetchedGroup ??
     (entryPreview
@@ -188,6 +192,8 @@ export function Component() {
     groupPlan.premiumRemainingDays <= EXPIRY_WARNING_DAYS;
 
   const effectiveStatus = groupPlan?.status ?? group.status;
+  const desktopBanner = hasSavedBanner ? bannerSrc : dashboardBanner;
+  const mobileBanner = hasSavedBanner ? mobileBannerSrc : dashboardMobileBanner;
 
   const headerProps = {
     title: group.title,
@@ -196,7 +202,7 @@ export function Component() {
     statusLabel: GROUP_STATUS_LABELS[effectiveStatus],
     typeLabel: isPremium ? 'پریمیوم' : 'گروه عادی',
     isPremium,
-    bannerSrc: isDesktop ? bannerSrc : mobileBannerSrc,
+    bannerSrc: isDesktop ? desktopBanner : mobileBanner,
     groupPhotoSrc:
       coverImage.src ??
       entryPreview?.photoSrc ??
@@ -248,7 +254,7 @@ export function Component() {
 
   return (
     <>
-      <div className="flex w-full shrink-0 flex-col gap-1.5 md:gap-3">
+      <div className="flex w-full shrink-0 flex-col gap-4">
         <div
           className="w-full shrink-0"
           onPointerEnter={() => void loadGroupSettingsDialog()}
@@ -267,6 +273,14 @@ export function Component() {
             onRenewClick={() => void navigate('premium?renew=1')}
           />
         )}
+
+        <GroupDashboardOverview
+          key={groupId}
+          groupId={groupId}
+          groupName={group.title}
+          viewerUserId={currentUserId ?? ''}
+          isActive={effectiveStatus === 'ACTIVE'}
+        />
       </div>
 
       {hasOpenedSettings && (

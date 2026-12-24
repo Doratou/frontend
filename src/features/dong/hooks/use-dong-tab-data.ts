@@ -9,7 +9,7 @@ import {
   mapSimplifiedGraphLinks,
   mergeApiGraphNodes,
 } from '../mappers';
-import type { DongTab } from '../types';
+import type { DongTab, ReceiptTabFilter } from '../types';
 import {
   useExpenseParticipants,
   useExpenses,
@@ -25,13 +25,14 @@ export function useDongTabData(
   groupId: string,
   activeTab: DongTab,
   admin: boolean,
+  initialReceivedFilter?: ReceiptTabFilter,
 ) {
   const {
     expensesQuery,
     incomingSettlementsQuery,
     outgoingSettlementsQuery,
     pagination,
-  } = useDongListQueries(groupId, activeTab, admin);
+  } = useDongListQueries(groupId, activeTab, admin, initialReceivedFilter);
 
   const overviewQuery = useFinancialOverview(groupId);
   const participantsQuery = useExpenseParticipants(groupId);

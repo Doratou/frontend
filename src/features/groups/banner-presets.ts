@@ -53,8 +53,8 @@ const STORAGE_PREFIX = 'dorato:group-banner:';
 const BANNER_EVENT = 'dorato:group-banner-change';
 const VALID_IDS = new Set<string>(GROUP_BANNER_PRESETS.map((p) => p.id));
 
-function readStoredBannerId(groupId: string): GroupBannerPresetId {
-  if (!groupId || typeof window === 'undefined') return DEFAULT_GROUP_BANNER_ID;
+function readStoredBannerId(groupId: string): GroupBannerPresetId | null {
+  if (!groupId || typeof window === 'undefined') return null;
   try {
     const raw = window.localStorage.getItem(`${STORAGE_PREFIX}${groupId}`);
     if (raw && VALID_IDS.has(raw)) {
@@ -63,7 +63,7 @@ function readStoredBannerId(groupId: string): GroupBannerPresetId {
   } catch {
     // Ignore storage access errors (e.g. private browsing).
   }
-  return DEFAULT_GROUP_BANNER_ID;
+  return null;
 }
 
 function writeStoredBannerId(groupId: string, id: GroupBannerPresetId): void {
@@ -119,11 +119,12 @@ export function useGroupBanner(groupId: string) {
   );
   const getSnapshot = useCallback(() => readStoredBannerId(groupId), [groupId]);
 
-  const bannerId = useSyncExternalStore(
+  const savedBannerId = useSyncExternalStore(
     subscribe,
     getSnapshot,
-    () => DEFAULT_GROUP_BANNER_ID,
+    () => null,
   );
+  const bannerId = savedBannerId ?? DEFAULT_GROUP_BANNER_ID;
 
   const setBannerId = useCallback(
     (nextId: GroupBannerPresetId) => {
@@ -134,6 +135,7 @@ export function useGroupBanner(groupId: string) {
 
   return {
     bannerId,
+    hasSavedBanner: savedBannerId !== null,
     bannerSrc: getGroupBannerSrc(bannerId),
     mobileBannerSrc: getGroupMobileBannerSrc(bannerId),
     setBannerId,

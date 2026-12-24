@@ -56,11 +56,12 @@ export function useDongListQueries(
   groupId: string,
   activeTab: DongTab,
   admin: boolean,
+  initialReceivedFilter: ReceiptTabFilter = 'all',
 ) {
   const [expenseFilter, setExpenseFilter] = useState<ExpenseFilter>('all');
   const [expensePage, setExpensePage] = useState(1);
 
-  const [receivedFilter, setReceivedFilter] = useState<ReceiptTabFilter>('all');
+  const [receivedFilter, setReceivedFilter] = useState(initialReceivedFilter);
   const [receivedPage, setReceivedPage] = useState(1);
   const [sentFilter, setSentFilter] = useState<ReceiptTabFilter>('all');
   const [sentPage, setSentPage] = useState(1);

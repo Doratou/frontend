@@ -14,17 +14,20 @@ export function useDongExpenseActions(
   groupId: string,
   {
     canCreateExpenses,
+    registerExpenseOnEntry = false,
     membersById,
     viewerMemberId,
     avatarLookup,
   }: {
     canCreateExpenses: boolean;
+    registerExpenseOnEntry?: boolean;
     membersById: Map<string, DongMember>;
     viewerMemberId: number | undefined;
     avatarLookup: MemberAvatarLookup;
   },
 ) {
-  const [isRegisteringExpense, setIsRegisteringExpense] = useState(false);
+  const [registerExpenseRequested, setIsRegisteringExpense] =
+    useState(registerExpenseOnEntry);
 
   const [selectedExpense, setSelectedExpense] = useState<Expense | null>(null);
   const [expenseDetailsOpen, setExpenseDetailsOpen] = useState(false);
@@ -101,7 +104,8 @@ export function useDongExpenseActions(
   };
 
   return {
-    isRegisteringExpense,
+    isRegisteringExpense:
+      registerExpenseRequested && (editingExpense !== null || canCreateExpenses),
     setIsRegisteringExpense,
     expenseDetailsOpen,
     setExpenseDetailsOpen,

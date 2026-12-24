@@ -1,10 +1,12 @@
-import React from 'react';
+import type React from 'react';
+import type { ReactNode } from 'react';
 import { FileCheck, Plus } from 'lucide-react';
 import statMyPaymentsImg from '@/assets/dong/stat-my-payments.webp';
 import statMyShareImg from '@/assets/dong/stat-my-share.webp';
 import statPendingReceiptsImg from '@/assets/dong/stat-pending-receipts.webp';
 import statTotalExpensesImg from '@/assets/dong/stat-total-expenses.webp';
 import { formatPersianDayMonthTime } from '@/lib/persian-date';
+import { cn } from '@/lib/utils';
 import { formatNumber, toPersianDigits } from '@/utils/format';
 import type { ApiGroupStatus } from '../api/dong-api';
 import type { ExpenseFilter } from '../types';
@@ -50,118 +52,66 @@ export const MobileFinancialHero: React.FC<MobileFinancialHeroProps> = ({
   onOpenExpenses,
   onOpenPendingReceipts,
 }) => {
-  const absNet = Math.abs(myNetBalance);
   const isDebtor = myNetBalance < 0;
-  const isCreditor = myNetBalance > 0;
   const hasPendingReceipts = pendingReceiptsCount > 0;
 
   return (
     <div className="flex flex-col gap-3 sm:hidden">
-      <section
-        aria-label="خلاصه وضعیت مالی شما"
-        className="relative overflow-hidden rounded-2xl bg-[linear-gradient(145deg,#018576_0%,#00665b_100%)] px-4 py-5 text-white shadow-[0_10px_24px_rgba(0,102,91,0.22)]"
+      <MobileBalanceCard
+        groupName={groupName}
+        groupStatus={groupStatus}
+        settlementDeadlineAt={settlementDeadlineAt}
+        myNetBalance={myNetBalance}
       >
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-10 -left-8 size-36 rounded-full bg-white/10"
-        />
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-10 -bottom-14 size-44 rounded-full bg-white/8 ring-1 ring-white/12"
-        />
-
-        <div className="relative z-10 flex flex-col gap-5">
-          {/* Centered Context Title */}
-          <p className="truncate px-2 text-center text-xs font-medium text-white/95">
-            تراز شما در «{groupName}»
-          </p>
-
-          {/* Centered Status Pill + Balance Focal Block */}
-          <div className="flex flex-col items-center">
-            <div className="flex items-center justify-center gap-2.5">
-              <span
-                className={`inline-flex shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                  isDebtor
-                    ? 'bg-danger-10 text-danger-50'
-                    : isCreditor
-                      ? 'bg-success-10 text-success-60'
-                      : 'bg-white text-secondary-80'
-                }`}
+        {/* Balanced Touch Actions (44px target height; contextual primary action) */}
+        <div className="grid grid-cols-2 gap-2.5">
+          {isDebtor ? (
+            <>
+              <button
+                type="button"
+                disabled={!canRegisterPayments}
+                onClick={onRegisterReceipt}
+                className="flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-linear-to-b from-[#ffd966] to-[#f4b738] px-3 py-2 text-xs font-bold text-[#281e62] shadow-[0_4px_12px_rgba(0,0,0,0.14)] transition-colors hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-97 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {isDebtor ? 'بدهکار' : isCreditor ? 'طلبکار' : 'تسویه'}
-              </span>
+                <FileCheck className="size-4 shrink-0" />
+                <span>ثبت رسید پرداخت</span>
+              </button>
 
-              <div className="flex items-baseline gap-1.5">
-                <span className="text-[28px] leading-none font-extrabold tracking-tight text-white tabular-nums">
-                  {formatNumber(absNet)}
-                </span>
-                <span className="text-xs font-semibold text-white/95">
-                  تومان
-                </span>
-              </div>
-            </div>
+              <button
+                type="button"
+                disabled={!canCreateExpenses}
+                onClick={onRegisterExpense}
+                className="flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-white/30 bg-white/12 px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-97 disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                <Plus className="size-4 shrink-0" />
+                <span>ثبت هزینه‌ی جدید</span>
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                disabled={!canCreateExpenses}
+                onClick={onRegisterExpense}
+                className="flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-linear-to-b from-[#ffd966] to-[#f4b738] px-3 py-2 text-xs font-bold text-[#281e62] shadow-[0_4px_12px_rgba(0,0,0,0.14)] transition-colors hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-97 disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                <Plus className="size-4 shrink-0" />
+                <span>ثبت هزینه‌ی جدید</span>
+              </button>
 
-            {(groupStatus === 'SETTLING' || groupStatus === 'CLOSED') && (
-              <span className="mt-2.5 inline-flex rounded-full bg-white/14 px-2.5 py-0.5 text-[11px] font-bold text-white/95">
-                {groupStatus === 'CLOSED'
-                  ? 'وضعیت اکیپ: بسته‌شده'
-                  : settlementDeadlineAt
-                    ? `مهلت تسویه تا ${toPersianDigits(formatPersianDayMonthTime(settlementDeadlineAt))}`
-                    : 'وضعیت اکیپ: در حال تسویه'}
-              </span>
-            )}
-          </div>
-
-          {/* Balanced Touch Actions (44px target height; contextual primary action) */}
-          <div className="grid grid-cols-2 gap-2.5">
-            {isDebtor ? (
-              <>
-                <button
-                  type="button"
-                  disabled={!canRegisterPayments}
-                  onClick={onRegisterReceipt}
-                  className="flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-linear-to-b from-[#ffd966] to-[#f4b738] px-3 py-2 text-xs font-bold text-[#281e62] shadow-[0_4px_12px_rgba(0,0,0,0.14)] transition-colors hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-97 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <FileCheck className="size-4 shrink-0" />
-                  <span>ثبت رسید پرداخت</span>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={!canCreateExpenses}
-                  onClick={onRegisterExpense}
-                  className="flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-white/30 bg-white/12 px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-97 disabled:cursor-not-allowed disabled:opacity-45"
-                >
-                  <Plus className="size-4 shrink-0" />
-                  <span>ثبت هزینه‌ی جدید</span>
-                </button>
-              </>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  disabled={!canCreateExpenses}
-                  onClick={onRegisterExpense}
-                  className="flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-linear-to-b from-[#ffd966] to-[#f4b738] px-3 py-2 text-xs font-bold text-[#281e62] shadow-[0_4px_12px_rgba(0,0,0,0.14)] transition-colors hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-97 disabled:cursor-not-allowed disabled:opacity-45"
-                >
-                  <Plus className="size-4 shrink-0" />
-                  <span>ثبت هزینه‌ی جدید</span>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={!canRegisterPayments}
-                  onClick={onRegisterReceipt}
-                  className="flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-white/30 bg-white/12 px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-97 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <FileCheck className="size-4 shrink-0" />
-                  <span>ثبت رسید پرداخت</span>
-                </button>
-              </>
-            )}
-          </div>
+              <button
+                type="button"
+                disabled={!canRegisterPayments}
+                onClick={onRegisterReceipt}
+                className="flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-white/30 bg-white/12 px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-97 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <FileCheck className="size-4 shrink-0" />
+                <span>ثبت رسید پرداخت</span>
+              </button>
+            </>
+          )}
         </div>
-      </section>
+      </MobileBalanceCard>
 
       {/* Separated 2x2 Summary Stat Cards */}
       <div className="grid grid-cols-2 gap-2.5">
@@ -292,3 +242,88 @@ export const MobileFinancialHero: React.FC<MobileFinancialHeroProps> = ({
     </div>
   );
 };
+
+export function MobileBalanceCard({
+  groupName,
+  groupStatus,
+  settlementDeadlineAt,
+  myNetBalance,
+  compact = false,
+  children,
+}: Pick<
+  MobileFinancialHeroProps,
+  'groupName' | 'groupStatus' | 'settlementDeadlineAt' | 'myNetBalance'
+> & { compact?: boolean; children: ReactNode }) {
+  const absNet = Math.abs(myNetBalance);
+  const isDebtor = myNetBalance < 0;
+  const isCreditor = myNetBalance > 0;
+
+  return (
+    <section
+      aria-label="خلاصه وضعیت مالی شما"
+      className={cn(
+        'relative flex min-w-0 flex-col justify-center overflow-hidden rounded-2xl bg-[linear-gradient(145deg,var(--color-secondary-70)_0%,color-mix(in_srgb,var(--color-secondary-70)_40%,var(--color-secondary-80))_100%)] px-4 py-5 text-white shadow-[0_10px_24px_rgba(0,102,91,0.22)]',
+        compact && 'py-4 shadow-none',
+      )}
+    >
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-10 -left-8 size-36 rounded-full bg-white/10"
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-10 -bottom-14 size-44 rounded-full bg-white/8 ring-1 ring-white/12"
+      />
+
+      <div
+        className={cn('relative z-10 flex flex-col gap-5', compact && 'gap-3')}
+      >
+        {/* Centered Context Title */}
+        <p className="truncate px-2 text-center text-xs font-medium text-white/95">
+          تراز شما در «{groupName}»
+        </p>
+
+        {/* Centered Status Pill + Balance Focal Block */}
+        <div className="flex flex-col items-center">
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <span
+              className={`inline-flex shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                isDebtor
+                  ? 'bg-danger-10 text-danger-50'
+                  : isCreditor
+                    ? 'bg-success-10 text-success-60'
+                    : 'bg-white text-secondary-80'
+              }`}
+            >
+              {isDebtor ? 'بدهکار' : isCreditor ? 'طلبکار' : 'تسویه'}
+            </span>
+
+            <div className="flex items-baseline gap-1.5">
+              <span
+                className={cn(
+                  'text-[28px] leading-none font-extrabold tracking-tight text-white tabular-nums',
+                  compact && 'text-2xl',
+                )}
+              >
+                {formatNumber(absNet)}
+              </span>
+              <span className="text-xs font-semibold text-white/95">تومان</span>
+            </div>
+          </div>
+
+          {(groupStatus === 'SETTLING' || groupStatus === 'CLOSED') && (
+            <span className="mt-2.5 inline-flex rounded-full bg-white/14 px-2.5 py-0.5 text-[11px] font-bold text-white/95">
+              {groupStatus === 'CLOSED'
+                ? 'وضعیت اکیپ: بسته‌شده'
+                : settlementDeadlineAt
+                  ? `مهلت تسویه تا ${toPersianDigits(formatPersianDayMonthTime(settlementDeadlineAt))}`
+                  : 'وضعیت اکیپ: در حال تسویه'}
+            </span>
+          )}
+        </div>
+
+        {children}
+      </div>
+    </section>
+  );
+}
