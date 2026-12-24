@@ -1,4 +1,5 @@
-import React, { Suspense, lazy } from 'react';
+import { useGroupAdminMode } from '@/hooks/use-group-admin-mode';
+import { Suspense, lazy, type FC } from 'react';
 import { ArrowLeft, FileText, Wallet } from 'lucide-react';
 import { UserAvatar } from '@/components/custom/user-avatar';
 import { useMediaQuery } from '@/hooks/use-media-query';
@@ -33,7 +34,7 @@ interface DesktopOverviewActivityProps {
   onRejectReceipt: (receipt: Receipt) => void;
 }
 
-export const DesktopOverviewActivity: React.FC<
+export const DesktopOverviewActivity: FC<
   DesktopOverviewActivityProps
 > = ({
   members,
@@ -50,11 +51,12 @@ export const DesktopOverviewActivity: React.FC<
   onApproveReceipt,
   onRejectReceipt,
 }) => {
+  const admin = useGroupAdminMode();
   const isTabletOrDesktop = useMediaQuery('(min-width: 40rem)');
   return (
     <>
       {/* Middle Section: Suggested Settlement & Member Balance Chart */}
-      <div className="hidden grid-cols-1 items-start gap-4 sm:grid @4xl/overview:grid-cols-12">
+      <div className={`${admin ? 'grid' : 'hidden sm:grid'} grid-cols-1 items-start gap-4 @4xl/overview:grid-cols-12`}>
         <div className="flex flex-col rounded-2xl border border-secondary-20/70 bg-white p-5 shadow-xs sm:max-h-[26rem] @4xl/overview:col-span-6">
           <div className="mb-4 flex shrink-0 items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
@@ -187,7 +189,7 @@ export const DesktopOverviewActivity: React.FC<
       </div>
 
       {/* Bottom Section: Pending Receipts + Recent Expenses */}
-      <div className="hidden grid-cols-1 items-start gap-4 sm:grid @4xl/overview:grid-cols-12">
+      <div className={`${admin ? 'grid' : 'hidden sm:grid'} grid-cols-1 items-start gap-4 @4xl/overview:grid-cols-12`}>
         <div className="rounded-2xl border border-secondary-20/70 bg-white p-5 shadow-xs @4xl/overview:col-span-5">
           <div className="mb-4 flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -211,8 +213,8 @@ export const DesktopOverviewActivity: React.FC<
             ) : (
               pendingReceipts.map((receipt) => {
                 const isBusy = busyReceiptIds?.has(receipt.id) ?? false;
-                const canApprove = receipt.canConfirm ?? true;
-                const canReject = receipt.canReject ?? true;
+                const canApprove = !admin && (receipt.canConfirm ?? true);
+                const canReject = !admin && (receipt.canReject ?? true);
                 return (
                   <div
                     key={receipt.id}
@@ -282,6 +284,7 @@ export const DesktopOverviewActivity: React.FC<
 
         <RecentExpensesCard
           expenses={recentExpenses}
+          hidePersonal={admin}
           onViewAll={onViewAllExpenses}
           onOpenExpense={onOpenExpenseDetails}
           className="@4xl/overview:col-span-7"

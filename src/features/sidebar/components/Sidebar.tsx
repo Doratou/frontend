@@ -8,6 +8,7 @@ import {
   SIDEBAR_BACK_LABEL,
   SIDEBAR_ACCENT_TOOLTIP_CLASS,
   SIDEBAR_DANGER_TOOLTIP_CLASS,
+  type SidebarNavItem,
 } from './sidebar.config';
 import { SidebarTooltip, SidebarTooltipProvider } from './SidebarTooltip';
 import { getBackground, getLogo, type SidebarPage } from './sidebarAssets';
@@ -21,6 +22,8 @@ export interface SidebarProps {
   defaultCollapsed?: boolean;
   onCollapsedChange?: (collapsed: boolean) => void;
   backHref?: string;
+  backLabel?: string;
+  navItems?: readonly SidebarNavItem[];
   className?: string;
 }
 
@@ -130,6 +133,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   defaultCollapsed = false,
   onCollapsedChange,
   backHref = '/home',
+  backLabel = SIDEBAR_BACK_LABEL,
+  navItems = SIDEBAR_NAV_ITEMS[page],
   className = '',
 }) => {
   const [uncontrolledCollapsed, setUncontrolledCollapsed] =
@@ -187,7 +192,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
   }, [isMobileOpen, closeMobile]);
 
   const theme = SIDEBAR_PAGE_THEME[page];
-  const navItems = SIDEBAR_NAV_ITEMS[page];
   const openLogoSrc = getLogo(page, 'open');
   const closedLogoSrc = getLogo(page, 'closed');
 
@@ -222,7 +226,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <NavLink
             {...triggerProps}
             to={item.href}
-            end
+            end={item.end ?? true}
             aria-label={collapsed ? item.label : undefined}
             className={({ isActive: navLinkIsActive }) => {
               const isActive = checkIsItemActive(item.href, navLinkIsActive);
@@ -302,7 +306,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <NavLink
         {...triggerProps}
         to={backHref}
-        aria-label={collapsed ? SIDEBAR_BACK_LABEL : undefined}
+        aria-label={collapsed ? backLabel : undefined}
         className={`${theme.focusOutlineClass} group flex h-11 w-full items-center overflow-hidden rounded-2xl border-[1.5px] border-danger-50 bg-danger-10 no-underline transition-[background-color,opacity] duration-200 hover:bg-danger-20/55 data-[popup-open]:bg-danger-20/55 motion-reduce:transition-none`}
       >
         <span className="flex h-full w-10.25 shrink-0 items-center justify-center">
@@ -323,7 +327,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           }`}
         >
           <span className="min-w-0 flex-1 truncate text-right text-xs leading-5 font-medium tracking-normal text-danger-50">
-            {SIDEBAR_BACK_LABEL}
+            {backLabel}
           </span>
           <ArrowLeft
             className="pointer-events-none h-4.5 w-4.5 shrink-0 text-danger-50"
@@ -339,7 +343,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
     return (
       <SidebarTooltip
-        label={SIDEBAR_BACK_LABEL}
+        label={backLabel}
         disabled={!collapsed}
         popupClassName={SIDEBAR_DANGER_TOOLTIP_CLASS}
         renderTrigger={(triggerProps) => renderLink(triggerProps)}

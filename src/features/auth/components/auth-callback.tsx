@@ -11,6 +11,7 @@ import {
   showSignInSuccessToast,
 } from '@/features/auth/hooks/use-complete-sign-in';
 import { GoogleAuthError } from '@/features/auth/lib/google-auth';
+import { getPostSignInPath } from '@/features/auth/lib/sign-in-destination';
 import { useAuthStore } from '@/stores/auth-store';
 import {
   parseOAuthCallback,
@@ -130,12 +131,11 @@ export function Component() {
         return;
       }
 
-      // Full-page redirect mode: save session, show success toast, then navigate to /home
       useAuthStore.getState().setSession(user, tokens);
       setStatus('success_redirect');
       showSignInSuccessToast();
       redirectTimer = window.setTimeout(() => {
-        void navigate('/home', { replace: true });
+        void navigate(getPostSignInPath(user.systemRole), { replace: true });
       }, SIGN_IN_REDIRECT_DELAY_MS);
     };
 
@@ -167,7 +167,7 @@ export function Component() {
           ورود با موفقیت انجام شد
         </h1>
         <p className="mt-2 text-paragraph-sm text-muted-foreground">
-          در حال انتقال به صفحه اصلی…
+          در حال آماده‌سازی ورود…
         </p>
       </div>
     );

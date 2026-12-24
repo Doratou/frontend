@@ -21,6 +21,7 @@ export const summaryShape = {
   is_frozen: z.boolean(),
   can_edit: z.boolean(),
   can_run: z.boolean(),
+  can_delete: z.boolean().optional(),
   result: candidateSchema.extend({ index: z.number().int().min(0) }).nullable(),
   completed_at: timestampSchema.nullable(),
   created_at: timestampSchema,

@@ -10,7 +10,7 @@ export interface FeatureCard {
 }
 
 export interface ShowcaseBlock {
-  id: string;
+  id: 'personal' | 'group';
   tabLabel: string;
   title: string;
   subtitle: string;
@@ -23,18 +23,16 @@ export interface ShowcaseBlock {
 
 export type PlanTone = 'standard' | 'premium';
 
-export interface PlanRow {
+export interface PlanRow extends Record<PlanTone, boolean | string> {
   label: string;
-  // `true` renders a check, `false` renders a dash, strings render as text.
-  value: boolean | string;
+  icon: LucideIcon;
 }
 
 export interface Plan {
   id: PlanTone;
   name: string;
   price: string;
-  caption: string;
-  rows: readonly PlanRow[];
+  caption?: string;
 }
 
 export interface FaqItem {

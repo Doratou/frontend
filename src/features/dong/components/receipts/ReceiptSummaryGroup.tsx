@@ -39,6 +39,7 @@ export function ReceiptFilterBar({
       value={active}
       onChange={onChange}
       size="sm"
+      mobileLayout="wrap"
       ariaLabel="فیلتر وضعیت رسیدها"
     />
   );

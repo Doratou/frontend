@@ -1,4 +1,3 @@
-import React from 'react';
 import { Outlet, useLocation } from 'react-router';
 import { LayoutGrid, type LucideIcon } from 'lucide-react';
 import { useAttachmentUrl } from '@/hooks/use-attachment-url';
@@ -6,10 +5,7 @@ import { getAttachmentDownloadUrl } from '@/lib/api/attachments';
 import { useLogout } from '@/features/auth/hooks/use-logout';
 import { HomeHeader } from '@/features/home-header/components/HomeHeader';
 import { ProfileMenu } from '@/features/home-header/components/ProfileMenu';
-import {
-  Sidebar,
-  type SidebarProps,
-} from '@/features/sidebar/components/Sidebar';
+import { Sidebar } from '@/features/sidebar/components/Sidebar';
 import { SIDEBAR_NAV_ITEMS } from '@/features/sidebar/components/sidebar.config';
 import { useAuthStore } from '@/stores/auth-store';
 import { useSidebarStore } from '@/stores/sidebar-store';
@@ -44,15 +40,7 @@ function resolveAdminHeaderMeta(pathname: string): AdminRouteMeta {
   return matched ? matched[1] : DEFAULT_ADMIN_META;
 }
 
-export interface AdminLayoutProps {
-  children?: React.ReactNode;
-  sidebarProps?: SidebarProps;
-}
-
-export const AdminLayout: React.FC<AdminLayoutProps> = ({
-  children,
-  sidebarProps,
-}) => {
+export function AdminLayout() {
   const location = useLocation();
   const authUser = useAuthStore((state) => state.user);
   const openMobileSidebar = useSidebarStore((state) => state.openMobile);
@@ -62,16 +50,18 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
     authUser?.avatarAttachmentId != null
       ? String(authUser.avatarAttachmentId)
       : null;
-  const { data: avatarUrl } = useAttachmentUrl(avatarAttachmentId);
+  const { data: avatarUrl, isPending: isAvatarPending } =
+    useAttachmentUrl(avatarAttachmentId);
 
   const user = {
     displayName: authUser?.displayName ?? 'ادمین دوراتو',
     contactLabel:
       authUser?.phone?.trim() || authUser?.email?.trim() || 'admin@dorato.ir',
     avatarUrl,
-    fallbackAvatarUrl: avatarAttachmentId
-      ? getAttachmentDownloadUrl(avatarAttachmentId)
-      : null,
+    fallbackAvatarUrl:
+      avatarAttachmentId && !isAvatarPending
+        ? getAttachmentDownloadUrl(avatarAttachmentId)
+        : null,
     walletBalance: authUser?.wallet ?? 0,
   };
 
@@ -85,7 +75,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
       <div className="box-border flex size-full items-stretch gap-0 p-0 md:gap-2.5 md:p-4">
         {/* Sidebar container: desktop rail visible >= md, mobile drawer rendered as fixed overlay */}
         <div className="h-full min-h-0 shrink-0">
-          <Sidebar page="admin" {...sidebarProps} />
+          <Sidebar page="admin" />
         </div>
 
         {/* Main area: grows smoothly when sidebar collapses */}
@@ -106,12 +96,10 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
             }
           />
           <div className="min-h-0 flex-1 [scrollbar-width:none] overflow-x-hidden overflow-y-auto overscroll-contain px-4 pt-3 pb-4 [-ms-overflow-style:none] md:px-0.5 md:pt-1 md:pb-2.5 [&::-webkit-scrollbar]:hidden">
-            {children ?? <Outlet />}
+            <Outlet />
           </div>
         </main>
       </div>
     </div>
   );
-};
-
-export default AdminLayout;
+}

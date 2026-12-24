@@ -263,8 +263,8 @@ function mapParticipantProfile(
 }
 
 export function mapParticipantsToMembers(
-  participants: ApiParticipant[],
-  graphNodes: ApiGraphNode[] = [],
+  participants: readonly ApiParticipant[],
+  graphNodes: readonly ApiGraphNode[] = [],
   viewerMemberId?: number,
   avatarLookup?: MemberAvatarLookup,
 ): DongMember[] {
@@ -287,9 +287,9 @@ export function mapParticipantsToMembers(
  * card_number and net balance when already fetched from participants/graph.
  */
 export function mapActiveRecipientsToMembers(
-  recipients: ApiActiveRecipient[],
-  participants: ApiParticipant[] = [],
-  graphNodes: ApiGraphNode[] = [],
+  recipients: readonly ApiActiveRecipient[],
+  participants: readonly ApiParticipant[] = [],
+  graphNodes: readonly ApiGraphNode[] = [],
   viewerMemberId?: number,
   avatarLookup?: MemberAvatarLookup,
 ): DongMember[] {

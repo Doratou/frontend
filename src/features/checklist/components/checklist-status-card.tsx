@@ -22,9 +22,11 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 export function ChecklistStatusCard({
   summary,
   compact = false,
+  hidePersonal = false,
 }: {
   summary: ChecklistSummary;
   compact?: boolean;
+  hidePersonal?: boolean;
 }) {
   const titleId = useId();
   const hasGroupItems = summary.groupItemCount > 0;
@@ -183,7 +185,7 @@ export function ChecklistStatusCard({
           </div>
         )}
 
-        {!compact && (
+        {!compact && !hidePersonal && (
           <p className="flex items-center gap-2 rounded-xl border border-secondary-60/40 bg-secondary-10 px-3 py-2 text-caption text-secondary-80">
             <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
             {summary.myClaimedItemCount > 0

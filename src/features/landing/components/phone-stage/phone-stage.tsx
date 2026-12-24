@@ -1,4 +1,4 @@
-import { useRef, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import {
   motion,
   useInView,
@@ -7,11 +7,15 @@ import {
   useSpring,
   useTransform,
 } from 'motion/react';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { cn } from '@/lib/utils';
 import { orbits, stars } from './orbit-data';
 import { OrbitRing } from './orbit-ring';
+import type { mountPhone } from './phone-renderer';
+import type { Screen } from './phone-model';
 
 interface PhoneStageProps {
+  screen?: Screen;
   src: string;
   alt: string;
   tone?: 'light' | 'dark';
@@ -19,9 +23,8 @@ interface PhoneStageProps {
   className?: string;
 }
 
-// Restores the full original PhoneStage (pulse rings, breathing backdrops,
-// 3D pointer tilt, orbits, moons, and stars) while pausing animations offscreen.
 export function PhoneStage({
+  screen = 'polls',
   src,
   alt,
   tone = 'light',
@@ -31,17 +34,85 @@ export function PhoneStage({
   const stageRef = useRef<HTMLDivElement>(null);
   const inView = useInView(stageRef, { amount: 0.05 });
   const reducedMotion = useReducedMotion();
-  const animate = !reducedMotion && inView;
+  const [player, setPlayer] = useState<ReturnType<typeof mountPhone>>();
+  const desktop = useMediaQuery('(min-width: 48rem) and (pointer: fine)');
+  const playing = !reducedMotion && inView;
+  const animate = desktop && playing;
+  useEffect(() => {
+    if (!player || !playing) return;
+    const sync = () => player.play(!document.hidden);
+    sync();
+    document.addEventListener('visibilitychange', sync);
+    return () => {
+      player.play(false);
+      document.removeEventListener('visibilitychange', sync);
+    };
+  }, [player, playing]);
   const light = tone === 'light';
 
   const pointerX = useMotionValue(0);
   const pointerY = useMotionValue(0);
   const smoothX = useSpring(pointerX, { stiffness: 90, damping: 16 });
   const smoothY = useSpring(pointerY, { stiffness: 90, damping: 16 });
-  const rotateY = useTransform(smoothX, [-1, 1], [-9, 9]);
-  const rotateX = useTransform(smoothY, [-1, 1], [7, -7]);
-  const backdropX = useTransform(smoothX, [-1, 1], [14, -14]);
-  const backdropY = useTransform(smoothY, [-1, 1], [14, -14]);
+  const posterRef = useRef<HTMLDivElement>(null);
+  const imageRef = useRef<HTMLImageElement>(null);
+  const tapRef = useRef<HTMLSpanElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const visible = useInView(stageRef, { once: true, margin: '150px' });
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const poster = posterRef.current;
+    const image = imageRef.current;
+    const tap = tapRef.current;
+    if (!visible || !poster || !image || !tap) return;
+    let cancelled = false;
+    let cleanup: (() => void) | undefined;
+    async function setup() {
+      const { createDemo, mountFallbackDemo } = await import('./phone-demo');
+      if (cancelled) return;
+      if (canvas) {
+        try {
+          const [{ mountPhone }, demo] = await Promise.all([
+            import('./phone-renderer'),
+            createDemo(screen, src),
+          ]);
+          if (cancelled) return;
+          const instance = mountPhone(
+            canvas,
+            poster!,
+            screen,
+            demo,
+            smoothX,
+            smoothY,
+          );
+          if (instance) return instance;
+        } catch {
+          // Keep the CSS handset and image player if WebGL is unavailable.
+        }
+      }
+      if (!cancelled && screen === 'polls')
+        return mountFallbackDemo(image!, tap!);
+    }
+    void setup()
+      .then((instance) => {
+        if (cancelled) {
+          instance?.cleanup();
+          return;
+        }
+        cleanup = instance?.cleanup;
+        setPlayer(instance);
+      })
+      .catch(() => {
+        /* The initial screenshot remains available offline. */
+      });
+    return () => {
+      cancelled = true;
+      cleanup?.();
+    };
+  }, [visible, screen, src, smoothX, smoothY]);
+
+  const phoneX = useTransform(smoothX, [-1, 1], [-14, 14]);
+  const phoneY = useTransform(smoothY, [-1, 1], [-10, 10]);
 
   function handlePointerMove(event: PointerEvent<HTMLDivElement>) {
     if (reducedMotion || event.pointerType !== 'mouse') return;
@@ -59,7 +130,7 @@ export function PhoneStage({
     <div
       ref={stageRef}
       className={cn(
-        'relative mx-auto aspect-square w-full max-w-[34rem] select-none',
+        'relative mx-auto aspect-square w-full max-w-[25rem] select-none md:max-w-[min(31rem,68svh)]',
         className,
       )}
       onPointerMove={handlePointerMove}
@@ -88,11 +159,10 @@ export function PhoneStage({
           />
         ))}
 
-      {/* Backdrop circles breathe and shift against the pointer. */}
+      {/* The orbits stay centered while the phone follows the pointer. */}
       <motion.div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
-        style={reducedMotion ? undefined : { x: backdropX, y: backdropY }}
       >
         {light && (
           <motion.div
@@ -141,31 +211,67 @@ export function PhoneStage({
           key={orbit.size}
           orbit={orbit}
           light={light}
-          animate={animate}
+          animate={playing}
         />
       ))}
 
-      {/* The phone tilts with the pointer and floats on its own. */}
       <motion.div
-        className="absolute inset-0"
-        style={
-          reducedMotion
-            ? undefined
-            : { rotateX, rotateY, transformPerspective: 900 }
-        }
+        style={reducedMotion ? undefined : { x: phoneX, y: phoneY }}
+        className="pointer-events-none absolute inset-0"
       >
-        <motion.img
-          src={src}
-          alt={alt}
-          decoding="async"
-          fetchPriority={eager ? 'high' : 'auto'}
-          loading={eager ? 'eager' : 'lazy'}
-          className="size-full object-contain drop-shadow-[0_24px_30px_rgba(35,31,94,0.28)]"
+        <motion.div
+          className={cn(
+            'absolute -inset-[3%]',
+            desktop && 'drop-shadow-[0_24px_30px_rgba(35,31,94,0.28)]',
+          )}
           animate={
-            animate ? { scale: [1, 1.04, 1], y: [0, -10, 0] } : undefined
+            !playing
+              ? undefined
+              : desktop
+                ? { scale: [1, 1.04, 1], y: [0, -10, 0] }
+                : {
+                    transform: [
+                      'translateY(0px)',
+                      'translateY(-6px)',
+                      'translateY(0px)',
+                    ],
+                  }
           }
           transition={{ duration: 6, ease: 'easeInOut', repeat: Infinity }}
-        />
+        >
+          <div
+            aria-hidden="true"
+            className="absolute right-[13%] bottom-[1%] h-[13%] w-[56%] -rotate-6 bg-[radial-gradient(ellipse,#231f5e29,transparent_70%)] md:hidden"
+          />
+          <div
+            ref={posterRef}
+            className="absolute top-[7%] left-[29%] h-[86%] w-[42%] [transform:perspective(1050px)_rotateZ(-12deg)_rotateX(16deg)_rotateY(21deg)] overflow-hidden rounded-[15%/7%] border-[clamp(3px,0.4vw,6px)] border-[#101119] bg-white [color-scheme:light] shadow-[-1px_1px_0_1px_#e2e4e9,-3px_3px_0_1px_#999eae,-6px_6px_0_1px_#686b79,-9px_18px_22px_#231f5e33]"
+          >
+            <div className="absolute top-[1.4%] left-[36%] h-[3.4%] w-[28%] rounded-full bg-black" />
+            <div className="absolute top-[6%] h-[90%] w-full overflow-hidden">
+              <img
+                ref={imageRef}
+                src={src}
+                alt={alt}
+                decoding="async"
+                fetchPriority={eager ? 'high' : 'auto'}
+                loading={eager ? 'eager' : 'lazy'}
+                className="block h-auto w-full"
+              />
+              <span
+                ref={tapRef}
+                aria-hidden="true"
+                className="absolute aspect-square w-[13%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-primary-60 bg-primary-50/40 opacity-0"
+              />
+            </div>
+            <div className="absolute bottom-[1.3%] left-[35%] h-[0.5%] w-[30%] rounded-full bg-black" />
+          </div>
+          <canvas
+            ref={canvasRef}
+            aria-hidden="true"
+            className="absolute inset-0 size-full [color-scheme:light] opacity-0"
+          />
+        </motion.div>
       </motion.div>
     </div>
   );

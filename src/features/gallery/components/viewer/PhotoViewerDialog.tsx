@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { ConfirmDialog } from '@/components/custom/confirm-dialog';
 import { toast } from '@/components/custom/toast';
@@ -14,6 +14,7 @@ import type {
   GalleryMedia,
   GalleryRotation,
 } from '@/features/gallery/types';
+import { GroupAdminModeration, useGroupAdminMode } from '@/hooks/use-group-admin-mode';
 import { cn } from '@/lib/utils';
 import { DARK_ICON_FOCUS_CLASS } from '../add-photo/photo-draft-types';
 import { EditMediaDialog } from './EditMediaDialog';
@@ -52,6 +53,8 @@ export function PhotoViewerDialog({
   onDeleteMedia,
   onDownloadMedia,
 }: PhotoViewerDialogProps) {
+  const admin = useGroupAdminMode();
+  const canModerate = useContext(GroupAdminModeration);
   const [mobileOverlayVisible, setMobileOverlayVisible] = useState(true);
   const [detailsExpanded, setDetailsExpanded] = useState(false);
   const [localRotations, setLocalRotations] = useState<
@@ -233,7 +236,7 @@ export function PhotoViewerDialog({
       [activeMedia.id]: nextAngle,
     }));
 
-    if (!activeMedia.canEdit) return;
+    if (admin || !activeMedia.canEdit) return;
 
     try {
       await updateMedia.mutateAsync({
@@ -250,7 +253,7 @@ export function PhotoViewerDialog({
   };
 
   const handleSetAsCover = async () => {
-    if (!activeMedia || !album.canEdit) return;
+    if (admin || !activeMedia || !album.canEdit) return;
     try {
       await updateAlbum.mutateAsync({
         albumId: album.id,
@@ -299,7 +302,7 @@ export function PhotoViewerDialog({
 
   const isVideo = activeMedia?.kind === 'VIDEO';
   const canSetAsCover = Boolean(
-    album.canEdit && activeMedia && album.coverMediaId !== activeMedia.id,
+    !admin && album.canEdit && activeMedia && album.coverMediaId !== activeMedia.id,
   );
 
   return (
@@ -316,8 +319,8 @@ export function PhotoViewerDialog({
                 currentIndex={displayIndex}
                 totalItems={displayTotal}
                 isVideo={isVideo}
-                canEdit={activeMedia.canEdit}
-                canDelete={activeMedia.canDelete}
+                canEdit={!admin && activeMedia.canEdit}
+                canDelete={admin ? canModerate && activeMedia.canDelete : activeMedia.canDelete}
                 canSetAsCover={canSetAsCover}
                 isRotating={updateMedia.isPending}
                 onDownload={() => onDownloadMedia(activeMedia)}

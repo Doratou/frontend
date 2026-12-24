@@ -25,8 +25,6 @@ import { TelegramLinkStatusBar } from './TelegramLinkStatusBar';
 import { TelegramManualLinkCard } from './TelegramManualLinkCard';
 import { TelegramMobileQrCard } from './TelegramMobileQrCard';
 
-const POLL_INTERVAL_MS = 3_000;
-
 export interface TelegramLinkDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -117,8 +115,6 @@ export function TelegramLinkPanel({
 
   const statusQuery = useTelegramStatusQuery({
     enabled: active && Boolean(token) && !isExpired,
-    refetchInterval:
-      active && Boolean(token) && !isExpired ? POLL_INTERVAL_MS : false,
   });
 
   useEffect(() => {

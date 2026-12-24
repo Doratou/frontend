@@ -9,10 +9,11 @@ import type { Poll } from '@/features/poll/types';
 export async function getPolls(
   groupId: string,
   signal?: AbortSignal,
+  admin = false,
 ): Promise<Poll[]> {
   return fetchAllPages(async (page, limit) => {
     const response = await pollRequest(() =>
-      apiClient.get<unknown>(groupPollsPath(groupId), {
+      apiClient.get<unknown>(`${admin ? '/admin' : ''}${groupPollsPath(groupId)}`, {
         params: { page, limit },
         signal,
       }),
@@ -22,8 +23,8 @@ export async function getPolls(
   });
 }
 
-export const pollsQueryOptions = (groupId: string) =>
+export const pollsQueryOptions = (groupId: string, admin = false) =>
   queryOptions({
-    queryKey: pollKeys.list(groupId),
-    queryFn: ({ signal }) => getPolls(groupId, signal),
+    queryKey: admin ? ['admin-groups', 'polls', groupId] : pollKeys.list(groupId),
+    queryFn: ({ signal }) => getPolls(groupId, signal, admin),
   });

@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useContext, useId, useState } from 'react';
 import { CheckSquare } from 'lucide-react';
 import { ConfirmDialog } from '@/components/custom/confirm-dialog';
 import { ErrorState } from '@/components/custom/error-state';
@@ -14,6 +14,7 @@ import {
   groupChecklistItems,
 } from '@/features/checklist/utils';
 import { useGroupId } from '@/hooks/use-group-id';
+import { GroupAdminModeration, useGroupAdminMode } from '@/hooks/use-group-admin-mode';
 import { useGroupMembersCache } from '@/hooks/use-group-members-cache';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useAuthStore } from '@/stores/auth-store';
@@ -57,6 +58,8 @@ function ChecklistSkeleton() {
 
 export function ChecklistView() {
   const groupId = useGroupId();
+  const admin = useGroupAdminMode();
+  const canModerate = useContext(GroupAdminModeration);
   const panelId = useId();
   const creatorSwitchId = useId();
   const creatorSwitchLabelId = `${creatorSwitchId}-label`;
@@ -64,7 +67,7 @@ export function ChecklistView() {
   const { byUserId } = useGroupMembersCache(groupId);
   const isGroupOwner = byUserId.get(viewerUserId)?.role === 'OWNER';
   const { data, isPending, isError, error, refetch, isRefetching } =
-    useChecklist(groupId, viewerUserId);
+    useChecklist(groupId, viewerUserId, admin);
   const remove = useDeleteChecklistItem(groupId, viewerUserId);
   const isDesktop = useMediaQuery('(min-width: 40rem)');
   const [tab, setTab] = useState<ChecklistTab>('all');
@@ -72,7 +75,8 @@ export function ChecklistView() {
   const [itemToDeleteId, setItemToDeleteId] = useState<string | null>(null);
 
   const canDeleteItem = (item: ChecklistItem) =>
-    item.canDelete && (isGroupOwner || item.creator?.userId === viewerUserId);
+    item.canDelete &&
+    (admin ? canModerate : isGroupOwner || item.creator?.userId === viewerUserId);
 
   const itemToDelete = data?.items.find(
     (item) => item.id === itemToDeleteId && canDeleteItem(item),
@@ -117,7 +121,7 @@ export function ChecklistView() {
         )}
 
         <div className="grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-2">
-          <ChecklistStatusCard summary={data.summary} />
+          <ChecklistStatusCard summary={data.summary} hidePersonal={admin} />
           <ChecklistMemberShares
             members={data.memberClaims}
             items={data.items}
@@ -134,6 +138,7 @@ export function ChecklistView() {
               groupItemCount={data.summary.groupItemCount}
               onChange={setTab}
               panelId={panelId}
+              hidePersonalScope={admin}
             />
           </div>
           <label
@@ -175,7 +180,7 @@ export function ChecklistView() {
                 canDeleteItem={canDeleteItem}
                 onDeleteItem={setItemToDeleteId}
                 form={
-                  !data.isFrozen && meta.addType && meta.addLabel ? (
+                  !admin && !data.isFrozen && meta.addType && meta.addLabel ? (
                     <ChecklistAddForm
                       type={meta.addType}
                       label={meta.addLabel}

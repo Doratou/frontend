@@ -9,6 +9,7 @@ export function RecentExpensesCard({
   onOpenExpense,
   mobile = false,
   compact = false,
+  hidePersonal = false,
   className,
 }: {
   expenses: Expense[];
@@ -16,6 +17,7 @@ export function RecentExpensesCard({
   onOpenExpense: (expense: Expense) => void;
   mobile?: boolean;
   compact?: boolean;
+  hidePersonal?: boolean;
   className?: string;
 }) {
   return (
@@ -114,7 +116,7 @@ export function RecentExpensesCard({
                 >
                   {formatNumber(expense.amount)} {mobile ? 'ت' : 'تومان'}
                 </span>
-                {!compact && (
+                {!compact && !hidePersonal && (
                   <span
                     className={cn(
                       'mt-0.5 block text-[11px] text-secondary-80 tabular-nums',

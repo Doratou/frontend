@@ -9,9 +9,9 @@ const EMPTY_URL_MAP = new Map<number, string>();
  * Batch-resolves viewable URLs for attachment IDs missing pre-signed URLs.
  * Caches results per sorted deduplicated ID set for 30 minutes.
  */
-export function useBatchAttachmentUrls(
+export function useBatchAttachmentUrlsQuery(
   attachmentIds: readonly (number | null | undefined)[],
-): ReadonlyMap<number, string> {
+) {
   const normalizedIds = useMemo(() => {
     const unique = new Set<number>();
     for (const id of attachmentIds) {
@@ -22,7 +22,7 @@ export function useBatchAttachmentUrls(
     return Array.from(unique).sort((a, b) => a - b);
   }, [attachmentIds]);
 
-  const query = useQuery({
+  return useQuery({
     queryKey: ['attachments', 'batch-urls', ...normalizedIds] as const,
     queryFn: ({ signal }) =>
       getBatchAttachmentUrls(normalizedIds, '1h', signal),
@@ -30,6 +30,10 @@ export function useBatchAttachmentUrls(
     staleTime: ATTACHMENT_URL_STALE_MS,
     retry: false,
   });
+}
 
-  return query.data ?? EMPTY_URL_MAP;
+export function useBatchAttachmentUrls(
+  attachmentIds: readonly (number | null | undefined)[],
+): ReadonlyMap<number, string> {
+  return useBatchAttachmentUrlsQuery(attachmentIds).data ?? EMPTY_URL_MAP;
 }

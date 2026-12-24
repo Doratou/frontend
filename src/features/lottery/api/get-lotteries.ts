@@ -9,8 +9,9 @@ async function getSummaryPage(
   groupId: string,
   params: { status: 'DRAFT' | 'COMPLETED'; page: number; limit: number },
   signal?: AbortSignal,
+  admin = false,
 ): Promise<LotterySummaryPage> {
-  const response = await apiClient.get<unknown>(drawsPath(groupId), {
+  const response = await apiClient.get<unknown>(`${admin ? '/admin' : ''}${drawsPath(groupId)}`, {
     params,
     signal,
   });
@@ -22,14 +23,16 @@ async function getSummaryPage(
 export async function getActiveLottery(
   groupId: string,
   signal?: AbortSignal,
+  admin = false,
 ): Promise<Lottery | null> {
   const { items } = await getSummaryPage(
     groupId,
     { status: 'DRAFT', page: 1, limit: 1 },
     signal,
+    admin,
   );
   const [draft] = items;
-  return draft ? getLottery({ groupId, lotteryId: draft.id }, signal) : null;
+  return draft ? getLottery({ groupId, lotteryId: draft.id }, signal, admin) : null;
 }
 
 // One page of completed draws, newest execution first (sorted by the server).
@@ -37,10 +40,12 @@ export function getLotteryHistoryPage(
   groupId: string,
   page: number,
   signal?: AbortSignal,
+  admin = false,
 ): Promise<LotterySummaryPage> {
   return getSummaryPage(
     groupId,
     { status: 'COMPLETED', page, limit: LOTTERY_HISTORY_PAGE_SIZE },
     signal,
+    admin,
   );
 }

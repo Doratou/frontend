@@ -39,6 +39,7 @@ export async function getAlbumMedia(
     kind,
   }: ListAlbumMediaParams,
   signal?: AbortSignal,
+  admin = false,
 ): Promise<GalleryAlbumMediaPage> {
   const trimmed = search?.trim();
   const boundedSearch = trimmed
@@ -46,7 +47,7 @@ export async function getAlbumMedia(
     : undefined;
   return runGalleryRequest(async () => {
     const response = await apiClient.get<unknown>(
-      galleryAlbumMediaListPath(groupId, albumId),
+      `${admin ? '/admin' : ''}${galleryAlbumMediaListPath(groupId, albumId)}`,
       {
         params: {
           page,
@@ -69,10 +70,11 @@ export async function getGalleryMedia(
     mediaId,
   }: { groupId: string; albumId: string; mediaId: string },
   signal?: AbortSignal,
+  admin = false,
 ): Promise<GalleryMedia> {
   return runGalleryRequest(async () => {
     const response = await apiClient.get<unknown>(
-      galleryMediaItemPath(groupId, albumId, mediaId),
+      `${admin ? '/admin' : ''}${galleryMediaItemPath(groupId, albumId, mediaId)}`,
       { signal },
     );
     return parseData(galleryMediaSchema, response.data);
@@ -126,10 +128,11 @@ export async function deleteGalleryMedia(
     mediaId,
   }: { groupId: string; albumId: string; mediaId: string },
   signal?: AbortSignal,
+  admin = false,
 ): Promise<void> {
   await runGalleryRequest(async () => {
     const response = await apiClient.delete<unknown>(
-      galleryMediaItemPath(groupId, albumId, mediaId),
+      `${admin ? '/admin' : ''}${galleryMediaItemPath(groupId, albumId, mediaId)}`,
       { signal },
     );
     parseDeleteResponse(response.status, response.data);
@@ -217,6 +220,7 @@ export async function fetchGalleryAttachmentBlob(
 export function useAlbumMediaQuery(
   params: ListAlbumMediaParams,
   enabled = true,
+  admin = false,
 ) {
   const {
     groupId,
@@ -230,13 +234,13 @@ export function useAlbumMediaQuery(
   const trimmedSearch = search?.trim() || undefined;
 
   return useQuery({
-    queryKey: galleryKeys.albumMediaList(groupId, albumId, {
+    queryKey: [...(admin ? ['admin-groups', 'gallery'] : []), ...galleryKeys.albumMediaList(groupId, albumId, {
       page,
       limit,
       sort,
       search: trimmedSearch,
       kind,
-    }),
+    })],
     queryFn: ({ signal }) =>
       getAlbumMedia(
         {
@@ -249,6 +253,7 @@ export function useAlbumMediaQuery(
           kind,
         },
         signal,
+        admin,
       ),
     enabled: enabled && Boolean(groupId) && Boolean(albumId),
     staleTime: (query) =>
@@ -269,11 +274,12 @@ export function useGalleryMediaDetailQuery(
     mediaId,
   }: { groupId: string; albumId: string; mediaId: string },
   enabled = true,
+  admin = false,
 ) {
   return useQuery({
-    queryKey: galleryKeys.mediaDetail(groupId, albumId, mediaId),
+    queryKey: [...(admin ? ['admin-groups', 'gallery'] : []), ...galleryKeys.mediaDetail(groupId, albumId, mediaId)],
     queryFn: ({ signal }) =>
-      getGalleryMedia({ groupId, albumId, mediaId }, signal),
+      getGalleryMedia({ groupId, albumId, mediaId }, signal, admin),
     enabled:
       enabled && Boolean(groupId) && Boolean(albumId) && Boolean(mediaId),
     staleTime: (query) =>
@@ -313,17 +319,17 @@ export function useUpdateGalleryMedia(groupId: string, albumId: string) {
   });
 }
 
-export function useDeleteGalleryMedia(groupId: string, albumId: string) {
+export function useDeleteGalleryMedia(groupId: string, albumId: string, admin = false) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (mediaId: string) =>
-      deleteGalleryMedia({ groupId, albumId, mediaId }),
+      deleteGalleryMedia({ groupId, albumId, mediaId }, undefined, admin),
     onSuccess: () => {
       void queryClient.invalidateQueries({
-        queryKey: galleryKeys.albums(groupId),
+        queryKey: [...(admin ? ['admin-groups', 'gallery'] : []), ...galleryKeys.albums(groupId)],
       });
       void queryClient.invalidateQueries({
-        queryKey: galleryKeys.album(groupId, albumId),
+        queryKey: [...(admin ? ['admin-groups', 'gallery'] : []), ...galleryKeys.album(groupId, albumId)],
       });
     },
   });

@@ -74,7 +74,7 @@ export function LotteryWheelCard(
     onSpinEnd,
     className,
   } = props;
-  let label = 'بچرخون!';
+  let label = canRun ? 'بچرخون!' : 'اجرا در دسترس نیست';
   if (isBusy) label = 'در حال چرخش…';
   else if (isDrawn) label = 'قرعه‌کشی انجام شد';
   else if (isFrozen) label = 'اکیپ غیرفعال است';
