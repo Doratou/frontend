@@ -42,6 +42,7 @@ export function PasswordField({
           size="icon"
           variant="ghost"
           radius="full"
+          tabIndex={-1}
           className="size-8 bg-clip-content p-0.5 [&_svg]:size-4.5"
           disabled={disabled}
           aria-label={visible ? 'پنهان‌کردن رمز عبور' : 'نمایش رمز عبور'}

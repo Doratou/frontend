@@ -16,14 +16,18 @@ export function showSignInSuccessToast() {
 export function useCompleteSignIn() {
   const navigate = useNavigate();
   return useCallback(
-    (user: SessionUser, tokens?: AuthTokens) => {
+    (
+      user: SessionUser,
+      tokens?: AuthTokens,
+      redirectTo = getPostSignInPath(user.systemRole),
+    ) => {
       const state = useAuthStore.getState();
       if (tokens) {
         state.setSession(user, tokens);
       } else if (state.user !== user || state.status !== 'authenticated') {
         state.setUser(user);
       }
-      void navigate(getPostSignInPath(user.systemRole), { replace: true });
+      void navigate(redirectTo, { replace: true });
     },
     [navigate],
   );

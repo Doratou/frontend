@@ -34,6 +34,8 @@ export function ProfileMenu({
       <div className="flex w-full items-center gap-2.5 px-2 py-1.5">
         <UserAvatar
           name={user.displayName}
+          seed={user.avatarSeed}
+          avatarPresetId={user.avatarPresetId}
           avatarUrl={user.avatarUrl}
           fallbackAvatarUrl={user.fallbackAvatarUrl}
           size="md"

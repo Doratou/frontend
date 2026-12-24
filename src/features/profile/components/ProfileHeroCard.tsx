@@ -23,6 +23,10 @@ import {
 } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import {
+  getAvatarPresetById,
+  getDeterministicPresetForSeed,
+} from '@/lib/avatar-presets';
 import { inIran, iranTimeZone } from '@/lib/persian-date';
 import { cn } from '@/lib/utils';
 import { copyToClipboard } from '@/utils/clipboard';
@@ -37,12 +41,15 @@ export interface ProfileHeroCardProps {
   joinedAtMs: number | null;
   avatarUrl?: string | null;
   fallbackAvatarUrl?: string | null;
+  avatarSeed: string;
+  avatarPresetId?: string | null;
   friendCode: string | null;
   isUploadingAvatar?: boolean;
   isRegeneratingFriendCode?: boolean;
   walletBalance?: number;
   avatarInputRef?: React.RefObject<HTMLInputElement | null>;
   onAvatarChange: (file: File) => void;
+  onOpenAvatarPicker?: () => void;
   onRefreshFriendCode: () => void;
   onIncreaseTokens?: () => void;
 }
@@ -107,26 +114,21 @@ function formatFriendCodeDisplay(code: string | null): string {
   return /^\d+$/.test(code) ? toPersianDigits(code) : code;
 }
 
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'ک';
-  const first = parts[0]?.charAt(0) ?? '';
-  const second = parts[1]?.charAt(0) ?? '';
-  return second ? `${first} ${second}` : first;
-}
-
 export function ProfileHeroCard({
   displayName,
   role,
   joinedAtMs,
   avatarUrl,
   fallbackAvatarUrl,
+  avatarSeed,
+  avatarPresetId,
   friendCode,
   isUploadingAvatar = false,
   isRegeneratingFriendCode = false,
   walletBalance,
   avatarInputRef,
   onAvatarChange,
+  onOpenAvatarPicker,
   onRefreshFriendCode,
   onIncreaseTokens,
 }: ProfileHeroCardProps) {
@@ -146,6 +148,9 @@ export function ProfileHeroCard({
       : fallbackAvatarUrl && !failedAvatarUrls.includes(fallbackAvatarUrl)
         ? fallbackAvatarUrl
         : null;
+  const fallbackPreset =
+    getAvatarPresetById(avatarPresetId) ??
+    getDeterministicPresetForSeed(avatarSeed);
 
   useEffect(() => {
     return () => {
@@ -206,7 +211,7 @@ export function ProfileHeroCard({
 
       {/* Overlapping Avatar Ring */}
       <div className="absolute start-4 top-[19px] z-10 flex size-[88px] items-center justify-center rounded-full bg-white p-1 shadow-[0_5px_12px_rgba(36,31,94,0.18)] sm:start-6 sm:top-[39px] sm:size-[104px] sm:shadow-[0_6px_14px_rgba(36,31,94,0.18)]">
-        <div className="flex size-full items-center justify-center overflow-hidden rounded-full bg-primary-70">
+        <div className="flex size-full items-center justify-center overflow-hidden rounded-full bg-white">
           {activeAvatarUrl ? (
             <img
               src={activeAvatarUrl}
@@ -224,14 +229,19 @@ export function ProfileHeroCard({
               className="size-full object-cover"
             />
           ) : (
-            <span className="text-heading-3 font-semibold tracking-wider text-white select-none">
-              {getInitials(displayName)}
-            </span>
+            <img
+              src={fallbackPreset.src}
+              alt={displayName}
+              width={96}
+              height={96}
+              draggable={false}
+              className="size-full object-cover select-none"
+            />
           )}
         </div>
       </div>
 
-      {/* Camera Upload Trigger */}
+      {/* Avatar Picker Trigger & Hidden Upload Input */}
       <input
         ref={inputRef}
         type="file"
@@ -243,8 +253,10 @@ export function ProfileHeroCard({
       <button
         type="button"
         disabled={isUploadingAvatar}
-        onClick={() => inputRef.current?.click()}
-        aria-label="تغییر تصویر پروفایل"
+        onClick={() =>
+          onOpenAvatarPicker ? onOpenAvatarPicker() : inputRef.current?.click()
+        }
+        aria-label="انتخاب یا تغییر تصویر پروفایل"
         className="absolute start-[76px] top-[79px] z-20 flex size-[30px] cursor-pointer touch-manipulation items-center justify-center rounded-full border border-primary-20 bg-white text-primary-60 shadow-sm transition-[background-color,transform] hover:scale-105 hover:bg-primary-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-95 disabled:cursor-not-allowed disabled:opacity-75 sm:start-[96px] sm:top-[111px] sm:size-[34px] sm:border-[3px] sm:border-white sm:bg-primary-60 sm:text-white sm:hover:bg-primary-70"
       >
         {isUploadingAvatar ? (

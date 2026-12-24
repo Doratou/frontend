@@ -34,6 +34,7 @@ export function Component() {
   const isDestinationPicker = useMatch(SIGN_IN_DESTINATION_PATH) !== null;
   const isRedirectingAuthenticated =
     view !== 'change-password' &&
+    view !== 'setup-avatar' &&
     !isDestinationPicker &&
     authStatus === 'authenticated';
   const isLogin =
@@ -87,7 +88,12 @@ export function Component() {
       {isRedirectingAuthenticated ? (
         outlet
       ) : (
-        <main id="auth-content" className="auth-card">
+        <main
+          id="auth-content"
+          className={
+            view === 'setup-avatar' ? 'auth-card sm:max-w-[30rem]' : 'auth-card'
+          }
+        >
           <AuthTransition
             transitionKey={isLogin ? '/login' : location.pathname}
             animateHeight={!isLogin}

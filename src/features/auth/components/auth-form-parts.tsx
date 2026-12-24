@@ -16,12 +16,19 @@ const AUTH_METHOD_OPTIONS: readonly SegmentedOption<AuthMethod>[] = [
   {
     id: 'password',
     label: 'رمز عبور',
-    icon: <KeyRound aria-hidden="true" className="size-4 shrink-0" />,
+    icon: (
+      <KeyRound aria-hidden="true" className="size-3.5 shrink-0 sm:size-4" />
+    ),
   },
   {
     id: 'code',
     label: 'کد یکبار مصرف',
-    icon: <MessageSquareText aria-hidden="true" className="size-4 shrink-0" />,
+    icon: (
+      <MessageSquareText
+        aria-hidden="true"
+        className="size-3.5 shrink-0 sm:size-4"
+      />
+    ),
   },
 ];
 
@@ -44,11 +51,13 @@ export function AuthMethods({
       options={AUTH_METHOD_OPTIONS}
       value={active}
       onChange={handleMethodChange}
+      size="sm"
       tone="primary"
       equalGrid
       fullWidth
       disabled={disabled}
       ariaLabel="روش ورود"
+      className="rounded-md p-1 [&_button]:min-h-9 [&_button]:rounded-sm [&_button]:py-1.5 [&_button]:text-xs sm:[&_button]:min-h-10 sm:[&_button]:py-2 sm:[&_button]:text-button-sm [&_span[aria-hidden]]:rounded-sm"
     />
   );
 }

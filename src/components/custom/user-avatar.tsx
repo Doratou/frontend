@@ -8,6 +8,10 @@ import {
   resolveLightweightAvatarUrl,
   retainAvatarBlobUrl,
 } from '@/lib/avatar-cache';
+import {
+  getAvatarPresetById,
+  getDeterministicPresetForSeed,
+} from '@/lib/avatar-presets';
 import { cn } from '@/lib/utils';
 
 const AVATAR_PIXEL_SIZES = {
@@ -26,6 +30,9 @@ const AVATAR_SIZE_CLASSES: Record<keyof typeof AVATAR_PIXEL_SIZES, string> = {
 
 export interface UserAvatarProps {
   name: string;
+  /** Stable unique identifier (prefer user ID) used to pick the deterministic preset character. */
+  seed?: string | null;
+  avatarPresetId?: string | null;
   avatarUrl?: string | null;
   fallbackAvatarUrl?: string | null;
   size?: keyof typeof AVATAR_PIXEL_SIZES;
@@ -35,6 +42,8 @@ export interface UserAvatarProps {
 
 export const UserAvatar = memo(function UserAvatar({
   name,
+  seed,
+  avatarPresetId,
   avatarUrl,
   fallbackAvatarUrl,
   size = 'md',
@@ -50,7 +59,10 @@ export const UserAvatar = memo(function UserAvatar({
   } | null>(null);
 
   const trimmedName = name.trim();
-  const initial = Array.from(trimmedName)[0];
+  const effectiveSeed = seed?.trim() || trimmedName;
+  const fallbackPreset =
+    getAvatarPresetById(avatarPresetId) ??
+    (effectiveSeed ? getDeterministicPresetForSeed(effectiveSeed) : null);
   const px = AVATAR_PIXEL_SIZES[size];
   const activeCandidate =
     avatarUrl &&
@@ -136,10 +148,16 @@ export const UserAvatar = memo(function UserAvatar({
           }}
           className="size-full object-cover"
         />
-      ) : initial ? (
-        <span aria-hidden="true" className="leading-none">
-          {initial}
-        </span>
+      ) : fallbackPreset ? (
+        <img
+          src={fallbackPreset.src}
+          alt={trimmedName || fallbackPreset.label}
+          width={px}
+          height={px}
+          decoding="async"
+          draggable={false}
+          className="size-full bg-white object-cover select-none"
+        />
       ) : (
         <User
           aria-hidden="true"
