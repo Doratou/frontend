@@ -97,15 +97,20 @@ export function LotteryResultSummary({
   winner,
   label = 'نتیجه‌ی قرعه‌کشی',
   showSpinHint = false,
+  centered = false,
 }: {
   winner: LotteryWinner | null;
   label?: string;
   showSpinHint?: boolean;
+  centered?: boolean;
 }) {
   return (
     <div
       role="status"
-      className="mt-auto flex items-center gap-3.5 rounded-2xl bg-[#f3f7f8] p-3.5 sm:p-4"
+      className={cn(
+        'mt-auto flex items-center gap-3.5 rounded-2xl bg-[#f3f7f8] p-3.5 sm:p-4',
+        centered && 'justify-center gap-2.5 text-center',
+      )}
     >
       <span
         aria-hidden="true"
@@ -115,9 +120,14 @@ export function LotteryResultSummary({
       </span>
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className="text-[11px] font-medium text-neutral-60">{label}</span>
-        <span className="text-secondary-95 flex items-center gap-2 text-sm font-extrabold">
+        <span
+          className={cn(
+            'text-secondary-95 flex items-center gap-2 text-sm font-extrabold',
+            centered && 'justify-center',
+          )}
+        >
           {winner?.member && <OptionAvatar member={winner.member} size="xs" />}
-          <span className="truncate">
+          <span className={centered ? 'min-w-0 wrap-anywhere' : 'truncate'}>
             {winner ? winner.label : 'هنوز قرعه‌کشی انجام نشده است'}
           </span>
         </span>

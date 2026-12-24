@@ -51,6 +51,7 @@ export function DashboardLottery({
               latest && (
                 <LotteryResultSummary
                   label="برندهٔ آخرین قرعه‌کشی"
+                  centered
                   winner={latest.winner}
                 />
               )
@@ -75,6 +76,7 @@ export function DashboardLottery({
           <LotterySectionCard title={latest.title}>
             <LotteryResultSummary
               label="برندهٔ آخرین قرعه‌کشی"
+              centered
               winner={latest.winner}
             />
             {isActive && (
