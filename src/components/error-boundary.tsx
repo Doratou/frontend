@@ -22,7 +22,6 @@ export class ErrorBoundary extends Component<
           variant="500"
           title="مشکلی در نمایش صفحه پیش آمد"
           description="صفحه را دوباره بارگذاری کنید."
-          onRetry={() => window.location.reload()}
           fullScreen
         />
       );

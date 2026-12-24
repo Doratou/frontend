@@ -1,4 +1,5 @@
-import { useId, type ReactNode } from 'react';
+import { useId } from 'react';
+import { Link } from 'react-router';
 import {
   ArrowLeft,
   CalendarDays,
@@ -34,6 +35,8 @@ import code403 from '@/assets/errors/code-403.webp';
 import code404 from '@/assets/errors/code-404.webp';
 import code500 from '@/assets/errors/code-500.webp';
 import code503 from '@/assets/errors/code-503.webp';
+import inviteExpiredLabel from '@/assets/errors/label-invite-expired.webp';
+import networkLabel from '@/assets/errors/label-network.webp';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import './error-page.css';
@@ -41,215 +44,121 @@ import './error-page.css';
 export type ErrorPageVariant =
   '404' | '403' | '500' | 'network' | '503' | 'invite-expired';
 
-type SecondaryActionKind = 'back' | 'home';
-type PrimaryActionKind = 'home' | 'retry';
-
 interface ErrorPageConfig {
   image: string;
-  imageWidth: number;
-  imageHeight: number;
-  badge: string;
-  codeArt?: { src: string; height: number };
-  statusIcon?: LucideIcon;
+  imageHeight?: number;
+  label: string;
+  labelArt: { src: string; height: number };
   pattern: readonly LucideIcon[];
   title: string;
   description: string;
-  primaryLabel: string;
-  primaryKind: PrimaryActionKind;
-  defaultHomeHref: string;
-  secondaryLabel?: string;
-  secondaryKind?: SecondaryActionKind;
+  homeHref?: string;
+  homeLabel?: string;
+  retryLabel?: string;
+  secondaryAction?: 'back' | 'home';
 }
 
 const ERROR_PAGE_CONFIG: Record<ErrorPageVariant, ErrorPageConfig> = {
   '404': {
     image: error404Img,
-    imageWidth: 800,
-    imageHeight: 800,
-    badge: 'خطای ۴۰۴',
-    codeArt: { src: code404, height: 307 },
+    label: 'خطای ۴۰۴',
+    labelArt: { src: code404, height: 307 },
     pattern: [MapPin, Compass, CalendarDays, Signpost],
     title: 'مسیر این دورهمی پیدا نشد',
     description:
       'این آدرس روی نقشهٔ دوراتو نیست. از خانه می‌توانید دوباره به اکیپ‌ها و برنامه‌هایتان برسید.',
-    primaryLabel: 'بازگشت به خانه',
-    primaryKind: 'home',
-    defaultHomeHref: '/',
-    secondaryLabel: 'صفحهٔ قبل',
-    secondaryKind: 'back',
+    secondaryAction: 'back',
   },
   '403': {
     image: error403Img,
-    imageWidth: 800,
     imageHeight: 600,
-    badge: 'خطای ۴۰۳',
-    codeArt: { src: code403, height: 296 },
+    label: 'خطای ۴۰۳',
+    labelArt: { src: code403, height: 296 },
     pattern: [LockKeyhole, UsersRound, KeyRound, MapPin],
     title: 'این بخش برای اعضای اکیپ است',
     description:
       'اگر قرار است در این برنامه همراهشان باشید، از مدیر اکیپ بخواهید دسترسی شما را بررسی کند.',
-    primaryLabel: 'بازگشت به اکیپ‌ها',
-    primaryKind: 'home',
-    defaultHomeHref: '/home/groups',
-    secondaryLabel: 'صفحهٔ قبل',
-    secondaryKind: 'back',
+    homeHref: '/home/groups',
+    homeLabel: 'بازگشت به اکیپ‌ها',
+    secondaryAction: 'back',
   },
   '500': {
     image: error500Img,
-    imageWidth: 800,
-    imageHeight: 800,
-    badge: 'خطای ۵۰۰',
-    codeArt: { src: code500, height: 287 },
+    label: 'خطای ۵۰۰',
+    labelArt: { src: code500, height: 287 },
     pattern: [Wrench, Settings, CircleAlert, Compass],
     title: 'دوراتو به یک دست‌انداز خورد',
     description:
       'مشکلی در دوراتو پیش آمد و این صفحه باز نشد. کمی بعد دوباره تلاش کنید.',
-    primaryLabel: 'تلاش دوباره',
-    primaryKind: 'retry',
-    defaultHomeHref: '/',
-    secondaryLabel: 'خانه',
-    secondaryKind: 'home',
+    retryLabel: 'تلاش دوباره',
+    secondaryAction: 'home',
   },
   network: {
     image: errorNetworkImg,
-    imageWidth: 800,
-    imageHeight: 800,
-    badge: 'خطای شبکه',
-    statusIcon: WifiOff,
+    label: 'خطای شبکه',
+    labelArt: { src: networkLabel, height: 144 },
     pattern: [WifiOff, RadioTower, Smartphone, MapPin],
     title: 'ارتباط با دوراتو قطع شد',
     description:
       'اینترنت را بررسی کنید. وقتی دوباره وصل شدید، همین صفحه را بارگذاری کنید.',
-    primaryLabel: 'تلاش دوباره',
-    primaryKind: 'retry',
-    defaultHomeHref: '/',
-    secondaryLabel: 'صفحهٔ قبل',
-    secondaryKind: 'back',
+    retryLabel: 'تلاش دوباره',
+    secondaryAction: 'back',
   },
   '503': {
     image: error503Img,
-    imageWidth: 800,
-    imageHeight: 800,
-    badge: 'خطای ۵۰۳',
-    codeArt: { src: code503, height: 279 },
+    label: 'خطای ۵۰۳',
+    labelArt: { src: code503, height: 279 },
     pattern: [HardHat, Construction, CalendarDays, Wrench],
     title: 'دوراتو موقتاً از دسترس خارج است',
     description: 'این صفحه فعلاً باز نمی‌شود. چند دقیقهٔ دیگر دوباره سر بزنید.',
-    primaryLabel: 'بارگذاری دوباره',
-    primaryKind: 'retry',
-    defaultHomeHref: '/',
-    secondaryLabel: 'خانه',
-    secondaryKind: 'home',
+    retryLabel: 'بارگذاری دوباره',
+    secondaryAction: 'home',
   },
   'invite-expired': {
     image: errorInviteExpiredImg,
-    imageWidth: 800,
-    imageHeight: 800,
-    badge: 'دعوت منقضی',
-    statusIcon: Link2Off,
+    label: 'دعوت منقضی',
+    labelArt: { src: inviteExpiredLabel, height: 144 },
     pattern: [Mail, Link2Off, Hourglass, CalendarDays],
     title: 'مهلت این دعوت تمام شده',
     description:
       'از کسی که شما را دعوت کرده بخواهید لینک تازه‌ای بفرستد تا بتوانید به اکیپ بپیوندید.',
-    primaryLabel: 'بازگشت به خانه',
-    primaryKind: 'home',
-    defaultHomeHref: '/',
   },
 };
 
-export interface ErrorPageProps {
+interface ErrorPageProps {
   variant: ErrorPageVariant;
-  badge?: string;
   title?: string;
   description?: string;
-  referenceCode?: string;
-  homeHref?: string;
-  onRetry?: () => void;
-  onBack?: () => void;
-  primaryAction?: ReactNode;
-  secondaryAction?: ReactNode;
+  clientNavigation?: boolean;
   fullScreen?: boolean;
   className?: string;
 }
 
-function handleDefaultBack(fallbackHref: string) {
-  if (typeof window !== 'undefined' && window.history.length > 1) {
+function goBack(fallbackHref: string) {
+  if (window.history.length > 1) {
     window.history.back();
     return;
   }
   window.location.assign(fallbackHref);
 }
 
+function reloadPage() {
+  window.location.reload();
+}
+
 export function ErrorPage({
   variant,
-  badge,
   title,
   description,
-  referenceCode,
-  homeHref,
-  onRetry,
-  onBack,
-  primaryAction,
-  secondaryAction,
+  clientNavigation = false,
   fullScreen = false,
   className,
 }: ErrorPageProps) {
   const config = ERROR_PAGE_CONFIG[variant];
-  const resolvedHomeHref = homeHref ?? config.defaultHomeHref;
-  const resolvedTitle = title ?? config.title;
-  const resolvedDescription = description ?? config.description;
-  const resolvedBadge = badge ?? config.badge;
+  const { homeHref = '/', homeLabel = 'بازگشت به خانه' } = config;
   const titleId = useId();
-  const StatusIcon = config.statusIcon;
-
-  const defaultPrimary =
-    config.primaryKind === 'retry' ? (
-      <Button
-        size="lg"
-        radius="lg"
-        startIcon={<RefreshCw aria-hidden="true" />}
-        onClick={onRetry ?? (() => window.location.reload())}
-      >
-        {config.primaryLabel}
-      </Button>
-    ) : (
-      <Button
-        asChild
-        size="lg"
-        radius="lg"
-        startIcon={<Compass aria-hidden="true" />}
-      >
-        <a href={resolvedHomeHref}>{config.primaryLabel}</a>
-      </Button>
-    );
-
-  const defaultSecondary =
-    config.secondaryKind === 'back' && config.secondaryLabel ? (
-      <Button
-        variant="outline"
-        size="lg"
-        radius="lg"
-        endIcon={<ArrowLeft aria-hidden="true" />}
-        onClick={onBack ?? (() => handleDefaultBack(resolvedHomeHref))}
-      >
-        {config.secondaryLabel}
-      </Button>
-    ) : config.secondaryKind === 'home' && config.secondaryLabel ? (
-      <Button
-        asChild
-        variant="outline"
-        size="lg"
-        radius="lg"
-        startIcon={<Home aria-hidden="true" />}
-      >
-        <a href={resolvedHomeHref}>{config.secondaryLabel}</a>
-      </Button>
-    ) : null;
-
+  const isTextLabel = variant === 'network' || variant === 'invite-expired';
   const Content = fullScreen ? 'main' : 'section';
-  const resolvedPrimary = primaryAction ?? defaultPrimary;
-  const resolvedSecondary =
-    secondaryAction === undefined ? defaultSecondary : secondaryAction;
 
   return (
     <div
@@ -293,55 +202,82 @@ export function ErrorPage({
           <img
             src={config.image}
             alt=""
-            width={config.imageWidth}
-            height={config.imageHeight}
+            width={800}
+            height={config.imageHeight ?? 800}
             decoding="async"
             draggable={false}
             className="h-auto max-h-[min(31svh,19rem)] w-full object-contain select-none md:max-h-[min(62svh,36rem)]"
           />
         </div>
         <div className="mx-auto w-full max-w-[38rem] md:mx-0">
-          {config.codeArt && badge === undefined ? (
-            <img
-              src={config.codeArt.src}
-              alt={resolvedBadge}
-              width={640}
-              height={config.codeArt.height}
-              draggable={false}
-              className="mx-auto h-auto w-37 select-none sm:w-43 md:mx-0 lg:w-55"
-            />
-          ) : (
-            <span className="error-page-status inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-bold">
-              {StatusIcon && <StatusIcon size={17} aria-hidden="true" />}
-              {resolvedBadge}
-            </span>
-          )}
+          <img
+            src={config.labelArt.src}
+            alt={config.label}
+            width={640}
+            height={config.labelArt.height}
+            draggable={false}
+            className={cn(
+              'mx-auto h-auto max-w-full select-none md:mx-0',
+              isTextLabel ? 'w-56 sm:w-64 lg:w-76' : 'w-37 sm:w-43 lg:w-55',
+            )}
+          />
 
           <h1
             id={titleId}
             className="mt-4 text-[clamp(1.5rem,3.35vw,3rem)] leading-[1.45] font-extrabold"
           >
-            {resolvedTitle}
+            {title ?? config.title}
           </h1>
           <p className="error-page-description mx-auto mt-3 max-w-[35rem] text-[clamp(0.9375rem,1.45vw,1.2rem)] leading-[1.95] md:mx-0">
-            {resolvedDescription}
+            {description ?? config.description}
           </p>
 
-          {referenceCode && (
-            <p className="error-page-description mt-3 text-caption">
-              کد پیگیری:{' '}
-              <bdi dir="ltr" className="font-medium">
-                {referenceCode}
-              </bdi>
-            </p>
-          )}
-
-          {(resolvedPrimary || resolvedSecondary) && (
-            <div className="error-page-actions mt-6 flex flex-wrap items-center justify-center gap-2.5 md:justify-start lg:mt-8">
-              {resolvedPrimary}
-              {resolvedSecondary}
-            </div>
-          )}
+          <div className="error-page-actions mt-6 flex flex-wrap items-center justify-center gap-2.5 md:justify-start lg:mt-8">
+            {config.retryLabel ? (
+              <Button
+                size="lg"
+                radius="lg"
+                startIcon={<RefreshCw aria-hidden="true" />}
+                onClick={reloadPage}
+              >
+                {config.retryLabel}
+              </Button>
+            ) : (
+              <Button
+                asChild
+                size="lg"
+                radius="lg"
+                startIcon={<Compass aria-hidden="true" />}
+              >
+                {clientNavigation ? (
+                  <Link to={homeHref}>{homeLabel}</Link>
+                ) : (
+                  <a href={homeHref}>{homeLabel}</a>
+                )}
+              </Button>
+            )}
+            {config.secondaryAction === 'back' ? (
+              <Button
+                variant="outline"
+                size="lg"
+                radius="lg"
+                endIcon={<ArrowLeft aria-hidden="true" />}
+                onClick={() => goBack(homeHref)}
+              >
+                صفحهٔ قبل
+              </Button>
+            ) : config.secondaryAction === 'home' ? (
+              <Button
+                asChild
+                variant="outline"
+                size="lg"
+                radius="lg"
+                startIcon={<Home aria-hidden="true" />}
+              >
+                <a href={homeHref}>خانه</a>
+              </Button>
+            ) : null}
+          </div>
         </div>
       </Content>
     </div>

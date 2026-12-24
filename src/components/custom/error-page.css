@@ -197,11 +197,6 @@
   color: color-mix(in srgb, var(--error-ink) 82%, var(--error-paper));
 }
 
-.error-page-status {
-  background: var(--error-wash);
-  color: var(--error-accent);
-}
-
 .error-page-actions [data-slot='button'] {
   min-height: 2.875rem;
   padding-inline: 1rem;

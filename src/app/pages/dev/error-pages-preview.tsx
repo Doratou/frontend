@@ -38,7 +38,6 @@ export function Component() {
         variant={variant}
         fullScreen
         className="min-h-[calc(100svh-3.75rem)]"
-        referenceCode={variant === '500' ? 'ERR-500-4F2A' : undefined}
       />
     </div>
   );
