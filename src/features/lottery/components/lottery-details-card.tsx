@@ -6,7 +6,11 @@ import { getOptionChance } from '@/features/lottery/utils';
 import { ModeBadge } from '@/features/lottery/components/lottery-badges';
 import { LotterySectionCard } from '@/features/lottery/components/lottery-section-card';
 import { OptionAvatar } from '@/features/lottery/components/option-avatar';
-import type { Lottery, LotteryOption } from '@/features/lottery/types';
+import type {
+  Lottery,
+  LotteryOption,
+  LotteryWinner,
+} from '@/features/lottery/types';
 
 interface LotteryDetailsCardProps {
   lottery: Lottery;
@@ -84,35 +88,45 @@ export function LotteryDetailsCard({
         })}
       </ul>
 
-      <div
-        role="status"
-        className="mt-auto flex items-center gap-3.5 rounded-2xl bg-[#f3f7f8] p-3.5 sm:p-4"
-      >
-        <span
-          aria-hidden="true"
-          className="grid size-11 shrink-0 place-items-center rounded-xl border border-secondary-20/70 bg-secondary-10/80 text-secondary-70"
-        >
-          <Trophy className="size-5" />
-        </span>
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="text-[11px] font-medium text-neutral-60">
-            نتیجه‌ی قرعه‌کشی
-          </span>
-          <span className="text-secondary-95 flex items-center gap-2 text-sm font-extrabold">
-            {winner?.member && (
-              <OptionAvatar member={winner.member} size="xs" />
-            )}
-            <span className="truncate">
-              {winner ? winner.label : 'هنوز قرعه‌کشی انجام نشده است'}
-            </span>
-          </span>
-          {!winner && (
-            <span className="text-[11px] text-neutral-60">
-              برای شروع، روی دکمه‌ی «بچرخون!» ضربه بزنید
-            </span>
-          )}
-        </div>
-      </div>
+      <LotteryResultSummary winner={winner} showSpinHint />
     </LotterySectionCard>
+  );
+}
+
+export function LotteryResultSummary({
+  winner,
+  label = 'نتیجه‌ی قرعه‌کشی',
+  showSpinHint = false,
+}: {
+  winner: LotteryWinner | null;
+  label?: string;
+  showSpinHint?: boolean;
+}) {
+  return (
+    <div
+      role="status"
+      className="mt-auto flex items-center gap-3.5 rounded-2xl bg-[#f3f7f8] p-3.5 sm:p-4"
+    >
+      <span
+        aria-hidden="true"
+        className="grid size-11 shrink-0 place-items-center rounded-xl border border-secondary-20/70 bg-secondary-10/80 text-secondary-70"
+      >
+        <Trophy className="size-5" />
+      </span>
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <span className="text-[11px] font-medium text-neutral-60">{label}</span>
+        <span className="text-secondary-95 flex items-center gap-2 text-sm font-extrabold">
+          {winner?.member && <OptionAvatar member={winner.member} size="xs" />}
+          <span className="truncate">
+            {winner ? winner.label : 'هنوز قرعه‌کشی انجام نشده است'}
+          </span>
+        </span>
+        {!winner && showSpinHint && (
+          <span className="text-[11px] text-neutral-60">
+            برای شروع، روی دکمه‌ی «بچرخون!» ضربه بزنید
+          </span>
+        )}
+      </div>
+    </div>
   );
 }

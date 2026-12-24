@@ -14,8 +14,8 @@ interface ChecklistItemRowProps {
   item: ChecklistItem;
   viewerMemberId: string;
   showCreator: boolean;
-  canDelete: boolean;
-  onDelete: (itemId: string) => void;
+  canDelete?: boolean;
+  onDelete?: (itemId: string) => void;
 }
 
 const checkboxClassName =
@@ -136,7 +136,7 @@ export function ChecklistItemRow({
         <ChecklistAssigneeChip assignee={item.assignee} isMine={isMine} />
       )}
 
-      {canDelete && (
+      {canDelete && onDelete && (
         <DeleteIconButton
           aria-label={`حذف «${item.title}»`}
           onClick={() => onDelete(item.id)}

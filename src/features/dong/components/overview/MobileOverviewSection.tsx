@@ -6,7 +6,6 @@ import {
   BarChart3,
   ChevronDown,
   FileText,
-  Tag,
 } from 'lucide-react';
 import { UserAvatar } from '@/components/custom/user-avatar';
 import { formatNumber, toPersianDigits } from '@/utils/format';
@@ -23,6 +22,7 @@ import {
   MobileOverviewFullscreen,
   type MobileFullscreenSection,
 } from './MobileOverviewFullscreen';
+import { RecentExpensesCard } from './RecentExpensesCard';
 
 interface MobileOverviewSectionProps {
   groupName: string;
@@ -498,63 +498,12 @@ export const MobileOverviewSection: React.FC<MobileOverviewSectionProps> = ({
         </section>
       )}
 
-      {/* Recent Expenses */}
-      <section
-        aria-label="آخرین هزینه‌ها"
-        className="rounded-2xl border border-neutral-20/80 bg-card p-3.5"
-      >
-        <div className="mb-2.5 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <div className="flex size-7 items-center justify-center rounded-lg bg-secondary-10 text-secondary-70">
-              <Tag className="size-3.5" />
-            </div>
-            <h2 className="text-sm font-bold text-primary-80">
-              آخرین هزینه‌ها
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={onViewAllExpenses}
-            className="min-h-11 cursor-pointer rounded-lg px-2 text-xs font-bold text-secondary-80 focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            مشاهده همه
-          </button>
-        </div>
-
-        {recentExpenses.length === 0 ? (
-          <div className="py-6 text-center text-caption text-neutral-60">
-            هنوز هزینه‌ای ثبت نشده است.
-          </div>
-        ) : (
-          <div className="divide-y divide-neutral-20/70">
-            {recentExpenses.slice(0, 4).map((expense) => (
-              <button
-                key={expense.id}
-                type="button"
-                onClick={() => onOpenExpenseDetails(expense)}
-                className="flex min-h-14 w-full cursor-pointer items-center justify-between gap-2.5 rounded-lg py-2.5 text-start transition-colors focus-visible:outline-2 focus-visible:outline-ring active:bg-secondary-10/30"
-              >
-                <div className="min-w-0 flex-1">
-                  <span className="block truncate text-caption font-bold text-primary-80">
-                    {expense.title}
-                  </span>
-                  <span className="mt-0.5 block truncate text-[11px] text-neutral-60">
-                    {expense.payer.name} • {toPersianDigits(expense.date)}
-                  </span>
-                </div>
-                <div className="shrink-0 text-end">
-                  <span className="block text-xs font-extrabold text-primary-80 tabular-nums">
-                    {formatNumber(expense.amount)} ت
-                  </span>
-                  <span className="mt-0.5 block text-[11px] font-semibold text-secondary-80 tabular-nums">
-                    سهم من: {formatNumber(expense.myShare)}
-                  </span>
-                </div>
-              </button>
-            ))}
-          </div>
-        )}
-      </section>
+      <RecentExpensesCard
+        mobile
+        expenses={recentExpenses}
+        onViewAll={onViewAllExpenses}
+        onOpenExpense={onOpenExpenseDetails}
+      />
     </div>
   );
 };
