@@ -82,6 +82,8 @@ export function AdminGroupsTable({
   onPageChange,
   onEnterGroup,
 }: AdminGroupsTableProps) {
+  'use memo';
+
   const missingAvatarIds = useMemo(
     () =>
       groups.map((group) =>
@@ -143,6 +145,8 @@ function EnterGroupButton({ onClick }: { onClick: () => void }) {
 }
 
 function MobileGroupCards({ groups, onEnterGroup }: GroupRowsProps) {
+  'use memo';
+
   return (
     <div className="flex flex-col gap-2.5 md:hidden">
       {groups.map((group) => (
@@ -228,6 +232,8 @@ function MobileGroupCards({ groups, onEnterGroup }: GroupRowsProps) {
 }
 
 function DesktopGroupRows({ groups, onEnterGroup }: GroupRowsProps) {
+  'use memo';
+
   return (
     <div className="hidden overflow-hidden rounded-2xl border border-primary-20/75 bg-white md:block">
       <div className="overflow-x-auto">

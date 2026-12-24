@@ -118,6 +118,8 @@ export const MobileExpenseWizard: React.FC<MobileExpenseWizardProps> = ({
   onRemoveExistingAttachment,
   onNextStep,
 }) => {
+  'use memo';
+
   return (
     <div className="flex flex-col gap-4 sm:hidden">
       {/* Step Indicator */}

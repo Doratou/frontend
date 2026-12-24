@@ -57,6 +57,8 @@ function GallerySkeleton() {
 }
 
 export function GalleryView() {
+  'use memo';
+
   const groupId = useGroupId();
   const admin = useGroupAdminMode();
   const canModerate = useContext(GroupAdminModeration);

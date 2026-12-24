@@ -123,6 +123,8 @@ export const DongRegisterExpenseView: React.FC<
   onUpdateExpense,
   onSubmitSuccess,
 }) => {
+  'use memo';
+
   const isEditMode = Boolean(initialExpense);
   const initialExpenseDate = resolveInitialExpenseDate(
     initialExpense?.occurredAt,
@@ -395,20 +397,7 @@ export const DongRegisterExpenseView: React.FC<
     return true;
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (submittingRef.current) return;
-    if (!isDesktop && mobileStep < 3) {
-      handleNextMobileStep();
-      return;
-    }
-    setHasAttemptedSubmit(true);
-    if (!validateBasicStep() || !validateSplitStep()) {
-      return;
-    }
-
-    submittingRef.current = true;
-    setIsSubmitting(true);
+  const saveExpense = async () => {
     const newlyUploadedIds: number[] = [];
     try {
       const attachmentIds: number[] = existingAttachments.map((a) => a.id);
@@ -471,10 +460,27 @@ export const DongRegisterExpenseView: React.FC<
             : 'ثبت هزینه انجام نشد.',
         }),
       );
-    } finally {
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (submittingRef.current) return;
+    if (!isDesktop && mobileStep < 3) {
+      handleNextMobileStep();
+      return;
+    }
+    setHasAttemptedSubmit(true);
+    if (!validateBasicStep() || !validateSplitStep()) {
+      return;
+    }
+
+    submittingRef.current = true;
+    setIsSubmitting(true);
+    await saveExpense().finally(() => {
       submittingRef.current = false;
       setIsSubmitting(false);
-    }
+    });
   };
 
   const handleAddFiles = (fileList: FileList | null) => {

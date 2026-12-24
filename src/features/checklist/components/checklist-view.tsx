@@ -57,6 +57,8 @@ function ChecklistSkeleton() {
 }
 
 export function ChecklistView() {
+  'use memo';
+
   const groupId = useGroupId();
   const admin = useGroupAdminMode();
   const canModerate = useContext(GroupAdminModeration);

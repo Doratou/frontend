@@ -45,6 +45,8 @@ export function NotificationList({
   onLoadMore,
   onRetry,
 }: NotificationListProps) {
+  'use memo';
+
   let computedUnread = 0;
   for (const item of items) {
     if (item.unread) computedUnread += 1;

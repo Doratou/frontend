@@ -40,6 +40,8 @@ const ASSISTANT_TABS: readonly SegmentedOption<AssistantTab>[] = [
 ];
 
 export function AssistantView() {
+  'use memo';
+
   const groupId = useGroupId();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();

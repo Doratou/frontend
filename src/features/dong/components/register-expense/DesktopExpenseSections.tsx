@@ -116,6 +116,8 @@ export const DesktopExpenseSections: React.FC<DesktopExpenseSectionsProps> = ({
   onRemoveExistingAttachment,
   onRequestBack,
 }) => {
+  'use memo';
+
   const allSelected =
     members.length > 0 && selectedMemberIds.length === members.length;
 

@@ -27,6 +27,8 @@ import { useAuthStore } from '@/stores/auth-store';
 import { formatNumber } from '@/utils/format';
 
 export function Component() {
+  'use memo';
+
   const queryClient = useQueryClient();
   const location = useLocation();
   const navigate = useNavigate();

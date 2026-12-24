@@ -17,6 +17,8 @@ export function GroupDashboardOverview({
   viewerUserId: string;
   isActive: boolean;
 }) {
+  'use memo';
+
   const checklist = useChecklist(groupId, viewerUserId);
   const polls = usePolls(groupId);
 

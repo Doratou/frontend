@@ -27,6 +27,8 @@ export function NotificationsPageView({
   isTelegramStatusLoading?: boolean;
   onConnectTelegram?: () => void;
 } = {}) {
+  'use memo';
+
   const { groupId: paramGroupId } = useParams<{ groupId?: string }>();
   const groupId = propGroupId ?? paramGroupId;
   const [searchParams, setSearchParams] = useSearchParams();

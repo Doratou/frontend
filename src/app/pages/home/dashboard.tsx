@@ -55,6 +55,8 @@ function readTelegramBannerDismissed(): boolean {
 }
 
 export function Component() {
+  'use memo';
+
   const navigate = useNavigate();
   const authUser = useAuthStore((state) => state.user);
   const accessToken = useAuthStore(

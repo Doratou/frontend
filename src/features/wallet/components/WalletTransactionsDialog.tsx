@@ -147,6 +147,8 @@ export function WalletTransactionsDialog({
   open,
   onOpenChange,
 }: WalletTransactionsDialogProps) {
+  'use memo';
+
   const [filter, setFilter] = useState<WalletTransactionFilter>('all');
   const apiType = mapFilterToApiType(filter);
 

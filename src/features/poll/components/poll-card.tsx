@@ -11,6 +11,8 @@ import { PollVisibilityBadge } from './poll-visibility-badge';
 import type { Poll } from '@/features/poll/types';
 
 export function PollCard({ poll }: { poll: Poll }) {
+  'use memo';
+
   const groupId = useGroupId();
   const titleId = useId();
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);

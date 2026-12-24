@@ -29,6 +29,8 @@ export function CreateMembersPicker({
   onToggle,
   onToggleAll,
 }: CreateMembersPickerProps) {
+  'use memo';
+
   const [query, setQuery] = useState('');
   const [isOpen, setIsOpen] = useState(false);
 

@@ -196,6 +196,8 @@ export function PollDetailsView({
   headerRef,
   dragHandlers,
 }: PollDetailsViewProps) {
+  'use memo';
+
   const questionId = useId();
   const groupId = useGroupId();
   const admin = useGroupAdminMode();

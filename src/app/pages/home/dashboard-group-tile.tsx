@@ -20,6 +20,8 @@ export function ResolvedDashboardGroupTile({
   group: GroupItem;
   onOpen: (group: GroupItem) => void;
 }) {
+  'use memo';
+
   const { src: photoSrc } = useGroupCoverPhoto(
     group.photoSrc,
     group.coverAttachmentId,

@@ -61,6 +61,8 @@ function PollListSkeleton() {
 }
 
 export function PollListView() {
+  'use memo';
+
   const groupId = useGroupId();
   const admin = useGroupAdminMode();
   const [isCreateOpen, setIsCreateOpen] = useState(false);

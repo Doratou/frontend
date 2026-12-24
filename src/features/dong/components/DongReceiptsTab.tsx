@@ -58,6 +58,8 @@ export function DongReceiptsTab({
   onRejectReceipt,
   onDeleteReceipt,
 }: DongReceiptsTabProps) {
+  'use memo';
+
   const [mobileDirection, setMobileDirection] = useState<'received' | 'sent'>(
     'received',
   );

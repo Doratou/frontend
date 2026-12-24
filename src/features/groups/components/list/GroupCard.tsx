@@ -40,6 +40,8 @@ export function GroupCard({
   onCreateSimilar,
   onPrepareEnterGroup,
 }: GroupCardProps) {
+  'use memo';
+
   const isArchived = group.status === 'ARCHIVED';
   const isSettling = group.status === 'SETTLING';
   const isPremium = group.plan === 'PREMIUM';
