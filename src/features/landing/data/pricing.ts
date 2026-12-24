@@ -1,33 +1,45 @@
-import { CalendarDays, ImageIcon, Users } from 'lucide-react';
-import type { FeatureCard, Plan } from './types';
+import {
+  Bell,
+  Bot,
+  CalendarDays,
+  ImageIcon,
+  Megaphone,
+  Users,
+  Wrench,
+} from 'lucide-react';
+import type { FeatureCard, Plan, PlanRow } from './types';
 
 export const plans: readonly Plan[] = [
-  {
-    id: 'standard',
-    name: 'اکیپ عادی',
-    price: 'رایگان',
-    caption: 'برای شروع و همه‌ی برنامه‌ها',
-    rows: [
-      { label: 'ابزارهای اصلی', value: true },
-      { label: 'فضای تصاویر', value: '۱۰۰ مگابایت' },
-      { label: 'تبلیغات', value: 'غیرمزاحم' },
-      { label: 'اعلان‌های تلگرام', value: 'فقط دنگ' },
-      { label: 'همیار هوشمند', value: false },
-    ],
-  },
+  { id: 'standard', name: 'اکیپ عادی', price: 'رایگان' },
   {
     id: 'premium',
     name: 'اکیپ پرمیوم',
     price: 'هزینه‌ی متغیر',
-    caption: 'بر اساس اعضا، حافظه و روزهای اکیپ شما',
-    rows: [
-      { label: 'ابزارهای اصلی', value: true },
-      { label: 'فضای تصاویر', value: 'متناسب با نیاز' },
-      { label: 'تبلیغات', value: 'بدون تبلیغ' },
-      { label: 'اعلان‌های تلگرام', value: 'دنگ + سامانه' },
-      { label: 'همیار هوشمند', value: true },
-    ],
+    caption: 'بر اساس اعضا، حافظه و روزهای اکیپ',
   },
+];
+
+export const planRows: readonly PlanRow[] = [
+  { icon: Wrench, label: 'ابزارهای اصلی', standard: true, premium: true },
+  {
+    icon: ImageIcon,
+    label: 'فضای تصاویر',
+    standard: '۱۰۰ مگابایت',
+    premium: 'متناسب با نیاز',
+  },
+  {
+    icon: Megaphone,
+    label: 'تبلیغات',
+    standard: 'غیرمزاحم',
+    premium: 'بدون تبلیغ',
+  },
+  {
+    icon: Bell,
+    label: 'اعلان‌های تلگرام',
+    standard: 'فقط دنگ',
+    premium: 'دنگ + سامانه',
+  },
+  { icon: Bot, label: 'همیار هوشمند', standard: false, premium: true },
 ];
 
 export const pricingFactors: readonly FeatureCard[] = [
