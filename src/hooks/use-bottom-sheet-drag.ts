@@ -263,6 +263,7 @@ export function useBottomSheetDrag({
 
   const onPointerDown = useCallback(
     (event: ReactPointerEvent<HTMLElement>) => {
+      if (!event.isPrimary) return;
       if (event.button !== 0 && event.pointerType === 'mouse') return;
       if (!isMobileViewport()) return;
       const target = event.target as HTMLElement | null;
@@ -271,6 +272,9 @@ export function useBottomSheetDrag({
       ) {
         return;
       }
+
+      // Avoid moving focus from the form to the dialog during a mouse drag.
+      if (event.pointerType === 'mouse') event.preventDefault();
 
       // Clean up any stale gesture before starting a new one.
       detachWindowListeners();
@@ -416,12 +420,30 @@ export function useBottomSheetDrag({
         }
       };
 
+      const handleTouchMove = (touchEvent: TouchEvent) => {
+        // Once the sheet is dragging, prevent the browser from also treating
+        // that gesture as scrolling and consuming the next tap.
+        if (
+          didDragRef.current &&
+          touchEvent.touches.length === 1 &&
+          touchEvent.cancelable
+        ) {
+          touchEvent.preventDefault();
+        }
+      };
+
       window.addEventListener('pointermove', handleMove, { passive: true });
+      if (event.pointerType === 'touch') {
+        window.addEventListener('touchmove', handleTouchMove, {
+          passive: false,
+        });
+      }
       window.addEventListener('pointerup', handleEnd);
       window.addEventListener('pointercancel', handleEnd);
       window.addEventListener('blur', handleCancel);
       cleanupListenersRef.current = () => {
         window.removeEventListener('pointermove', handleMove);
+        window.removeEventListener('touchmove', handleTouchMove);
         window.removeEventListener('pointerup', handleEnd);
         window.removeEventListener('pointercancel', handleEnd);
         window.removeEventListener('blur', handleCancel);

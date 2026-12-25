@@ -103,14 +103,14 @@ export function GalleryFormDialog({
             <Button
               type="button"
               variant="outline"
-              tone="secondary"
+              tone={null}
               size="icon-md"
               radius="md"
               aria-label="بستن"
               disabled={isSubmitting}
               onPointerDown={(event) => event.stopPropagation()}
               onClick={() => handleOpenChange(false)}
-              className="relative z-10 size-10 shrink-0 touch-manipulation rounded-lg border-secondary-20 bg-secondary-10/40 text-secondary-70 after:absolute after:-inset-2 after:content-[''] hover:border-secondary-30 hover:bg-secondary-10 hover:text-secondary-80 focus-visible:outline-secondary-60"
+              className="relative z-10 size-10 shrink-0 touch-manipulation rounded-lg border-neutral-20 bg-white text-neutral-70 after:absolute after:-inset-2 after:content-[''] hover:bg-neutral-10 active:bg-neutral-20 focus-visible:outline-neutral-60"
             >
               <X className="size-5" />
             </Button>

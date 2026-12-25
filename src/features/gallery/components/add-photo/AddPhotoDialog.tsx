@@ -129,12 +129,13 @@ export function AddPhotoDialog({
           <Button
             type="button"
             variant="outline"
+            tone={null}
             size="icon-md"
             radius="md"
             aria-label="بستن"
             disabled={isPublishing}
             onClick={() => handleClose(false)}
-            className="size-9 shrink-0 rounded-xl border-border bg-card text-foreground"
+            className="size-9 shrink-0 rounded-xl border-neutral-20 bg-white text-neutral-70 hover:bg-neutral-10 active:bg-neutral-20"
           >
             <X className="size-4.5" />
           </Button>

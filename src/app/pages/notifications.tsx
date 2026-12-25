@@ -1,25 +1,20 @@
-import { useState } from 'react';
+import { NotificationSettingsPanel } from '@/app/components/NotificationSettingsPanel';
 import { NotificationsPageView } from '@/features/notifications/components/NotificationsPageView';
-import { TelegramLinkDialog } from '@/features/telegram/components/TelegramLinkDialog';
-import { useTelegramStatusQuery } from '@/features/telegram/hooks/use-telegram';
+import { useOpenNotificationSettings } from '@/features/notifications/hooks/use-open-notification-settings';
 
 export function Component() {
-  const [telegramLinkOpen, setTelegramLinkOpen] = useState(false);
-  const telegramStatusQuery = useTelegramStatusQuery();
-
+  const settings = useOpenNotificationSettings('settings');
   return (
     <>
       <NotificationsPageView
-        isTelegramConnected={telegramStatusQuery.data?.linked}
-        isTelegramStatusLoading={
-          telegramStatusQuery.isLoading && !telegramStatusQuery.data
-        }
-        onConnectTelegram={() => setTelegramLinkOpen(true)}
+        isDesktop={settings.isDesktop}
+        onOpenSettings={settings.openSettings}
       />
-
-      <TelegramLinkDialog
-        open={telegramLinkOpen}
-        onOpenChange={setTelegramLinkOpen}
+      <NotificationSettingsPanel
+        dialog={{
+          open: settings.dialogOpen,
+          onOpenChange: settings.setDialogOpen,
+        }}
       />
     </>
   );

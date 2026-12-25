@@ -57,7 +57,7 @@ export const DongModalHeader: React.FC<DongModalHeaderProps> = ({
         onPointerDown={(event) => event.stopPropagation()}
         onClick={onClose}
         aria-label="بستن"
-        className="relative z-10 flex size-10 shrink-0 cursor-pointer touch-manipulation items-center justify-center rounded-full border border-neutral-20 bg-background text-neutral-60 transition-colors after:absolute after:-inset-2 after:content-[''] hover:border-danger-30 hover:bg-danger-10 hover:text-danger-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-60 active:scale-95"
+        className="relative z-10 flex size-10 shrink-0 cursor-pointer touch-manipulation items-center justify-center rounded-xl border border-neutral-20 bg-white text-neutral-70 transition-colors after:absolute after:-inset-2 after:content-[''] hover:bg-neutral-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-60 active:scale-95 active:bg-neutral-20"
       >
         <X className="size-5 stroke-[2.2]" />
       </button>

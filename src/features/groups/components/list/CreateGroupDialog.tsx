@@ -150,6 +150,7 @@ export function CreateGroupDialog({
               <Button
                 type="button"
                 variant="outline"
+                tone={null}
                 size="icon-md"
                 radius="md"
                 aria-label="بستن"
