@@ -54,7 +54,7 @@ export function PricingSectionCard({
           <span
             aria-hidden="true"
             className={cn(
-              'grid size-9.5 shrink-0 place-items-center rounded-xl bg-secondary-10 text-secondary-70',
+              'grid size-9.5 shrink-0 place-items-center rounded-xl bg-primary-10 text-primary-70',
               iconClassName,
             )}
           >
