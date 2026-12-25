@@ -43,6 +43,8 @@ const DISCOUNT_FIELDS: Field[] = [
   { key: 'max_discount_percent', label: 'سقف تخفیف', unit: '٪' },
 ];
 
+const SAMPLE_LABEL = '۱۰ نفر · ۴ روز · ۲۰۰ مگ اضافه';
+
 export function PremiumSection({ settings }: { settings: PricingSettings }) {
   const [draft, setDraft] = useState<Nullable<PremiumTariff> | null>(null);
   const [rows, setRows] = useState<ChangeRow[]>([]);
@@ -160,11 +162,13 @@ export function PremiumSection({ settings }: { settings: PricingSettings }) {
         </p>
       )}
 
-      <div className="mt-3 flex flex-col gap-2 rounded-2xl border border-accent-20/90 bg-gradient-to-bl from-accent-10 via-accent-10/70 to-white p-4 md:flex-row md:items-center md:justify-between">
+      <div className="mt-3 flex flex-col gap-1 rounded-2xl border border-accent-20 bg-accent-10 p-4 md:flex-row md:items-center md:justify-between md:gap-2 md:bg-gradient-to-bl md:from-accent-10 md:via-accent-10/70 md:to-white">
         <div>
-          <p className="text-caption text-neutral-70">پیش‌نمایش</p>
-          <p className="text-paragraph-sm font-bold text-primary-80">
-            ۱۰ نفر · ۴ روز · ۲۰۰ مگ اضافه
+          <p className="text-caption text-neutral-70">
+            پیش‌نمایش<span className="md:hidden">: {SAMPLE_LABEL}</span>
+          </p>
+          <p className="hidden text-paragraph-sm font-bold text-primary-80 md:block">
+            {SAMPLE_LABEL}
           </p>
         </div>
         {sample.isError ? (
@@ -174,25 +178,30 @@ export function PremiumSection({ settings }: { settings: PricingSettings }) {
         ) : !result ? (
           <Skeleton className="h-10 w-full md:w-1/2" />
         ) : (
-          <dl className="contents">
-            {summary.map(([label, text], index) => (
-              <div
-                key={label}
-                className="flex items-center justify-between gap-2 md:block"
-              >
-                <dt className="text-caption text-neutral-70">{label}</dt>
-                {/* Only the final price is highlighted. */}
-                <dd
-                  className={cn(
-                    'text-paragraph-sm font-bold text-primary-80',
-                    index === summary.length - 1 && 'text-accent-70',
-                  )}
-                >
-                  {text}
-                </dd>
-              </div>
-            ))}
-          </dl>
+          <>
+            {/* Mobile shows the calculation as a single line. */}
+            <p className="text-paragraph-sm font-bold text-accent-70 md:hidden">
+              {tokens(result.subtotal_tokens)} ← حدود{' '}
+              {percent(Math.round(result.discount_percent))} تخفیف ←{' '}
+              {tokens(result.price_tokens)}
+            </p>
+            <dl className="hidden md:contents">
+              {summary.map(([label, text], index) => (
+                <div key={label}>
+                  <dt className="text-caption text-neutral-70">{label}</dt>
+                  {/* Only the final price is highlighted. */}
+                  <dd
+                    className={cn(
+                      'text-paragraph-sm font-bold text-primary-80',
+                      index === summary.length - 1 && 'text-accent-70',
+                    )}
+                  >
+                    {text}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </>
         )}
       </div>
 
