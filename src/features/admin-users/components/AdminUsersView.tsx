@@ -1,0 +1,278 @@
+import { useState } from 'react';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import {
+  ArrowUpDown,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Coins,
+  Search,
+  User,
+} from 'lucide-react';
+import { EmptyState } from '@/components/custom/empty-state';
+import { ErrorState } from '@/components/custom/error-state';
+import { TextField } from '@/components/custom/text-field';
+import { UserAvatar } from '@/components/custom/user-avatar';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { useDebouncedValue } from '@/hooks/use-debounced-value';
+import { formatPersianLongDate } from '@/lib/persian-date';
+import { cn } from '@/lib/utils';
+import { formatNumber } from '@/utils/format';
+import {
+  ADMIN_USERS_QUERY_KEY,
+  DEFAULT_FILTERS,
+  getAdminUserAvatar,
+  getAdminUsers,
+  type AdminUserSort,
+} from '../api/admin-users-api';
+import { AdminUsersFilter, AdminUsersFilterChips } from './AdminUsersFilter';
+
+const PAGE_SIZE = 10;
+
+const SORTS: [AdminUserSort, string][] = [
+  ['NEWEST', 'جدیدترین عضو'],
+  ['OLDEST', 'قدیمی‌ترین عضو'],
+  ['NAME_ASC', 'نام (الف تا ی)'],
+  ['WALLET_DESC', 'بیشترین موجودی توکن'],
+  ['WALLET_ASC', 'کمترین موجودی توکن'],
+  ['GROUP_COUNT_DESC', 'بیشترین تعداد اکیپ'],
+];
+
+const COLUMNS = [
+  'کاربر',
+  'موجودی توکن',
+  'تعداد اکیپ',
+  'تاریخ عضویت',
+  'وضعیت',
+  'عملیات',
+];
+
+export function AdminUsersView() {
+  const [query, setQuery] = useState('');
+  const [filters, setFilters] = useState(DEFAULT_FILTERS);
+  const [sort, setSort] = useState<AdminUserSort>('NEWEST');
+  const [page, setPage] = useState(1);
+  const search = useDebouncedValue(query.trim(), 300);
+
+  const params = { page, limit: PAGE_SIZE, search, sort, filters };
+  const users = useQuery({
+    queryKey: [...ADMIN_USERS_QUERY_KEY, 'list', params],
+    queryFn: ({ signal }) => getAdminUsers(params, signal),
+    placeholderData: keepPreviousData,
+    retry: false,
+  });
+
+  const items = users.data?.items ?? [];
+  const total = users.data?.pagination.total ?? 0;
+  const lastPage = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const pages = [...new Set([1, page - 1, page, page + 1, lastPage])]
+    .filter((value) => value >= 1 && value <= lastPage)
+    .sort((a, b) => a - b);
+
+  const changeFilters = (next: typeof filters) => {
+    setFilters(next);
+    setPage(1);
+  };
+
+  return (
+    <div className="flex w-full flex-col gap-3 pb-4">
+      <div className="flex flex-wrap items-center gap-2.5">
+        <TextField
+          type="search"
+          label="جستجو"
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setPage(1);
+          }}
+          containerClassName="min-w-56 flex-1"
+          iconCircle={false}
+          startAdornment={<Search className="size-4" />}
+        />
+        <AdminUsersFilter filters={filters} onChange={changeFilters} />
+        <DropdownMenu>
+          <DropdownMenuTrigger className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-primary-20 bg-white px-4 text-button-sm text-primary-80">
+            <ArrowUpDown className="size-4" aria-hidden="true" />
+            مرتب‌سازی: {SORTS.find(([value]) => value === sort)?.[1]}
+            <ChevronDown className="size-4" aria-hidden="true" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className="w-60 rounded-2xl p-1.5">
+            {SORTS.map(([value, label]) => (
+              <DropdownMenuItem
+                key={value}
+                onClick={() => {
+                  setSort(value);
+                  setPage(1);
+                }}
+                className="min-h-10 justify-between rounded-xl px-3.5 text-sm"
+              >
+                {label}
+                {value === sort && <Check className="size-4" />}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <span className="text-sm text-neutral-60">
+          {users.isError || !users.data ? '—' : `${formatNumber(total)} کاربر`}
+        </span>
+      </div>
+
+      <AdminUsersFilterChips filters={filters} onChange={changeFilters} />
+
+      <div className="overflow-x-auto rounded-3xl border border-primary-20 bg-white">
+        <table className="w-full min-w-[820px] border-collapse">
+          <thead className="bg-primary-10 text-caption text-primary-70">
+            <tr>
+              {COLUMNS.map((column) => (
+                <th key={column} className="px-4 py-3 text-start">
+                  {column}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-primary-10 text-sm text-neutral-70">
+            {!users.isError &&
+              items.map((user) => {
+                const blocked = user.status === 'INACTIVE';
+                const dimmed = blocked ? 'opacity-55' : undefined;
+                return (
+                  <tr key={user.id}>
+                    <td className={cn('px-4 py-2.5', dimmed)}>
+                      <div className="flex items-center gap-3">
+                        <UserAvatar
+                          name={user.name}
+                          seed={String(user.id)}
+                          size="lg"
+                          {...getAdminUserAvatar(user)}
+                        />
+                        <span className="font-bold text-primary-80">
+                          {user.name}
+                        </span>
+                      </div>
+                    </td>
+                    <td className={cn('px-4', dimmed)}>
+                      {formatNumber(user.wallet)} توکن
+                    </td>
+                    <td className={cn('px-4', dimmed)}>
+                      {formatNumber(user.group_count)}
+                    </td>
+                    <td className={cn('px-4 whitespace-nowrap', dimmed)}>
+                      {formatPersianLongDate(user.created_at)}
+                    </td>
+                    <td className="px-4">
+                      <span
+                        className={cn(
+                          'inline-block rounded-lg border px-4 py-1 text-caption font-bold',
+                          blocked
+                            ? 'border-danger-40 bg-danger-10 text-danger-40'
+                            : 'border-success-50 bg-success-10 text-success-50',
+                        )}
+                      >
+                        {blocked ? 'مسدود' : 'فعال'}
+                      </span>
+                    </td>
+                    <td className="px-4">
+                      {/* Disabled until the info and finance dialogs are added */}
+                      <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          disabled
+                          endIcon={<User className="size-4" />}
+                        >
+                          اطلاعات
+                        </Button>
+                        <Button
+                          variant="outline"
+                          tone="accent"
+                          disabled
+                          endIcon={<Coins className="size-4" />}
+                        >
+                          مالی
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+          </tbody>
+        </table>
+
+        {users.isPending ? (
+          <p role="status" className="py-10 text-center text-sm">
+            در حال دریافت کاربران…
+          </p>
+        ) : users.isError ? (
+          <ErrorState
+            error={users.error}
+            title="بارگذاری فهرست کاربران ناموفق بود"
+            onRetry={() => void users.refetch()}
+            isRetrying={users.isFetching}
+          />
+        ) : items.length === 0 ? (
+          <EmptyState
+            icon={<Search />}
+            title="کاربری پیدا نشد"
+            description="هیچ کاربری با جستجو و فیلترهای فعلی مطابقت ندارد."
+            action={
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setQuery('');
+                  changeFilters(DEFAULT_FILTERS);
+                }}
+              >
+                پاک کردن جستجو و فیلترها
+              </Button>
+            }
+          />
+        ) : (
+          <div className="flex flex-col items-center gap-2 border-t border-primary-10 py-4">
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="icon-md"
+                aria-label="صفحه قبل"
+                disabled={page <= 1}
+                onClick={() => setPage(page - 1)}
+              >
+                <ChevronRight className="size-4" />
+              </Button>
+              {pages.map((value) => (
+                <Button
+                  key={value}
+                  variant={value === page ? 'default' : 'outline'}
+                  size="icon-md"
+                  aria-current={value === page ? 'page' : undefined}
+                  onClick={() => setPage(value)}
+                >
+                  {formatNumber(value)}
+                </Button>
+              ))}
+              <Button
+                variant="outline"
+                size="icon-md"
+                aria-label="صفحه بعد"
+                disabled={page >= lastPage}
+                onClick={() => setPage(page + 1)}
+              >
+                <ChevronLeft className="size-4" />
+              </Button>
+            </div>
+            <p className="text-caption text-neutral-60">
+              نمایش {formatNumber((page - 1) * PAGE_SIZE + 1)} تا{' '}
+              {formatNumber((page - 1) * PAGE_SIZE + items.length)} از{' '}
+              {formatNumber(total)} مورد
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
