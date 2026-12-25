@@ -29,7 +29,8 @@ import {
 import { profileKeys } from '@/features/profile/api/query-keys';
 import { getProfileErrorMessage } from '@/features/profile/api/profile-error';
 import { ROOT_QUERY_KEYS } from '@/lib/query-keys';
-import { NotificationSettingsDialog } from '@/features/notifications/components/NotificationSettingsDialog';
+import { NotificationSettingsPanel } from '@/app/components/NotificationSettingsPanel';
+import { useOpenNotificationSettings } from '@/features/notifications/hooks/use-open-notification-settings';
 import {
   useBatchUpdateNotificationPreferences,
   useNotificationPreferencesQuery,
@@ -71,8 +72,9 @@ export function Component() {
   const clearSession = useAuthStore((state) => state.clearSession);
   const { logout, isLoggingOut } = useLogout();
   const [telegramLinkDialogOpen, setTelegramLinkDialogOpen] = useState(false);
-  const [notificationSettingsOpen, setNotificationSettingsOpen] =
-    useState(false);
+  const notificationSettings = useOpenNotificationSettings(
+    '/home/notification/settings',
+  );
 
   const syncSessionUser = useCallback(
     (next: UserProfile) => {
@@ -561,9 +563,7 @@ export function Component() {
           <TelegramLinkPanel active onClose={onClose} />
         )}
         onChangePreference={handleChangePreference}
-        onOpenDetailedNotificationSettings={() =>
-          setNotificationSettingsOpen(true)
-        }
+        onOpenDetailedNotificationSettings={notificationSettings.openSettings}
         onLogout={logout}
         onDeleteAccount={handleDeleteAccount}
       />
@@ -572,15 +572,11 @@ export function Component() {
         open={telegramLinkDialogOpen}
         onOpenChange={setTelegramLinkDialogOpen}
       />
-
-      <NotificationSettingsDialog
-        open={notificationSettingsOpen}
-        onOpenChange={setNotificationSettingsOpen}
-        isTelegramConnected={isTelegramConnected}
-        isTelegramStatusLoading={
-          telegramStatusQuery.isLoading && !telegramStatusQuery.data
-        }
-        onConnectTelegram={() => setTelegramLinkDialogOpen(true)}
+      <NotificationSettingsPanel
+        dialog={{
+          open: notificationSettings.dialogOpen,
+          onOpenChange: notificationSettings.setDialogOpen,
+        }}
       />
     </div>
   );

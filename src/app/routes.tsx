@@ -144,6 +144,11 @@ export const routes: RouteObject[] = [
         lazy: () => import('@/app/pages/notifications'),
       },
       {
+        path: 'notification/settings',
+        handle: { title: 'تنظیمات اعلانات | دوراتو' },
+        lazy: () => import('@/app/pages/notification-settings'),
+      },
+      {
         path: 'wallet',
         handle: { title: 'کیف پول | دوراتو' },
         lazy: () => import('@/app/pages/home/wallet'),
@@ -197,6 +202,11 @@ export const routes: RouteObject[] = [
         path: 'notification',
         handle: { title: 'اعلان‌ها | دوراتو' },
         lazy: () => import('@/app/pages/notifications'),
+      },
+      {
+        path: 'notification/settings',
+        handle: { title: 'تنظیمات اعلانات | دوراتو' },
+        lazy: () => import('@/app/pages/notification-settings'),
       },
       {
         path: 'lottery',
