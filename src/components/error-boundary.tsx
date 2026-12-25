@@ -1,5 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { Button } from '@/components/ui/button';
+import { ErrorPage } from '@/components/custom/error-page';
 
 export class ErrorBoundary extends Component<
   { children: ReactNode },
@@ -16,16 +16,16 @@ export class ErrorBoundary extends Component<
   }
 
   render() {
-    if (this.state.failed)
+    if (this.state.failed) {
       return (
-        <main className="grid min-h-svh place-content-center gap-5 p-6 text-center">
-          <h1 className="text-2xl font-bold">مشکلی در نمایش صفحه پیش آمد</h1>
-          <p className="text-muted-foreground">صفحه را دوباره بارگذاری کنید.</p>
-          <Button onClick={() => window.location.reload()}>
-            بارگذاری دوباره
-          </Button>
-        </main>
+        <ErrorPage
+          variant="500"
+          title="مشکلی در نمایش صفحه پیش آمد"
+          description="صفحه را دوباره بارگذاری کنید."
+          fullScreen
+        />
       );
+    }
     return this.props.children;
   }
 }

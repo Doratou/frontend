@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router';
 import { z } from 'zod';
 import doratoMark from '@/assets/auth/dorato-mark.png';
+import { ErrorPage } from '@/components/custom/error-page';
 import { LoadingButton } from '@/components/custom/loading-button';
 import { PasswordField } from '@/components/custom/password-field';
 import { toast } from '@/components/custom/toast';
@@ -33,7 +34,6 @@ type JoinFormValues = z.infer<typeof joinSchema>;
 const INVALID_INVITE_CODES = new Set([
   'INVITE_NOT_FOUND',
   'INVITE_DEACTIVATED',
-  'INVITE_EXPIRED',
   'INVITE_USES_EXHAUSTED',
 ]);
 
@@ -120,6 +120,9 @@ export function JoinGroupView({ token }: { token: string }) {
       }, JOIN_REDIRECT_DELAY_MS);
     },
     onError: (error) => {
+      if (error instanceof GroupError && error.code === 'INVITE_EXPIRED') {
+        return;
+      }
       // Single-use captcha: always fetch a fresh challenge after a failed attempt
       // so the user never submits a consumed or expired captcha ID.
       if (!(error instanceof GroupError) && error instanceof ApiError) {
@@ -132,6 +135,10 @@ export function JoinGroupView({ token }: { token: string }) {
 
   const errorCode =
     joinMutation.error instanceof GroupError ? joinMutation.error.code : null;
+  if (errorCode === 'INVITE_EXPIRED') {
+    return <ErrorPage variant="invite-expired" fullScreen />;
+  }
+
   const isInviteInvalid =
     errorCode !== null && INVALID_INVITE_CODES.has(errorCode);
   const errorMessage =

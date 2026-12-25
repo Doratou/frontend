@@ -1,5 +1,8 @@
 import { isRouteErrorResponse, useRouteError } from 'react-router';
-import { Button } from '@/components/ui/button';
+import {
+  ErrorPage,
+  type ErrorPageVariant,
+} from '@/components/custom/error-page';
 
 function isChunkLoadError(error: unknown): boolean {
   if (!(error instanceof Error)) return false;
@@ -11,36 +14,51 @@ function isChunkLoadError(error: unknown): boolean {
   );
 }
 
+function isNetworkError(error: unknown): boolean {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return true;
+  if (!(error instanceof Error)) return false;
+  return /NetworkError|Failed to fetch|ERR_INTERNET_DISCONNECTED|ERR_NETWORK/i.test(
+    error.message,
+  );
+}
+
+function resolveRouteErrorVariant(error: unknown): {
+  variant: ErrorPageVariant;
+  title?: string;
+  description?: string;
+} {
+  if (isRouteErrorResponse(error)) {
+    if (error.status === 404) return { variant: '404' };
+    if (error.status === 403) return { variant: '403' };
+    if (error.status === 503) return { variant: '503' };
+    return { variant: '500' };
+  }
+
+  if (isChunkLoadError(error)) {
+    return {
+      variant: '503',
+      title: 'نسخه جدیدی منتشر شده است',
+      description: 'برای دریافت آخرین تغییرات، صفحه را تازه‌سازی کنید.',
+    };
+  }
+
+  if (isNetworkError(error)) {
+    return { variant: 'network' };
+  }
+
+  return { variant: '500' };
+}
+
 export function RouteError() {
   const error = useRouteError();
-  const notFound = isRouteErrorResponse(error) && error.status === 404;
-  const chunkError = isChunkLoadError(error);
+  const { variant, title, description } = resolveRouteErrorVariant(error);
 
   return (
-    <main className="grid min-h-svh place-content-center gap-5 px-6 text-center">
-      <h1 className="text-2xl font-bold">
-        {notFound
-          ? 'این صفحه پیدا نشد'
-          : chunkError
-            ? 'نسخه جدیدی منتشر شده است'
-            : 'مشکلی در بارگذاری صفحه پیش آمد'}
-      </h1>
-      <p className="text-muted-foreground">
-        {chunkError
-          ? 'برای دریافت آخرین تغییرات، صفحه را تازه‌سازی کنید.'
-          : 'کمی بعد دوباره تلاش کنید.'}
-      </p>
-      <div className="flex items-center justify-center gap-3">
-        {chunkError ? (
-          <Button type="button" onClick={() => window.location.reload()}>
-            تازه‌سازی صفحه
-          </Button>
-        ) : (
-          <Button asChild>
-            <a href="/">بازگشت به خانه</a>
-          </Button>
-        )}
-      </div>
-    </main>
+    <ErrorPage
+      variant={variant}
+      title={title}
+      description={description}
+      fullScreen
+    />
   );
 }
