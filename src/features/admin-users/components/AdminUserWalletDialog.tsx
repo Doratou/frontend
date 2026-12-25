@@ -1,0 +1,305 @@
+import { useState } from 'react';
+import {
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  Check,
+  Coins,
+  Gift,
+  SlidersVertical,
+} from 'lucide-react';
+import { DialogTitleBar } from '@/components/custom/dialog-title-bar';
+import { ErrorState } from '@/components/custom/error-state';
+import { LoadingButton } from '@/components/custom/loading-button';
+import { SegmentedSwitch } from '@/components/custom/segmented-switch';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { formatPersianClock, formatPersianLongDate } from '@/lib/persian-date';
+import { cn } from '@/lib/utils';
+import { formatNumber, toPersianDigits } from '@/utils/format';
+import { ADMIN_USERS_QUERY_KEY } from '../api/admin-users-api';
+import {
+  ADJUSTMENT_REASONS,
+  getWalletSummary,
+  getWalletTransactions,
+  type TransactionType,
+  type WalletTransaction,
+} from '../api/admin-user-wallet-api';
+import { AdminWalletAdjustDialog } from './AdminWalletAdjustDialog';
+
+const TABS: { id: TransactionType; label: string }[] = [
+  { id: 'ALL', label: 'همه' },
+  { id: 'PURCHASE', label: 'خرید' },
+  { id: 'SPEND', label: 'مصرف' },
+  { id: 'REWARD', label: 'هدیه' },
+  { id: 'ADJUSTMENT', label: 'تعدیل ادمین' },
+];
+
+const ICONS = {
+  PURCHASE: [ArrowDownLeft, 'bg-success-10 text-success-50'],
+  SPEND: [ArrowUpRight, 'bg-danger-10 text-danger-50'],
+  REWARD: [Gift, 'bg-accent-10 text-accent-70'],
+  ADJUSTMENT: [SlidersVertical, 'bg-primary-10 text-primary-70'],
+} as const;
+
+function describe(item: WalletTransaction) {
+  const reason =
+    ADJUSTMENT_REASONS[
+      item.adjustment_reason as keyof typeof ADJUSTMENT_REASONS
+    ];
+  if (item.type === 'ADJUSTMENT') {
+    return {
+      title: 'تعدیل ادمین',
+      subtitle: [item.adjusted_by_name, reason].filter(Boolean).join(' · '),
+    };
+  }
+  if (item.type === 'PURCHASE') {
+    return {
+      title: `خرید ${formatNumber(item.token_amount)} توکن`,
+      subtitle: item.tracking_code
+        ? `کد پیگیری ${toPersianDigits(item.tracking_code)}`
+        : '',
+    };
+  }
+  return { title: item.description ?? '—', subtitle: item.group_title ?? '' };
+}
+
+function TransactionRow({
+  item,
+  highlighted,
+}: {
+  item: WalletTransaction;
+  highlighted: boolean;
+}) {
+  const [Icon, tone] = ICONS[item.type];
+  const { title, subtitle } = describe(item);
+  const failed = item.status === 'FAILED';
+
+  return (
+    <li
+      className={cn(
+        'grid grid-cols-[1fr_auto] items-center gap-3 rounded-2xl border p-3 md:grid-cols-[1fr_9rem_6rem_5rem_8rem]',
+        highlighted
+          ? 'border-success-30 bg-success-10'
+          : 'border-primary-20',
+      )}
+    >
+      <div className="flex min-w-0 items-center gap-3">
+        <span className={cn('grid size-10 place-items-center rounded-xl', tone)}>
+          <Icon className="size-5" aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+          <p className="truncate text-sm font-bold text-primary-80">{title}</p>
+          <p className="truncate text-caption text-neutral-60">{subtitle}</p>
+        </div>
+      </div>
+      <p className="text-caption text-neutral-60 max-md:order-last max-md:text-end">
+        {formatPersianLongDate(item.created_at)} ·{' '}
+        {formatPersianClock(item.created_at)}
+      </p>
+      <p
+        className={cn(
+          'text-end text-sm font-bold md:text-start',
+          item.token_delta > 0 && 'text-success-50',
+          item.token_delta < 0 && 'text-danger-50',
+        )}
+      >
+        <bdi dir="ltr">
+          {item.token_delta < 0 ? '−' : '+'}
+          {formatNumber(Math.abs(item.token_delta))}
+        </bdi>{' '}
+        توکن
+      </p>
+      <span
+        className={cn(
+          'w-fit rounded-lg border px-3 py-1 text-caption font-bold',
+          failed
+            ? 'border-danger-40 bg-danger-10 text-danger-40'
+            : 'border-success-50 bg-success-10 text-success-50',
+        )}
+      >
+        {failed ? 'ناموفق' : 'موفق'}
+      </span>
+      <p className="text-caption text-neutral-70 max-md:text-end">
+        {item.amount_toman != null
+          ? `${formatNumber(item.amount_toman)} تومان`
+          : '—'}
+      </p>
+    </li>
+  );
+}
+
+export function AdminUserWalletDialog({
+  user,
+  onClose,
+}: {
+  user: { id: number; name: string };
+  onClose: () => void;
+}) {
+  const queryClient = useQueryClient();
+  const [tab, setTab] = useState<TransactionType>('ALL');
+  const [adjusting, setAdjusting] = useState(false);
+  const [added, setAdded] = useState<WalletTransaction>();
+
+  const summary = useQuery({
+    queryKey: [...ADMIN_USERS_QUERY_KEY, 'summary', user.id],
+    queryFn: ({ signal }) => getWalletSummary(user.id, signal),
+    retry: false,
+  });
+  const history = useInfiniteQuery({
+    queryKey: [...ADMIN_USERS_QUERY_KEY, 'transactions', user.id, tab],
+    queryFn: ({ pageParam, signal }) =>
+      getWalletTransactions(user.id, tab, pageParam, signal),
+    initialPageParam: 1,
+    getNextPageParam: ({ pagination: { page, limit, total } }) =>
+      page * limit < total ? page + 1 : undefined,
+    retry: false,
+  });
+
+  const data = summary.data;
+  const items = history.data?.pages.flatMap((page) => page.items) ?? [];
+  const value = (amount?: number | null) =>
+    amount == null ? '—' : formatNumber(amount);
+  const cards = [
+    ['موجودی توکن', 'موجودی فعلی', value(data?.wallet), 'توکن'],
+    [
+      'معادل تومانی',
+      `هر توکن ${value(data?.token_price_toman)} تومان`,
+      value(data?.estimated_value_toman),
+      'تومان',
+    ],
+    ['مصرف‌شده', 'مصرف در امکانات', value(data?.spent_tokens), 'توکن'],
+    ['مجموع خرید', 'کل خریدهای موفق', value(data?.purchased_tokens), 'توکن'],
+  ];
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-4xl max-sm:h-dvh max-sm:max-h-dvh max-sm:w-full max-sm:max-w-none max-sm:rounded-none">
+        <DialogTitleBar
+          tone="primary"
+          icon={<Coins className="size-6" />}
+          title="مدیریت مالی"
+          description={user.name}
+          onClose={onClose}
+        />
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
+          {added && (
+            <div
+              role="status"
+              className="flex items-center gap-3 rounded-2xl border border-success-30 bg-success-10 p-4 text-success-60"
+            >
+              <Check aria-hidden="true" />
+              <p className="text-sm">
+                <strong className="block">تعدیل با موفقیت ثبت شد</strong>
+                {formatNumber(added.token_amount)} توکن{' '}
+                {added.token_delta > 0 ? 'اضافه' : 'کم'} شد.
+              </p>
+            </div>
+          )}
+
+          {summary.isError ? (
+            <ErrorState
+              error={summary.error}
+              onRetry={() => void summary.refetch()}
+            />
+          ) : (
+            <div className="grid shrink-0 grid-cols-2 gap-3 md:grid-cols-4">
+              {cards.map(([title, hint, amount, unit], index) => (
+                <section
+                  key={title}
+                  className={cn(
+                    'rounded-2xl border p-3',
+                    index < 2
+                      ? 'border-accent-30 bg-accent-10 text-accent-80'
+                      : 'border-primary-20 bg-primary-10 text-primary-80',
+                  )}
+                >
+                  <h3 className="text-sm font-bold">{title}</h3>
+                  <p className="text-caption">{hint}</p>
+                  <p className="mt-3 text-caption">
+                    <strong className="text-heading-5">{amount}</strong> {unit}
+                  </p>
+                </section>
+              ))}
+            </div>
+          )}
+
+          <div className="flex flex-col gap-3 md:flex-row-reverse md:justify-between">
+            <Button
+              size="lg"
+              disabled={!data}
+              endIcon={<SlidersVertical className="size-4" />}
+              onClick={() => setAdjusting(true)}
+            >
+              تعدیل موجودی
+            </Button>
+            <SegmentedSwitch
+              tone="primary"
+              options={TABS}
+              value={tab}
+              onChange={setTab}
+            />
+          </div>
+
+          {history.isPending ? (
+            <p role="status" className="py-8 text-center text-sm">
+              در حال دریافت تراکنش‌ها…
+            </p>
+          ) : history.isError && items.length === 0 ? (
+            <ErrorState
+              error={history.error}
+              onRetry={() => void history.refetch()}
+            />
+          ) : items.length === 0 ? (
+            <p className="py-8 text-center text-sm text-neutral-60">
+              تراکنشی ثبت نشده است.
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {items.map((item) => (
+                <TransactionRow
+                  key={item.id}
+                  item={item}
+                  highlighted={item.id === added?.id}
+                />
+              ))}
+            </ul>
+          )}
+
+          {history.hasNextPage && (
+            <LoadingButton
+              variant="outline"
+              size="lg"
+              className="shrink-0 self-center"
+              isLoading={history.isFetchingNextPage}
+              onClick={() => void history.fetchNextPage()}
+            >
+              نمایش تراکنش‌های بیشتر
+            </LoadingButton>
+          )}
+        </div>
+
+        {adjusting && data && (
+          <AdminWalletAdjustDialog
+            userId={user.id}
+            balance={data.wallet}
+            tokenPrice={data.token_price_toman}
+            onClose={() => setAdjusting(false)}
+            onSuccess={(transaction) => {
+              setAdjusting(false);
+              setAdded(transaction);
+              setTab('ALL');
+              void queryClient.invalidateQueries({
+                queryKey: ADMIN_USERS_QUERY_KEY,
+              });
+            }}
+          />
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
