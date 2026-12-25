@@ -283,7 +283,7 @@ export const routes: RouteObject[] = [
       {
         path: 'tokens',
         handle: { title: 'توکن و قیمت‌ها | دوراتو' },
-        element: <ComingSoonPage title="توکن و قیمت‌ها" />,
+        lazy: () => import('@/app/pages/admin/tokens'),
       },
       {
         path: 'profile',
