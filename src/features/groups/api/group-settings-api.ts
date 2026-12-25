@@ -350,6 +350,23 @@ export function deactivateGroupInviteLink(
   });
 }
 
+export function joinGroupWithInviteLink(
+  token: string,
+  password: string,
+  signal?: AbortSignal,
+): Promise<GroupSettingsData> {
+  return withGroupError(async () => {
+    const response = await apiClient.post<unknown>(
+      `/invites/links/${encodeURIComponent(token)}/join`,
+      { password },
+      { signal },
+    );
+    return mapGroupDtoToSettingsData(
+      parseEnvelope(response.data, groupDetailDtoSchema),
+    );
+  });
+}
+
 export function getFriendsList(signal?: AbortSignal): Promise<FriendItem[]> {
   return withGroupError(async () => {
     const response = await apiClient.get<unknown>('/friendships', {
