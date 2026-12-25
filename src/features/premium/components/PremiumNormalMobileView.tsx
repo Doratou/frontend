@@ -245,7 +245,7 @@ function MobilePlanSliderCard({
       />
 
       {stepper ? (
-        <div className="flex items-center justify-between gap-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-1.5">
           <div className="flex shrink-0 items-center gap-1 rounded-full border border-neutral-20/80 bg-neutral-10/60 p-0.5">
             <button
               type="button"
@@ -270,7 +270,7 @@ function MobilePlanSliderCard({
             </button>
           </div>
 
-          <div className="flex min-w-0 items-center gap-1 overflow-x-auto">
+          <div className="flex min-w-0 flex-wrap items-center gap-1">
             {presets.map((preset) => {
               const active = value === preset.value;
               return (
