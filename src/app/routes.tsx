@@ -273,7 +273,7 @@ export const routes: RouteObject[] = [
       {
         path: 'users',
         handle: { title: 'کاربران | دوراتو' },
-        element: <ComingSoonPage title="مدیریت کاربران" />,
+        lazy: () => import('@/app/pages/admin/users'),
       },
       {
         path: 'groups',
