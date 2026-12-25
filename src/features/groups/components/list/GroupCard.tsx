@@ -242,6 +242,26 @@ export function GroupCard({
             </Button>
           ) : null}
 
+          {isSettling && (
+            <Button
+              type="button"
+              size="md"
+              radius="sm"
+              onPointerEnter={() => onPrepareEnterGroup?.(group)}
+              onFocus={() => onPrepareEnterGroup?.(group)}
+              onClick={(event) =>
+                onPayDebts(
+                  groupWithResolvedPhoto,
+                  getPortalOriginFromEvent(event),
+                )
+              }
+              startIcon={<ReceiptText className="size-4" aria-hidden="true" />}
+              className="ms-auto h-9.5 shrink-0 justify-center rounded-lg! bg-info-50 px-4 text-button-sm font-bold text-white hover:bg-info-60 active:bg-info-60"
+            >
+              پرداخت دنگ‌ها
+            </Button>
+          )}
+
           {group.status === 'ARCHIVED' ? (
             <div className="ms-auto flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-2">
               <Button
@@ -302,29 +322,6 @@ export function GroupCard({
                 پس از تسویهٔ همه، اکیپ آرشیو می‌شود
               </p>
             </div>
-          </div>
-        )}
-
-        {/* Settling Action Button */}
-        {group.status === 'SETTLING' && (
-          <div className="pt-0.5 sm:pt-1">
-            <Button
-              type="button"
-              size="md"
-              radius="lg"
-              onPointerEnter={() => onPrepareEnterGroup?.(group)}
-              onFocus={() => onPrepareEnterGroup?.(group)}
-              onClick={(event) =>
-                onPayDebts(
-                  groupWithResolvedPhoto,
-                  getPortalOriginFromEvent(event),
-                )
-              }
-              startIcon={<ReceiptText className="size-4" aria-hidden="true" />}
-              className="h-9.5 w-full justify-center bg-info-50 text-button-sm text-white hover:bg-info-60 active:bg-info-60 sm:h-10"
-            >
-              پرداخت دنگ‌ها
-            </Button>
           </div>
         )}
       </div>
