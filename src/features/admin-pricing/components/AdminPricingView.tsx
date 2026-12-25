@@ -35,7 +35,7 @@ export function AdminPricingView() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 pb-4">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 pb-4 [&>section]:animate-in [&>section]:duration-300 [&>section]:fill-mode-backwards [&>section]:fade-in-0 [&>section]:slide-in-from-bottom-2 motion-reduce:[&>section]:animate-none [&>section:nth-child(2)]:[animation-delay:75ms] [&>section:nth-child(3)]:[animation-delay:150ms] [&>section:nth-child(4)]:[animation-delay:225ms]">
       <BaseRateSection settings={data} />
       <PackagesSection settings={data} />
       <PremiumSection settings={data} />

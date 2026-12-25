@@ -47,14 +47,14 @@ export function PricingSectionCard({
   return (
     <section
       aria-label={title}
-      className="shrink-0 rounded-2xl border border-primary-20/75 bg-white p-3.5 shadow-[0_2px_10px_-3px_rgba(35,31,94,0.06)] md:rounded-3xl md:p-4"
+      className="group shrink-0 rounded-2xl border border-primary-20/75 bg-white p-3.5 shadow-[0_2px_10px_-3px_rgba(35,31,94,0.06)] transition-[border-color,box-shadow] duration-200 hover:border-primary-30 hover:shadow-[0_6px_16px_-6px_rgba(86,80,176,0.18)] motion-reduce:transition-none md:rounded-3xl md:p-4"
     >
       <header className="mb-4 flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">
           <span
             aria-hidden="true"
             className={cn(
-              'grid size-9.5 shrink-0 place-items-center rounded-xl bg-primary-10 text-primary-70',
+              'grid size-9.5 shrink-0 place-items-center rounded-xl bg-primary-10 text-primary-70 transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none',
               iconClassName,
             )}
           >

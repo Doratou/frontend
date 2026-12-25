@@ -218,7 +218,7 @@ export function PackagesSection({ settings }: { settings: PricingSettings }) {
                 {items.map((item) => (
                   <tr
                     key={item.key}
-                    className="transition-colors hover:bg-primary-10/30"
+                    className="animate-in fade-in-0 transition-colors duration-300 hover:bg-primary-10/30 motion-reduce:animate-none"
                   >
                     <td className="w-full px-4 py-2.5">
                       <span className="flex items-center gap-2">
@@ -243,7 +243,7 @@ export function PackagesSection({ settings }: { settings: PricingSettings }) {
             {items.map((item) => (
               <li
                 key={item.key}
-                className="flex flex-col gap-3 rounded-2xl border border-primary-20/75 bg-white p-3 shadow-[0_2px_8px_-3px_rgba(35,31,94,0.06)]"
+                className="flex animate-in flex-col gap-3 rounded-2xl border border-primary-20/75 bg-white p-3 shadow-[0_2px_8px_-3px_rgba(35,31,94,0.06)] duration-300 fade-in-0 motion-reduce:animate-none"
               >
                 <div className="flex items-center justify-between gap-3">
                   <span className="flex min-w-0 flex-wrap items-center gap-2 text-paragraph-sm font-bold text-primary-80">

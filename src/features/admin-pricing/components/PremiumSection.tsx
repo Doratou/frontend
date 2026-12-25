@@ -180,7 +180,10 @@ export function PremiumSection({ settings }: { settings: PricingSettings }) {
         ) : (
           <>
             {/* Mobile shows the calculation as a single line. */}
-            <p className="text-paragraph-sm font-bold text-accent-70 md:hidden">
+            <p
+              key={result.price_tokens}
+              className="animate-in text-paragraph-sm font-bold text-accent-70 duration-300 fade-in-0 motion-reduce:animate-none md:hidden"
+            >
               {tokens(result.subtotal_tokens)} ← حدود{' '}
               {percent(Math.round(result.discount_percent))} تخفیف ←{' '}
               {tokens(result.price_tokens)}
@@ -191,8 +194,9 @@ export function PremiumSection({ settings }: { settings: PricingSettings }) {
                   <dt className="text-caption text-neutral-70">{label}</dt>
                   {/* Only the final price is highlighted. */}
                   <dd
+                    key={text}
                     className={cn(
-                      'text-paragraph-sm font-bold text-primary-80',
+                      'animate-in text-paragraph-sm font-bold text-primary-80 duration-300 fade-in-0 motion-reduce:animate-none',
                       index === summary.length - 1 && 'text-accent-70',
                     )}
                   >
