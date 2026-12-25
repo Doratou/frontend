@@ -36,6 +36,7 @@ import {
 } from '../api/admin-users-api';
 import { AdminUsersFilter, AdminUsersFilterChips } from './AdminUsersFilter';
 import { AdminUserInfoDialog } from './AdminUserInfoDialog';
+import { AdminUserWalletDialog } from './AdminUserWalletDialog';
 
 const PAGE_SIZE = 10;
 
@@ -63,6 +64,7 @@ export function AdminUsersView() {
   const [sort, setSort] = useState<AdminUserSort>('NEWEST');
   const [page, setPage] = useState(1);
   const [infoId, setInfoId] = useState<number | null>(null);
+  const [walletUser, setWalletUser] = useState<{ id: number; name: string }>();
   const search = useDebouncedValue(query.trim(), 300);
 
   const params = { page, limit: PAGE_SIZE, search, sort, filters };
@@ -187,7 +189,7 @@ export function AdminUsersView() {
                       variant="outline"
                       tone="accent"
                       size="lg"
-                      disabled
+                      onClick={() => setWalletUser(user)}
                       endIcon={<Coins className="size-4" />}
                     >
                       مالی
@@ -249,7 +251,6 @@ export function AdminUsersView() {
                       </span>
                     </td>
                     <td className="px-4">
-                      {/* Finance is disabled until its dialog is added */}
                       <div className="flex gap-2">
                         <Button
                           variant="outline"
@@ -261,7 +262,7 @@ export function AdminUsersView() {
                         <Button
                           variant="outline"
                           tone="accent"
-                          disabled
+                          onClick={() => setWalletUser(user)}
                           endIcon={<Coins className="size-4" />}
                         >
                           مالی
@@ -361,6 +362,14 @@ export function AdminUsersView() {
           </div>
         )}
       </div>
+
+      {walletUser && (
+        <AdminUserWalletDialog
+          key={walletUser.id}
+          user={walletUser}
+          onClose={() => setWalletUser(undefined)}
+        />
+      )}
 
       {infoId !== null && (
         <AdminUserInfoDialog
