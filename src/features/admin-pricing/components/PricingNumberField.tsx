@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { TextField } from '@/components/custom/text-field';
 import { formatNumber, toEnglishDigits, toPersianDigits } from '@/utils/format';
 
@@ -23,6 +23,8 @@ export function PricingNumberField({
   disabled,
 }: PricingNumberFieldProps) {
   const [focused, setFocused] = useState(false);
+  // Restored if the field is left empty, like renaming a file.
+  const valueOnFocus = useRef<number | null>(null);
 
   let text = '';
   if (value !== null) {
@@ -40,8 +42,16 @@ export function PricingNumberField({
       inputMode="numeric"
       autoComplete="off"
       value={text}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
+      onFocus={() => {
+        valueOnFocus.current = value;
+        setFocused(true);
+      }}
+      onBlur={() => {
+        setFocused(false);
+        if (value === null && valueOnFocus.current !== null) {
+          onChange(valueOnFocus.current);
+        }
+      }}
       onChange={(event) => {
         const digits = toEnglishDigits(event.target.value)
           .replace(/\D/g, '')
