@@ -6,6 +6,8 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
   Coins,
   Search,
   User,
@@ -33,6 +35,7 @@ import {
   type AdminUserSort,
 } from '../api/admin-users-api';
 import { AdminUsersFilter, AdminUsersFilterChips } from './AdminUsersFilter';
+import { AdminUserInfoDialog } from './AdminUserInfoDialog';
 
 const PAGE_SIZE = 10;
 
@@ -59,6 +62,7 @@ export function AdminUsersView() {
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [sort, setSort] = useState<AdminUserSort>('NEWEST');
   const [page, setPage] = useState(1);
+  const [infoId, setInfoId] = useState<number | null>(null);
   const search = useDebouncedValue(query.trim(), 300);
 
   const params = { page, limit: PAGE_SIZE, search, sort, filters };
@@ -92,7 +96,7 @@ export function AdminUsersView() {
             setQuery(event.target.value);
             setPage(1);
           }}
-          containerClassName="min-w-56 flex-1"
+          containerClassName="min-w-56 flex-1 max-md:basis-full"
           iconCircle={false}
           startAdornment={<Search className="size-4" />}
         />
@@ -126,8 +130,74 @@ export function AdminUsersView() {
 
       <AdminUsersFilterChips filters={filters} onChange={changeFilters} />
 
-      <div className="overflow-x-auto rounded-3xl border border-primary-20 bg-white">
-        <table className="w-full min-w-[820px] border-collapse">
+      <div className="md:overflow-x-auto md:rounded-3xl md:border md:border-primary-20 md:bg-white">
+        <div className="flex flex-col gap-3 md:hidden">
+          {!users.isError &&
+            items.map((user) => {
+              const blocked = user.status === 'INACTIVE';
+              return (
+                <article
+                  key={user.id}
+                  className="flex flex-col gap-3 rounded-2xl border border-primary-20 bg-white p-3"
+                >
+                  <div className="flex items-center gap-3">
+                    <UserAvatar
+                      name={user.name}
+                      seed={String(user.id)}
+                      size="lg"
+                      {...getAdminUserAvatar(user)}
+                    />
+                    <h3 className="min-w-0 flex-1 truncate font-bold text-primary-80">
+                      {user.name}
+                    </h3>
+                    <span
+                      className={cn(
+                        'rounded-lg border px-4 py-1 text-caption font-bold',
+                        blocked
+                          ? 'border-danger-40 bg-danger-10 text-danger-40'
+                          : 'border-success-50 bg-success-10 text-success-50',
+                      )}
+                    >
+                      {blocked ? 'مسدود' : 'فعال'}
+                    </span>
+                  </div>
+                  <dl
+                    className={cn(
+                      'grid grid-cols-[1fr_auto] gap-y-2 rounded-xl bg-primary-10 p-3 text-sm text-primary-80',
+                      blocked && 'opacity-55',
+                    )}
+                  >
+                    <dt className="text-neutral-60">موجودی توکن</dt>
+                    <dd>{formatNumber(user.wallet)} توکن</dd>
+                    <dt className="text-neutral-60">تعداد اکیپ</dt>
+                    <dd>{formatNumber(user.group_count)}</dd>
+                    <dt className="text-neutral-60">تاریخ عضویت</dt>
+                    <dd>{formatPersianLongDate(user.created_at)}</dd>
+                  </dl>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button
+                      variant="outline"
+                      size="lg"
+                      endIcon={<User className="size-4" />}
+                      onClick={() => setInfoId(user.id)}
+                    >
+                      اطلاعات
+                    </Button>
+                    <Button
+                      variant="outline"
+                      tone="accent"
+                      size="lg"
+                      disabled
+                      endIcon={<Coins className="size-4" />}
+                    >
+                      مالی
+                    </Button>
+                  </div>
+                </article>
+              );
+            })}
+        </div>
+        <table className="hidden w-full min-w-[820px] border-collapse md:table">
           <thead className="bg-primary-10 text-caption text-primary-70">
             <tr>
               {COLUMNS.map((column) => (
@@ -179,11 +249,11 @@ export function AdminUsersView() {
                       </span>
                     </td>
                     <td className="px-4">
-                      {/* Disabled until the info and finance dialogs are added */}
+                      {/* Finance is disabled until its dialog is added */}
                       <div className="flex gap-2">
                         <Button
                           variant="outline"
-                          disabled
+                          onClick={() => setInfoId(user.id)}
                           endIcon={<User className="size-4" />}
                         >
                           اطلاعات
@@ -234,7 +304,16 @@ export function AdminUsersView() {
           />
         ) : (
           <div className="flex flex-col items-center gap-2 border-t border-primary-10 py-4">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1 md:gap-2">
+              <Button
+                variant="outline"
+                size="icon-md"
+                aria-label="صفحه اول"
+                disabled={page <= 1}
+                onClick={() => setPage(1)}
+              >
+                <ChevronsRight className="size-4" />
+              </Button>
               <Button
                 variant="outline"
                 size="icon-md"
@@ -264,6 +343,15 @@ export function AdminUsersView() {
               >
                 <ChevronLeft className="size-4" />
               </Button>
+              <Button
+                variant="outline"
+                size="icon-md"
+                aria-label="صفحه آخر"
+                disabled={page >= lastPage}
+                onClick={() => setPage(lastPage)}
+              >
+                <ChevronsLeft className="size-4" />
+              </Button>
             </div>
             <p className="text-caption text-neutral-60">
               نمایش {formatNumber((page - 1) * PAGE_SIZE + 1)} تا{' '}
@@ -273,6 +361,14 @@ export function AdminUsersView() {
           </div>
         )}
       </div>
+
+      {infoId !== null && (
+        <AdminUserInfoDialog
+          key={infoId}
+          userId={infoId}
+          onClose={() => setInfoId(null)}
+        />
+      )}
     </div>
   );
 }
