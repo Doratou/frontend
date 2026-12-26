@@ -6,10 +6,12 @@ import type {
   ChecklistItem,
   ChecklistSectionKey,
 } from '@/features/checklist/types';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { cn } from '@/lib/utils';
 import { formatNumber } from '@/utils/format';
 import { ChecklistItemRow } from './checklist-item-row';
 import { checklistItemRowClass } from './checklist-item-row-styles';
+import { ChecklistDustRow } from './checklist-dust-row';
 
 interface ChecklistSectionProps {
   sectionKey: ChecklistSectionKey;
@@ -25,6 +27,9 @@ interface ChecklistSectionProps {
   form?: ReactNode;
   canDeleteItem: (item: ChecklistItem) => boolean;
   onDeleteItem: (itemId: string) => void;
+  deletedItemIds: ReadonlySet<string>;
+  onDustComplete: (itemId: string) => void;
+  isDeleting: boolean;
 }
 
 const SECTION_SURFACE_CLASSES: Record<
@@ -69,12 +74,20 @@ export function ChecklistSection({
   form,
   canDeleteItem,
   onDeleteItem,
+  deletedItemIds,
+  onDustComplete,
+  isDeleting,
 }: ChecklistSectionProps) {
   const titleId = useId();
   const contentId = useId();
   const reducedMotion = useReducedMotion();
+  const canRenderDust = useMediaQuery(
+    '(min-width: 40rem) and (hover: hover) and (pointer: fine)',
+  );
+  const dustEnabled = canRenderDust && !reducedMotion;
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const surface = SECTION_SURFACE_CLASSES[sectionKey];
+  const allowDustOverflow = isOpen && dustEnabled && deletedItemIds.size > 0;
 
   const completedPersonalCount =
     sectionKey === 'personal'
@@ -188,7 +201,12 @@ export function ChecklistSection({
             : 'pointer-events-none invisible grid-rows-[0fr] opacity-0',
         )}
       >
-        <div className="-mx-1 min-h-0 overflow-hidden px-1">
+        <div
+          className={cn(
+            '-mx-1 min-h-0 px-1',
+            !allowDustOverflow && 'overflow-hidden',
+          )}
+        >
           <div className="flex flex-col gap-3 pt-3 pb-0.5">
             {description && (
               <p className="text-caption text-neutral-60">{description}</p>
@@ -196,9 +214,9 @@ export function ChecklistSection({
 
             {form}
 
-            <div className="overflow-hidden">
+            <div className={cn(!allowDustOverflow && 'overflow-hidden')}>
               <ul className="grid gap-2 md:grid-cols-2">
-                <AnimatePresence initial={false}>
+                <AnimatePresence initial={false} custom={deletedItemIds}>
                   {items.map((item, index) => {
                     const isPersonal = item.type === 'PERSONAL';
                     // In the RTL 2-column grid, even indices sit on the right column
@@ -220,27 +238,46 @@ export function ChecklistSection({
                             ease: ROW_EASE,
                           },
                         }}
-                        exit={
-                          reducedMotion
-                            ? { opacity: 0, transition: { duration: 0 } }
-                            : {
+                        exit="removed"
+                        variants={{
+                          removed: (removedIds: ReadonlySet<string>) => {
+                            if (removedIds.has(item.id))
+                              return { transition: { duration: 0 } };
+                            if (reducedMotion)
+                              return {
                                 opacity: 0,
-                                x: slideOffset,
-                                transition: {
-                                  duration: 0.36,
-                                  ease: ROW_EASE,
-                                },
-                              }
-                        }
-                        className={checklistItemRowClass(item, viewerMemberId)}
+                                transition: { duration: 0.16 },
+                              };
+                            return {
+                              opacity: 0,
+                              x: slideOffset,
+                              transition: {
+                                duration: 0.36,
+                                ease: ROW_EASE,
+                              },
+                            };
+                          },
+                        }}
+                        className="relative min-w-0"
                       >
-                        <ChecklistItemRow
-                          item={item}
-                          viewerMemberId={viewerMemberId}
-                          showCreator={showCreator}
-                          canDelete={canDeleteItem(item)}
-                          onDelete={onDeleteItem}
-                        />
+                        <ChecklistDustRow
+                          itemId={item.id}
+                          dustEnabled={dustEnabled}
+                          onDustComplete={onDustComplete}
+                          className={checklistItemRowClass(
+                            item,
+                            viewerMemberId,
+                          )}
+                        >
+                          <ChecklistItemRow
+                            item={item}
+                            viewerMemberId={viewerMemberId}
+                            showCreator={showCreator}
+                            canDelete={canDeleteItem(item)}
+                            deleteDisabled={isDeleting}
+                            onDelete={onDeleteItem}
+                          />
+                        </ChecklistDustRow>
                       </motion.li>
                     );
                   })}

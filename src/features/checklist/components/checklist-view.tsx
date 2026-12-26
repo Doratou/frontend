@@ -1,6 +1,5 @@
-import { useContext, useId, useState } from 'react';
+import { useContext, useId, useRef, useState } from 'react';
 import { CheckSquare } from 'lucide-react';
-import { ConfirmDialog } from '@/components/custom/confirm-dialog';
 import { ErrorState } from '@/components/custom/error-state';
 import { GroupPageHeader } from '@/components/custom/group-page-header';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -14,7 +13,10 @@ import {
   groupChecklistItems,
 } from '@/features/checklist/utils';
 import { useGroupId } from '@/hooks/use-group-id';
-import { GroupAdminModeration, useGroupAdminMode } from '@/hooks/use-group-admin-mode';
+import {
+  GroupAdminModeration,
+  useGroupAdminMode,
+} from '@/hooks/use-group-admin-mode';
 import { useGroupMembersCache } from '@/hooks/use-group-members-cache';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useAuthStore } from '@/stores/auth-store';
@@ -63,6 +65,8 @@ export function ChecklistView() {
   const admin = useGroupAdminMode();
   const canModerate = useContext(GroupAdminModeration);
   const panelId = useId();
+  const panelRef = useRef<HTMLDivElement>(null);
+  const deletingRef = useRef(false);
   const creatorSwitchId = useId();
   const creatorSwitchLabelId = `${creatorSwitchId}-label`;
   const viewerUserId = useAuthStore((state) => state.user?.id ?? '');
@@ -74,20 +78,47 @@ export function ChecklistView() {
   const isDesktop = useMediaQuery('(min-width: 40rem)');
   const [tab, setTab] = useState<ChecklistTab>('all');
   const [showCreator, setShowCreator] = useState(false);
-  const [itemToDeleteId, setItemToDeleteId] = useState<string | null>(null);
+  const [deletedItemIds, setDeletedItemIds] = useState(() => new Set<string>());
+  const [removedTitle, setRemovedTitle] = useState('');
 
   const canDeleteItem = (item: ChecklistItem) =>
     item.canDelete &&
-    (admin ? canModerate : isGroupOwner || item.creator?.userId === viewerUserId);
+    (admin
+      ? canModerate
+      : isGroupOwner || item.creator?.userId === viewerUserId);
 
-  const itemToDelete = data?.items.find(
-    (item) => item.id === itemToDeleteId && canDeleteItem(item),
-  );
+  const clearDeletedItem = (itemId: string) => {
+    setDeletedItemIds((current) => {
+      const next = new Set(current);
+      next.delete(itemId);
+      return next;
+    });
+  };
 
-  const handleConfirmDelete = () => {
-    if (!itemToDelete || isError || remove.isPending) return;
-    remove.mutate(itemToDelete.id, {
-      onSettled: () => setItemToDeleteId(null),
+  const handleDelete = (itemId: string) => {
+    if (isError || deletingRef.current) return;
+    const item = data?.items.find(
+      (entry) => entry.id === itemId && canDeleteItem(entry),
+    );
+    if (!item) return;
+    const { id, title } = item;
+    const trigger = document.activeElement;
+    deletingRef.current = true;
+    setDeletedItemIds((current) => new Set(current).add(id));
+    remove.mutate(id, {
+      onSuccess: () => {
+        setRemovedTitle(title);
+        if (
+          document.activeElement === trigger ||
+          document.activeElement === document.body
+        ) {
+          panelRef.current?.focus({ preventScroll: true });
+        }
+      },
+      onError: () => clearDeletedItem(id),
+      onSettled: () => {
+        deletingRef.current = false;
+      },
     });
   };
 
@@ -103,7 +134,11 @@ export function ChecklistView() {
       );
     }
 
-    const groups = groupChecklistItems(data.items, data.viewerMemberId);
+    const checklist = data;
+    const groups = groupChecklistItems(
+      checklist.items,
+      checklist.viewerMemberId,
+    );
     const sectionKeys: ChecklistSectionKey[] =
       tab === 'all'
         ? isDesktop
@@ -113,22 +148,27 @@ export function ChecklistView() {
 
     return (
       <>
-        {data.isFrozen && (
+        {checklist.isFrozen && (
           <p
             role="status"
             className="rounded-xl border border-accent-30 bg-accent-10 px-3 py-2 text-caption text-accent-80"
           >
-            چک‌لیست این اکیپ فقط‌خواندنی است و تغییر نمی‌کند.
+            {admin && canModerate
+              ? 'چک‌لیست برای اعضا فقط‌خواندنی است. ادمین می‌تواند مواردی را که اجازهٔ حذف دارند حذف کند.'
+              : 'چک‌لیست این اکیپ فقط‌خواندنی است و تغییر نمی‌کند.'}
           </p>
         )}
 
         <div className="grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-2">
-          <ChecklistStatusCard summary={data.summary} hidePersonal={admin} />
+          <ChecklistStatusCard
+            summary={checklist.summary}
+            hidePersonal={admin}
+          />
           <ChecklistMemberShares
-            members={data.memberClaims}
-            items={data.items}
-            viewerMemberId={data.viewerMemberId}
-            claimedTotal={data.summary.claimedItemCount}
+            members={checklist.memberClaims}
+            items={checklist.items}
+            viewerMemberId={checklist.viewerMemberId}
+            claimedTotal={checklist.summary.claimedItemCount}
           />
         </div>
 
@@ -136,8 +176,8 @@ export function ChecklistView() {
           <div className="min-w-0 flex-1">
             <ChecklistTabs
               value={tab}
-              counts={getTabCounts(data.summary)}
-              groupItemCount={data.summary.groupItemCount}
+              counts={getTabCounts(checklist.summary)}
+              groupItemCount={checklist.summary.groupItemCount}
               onChange={setTab}
               panelId={panelId}
               hidePersonalScope={admin}
@@ -159,8 +199,10 @@ export function ChecklistView() {
         </div>
 
         <div
+          ref={panelRef}
           id={panelId}
           role="tabpanel"
+          tabIndex={-1}
           aria-labelledby={checklistTabId(tab)}
           className="flex flex-col gap-4"
         >
@@ -175,14 +217,20 @@ export function ChecklistView() {
                 description={meta.description}
                 emptyText={meta.emptyText}
                 items={groups[key]}
-                viewerMemberId={data.viewerMemberId}
+                viewerMemberId={checklist.viewerMemberId}
                 showCreator={showCreator}
-                groupItemCount={data.summary.groupItemCount}
+                groupItemCount={checklist.summary.groupItemCount}
                 defaultOpen={tab !== 'all' || key === 'unclaimed'}
                 canDeleteItem={canDeleteItem}
-                onDeleteItem={setItemToDeleteId}
+                onDeleteItem={handleDelete}
+                isDeleting={remove.isPending}
+                deletedItemIds={deletedItemIds}
+                onDustComplete={clearDeletedItem}
                 form={
-                  !admin && !data.isFrozen && meta.addType && meta.addLabel ? (
+                  !admin &&
+                  !checklist.isFrozen &&
+                  meta.addType &&
+                  meta.addLabel ? (
                     <ChecklistAddForm
                       type={meta.addType}
                       label={meta.addLabel}
@@ -208,24 +256,9 @@ export function ChecklistView() {
       <div className="flex flex-col gap-4 md:rounded-3xl md:border md:border-secondary-60 md:p-6">
         {renderBody()}
       </div>
-
-      <ConfirmDialog
-        open={Boolean(itemToDelete) && !isError}
-        onOpenChange={(open) => {
-          if (!open && !remove.isPending) setItemToDeleteId(null);
-        }}
-        title="حذف آیتم"
-        description={
-          itemToDelete
-            ? `«${itemToDelete.title}» برای همه‌ی اعضا از چک‌لیست حذف می‌شود.`
-            : ''
-        }
-        confirmLabel="حذف"
-        loadingText="در حال حذف…"
-        tone="danger"
-        isLoading={remove.isPending}
-        onConfirm={handleConfirmDelete}
-      />
+      <p role="status" className="sr-only">
+        {removedTitle && `«${removedTitle}» از چک‌لیست حذف شد.`}
+      </p>
     </div>
   );
 }

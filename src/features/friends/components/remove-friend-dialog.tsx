@@ -1,5 +1,4 @@
 import { UserMinus } from 'lucide-react';
-import { LoadingButton } from '@/components/custom/loading-button';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -9,7 +8,7 @@ import {
 } from '@/components/ui/dialog';
 import type { Friend } from '@/features/friends/types';
 import { FriendAvatar } from './friend-avatar';
-import { DANGER_SOLID_CLASS } from './friend-styles';
+import { RemoveFriendHoldButton } from './remove-friend-hold-button';
 
 interface RemoveFriendDialogProps {
   friend: Friend;
@@ -74,17 +73,11 @@ export function RemoveFriendDialog({
           >
             انصراف
           </Button>
-          <LoadingButton
-            type="button"
-            size="lg"
-            radius="md"
+          <RemoveFriendHoldButton
+            key={`${friend.friendshipId}:${open}`}
             isLoading={isLoading}
-            loadingText="در حال حذف…"
-            onClick={onConfirm}
-            className={`w-full justify-center ${DANGER_SOLID_CLASS}`}
-          >
-            حذف دوست
-          </LoadingButton>
+            onConfirm={onConfirm}
+          />
         </footer>
       </DialogContent>
     </Dialog>
