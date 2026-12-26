@@ -45,6 +45,15 @@ const ICONS = {
   ADJUSTMENT: [SlidersVertical, 'bg-primary-10 text-primary-70'],
 } as const;
 
+const ROW_COLUMNS = 'md:grid-cols-[1fr_9rem_6rem_5rem_8rem]';
+const HEADERS = [
+  'شرح تراکنش',
+  'تاریخ و ساعت',
+  'مقدار',
+  'وضعیت',
+  'مبلغ پرداختی',
+];
+
 function describe(item: WalletTransaction) {
   const reason =
     ADJUSTMENT_REASONS[
@@ -81,7 +90,8 @@ function TransactionRow({
   return (
     <li
       className={cn(
-        'flex flex-wrap items-center gap-x-3 gap-y-3 rounded-3xl border p-4 md:grid md:grid-cols-[1fr_9rem_6rem_5rem_8rem] md:rounded-2xl md:p-3',
+        'flex flex-wrap items-center gap-x-3 gap-y-3 rounded-3xl border p-4 md:grid md:rounded-2xl md:p-3',
+        ROW_COLUMNS,
         highlighted
           ? 'border-success-30 bg-success-10'
           : 'border-primary-20',
@@ -96,13 +106,16 @@ function TransactionRow({
           <p className="truncate text-caption text-neutral-60">{subtitle}</p>
         </div>
       </div>
-      <p className="text-caption text-neutral-60 max-md:order-5">
-        {formatPersianLongDate(item.created_at)} ·{' '}
-        {formatPersianClock(item.created_at)}
+      <p className="text-caption text-neutral-60 max-md:order-5 md:text-center">
+        <span className="md:block">
+          {formatPersianLongDate(item.created_at)}
+        </span>
+        <span className="md:hidden"> · </span>
+        <span className="md:block">{formatPersianClock(item.created_at)}</span>
       </p>
       <p
         className={cn(
-          'text-end text-sm font-bold max-md:w-14 md:text-start',
+          'text-end text-sm font-bold max-md:w-14 md:text-center',
           item.token_delta > 0 && 'text-success-50',
           item.token_delta < 0 && 'text-danger-50',
         )}
@@ -117,7 +130,7 @@ function TransactionRow({
       </p>
       <span
         className={cn(
-          'w-fit rounded-lg border px-4 py-1 text-caption font-bold max-md:order-3 max-md:me-auto',
+          'w-fit rounded-lg border px-4 py-1 text-caption font-bold max-md:order-3 max-md:me-auto md:justify-self-center',
           failed
             ? 'border-danger-40 bg-danger-10 text-danger-40'
             : 'border-success-50 bg-success-10 text-success-50',
@@ -127,7 +140,7 @@ function TransactionRow({
       </span>
       <p
         className={cn(
-          'text-sm text-neutral-70 max-md:order-4 md:text-caption',
+          'text-sm text-neutral-70 max-md:order-4 md:text-center md:text-caption',
           item.amount_toman == null && 'max-md:hidden',
         )}
       >
@@ -271,6 +284,20 @@ export function AdminUserWalletDialog({
             </p>
           ) : (
             <ul className="flex flex-col gap-2">
+              {/* Column titles for the desktop grid; the border keeps them aligned with the rows. */}
+              <li
+                aria-hidden="true"
+                className={cn(
+                  'hidden gap-x-3 border border-transparent px-3 text-caption text-neutral-60 md:grid',
+                  ROW_COLUMNS,
+                )}
+              >
+                {HEADERS.map((header, index) => (
+                  <span key={header} className={cn(index > 0 && 'text-center')}>
+                    {header}
+                  </span>
+                ))}
+              </li>
               {items.map((item) => (
                 <TransactionRow
                   key={item.id}
