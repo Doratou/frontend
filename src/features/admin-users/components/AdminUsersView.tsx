@@ -11,8 +11,15 @@ import {
   Coins,
   Search,
   User,
+  Users,
 } from 'lucide-react';
-import { CloseButton, EmptyState, ErrorState } from './admin-users-ui';
+import {
+  CloseButton,
+  EmptyState,
+  ErrorState,
+  SheetContent,
+} from './admin-users-ui';
+import { FRIEND_COUNT_PILL_CLASS } from '@/features/friends/components/friend-styles';
 import { TextField } from '@/components/custom/text-field';
 import { UserAvatar } from '@/components/custom/user-avatar';
 import { Button } from '@/components/ui/button';
@@ -22,7 +29,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogTitle } from '@/components/ui/dialog';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { formatPersianLongDate } from '@/lib/persian-date';
@@ -135,13 +142,18 @@ export function AdminUsersView() {
               {sortLabel}
             </button>
             <Dialog open={sortOpen} onOpenChange={setSortOpen}>
-              <DialogContent className="top-auto bottom-0 w-full max-w-none translate-y-0 rounded-b-none p-3 before:mx-auto before:h-1 before:w-11 before:shrink-0 before:rounded-full before:bg-primary-20">
-                <div className="flex items-center justify-between p-2">
-                  <DialogTitle className="text-heading-5 text-primary-80">
-                    مرتب‌سازی بر اساس
-                  </DialogTitle>
-                  <CloseButton onClick={() => setSortOpen(false)} />
-                </div>
+              <SheetContent
+                className="p-3 pt-0"
+                onClose={() => setSortOpen(false)}
+                header={
+                  <div className="flex items-center justify-between p-2">
+                    <DialogTitle className="text-heading-5 text-primary-80">
+                      مرتب‌سازی بر اساس
+                    </DialogTitle>
+                    <CloseButton onClick={() => setSortOpen(false)} />
+                  </div>
+                }
+              >
                 {SORTS.map(([value, label]) => (
                   <button
                     key={value}
@@ -160,7 +172,7 @@ export function AdminUsersView() {
                     {value === sort && <Check className="size-4" />}
                   </button>
                 ))}
-              </DialogContent>
+              </SheetContent>
             </Dialog>
           </>
         ) : (
@@ -185,17 +197,28 @@ export function AdminUsersView() {
             </DropdownMenuContent>
           </DropdownMenu>
         )}
-        <span className="text-sm text-neutral-60 max-md:hidden">
-          {users.isError || !users.data ? '—' : `${formatNumber(total)} کاربر`}
-        </span>
       </div>
 
       <AdminUsersFilterChips filters={filters} onChange={changeFilters} />
-      <p className="text-sm text-neutral-60 md:hidden">
-        {users.isError || !users.data ? '—' : `${formatNumber(total)} کاربر`}
-      </p>
 
       <div className="md:overflow-x-auto md:rounded-3xl md:border md:border-primary-20 md:bg-white">
+        {/* Same title and count pill as the friends list. */}
+        <header className="flex items-center justify-between gap-3 border-primary-20 px-4 py-3 max-md:mb-3 max-md:rounded-2xl max-md:border max-md:bg-white md:border-b md:px-5">
+          <div className="flex items-center gap-2.5">
+            <span
+              aria-hidden="true"
+              className="grid size-7 place-items-center rounded-lg bg-primary-10 text-primary-70"
+            >
+              <Users className="size-4" />
+            </span>
+            <h2 className="text-button-sm text-primary-80">فهرست کاربران</h2>
+          </div>
+          {!users.isError && users.data && (
+            <span className={FRIEND_COUNT_PILL_CLASS}>
+              {formatNumber(total)} کاربر
+            </span>
+          )}
+        </header>
         <div className="flex flex-col gap-3 md:hidden">
           {!users.isError &&
             items.map((user) => {
@@ -228,7 +251,7 @@ export function AdminUsersView() {
                   </div>
                   <dl
                     className={cn(
-                      'grid grid-cols-[1fr_auto] gap-y-4 rounded-2xl bg-primary-10 p-4 text-sm text-primary-80',
+                      'grid grid-cols-[1fr_auto] gap-y-4 rounded-2xl bg-primary-10 p-4 text-sm text-primary-80 [&_dd]:text-center',
                       blocked && 'opacity-55',
                     )}
                   >
@@ -263,8 +286,8 @@ export function AdminUsersView() {
             })}
         </div>
         {/* Shrinks the actions column to its content so it sits near the edge. */}
-        <table className="hidden w-full min-w-[820px] border-collapse md:table [&_tr>*:last-child]:w-px [&_tr>*:last-child]:pe-7 [&_tr>*:last-child]:whitespace-nowrap">
-          <thead className="bg-primary-10 text-caption text-primary-70">
+        <table className="hidden w-full min-w-[820px] border-collapse md:table [&_tr>*:last-child]:w-px [&_tr>*:last-child]:pe-7 [&_tr>*:last-child]:whitespace-nowrap [&_th]:text-center [&_td:not(:first-child)]:text-center [&_td:last-child>div]:justify-center">
+          <thead className="border-b border-primary-10 text-caption text-primary-70">
             <tr>
               {COLUMNS.map((column) => (
                 <th key={column} className="px-4 py-3 text-start">
