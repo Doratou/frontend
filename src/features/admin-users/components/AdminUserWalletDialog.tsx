@@ -9,8 +9,11 @@ import {
   ArrowUpRight,
   Check,
   Coins,
+  Database,
   Gift,
   SlidersVertical,
+  SquareCheck,
+  Wallet,
 } from 'lucide-react';
 import { DialogTitleBar } from '@/components/custom/dialog-title-bar';
 import { ErrorState, SegmentedSwitch } from './admin-users-ui';
@@ -184,16 +187,29 @@ export function AdminUserWalletDialog({
   const value = (amount?: number | null) =>
     amount == null ? '—' : formatNumber(amount);
   const cards = [
-    ['موجودی توکن', 'موجودی فعلی', value(data?.wallet), 'توکن'],
+    [Database, 'موجودی توکن', 'موجودی فعلی', value(data?.wallet), 'توکن'],
     [
+      Wallet,
       'معادل تومانی',
       `هر توکن ${value(data?.token_price_toman)} تومان`,
       value(data?.estimated_value_toman),
       'تومان',
     ],
-    ['مصرف‌شده', 'مصرف در امکانات', value(data?.spent_tokens), 'توکن'],
-    ['مجموع خرید', 'کل خریدهای موفق', value(data?.purchased_tokens), 'توکن'],
-  ];
+    [
+      SquareCheck,
+      'مصرف‌شده',
+      'مصرف در امکانات',
+      value(data?.spent_tokens),
+      'توکن',
+    ],
+    [
+      Database,
+      'مجموع خرید',
+      'کل خریدهای موفق',
+      value(data?.purchased_tokens),
+      'توکن',
+    ],
+  ] as const;
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -230,25 +246,43 @@ export function AdminUserWalletDialog({
             />
           ) : (
             <div className="grid shrink-0 grid-cols-2 gap-3 md:grid-cols-4">
-              {cards.map(([title, hint, amount, unit], index) => (
-                <section
-                  key={title}
-                  className={cn(
-                    'rounded-3xl border p-4 md:rounded-2xl md:p-3',
-                    // Phones show purchases on the right of the second row.
-                    index === 2 && 'max-md:order-last',
-                    index < 2
-                      ? 'border-accent-30 bg-accent-10 text-accent-80'
-                      : 'border-primary-20 bg-primary-10 text-primary-80',
-                  )}
-                >
-                  <h3 className="text-base font-bold md:text-sm">{title}</h3>
-                  <p className="text-caption">{hint}</p>
-                  <p className="mt-3 text-caption">
-                    <strong className="text-2xl md:text-xl">{amount}</strong> {unit}
-                  </p>
-                </section>
-              ))}
+              {cards.map(([Icon, title, hint, amount, unit], index) => {
+                const accent = index < 2;
+                return (
+                  <section
+                    key={title}
+                    className={cn(
+                      'rounded-3xl border p-3 text-center md:rounded-2xl',
+                      // Phones show purchases on the right of the second row.
+                      index === 2 && 'max-md:order-last',
+                      accent
+                        ? 'border-accent-30 bg-accent-10 text-accent-80'
+                        : 'border-primary-20 bg-primary-10 text-primary-80',
+                    )}
+                  >
+                    <div className="flex items-center justify-center gap-2">
+                      <span
+                        className={cn(
+                          'grid size-9 shrink-0 place-items-center rounded-xl border bg-white md:size-10',
+                          accent ? 'border-accent-30' : 'border-primary-20',
+                        )}
+                      >
+                        <Icon className="size-5" aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0">
+                        <h3 className="text-sm font-bold">{title}</h3>
+                        <p className="text-caption">{hint}</p>
+                      </div>
+                    </div>
+                    <p className="mt-3 mb-1.5 flex items-baseline justify-center gap-1">
+                      <strong className="text-xl">{amount}</strong>
+                      <span className="relative top-1.5 text-caption">
+                        {unit}
+                      </span>
+                    </p>
+                  </section>
+                );
+              })}
             </div>
           )}
 
