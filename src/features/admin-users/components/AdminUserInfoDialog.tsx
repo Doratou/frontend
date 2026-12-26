@@ -411,14 +411,32 @@ export function AdminUserInfoDialog({
                 {blocked
                   ? 'کاربر دوباره می‌تواند وارد حساب خود شود.'
                   : 'کاربر نمی‌تواند وارد حساب شود و اکیپ‌هایش فعال می‌مانند. بعداً می‌توانی مسدودی را رفع کنی.'}
-                {phone && (
-                  <span className="mt-2 block font-bold text-primary-80">
-                    {user.name} ·{' '}
+                <span className="mt-3 flex items-center gap-3 rounded-2xl border border-primary-20 bg-primary-10 p-3">
+                  <UserAvatar
+                    name={user.name}
+                    seed={String(user.id)}
+                    size="lg"
+                    {...getAdminUserAvatar({ ...user, group_count: 0 })}
+                  />
+                  <span className="flex-1">
+                    <strong className="block text-primary-80">
+                      {user.name}
+                    </strong>
                     <span dir="ltr" className="inline-block">
                       {phone}
                     </span>
                   </span>
-                )}
+                  <span
+                    className={cn(
+                      'rounded-lg border px-3 py-1 text-caption font-bold',
+                      blocked
+                        ? 'border-danger-40 bg-danger-10 text-danger-40'
+                        : 'border-success-50 bg-success-10 text-success-50',
+                    )}
+                  >
+                    {blocked ? 'مسدود' : 'فعال'}
+                  </span>
+                </span>
               </>
             }
             confirmLabel={blocked ? 'رفع مسدودی' : 'مسدود کردن'}
