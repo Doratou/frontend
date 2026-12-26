@@ -307,10 +307,16 @@ export function AdminUserInfoDialog({
                 <p className="text-caption text-neutral-60 sm:col-span-2">
                   تلفن، ایمیل و شماره کارت را فقط خود کاربر می‌تواند تغییر دهد.
                 </p>
-                <LockedField label="شماره کارت" value={card} />
+                {/* The copy button keeps its own width; the field takes the rest. */}
+                <div className="flex gap-3 max-sm:flex-col sm:col-span-2 sm:items-end">
+                <div className="min-w-0 flex-1">
+                  <LockedField label="شماره کارت" value={card} />
+                </div>
                 <Button
                   variant="outline"
                   size="lg"
+                  // The legend adds height above the field, so align to its box.
+                  className="sm:mb-1 sm:h-9 sm:min-h-0 sm:px-3"
                   disabled={!user.card_number}
                   endIcon={<Copy className="size-4" />}
                   onClick={async () => {
@@ -324,6 +330,7 @@ export function AdminUserInfoDialog({
                   <span className="sm:hidden">کپی شماره کارت</span>
                   <span className="max-sm:hidden">کپی</span>
                 </Button>
+                </div>
               </section>
 
               <div className="grid gap-4 sm:grid-cols-2">
@@ -447,9 +454,10 @@ export function AdminUserInfoDialog({
                     <strong className="block text-primary-80">
                       {user.name}
                     </strong>
-                    <span dir="ltr" className="inline-block">
-                      {phone}
-                    </span>
+                    {/* Email sign-ups have no phone, so fall back to the email. */}
+                    <bdi dir={phone || user.email ? 'ltr' : 'rtl'}>
+                      {phone || user.email || 'شماره تلفن ثبت نشده'}
+                    </bdi>
                   </span>
                   <span
                     className={cn(
