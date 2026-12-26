@@ -1,11 +1,17 @@
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Popover } from '@base-ui/react/popover';
 import { SlidersHorizontal, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { jalaliParts } from '@/lib/persian-date';
 import { formatNumber, toPersianDigits } from '@/utils/format';
-import { DEFAULT_FILTERS, type AdminUserFilters } from '../api/admin-users-api';
+import {
+  ADMIN_USERS_QUERY_KEY,
+  DEFAULT_FILTERS,
+  getAdminUsers,
+  type AdminUserFilters,
+} from '../api/admin-users-api';
 
 type FilterKey = keyof AdminUserFilters;
 
@@ -67,9 +73,28 @@ interface Props {
   onChange: (next: AdminUserFilters) => void;
 }
 
-export function AdminUsersFilter({ filters, onChange }: Props) {
+export function AdminUsersFilter({
+  filters,
+  onChange,
+  search,
+}: Props & { search: string }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(filters);
+  // A one-row request is enough to read the total for the apply button.
+  const params = {
+    page: 1,
+    limit: 1,
+    search,
+    sort: 'NEWEST' as const,
+    filters: draft,
+  };
+  const preview = useQuery({
+    queryKey: [...ADMIN_USERS_QUERY_KEY, 'preview', params],
+    queryFn: ({ signal }) => getAdminUsers(params, signal),
+    enabled: open,
+    retry: false,
+  });
+  const count = preview.data?.pagination.total;
   const activeCount = GROUPS.filter(({ key }) => filters[key] !== 'ALL').length;
 
   return (
@@ -97,10 +122,16 @@ export function AdminUsersFilter({ filters, onChange }: Props) {
         )}
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Positioner sideOffset={8} align="end" className="z-50">
+        <Popover.Backdrop className="fixed inset-0 z-40 bg-neutral-80/50 md:hidden" />
+        <Popover.Positioner
+          sideOffset={8}
+          align="end"
+          // Important modifiers turn the popover into a bottom sheet on phones.
+          className="z-50 max-md:fixed! max-md:top-auto! max-md:right-0! max-md:bottom-0! max-md:left-0! max-md:transform-none!"
+        >
           <Popover.Popup
             dir="rtl"
-            className="max-h-(--available-height) w-90 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-2xl border border-primary-20 bg-white p-4 shadow-xl"
+            className="max-h-(--available-height) w-90 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-2xl border border-primary-20 bg-white p-4 shadow-xl max-md:max-h-[88dvh] max-md:w-full max-md:max-w-none max-md:rounded-t-3xl max-md:rounded-b-none"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-heading-5 text-primary-80">فیلتر کاربران</h3>
@@ -144,7 +175,9 @@ export function AdminUsersFilter({ filters, onChange }: Props) {
                   setOpen(false);
                 }}
               >
-                اعمال فیلتر
+                {count === undefined
+                  ? 'اعمال فیلتر'
+                  : `نمایش ${formatNumber(count)} نتیجه`}
               </Button>
               <Button size="lg" variant="outline" onClick={() => setOpen(false)}>
                 انصراف

@@ -23,7 +23,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { formatPersianLongDate } from '@/lib/persian-date';
 import { cn } from '@/lib/utils';
 import { formatNumber } from '@/utils/format';
@@ -66,6 +68,17 @@ export function AdminUsersView() {
   const [infoId, setInfoId] = useState<number | null>(null);
   const [walletUser, setWalletUser] = useState<{ id: number; name: string }>();
   const search = useDebouncedValue(query.trim(), 300);
+  const isMobile = useMediaQuery('(max-width: 767px)');
+  const [sortOpen, setSortOpen] = useState(false);
+  const sortTrigger =
+    'inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-primary-20 bg-white px-4 text-button-sm text-primary-80 max-md:flex-1';
+  const sortLabel = (
+    <>
+      <ArrowUpDown className="size-4" aria-hidden="true" />
+      مرتب‌سازی: {SORTS.find(([value]) => value === sort)?.[1]}
+      <ChevronDown className="size-4" aria-hidden="true" />
+    </>
+  );
 
   const params = { page, limit: PAGE_SIZE, search, sort, filters };
   const users = useQuery({
@@ -102,12 +115,50 @@ export function AdminUsersView() {
           iconCircle={false}
           startAdornment={<Search className="size-4" />}
         />
-        <AdminUsersFilter filters={filters} onChange={changeFilters} />
+        <AdminUsersFilter
+          filters={filters}
+          onChange={changeFilters}
+          search={search}
+        />
+        {isMobile ? (
+          <>
+            <button
+              type="button"
+              className={sortTrigger}
+              onClick={() => setSortOpen(true)}
+            >
+              {sortLabel}
+            </button>
+            <Dialog open={sortOpen} onOpenChange={setSortOpen}>
+              <DialogContent className="top-auto bottom-0 w-full max-w-none translate-y-0 rounded-b-none p-3">
+                <DialogTitle className="p-2 text-heading-5 text-primary-80">
+                  مرتب‌سازی بر اساس
+                </DialogTitle>
+                {SORTS.map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => {
+                      setSort(value);
+                      setPage(1);
+                      setSortOpen(false);
+                    }}
+                    className={cn(
+                      'flex min-h-12 cursor-pointer items-center justify-between rounded-xl px-3 text-sm text-primary-80',
+                      value === sort && 'bg-primary-10 font-bold',
+                    )}
+                  >
+                    {label}
+                    {value === sort && <Check className="size-4" />}
+                  </button>
+                ))}
+              </DialogContent>
+            </Dialog>
+          </>
+        ) : (
         <DropdownMenu>
-          <DropdownMenuTrigger className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-primary-20 bg-white px-4 text-button-sm text-primary-80">
-            <ArrowUpDown className="size-4" aria-hidden="true" />
-            مرتب‌سازی: {SORTS.find(([value]) => value === sort)?.[1]}
-            <ChevronDown className="size-4" aria-hidden="true" />
+          <DropdownMenuTrigger className={sortTrigger}>
+            {sortLabel}
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-60 rounded-2xl p-1.5">
             {SORTS.map(([value, label]) => (
@@ -125,6 +176,7 @@ export function AdminUsersView() {
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
+        )}
         <span className="text-sm text-neutral-60">
           {users.isError || !users.data ? '—' : `${formatNumber(total)} کاربر`}
         </span>
