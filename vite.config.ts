@@ -35,9 +35,6 @@ export default defineConfig({
           ) {
             return 'router-query';
           }
-          if (id.includes('@base-ui') || id.includes('lucide-react')) {
-            return 'ui-vendor';
-          }
           if (/[\\/]node_modules[\\/](zod|axios|zustand)[\\/]/.test(id)) {
             return 'data-vendor';
           }
