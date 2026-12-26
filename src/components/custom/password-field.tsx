@@ -39,15 +39,19 @@ export function PasswordField({
       type={visible ? 'text' : 'password'}
       endAdornment={
         <Button
+          type="button"
           size="icon"
           variant="ghost"
           radius="full"
           tabIndex={-1}
-          className="size-8 bg-clip-content p-0.5 max-md:size-11 [&_svg]:size-4.5"
+          pressScale={1}
+          className="mx-1.5 bg-clip-content p-0.5 text-(color:--field-color) focus-visible:-outline-offset-2 md:size-8 [&_svg]:size-4.5"
           disabled={disabled}
           aria-label={visible ? 'پنهان‌کردن رمز عبور' : 'نمایش رمز عبور'}
-          aria-pressed={visible}
           aria-controls={fieldId}
+          onMouseDown={(event) => {
+            if (event.button === 0) event.preventDefault();
+          }}
           onClick={() => setVisible((value) => !value)}
         >
           {visible ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}

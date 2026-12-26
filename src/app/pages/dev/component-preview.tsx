@@ -203,7 +203,6 @@ export function Component() {
             label="نام تأییدشده"
             defaultValue="اکیپ دوستان"
             status="success"
-            statusIconPosition="outside"
           />
           <TextField
             label="نام دارای خطا"

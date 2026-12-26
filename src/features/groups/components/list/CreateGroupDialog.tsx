@@ -508,7 +508,7 @@ function CreateGroupForm({
                 value={friendSearch}
                 onChange={(e) => setFriendSearch(e.target.value)}
                 placeholder="جستجوی دوستان..."
-                className="dorato-input-outline h-11 w-full rounded-full bg-white pr-10 pl-4 text-input-mobile text-foreground placeholder:text-neutral-60 md:h-10.5 md:text-xs md:placeholder:text-neutral-50"
+                className="dorato-input-outline h-11 w-full rounded-full bg-white pr-10 pl-4 text-(length:--text-input-mobile) text-foreground placeholder:text-neutral-60 md:h-10.5 md:text-xs md:placeholder:text-neutral-50"
               />
             </div>
 

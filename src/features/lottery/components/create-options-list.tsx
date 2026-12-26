@@ -113,7 +113,7 @@ export function CreateOptionsList({
                           title="باقی‌مانده‌ی درصد گزینه‌های دیگر"
                           aria-label={`درصد ${row.label} (محاسبه‌ی خودکار)`}
                           aria-invalid={rowError ? true : undefined}
-                          className="h-9 bg-muted ps-2 pe-6 text-center text-[13px] text-muted-foreground md:pe-7"
+                          className="bg-muted ps-2 pe-6 text-center text-muted-foreground md:h-9 md:pe-7 md:text-[13px]"
                         />
                       ) : (
                         <Input
@@ -124,7 +124,7 @@ export function CreateOptionsList({
                           step={1}
                           aria-label={`درصد ${row.label}`}
                           aria-invalid={rowError ? true : undefined}
-                          className="h-9 ps-2 pe-6 text-center text-[13px] md:pe-7"
+                          className="ps-2 pe-6 text-center md:h-9 md:pe-7 md:text-[13px]"
                           {...register(`options.${row.index}.weight`, {
                             valueAsNumber: true,
                           })}

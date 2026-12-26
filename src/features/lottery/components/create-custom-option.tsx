@@ -61,7 +61,7 @@ export function CreateCustomOption({ onAdd }: CreateCustomOptionProps) {
               submit();
             }
           }}
-          className="px-3 text-input-mobile placeholder:text-neutral-50 md:text-sm"
+          className="px-3 text-(length:--text-input-mobile) placeholder:text-neutral-50 md:text-sm"
         />
         <button
           type="button"

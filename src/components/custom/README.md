@@ -94,9 +94,8 @@ label رشته‌ای و الزامی است. props استاندارد input ش�
 | prop اختصاصی                       | کاربرد / پیش‌فرض                                               |
 | ---------------------------------- | -------------------------------------------------------------- |
 | `description` / `error`            | توضیح و خطای متصل به کنترل؛ خطا role=alert دارد                |
-| `fieldSize`                        | md یا lg؛ پیش‌فرض md؛ ارتفاع ۳۸/۴۸                             |
+| `fieldSize`                        | md یا lg؛ پیش‌فرض md؛ ارتفاع موبایل ۴۴/۴۸ و دسکتاپ ۴۰/۴۸       |
 | `status`                           | default یا success؛ error یا aria-invalid اولویت دارد          |
-| `statusIconPosition`               | inside یا outside؛ پیش‌فرض inside                              |
 | `startAdornment`                   | تزئین/prefix مخفی از screen reader؛ کنترل تعاملی در آن نگذارید |
 | `endAdornment`                     | پسوند یا کنترل دارای نام دسترس‌پذیر                            |
 | `iconCircle`                       | دایرهٔ دور تزئین آغاز فیلد؛ پیش‌فرض true                       |
@@ -162,7 +161,7 @@ schema و handler نمونه متعلق به feature هستند. Native validati
 />
 ```
 
-پیش‌فرض success در components.css از Secondary/80 استفاده می‌کند؛ Secondary/70 روشن‌تر است ولی نسبت متن روی Neutral/10 حدود ۴٫۴۴ دارد. تغییر --field-color روی label، تزئین آغاز و caret اثر دارد؛ رنگ border و آیکون وضعیت نقش جدا دارند. اگر رنگ خود مقدار ورودی را می‌خواهید، className="text-secondary-70" به input اعمال می‌شود.
+پیش‌فرض success در components.css از Secondary/80 استفاده می‌کند؛ Secondary/70 روشن‌تر است ولی نسبت متن روی Neutral/10 حدود ۴٫۴۴ دارد. تغییر --field-color روی label و تزئین آغاز اثر دارد. رنگ قاب و caret از --field-border می‌آید. اگر رنگ خود مقدار ورودی را می‌خواهید، className="text-secondary-70" به input اعمال می‌شود.
 
 FormField props استاندارد div به‌اضافهٔ label?، description?: ReactNode، error?: string، disabled?، invalid? و children دارد. یک Input پروژه داخل آن association خودکار Base UI می‌گیرد. چند کنترل مستقل را در یک FormField نگذارید؛ OTP یک کنترل مرکب است. کنترل خارجی به اتصال صریح id/label/description خودش نیاز دارد.
 
@@ -239,8 +238,8 @@ Controller از react-hook-form، z از zod و resolver/schema/hook از فای
 - helper هشت‌پیکسلی Figma با Caption پروژه ۱۲/۱۸ نمایش داده می‌شود؛ پیام در قاب ۱۴ پیکسلی clip نمی‌شود. خوانایی بر تطبیق این نقص طرح اولویت دارد.
 - OTP به‌جای Roboto خارجی از IRANYekan با وزن واقعی ۷۰۰ استفاده می‌کند. متن success/error از نقش‌های خوانای success/destructive می‌آید؛ رنگ کم‌کنتراست Success/50 یا Danger/40 کپی نشد.
 - مرز خانه‌های OTP در روشن از Primary/30 به Primary/50 و هنگام ورود از Primary/50 به Primary/60 تغییر کرد؛ مرز confirmed از نقش success می‌آید تا شکل کنترل حداقل کنتراست ۳:۱ داشته باشد. مقادیر اصلی Figma در specification تحقیق حفظ شده‌اند.
-- Focus و reduced-motion افزوده شدند. label در disabledِ دارای مقدار بالا می‌ماند، اما disabled واقعی focus نمی‌شود. وضعیت بیرون قاب تصمیم ترکیب API است؛ property مستقل منتشرشدهٔ Figma نیست.
-- هاله پس از بازخورد بصری کاربر به ۷۵٪ مقدار Figma کاهش یافت: عادی ۲٫۲۵px بیرونی، شناور ۶px مرکزی با ۳px در هر سمت؛ opacity رنگ‌ها مطابق مشخصات باقی است.
-- آیکون وضعیت به درخواست کاربر روشن‌تر و هم‌رنگ قاب است: موفق Secondary/70 و خطا Danger/40؛ رنگ تیره‌تر label برای کنتراست متن حفظ می‌شود.
+- Focus و reduced-motion افزوده شدند. label در disabledِ دارای مقدار بالا می‌ماند، اما disabled واقعی focus نمی‌شود.
+- هالهٔ برچسب شناور روی موبایل ۵px و روی دسکتاپ ۷px است و از مرکز خط قاب رسم می‌شود.
+- وضعیت موفق و خطا با رنگ قاب و برچسب مشخص می‌شود و پیام اعتبارسنجی زیر فیلد نمایش داده می‌شود.
 
 ## اعتبارسنجی

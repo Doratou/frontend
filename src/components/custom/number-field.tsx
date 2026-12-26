@@ -53,7 +53,7 @@ export function NumberField({
         data-float=""
       >
         <NumberPrimitive.Input
-          className="dorato-floating-control w-full min-w-0 flex-1 border-0 bg-transparent text-foreground outline-none [font:inherit]"
+          className="dorato-floating-control w-full min-w-0 flex-1 border-0 bg-transparent text-foreground outline-none"
           aria-roledescription="ورودی عددی"
         />
         <div

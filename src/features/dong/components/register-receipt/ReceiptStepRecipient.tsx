@@ -30,14 +30,14 @@ export const ReceiptStepRecipient: React.FC<ReceiptStepRecipientProps> = ({
     <>
       {totalReceiversCount > 4 && (
         <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-neutral-60" />
+          <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-neutral-60" />
           <input
             type="text"
             aria-label="جستجوی نام عضو یا شماره کارت"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="جستجوی نام عضو یا شماره کارت..."
-            className="h-11 w-full rounded-xl border border-neutral-20/80 bg-neutral-10/45 ps-9 pe-3 text-xs font-medium text-neutral-80 placeholder:text-neutral-60 focus:border-secondary-70/60 focus:bg-white focus-visible:outline-2 focus-visible:outline-secondary-60 sm:h-10"
+            className="h-11 w-full rounded-xl border border-neutral-20/80 bg-neutral-10/45 ps-9 pe-3 text-(length:--text-input-mobile) font-medium text-neutral-80 placeholder:text-neutral-60 focus:border-secondary-70/60 focus:bg-white focus-visible:outline-2 focus-visible:outline-secondary-60 md:h-10 md:text-xs"
           />
         </div>
       )}

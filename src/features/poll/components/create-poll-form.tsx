@@ -169,7 +169,7 @@ export function CreatePollForm({ onDone }: { onDone: () => void }) {
             autoComplete="off"
             maxLength={MAX_QUESTION_LENGTH}
             placeholder="سوال نظرسنجی خود را بنویسید…"
-            className="h-10.5 text-sm"
+            className="md:h-10.5 md:text-sm"
             {...register('question')}
           />
         </FormField>
@@ -216,7 +216,7 @@ export function CreatePollForm({ onDone }: { onDone: () => void }) {
                         aria-describedby={
                           optionError ? optionErrorId : undefined
                         }
-                        className="h-10 flex-1 text-sm"
+                        className="flex-1 md:h-10 md:text-sm"
                         {...register(`options.${index}.text`)}
                       />
                       <DeleteIconButton

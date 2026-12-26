@@ -191,7 +191,7 @@ export function WeatherMapPicker({
 
         {/* City / Address Search */}
         <div data-city-search className="relative w-full sm:w-64">
-          <div className="flex h-9 items-center gap-2 rounded-lg border border-primary-60/70 bg-white px-3 transition-colors focus-within:border-primary-60 focus-within:ring-2 focus-within:ring-primary-20/50">
+          <div className="flex h-11 items-center gap-2 rounded-lg border border-primary-60/70 bg-white px-3 transition-colors focus-within:border-primary-60 focus-within:ring-2 focus-within:ring-primary-20/50 md:h-9">
             <Search className="size-4 shrink-0 text-neutral-50" />
             <input
               type="text"
@@ -226,7 +226,7 @@ export function WeatherMapPicker({
                 setIsSearchOpen(true);
               }}
               placeholder="جستجوی شهر یا آدرس..."
-              className="w-full bg-transparent text-caption text-foreground outline-none placeholder:text-neutral-50"
+              className="h-full min-w-0 flex-1 bg-transparent text-(length:--text-input-mobile) text-foreground outline-none placeholder:text-neutral-50 md:text-caption"
             />
           </div>
 

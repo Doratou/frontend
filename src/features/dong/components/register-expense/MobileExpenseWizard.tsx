@@ -308,7 +308,7 @@ export const MobileExpenseWizard: React.FC<MobileExpenseWizardProps> = ({
                         className={`rounded-xl border border-neutral-20/80 bg-neutral-10/30 p-2.5 ${
                           splitMethod === 'equal'
                             ? 'flex items-center justify-between gap-2'
-                            : 'grid grid-cols-[minmax(0,1fr)_auto_5.25rem] items-center gap-2'
+                            : 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 min-[360px]:grid-cols-[minmax(0,1fr)_auto_5.25rem]'
                         }`}
                       >
                         <span className="truncate text-xs font-bold text-neutral-80">
@@ -328,7 +328,7 @@ export const MobileExpenseWizard: React.FC<MobileExpenseWizardProps> = ({
                           onChangeCustomAmount={onChangeCustomAmount}
                         />
 
-                        <span className="text-end text-xs font-bold text-secondary-70 tabular-nums">
+                        <span className="text-end text-xs font-bold wrap-anywhere text-secondary-70 tabular-nums max-[359px]:col-span-2">
                           {formatNumber(calculatedAmount)} ت
                         </span>
                       </div>

@@ -126,7 +126,7 @@ export function CreateMembersPicker({
                     onChange={(event) => setQuery(event.target.value)}
                     placeholder="جستجوی اعضا…"
                     aria-label="جستجوی اعضای اکیپ"
-                    className="h-10.5 rounded-lg ps-9.5 pe-3 text-[13px] placeholder:text-neutral-50 md:text-sm"
+                    className="ps-9.5 pe-3 placeholder:text-neutral-50 md:h-10.5 md:text-sm"
                   />
                 </div>
 

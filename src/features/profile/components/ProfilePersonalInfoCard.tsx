@@ -94,7 +94,6 @@ function ContactTextField({
           placeholder={!hasValue ? emptyStatusLabel : undefined}
           description={hasValue && !verified ? unverifiedLabel : undefined}
           status={verified ? 'success' : 'default'}
-          statusIconPosition="inside"
           startAdornment={icon}
           onClick={!hasValue ? onOpen : undefined}
           className={
@@ -376,7 +375,7 @@ export function ProfilePersonalInfoCard({
                       }
                     }}
                     className={cn(
-                      'h-9 min-w-0 flex-1 rounded-xl border bg-primary-10/25 px-3 text-caption font-medium text-primary-80 transition-colors focus:bg-white focus:outline-none disabled:opacity-60',
+                      'h-11 min-w-0 flex-1 rounded-xl border bg-primary-10/25 px-3 text-(length:--text-input-mobile) font-medium text-primary-80 transition-colors focus:bg-white focus:outline-none disabled:opacity-60',
                       nameError
                         ? 'border-danger-50 focus:border-danger-60'
                         : 'border-primary-30 focus:border-primary-60',
@@ -389,7 +388,7 @@ export function ProfilePersonalInfoCard({
                     disabled={isSavingName}
                     onClick={() => void commitDisplayName()}
                     aria-label="ذخیره نام و نام خانوادگی"
-                    className="size-8 shrink-0"
+                    className="size-11 shrink-0"
                   >
                     {isSavingName ? (
                       <Spinner className="size-3.5" />
@@ -544,7 +543,7 @@ export function ProfilePersonalInfoCard({
                       }
                     }}
                     className={cn(
-                      'h-9 min-w-0 flex-1 rounded-xl border bg-primary-10/25 px-3 text-caption font-medium text-primary-80 tabular-nums transition-colors focus:bg-white focus:outline-none disabled:opacity-60',
+                      'h-11 min-w-0 flex-1 rounded-xl border bg-primary-10/25 px-3 text-(length:--text-input-mobile) font-medium text-primary-80 tabular-nums transition-colors focus:bg-white focus:outline-none disabled:opacity-60',
                       cardError
                         ? 'border-danger-50 focus:border-danger-60'
                         : 'border-primary-30 focus:border-primary-60',
@@ -557,7 +556,7 @@ export function ProfilePersonalInfoCard({
                     disabled={isSavingCard}
                     onClick={() => void commitCardNumber()}
                     aria-label="ذخیره شماره کارت بانکی"
-                    className="size-8 shrink-0"
+                    className="size-11 shrink-0"
                   >
                     {isSavingCard ? (
                       <Spinner className="size-3.5" />

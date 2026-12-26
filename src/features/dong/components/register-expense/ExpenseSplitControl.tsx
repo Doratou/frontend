@@ -35,7 +35,7 @@ export const ExpenseSplitControl: React.FC<ExpenseSplitControlProps> = ({
 
   if (splitMethod === 'percentage') {
     return (
-      <div className="relative flex h-10 w-21 shrink-0 items-center sm:h-8 sm:w-[78px]">
+      <div className="relative flex h-11 w-21 shrink-0 items-center md:h-8 md:w-[78px]">
         <input
           type="text"
           inputMode="decimal"
@@ -60,7 +60,7 @@ export const ExpenseSplitControl: React.FC<ExpenseSplitControlProps> = ({
             onChangePercent(memberId, round2(num));
           }}
           onBlur={() => onChangePercentDraft(memberId, null)}
-          className="h-full w-full rounded-lg border border-neutral-30 bg-white py-1 ps-6 pe-2 text-center text-xs font-bold text-primary-80 tabular-nums focus:border-secondary-60 focus-visible:outline-2 focus-visible:outline-ring"
+          className="h-full w-full rounded-lg border border-neutral-30 bg-white py-1 ps-6 pe-2 text-center text-(length:--text-input-mobile) font-bold text-primary-80 tabular-nums focus:border-secondary-60 focus-visible:outline-2 focus-visible:outline-ring md:text-xs"
         />
         <span className="pointer-events-none absolute start-2 text-[11px] font-bold text-neutral-60">
           ٪
@@ -71,7 +71,7 @@ export const ExpenseSplitControl: React.FC<ExpenseSplitControlProps> = ({
 
   if (splitMethod === 'weight') {
     return (
-      <div className="inline-grid h-10 w-27 shrink-0 grid-cols-[34px_1fr_34px] items-center overflow-hidden rounded-lg border border-neutral-30 bg-white sm:h-8 sm:w-24 sm:grid-cols-[28px_1fr_28px]">
+      <div className="inline-grid h-11 w-27 shrink-0 grid-cols-[34px_1fr_34px] items-center overflow-hidden rounded-lg border border-neutral-30 bg-white md:h-8 md:w-24 md:grid-cols-[28px_1fr_28px]">
         <button
           type="button"
           disabled={memberWeight <= 1}
@@ -97,7 +97,7 @@ export const ExpenseSplitControl: React.FC<ExpenseSplitControlProps> = ({
             onChangeWeight(memberId, val);
           }}
           aria-label={`وزن سهم ${member.name}`}
-          className="h-full w-full min-w-0 bg-transparent text-center text-xs font-bold text-primary-80 tabular-nums focus-visible:outline-2 focus-visible:outline-ring"
+          className="h-full w-full min-w-0 bg-transparent text-center text-(length:--text-input-mobile) font-bold text-primary-80 tabular-nums focus-visible:outline-2 focus-visible:outline-ring md:text-xs"
         />
         <button
           type="button"
@@ -124,7 +124,7 @@ export const ExpenseSplitControl: React.FC<ExpenseSplitControlProps> = ({
             Number(toEnglishDigits(e.target.value).replace(/[^0-9]/g, '')) || 0;
           onChangeCustomAmount(memberId, raw);
         }}
-        className="h-10 w-24 shrink-0 rounded-lg border border-neutral-30 bg-white px-2 py-1 text-center text-xs font-bold text-primary-80 tabular-nums focus:border-secondary-60 focus-visible:outline-2 focus-visible:outline-ring sm:h-8 sm:w-27"
+        className="h-11 w-24 shrink-0 rounded-lg border border-neutral-30 bg-white px-2 py-1 text-center text-(length:--text-input-mobile) font-bold text-primary-80 tabular-nums focus:border-secondary-60 focus-visible:outline-2 focus-visible:outline-ring md:h-8 md:w-27 md:text-xs"
       />
     );
   }

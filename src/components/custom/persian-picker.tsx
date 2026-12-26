@@ -201,7 +201,7 @@ function PersianPicker({
               required={required}
               fieldSize={fieldSize}
               containerClassName={cn(
-                'dorato-picker-field max-sm:[--field-font-size:1rem] pointer-coarse:[--field-font-size:1rem]',
+                'dorato-picker-field md:pointer-coarse:[--field-font-size:1rem]',
                 containerClassName,
               )}
               className={className}

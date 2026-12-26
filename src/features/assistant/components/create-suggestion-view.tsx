@@ -578,7 +578,7 @@ export function CreateSuggestionView({
               onChange={(e) => setCityName(e.target.value)}
               placeholder="مثلاً رامسر"
               className={cn(
-                'h-10 rounded-lg border bg-white px-3 text-caption text-foreground transition-colors outline-none focus:border-primary-60 focus:ring-2 focus:ring-primary-20/50',
+                'h-11 min-w-0 rounded-lg border bg-white px-3 text-(length:--text-input-mobile) text-foreground transition-colors outline-none focus:border-primary-60 focus:ring-2 focus:ring-primary-20/50 md:h-10 md:text-caption',
                 cityError ? 'border-danger-40' : 'border-neutral-20',
               )}
             />
@@ -745,7 +745,7 @@ export function CreateSuggestionView({
               value={peopleCountText}
               onChange={(e) => setPeopleCountText(e.target.value)}
               className={cn(
-                'h-10 rounded-lg border bg-white px-3 text-caption text-foreground transition-colors outline-none focus:border-primary-60 focus:ring-2 focus:ring-primary-20/50',
+                'h-11 min-w-0 rounded-lg border bg-white px-3 text-(length:--text-input-mobile) text-foreground transition-colors outline-none focus:border-primary-60 focus:ring-2 focus:ring-primary-20/50 md:h-10 md:text-caption',
                 peopleError ? 'border-danger-40' : 'border-neutral-20',
               )}
             />
@@ -973,7 +973,7 @@ export function CreateSuggestionView({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="می‌خواهیم دو شب در جنگل چادر بزنیم و کنار آتش شام بخوریم..."
-              className="resize-none rounded-lg border border-neutral-20 bg-white p-3 text-caption text-foreground transition-colors outline-none focus:border-primary-60 focus:ring-2 focus:ring-primary-20/50"
+              className="min-w-0 resize-none rounded-lg border border-neutral-20 bg-white p-3 text-(length:--text-input-mobile) text-foreground transition-colors outline-none focus:border-primary-60 focus:ring-2 focus:ring-primary-20/50 md:text-caption"
             />
             <span className="text-left text-label-md text-neutral-50">
               {toPersianDigits(notes.length)} / ۲۵۰ کاراکتر
