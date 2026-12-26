@@ -36,7 +36,7 @@ function CharCounter({ length, max }: { length: number; max: number }) {
   return (
     <span
       className={cn(
-        'block text-end text-[11px] text-neutral-60 tabular-nums',
+        'block text-end text-xs text-neutral-60 tabular-nums md:text-[11px]',
         isFull && 'text-destructive',
       )}
     >
@@ -163,13 +163,13 @@ export function CreatePollForm({ onDone }: { onDone: () => void }) {
           description={
             <CharCounter length={question.length} max={MAX_QUESTION_LENGTH} />
           }
-          className="[&_label]:mb-2 [&_label]:text-[13px] [&_label]:font-bold [&_label]:text-neutral-80 md:[&_label]:text-heading-mobile-6"
+          className="[&_label]:mb-2 [&_label]:text-sm [&_label]:font-bold [&_label]:text-neutral-80 md:[&_label]:text-heading-mobile-6"
         >
           <Input
             autoComplete="off"
             maxLength={MAX_QUESTION_LENGTH}
             placeholder="سوال نظرسنجی خود را بنویسید…"
-            className="h-10.5 rounded-lg px-3 text-[13px] md:text-sm"
+            className="h-10.5 text-sm"
             {...register('question')}
           />
         </FormField>
@@ -182,11 +182,11 @@ export function CreatePollForm({ onDone }: { onDone: () => void }) {
           <div className="flex items-center justify-between gap-2">
             <h3
               id={optionsHeadingId}
-              className="text-[13px] font-bold text-neutral-80 md:text-button-sm"
+              className="text-sm font-bold text-neutral-80 md:text-button-sm"
             >
               گزینه‌ها
             </h3>
-            <span className="inline-flex shrink-0 items-center rounded-full border border-primary-20/90 bg-primary-10/60 px-2.5 py-0.5 text-[11px] font-medium text-primary-70 md:text-caption">
+            <span className="inline-flex shrink-0 items-center rounded-full border border-primary-20/90 bg-primary-10/60 px-2.5 py-0.5 text-xs font-medium text-primary-70 md:text-caption">
               حداقل {formatNumber(MIN_POLL_OPTIONS)} گزینه
             </span>
           </div>
@@ -216,19 +216,19 @@ export function CreatePollForm({ onDone }: { onDone: () => void }) {
                         aria-describedby={
                           optionError ? optionErrorId : undefined
                         }
-                        className="h-10.5 min-w-0 flex-1 rounded-lg px-3 text-[13px] md:h-10 md:text-sm"
+                        className="h-10 flex-1 text-sm"
                         {...register(`options.${index}.text`)}
                       />
                       <DeleteIconButton
                         aria-label={`حذف گزینه ${number}`}
                         disabled={fields.length <= MIN_POLL_OPTIONS}
                         onClick={() => remove(index)}
-                        className="size-9"
+                        className="size-11 md:size-9"
                         iconClassName="size-4.5"
                       />
                     </div>
                     {(optionError || length >= OPTION_COUNTER_THRESHOLD) && (
-                      <div className="flex items-start justify-between gap-2 ps-9 pe-11">
+                      <div className="flex items-start justify-between gap-2 ps-9 pe-13 md:pe-11">
                         {optionError ? (
                           <p
                             id={optionErrorId}
@@ -261,7 +261,7 @@ export function CreatePollForm({ onDone }: { onDone: () => void }) {
                 radius="md"
                 startIcon={<Plus className="size-4" />}
                 onClick={() => append({ text: '' })}
-                className="h-10 w-full justify-center gap-1.5 rounded-lg border border-primary-30 bg-white text-[13px] font-semibold text-primary-70 hover:bg-primary-10/60 focus-visible:outline-primary-60 md:text-sm"
+                className="h-11 w-full justify-center gap-1.5 rounded-lg border border-primary-30 bg-white text-sm font-semibold text-primary-70 hover:bg-primary-10/60 focus-visible:outline-primary-60 md:h-10"
               >
                 افزودن گزینه جدید
               </Button>

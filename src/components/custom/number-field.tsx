@@ -35,7 +35,7 @@ export function NumberField({
   return (
     <FormField
       className={cn(
-        'dorato-text-field dorato-number-field group/nf max-sm:[--field-font-size:1rem] max-sm:[--field-height:3rem] pointer-coarse:[--field-font-size:1rem] pointer-coarse:[--field-height:3rem]',
+        'dorato-text-field dorato-number-field group/nf md:pointer-coarse:[--field-font-size:1rem] md:pointer-coarse:[--field-height:3rem]',
         className,
       )}
       data-size={fieldSize}

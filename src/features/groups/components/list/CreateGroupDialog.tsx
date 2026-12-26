@@ -319,7 +319,9 @@ function CreateGroupForm({
         <>
           {/* Card 1: Group Details */}
           <section className="flex shrink-0 flex-col gap-4 rounded-2xl border border-neutral-20/80 bg-white p-4">
-            <h3 className="text-neutral-90 text-sm font-bold">مشخصات اکیپ</h3>
+            <h3 className="text-neutral-90 text-base font-bold md:text-sm">
+              مشخصات اکیپ
+            </h3>
 
             {/* Centered Square Photo Uploader with + badge */}
             {!isCloning && (
@@ -395,7 +397,7 @@ function CreateGroupForm({
               disabled={isPending}
               placeholder="درباره‌ی هدف و برنامه‌ی اکیپ بنویسید..."
               description={
-                <span className="block text-left text-[11px] text-neutral-50 tabular-nums">
+                <span className="block text-left text-[13px] text-neutral-60 tabular-nums md:text-[11px] md:text-neutral-50">
                   {formatNumber(descriptionValue.length)} / {formatNumber(200)}
                 </span>
               }
@@ -506,7 +508,7 @@ function CreateGroupForm({
                 value={friendSearch}
                 onChange={(e) => setFriendSearch(e.target.value)}
                 placeholder="جستجوی دوستان..."
-                className="dorato-input-outline h-10.5 w-full rounded-full bg-white pr-10 pl-4 text-xs text-foreground placeholder:text-neutral-50"
+                className="dorato-input-outline h-12 w-full rounded-full bg-white pr-10 pl-4 text-base text-foreground placeholder:text-neutral-60 md:h-10.5 md:text-xs md:placeholder:text-neutral-50"
               />
             </div>
 
