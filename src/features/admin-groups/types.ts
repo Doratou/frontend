@@ -1,4 +1,5 @@
 export type AdminGroupStatus = 'ACTIVE' | 'SETTLING' | 'ARCHIVED';
+export type AdminGroupStatusUpdate = 'ACTIVE' | 'SETTLING' | 'CLOSED';
 export type AdminGroupPlan = 'PREMIUM' | 'FREE';
 export type AdminGroupTab = 'ALL' | AdminGroupStatus;
 export type AdminGroupMemberRange = 'ALL' | '1-5' | '6-10' | '11+';
@@ -31,6 +32,7 @@ export interface AdminGroupRecord {
   canModerateContent: boolean;
   canSettle: boolean;
   canArchive: boolean;
+  canReopen: boolean;
   premiumUntil?: string | null;
   ownerName: string;
   ownerAvatarAttachmentId?: number;

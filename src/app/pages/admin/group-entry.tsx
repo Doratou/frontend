@@ -59,14 +59,6 @@ const PollListView = lazy(() =>
   ),
 );
 
-function canMutateAdminGroup(group: AdminGroupRecord) {
-  const isPremiumExpired =
-    group.plan === 'PREMIUM' &&
-    Boolean(group.premiumUntil) &&
-    Date.parse(group.premiumUntil!) <= Date.now();
-  return group.status === 'ACTIVE' && !isPremiumExpired;
-}
-
 function EntryHeader({ group }: { group: AdminGroupRecord }) {
   const navigate = useNavigate();
   const desktop = useMediaQuery('(min-width: 768px)', true);
@@ -123,17 +115,15 @@ function EntryHeader({ group }: { group: AdminGroupRecord }) {
 function GroupPage({
   group,
   section,
-  canMutate,
 }: {
   group: AdminGroupRecord;
   section: string;
-  canMutate: boolean;
 }) {
   switch (section) {
     case 'dashboard':
       return <EntryHeader group={group} />;
     case 'settings':
-      return <AdminGroupSettings group={group} canMutate={canMutate} />;
+      return <AdminGroupSettings group={group} />;
     case 'premium':
       return <AdminGroupPlan groupId={group.id} groupPlan={group.plan} />;
     case 'coins':
@@ -159,7 +149,6 @@ function AdminGroupEntry({ groupId }: { groupId: string }) {
   const { section = 'dashboard', resourceId } = useParams();
   const details = useAdminGroupDetails(groupId);
   const group = details.data;
-  const canMutate = group ? canMutateAdminGroup(group) : false;
   const navigate = useNavigate();
   const openMobile = useSidebarStore((state) => state.openMobile);
   const base = `${GROUPS_PATH}/${groupId}`;
@@ -211,15 +200,12 @@ function AdminGroupEntry({ groupId }: { groupId: string }) {
               <PageLoading />
             ) : (
               <GroupAdminMode.Provider value>
-                <GroupAdminModeration.Provider
-                  value={group.canModerateContent && canMutate}
-                >
+                <GroupAdminModeration.Provider value={group.canModerateContent}>
                   <Suspense fallback={<PageLoading />}>
                     <GroupPage
                       key={`${groupId}/${section}`}
                       group={group}
                       section={section}
-                      canMutate={canMutate}
                     />
                   </Suspense>
                 </GroupAdminModeration.Provider>

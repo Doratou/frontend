@@ -9,7 +9,7 @@ import { useAdminPerformanceStats } from '../hooks/use-admin-stats';
 import type { StatsTimeRange } from '../types';
 import { StatKpiCard } from './StatKpiCard';
 import { UserGrowthChart } from './UserGrowthChart';
-import { StatsSectionCard } from './StatsSectionCard';
+import { AdminSectionCard } from '@/components/custom/admin-section-card';
 import { StatsQueryFallback } from './StatsQueryFallback';
 
 const RANGE_OPTIONS: readonly SegmentedOption<StatsTimeRange>[] = [
@@ -25,7 +25,7 @@ export function PerformanceSection() {
   const rangeStats = query.data;
 
   return (
-    <StatsSectionCard
+    <AdminSectionCard
       className="xl:col-span-12"
       title="عملکرد در بازه انتخابی"
       subtitle="فیلتر زمان فقط روی همین کادر اثر دارد"
@@ -81,6 +81,6 @@ export function PerformanceSection() {
       ) : (
         <StatsQueryFallback query={query} />
       )}
-    </StatsSectionCard>
+    </AdminSectionCard>
   );
 }

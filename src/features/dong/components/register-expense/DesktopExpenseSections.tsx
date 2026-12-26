@@ -3,120 +3,68 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Check, Percent, Tag, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { LoadingButton } from '@/components/custom/loading-button';
-import { PersianDatePicker } from '@/components/custom/persian-picker';
 import { SegmentedSwitch } from '@/components/custom/segmented-switch';
-import { TextField } from '@/components/custom/text-field';
-import { TextareaField } from '@/components/custom/textarea-field';
 import { UserAvatar } from '@/components/custom/user-avatar';
-import { formatNumber, toEnglishDigits, toPersianDigits } from '@/utils/format';
-import { MAX_EXPENSE_TITLE_LENGTH } from '../../api/dong-api';
-import type { DongMember, ExpenseAttachment, SplitMethod } from '../../types';
+import { formatNumber, toPersianDigits } from '@/utils/format';
 import { PayerSelectionGrid } from '../PayerSelectionGrid';
 import { ExpenseAttachmentsBox } from './ExpenseAttachmentsBox';
 import {
   ExpenseSplitControl,
   PercentageHelperBar,
 } from './ExpenseSplitControl';
-import {
-  SPLIT_METHOD_OPTIONS,
-  calculateMemberShare,
-  type PendingFile,
-} from './expense-split-utils';
+import { SPLIT_METHOD_OPTIONS } from './expense-split-utils';
+import type { ExpenseFormModel } from './expense-form-model';
+import { ExpenseBasicsFields } from './ExpenseBasicsFields';
 
 interface DesktopExpenseSectionsProps {
-  isEditMode: boolean;
-  isSubmitting: boolean;
+  form: ExpenseFormModel;
   shouldReduceMotion: boolean;
-  title: string;
-  description: string;
-  totalAmount: string;
-  numTotal: number;
-  date: string | null;
-  titleError?: string;
-  amountError?: string;
-  members: DongMember[];
-  payerId: string;
-  selectedMemberIds: string[];
-  selectedMemberSet: Set<string>;
-  splitMethod: SplitMethod;
-  percentages: Record<string, number>;
-  percentDrafts: Record<string, string>;
-  weights: Record<string, number>;
-  customAmounts: Record<string, number>;
-  totalPercentage: number;
-  remainingPercentage: number;
-  totalWeight: number;
-  totalAllocatedAmount: number;
-  isComplete: boolean;
-  existingAttachments?: ExpenseAttachment[];
-  files: PendingFile[];
-  onTitleChange: (value: string) => void;
-  onDescriptionChange: (value: string) => void;
-  onTotalAmountChange: (value: string) => void;
-  onDateChange: (value: string | null) => void;
-  onToggleMember: (id: string) => void;
-  onToggleAll: () => void;
-  onSplitMethodChange: (method: SplitMethod) => void;
-  onFillRemainingPercentage: () => void;
-  onDistributeEqualPercentages: () => void;
-  onClearPercentages: () => void;
-  onChangePercentDraft: (memberId: string, value: string | null) => void;
-  onChangePercent: (memberId: string, value: number) => void;
-  onChangeWeight: (memberId: string, value: number) => void;
-  onChangeCustomAmount: (memberId: string, value: number) => void;
-  onAddFiles: (files: FileList | null) => void;
-  onRemoveFile: (index: number) => void;
-  onRemoveExistingAttachment?: (id: number) => void;
   onRequestBack: () => void;
 }
 
 export const DesktopExpenseSections: React.FC<DesktopExpenseSectionsProps> = ({
-  isEditMode,
-  isSubmitting,
+  form,
   shouldReduceMotion,
-  title,
-  description,
-  totalAmount,
-  numTotal,
-  date,
-  titleError,
-  amountError,
-  members,
-  payerId,
-  selectedMemberIds,
-  selectedMemberSet,
-  splitMethod,
-  percentages,
-  percentDrafts,
-  weights,
-  customAmounts,
-  totalPercentage,
-  remainingPercentage,
-  totalWeight,
-  totalAllocatedAmount,
-  isComplete,
-  existingAttachments = [],
-  files,
-  onTitleChange,
-  onDescriptionChange,
-  onTotalAmountChange,
-  onDateChange,
-  onToggleMember,
-  onToggleAll,
-  onSplitMethodChange,
-  onFillRemainingPercentage,
-  onDistributeEqualPercentages,
-  onClearPercentages,
-  onChangePercentDraft,
-  onChangePercent,
-  onChangeWeight,
-  onChangeCustomAmount,
-  onAddFiles,
-  onRemoveFile,
-  onRemoveExistingAttachment,
   onRequestBack,
 }) => {
   'use memo';
+
+  const {
+    basics,
+    isEditMode,
+    isSubmitting,
+    members,
+    payerId,
+    selectedMemberIds,
+    selectedMemberSet,
+    splitMethod,
+    percentages,
+    percentDrafts,
+    weights,
+    customAmounts,
+    totalPercentage,
+    remainingPercentage,
+    totalWeight,
+    splitAmounts,
+    totalAllocatedAmount,
+    isComplete,
+    existingAttachments = [],
+    files,
+    onToggleMember,
+    onToggleAll,
+    onSplitMethodChange,
+    onFillRemainingPercentage,
+    onDistributeEqualPercentages,
+    onClearPercentages,
+    onChangePercentDraft,
+    onChangePercent,
+    onChangeWeight,
+    onChangeCustomAmount,
+    onAddFiles,
+    onRemoveFile,
+    onRemoveExistingAttachment,
+  } = form;
+  const { numTotal } = basics;
 
   const allSelected =
     members.length > 0 && selectedMemberIds.length === members.length;
@@ -135,54 +83,7 @@ export const DesktopExpenseSections: React.FC<DesktopExpenseSectionsProps> = ({
             </h3>
           </div>
 
-          <TextField
-            label="عنوان هزینه"
-            required
-            fieldSize="lg"
-            maxLength={MAX_EXPENSE_TITLE_LENGTH}
-            error={titleError}
-            value={title}
-            onChange={(e) => onTitleChange(e.target.value)}
-            placeholder="مثلاً اجاره‌ی ویلا"
-          />
-
-          <TextareaField
-            label="توضیحات (اختیاری)"
-            fieldSize="lg"
-            rows={3}
-            value={description}
-            onChange={(e) => onDescriptionChange(e.target.value)}
-            placeholder="توضیحات تکمیلی..."
-          />
-
-          <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
-            <TextField
-              label="مبلغ کل (تومان)"
-              required
-              fieldSize="lg"
-              inputMode="numeric"
-              error={amountError}
-              value={totalAmount ? formatNumber(numTotal) : ''}
-              placeholder="مثلاً ۱۲,۰۰۰,۰۰۰"
-              onChange={(e) => {
-                const raw = toEnglishDigits(e.target.value).replace(
-                  /[^0-9]/g,
-                  '',
-                );
-                onTotalAmountChange(raw);
-              }}
-              className="font-bold text-primary-80 tabular-nums"
-            />
-
-            <PersianDatePicker
-              label="تاریخ هزینه"
-              required
-              fieldSize="lg"
-              value={date}
-              onValueChange={onDateChange}
-              placeholder="انتخاب تاریخ"
-            />
-          </div>
+          <ExpenseBasicsFields basics={basics} layout="desktop" />
 
           <PayerSelectionGrid
             members={members}
@@ -262,16 +163,7 @@ export const DesktopExpenseSections: React.FC<DesktopExpenseSectionsProps> = ({
                   {members
                     .filter((m) => selectedMemberSet.has(m.id))
                     .map((member) => {
-                      const calculatedAmount = calculateMemberShare({
-                        memberId: member.id,
-                        splitMethod,
-                        numTotal,
-                        selectedCount: selectedMemberIds.length,
-                        totalWeight,
-                        percentages,
-                        weights,
-                        customAmounts,
-                      });
+                      const calculatedAmount = splitAmounts.get(member.id) ?? 0;
 
                       return (
                         <motion.div

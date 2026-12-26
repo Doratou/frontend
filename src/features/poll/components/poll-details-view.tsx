@@ -20,15 +20,17 @@ import {
 } from 'lucide-react';
 import emptyWheelImg from '@/assets/lottery/empty-wheel.jpg';
 import { ConfirmDialog } from '@/components/custom/confirm-dialog';
-import { UserAvatar } from '@/components/custom/user-avatar';
 import { Button } from '@/components/ui/button';
 import { pollVotersQueryOptions } from '@/features/poll/api/get-poll-voters';
 import { formatPollPeriod } from '@/features/poll/format';
 import { useContext } from 'react';
-import { useGroupAdminMode, GroupAdminModeration } from '@/hooks/use-group-admin-mode';
+import {
+  useGroupAdminMode,
+  GroupAdminModeration,
+} from '@/hooks/use-group-admin-mode';
 import { useGroupId } from '@/hooks/use-group-id';
-import { useAttachmentUrl } from '@/hooks/use-attachment-url';
-import { useGroupMembersCache } from '@/hooks/use-group-members-cache';
+import { usePollVoterAvatars } from '../hooks/use-poll-voter-avatars';
+import { PollVoterAvatar } from './poll-voter-avatar';
 import { useIsPollOwner } from '@/features/poll/hooks/use-is-poll-owner';
 import {
   useClosePoll,
@@ -44,7 +46,6 @@ import {
   isPollVotable,
   toggleSelection,
 } from '@/features/poll/utils';
-import { getAttachmentDownloadUrl } from '@/lib/api/attachments';
 import { cn } from '@/lib/utils';
 import { formatNumber } from '@/utils/format';
 import { PollDialogHeader } from './poll-dialog-header';
@@ -73,31 +74,6 @@ function MetaBadge({
     >
       {children}
     </span>
-  );
-}
-
-function StackedVoterAvatar({
-  voter,
-  cachedAvatarUrl,
-}: {
-  voter: PollVoter;
-  cachedAvatarUrl?: string;
-}) {
-  const { data: resolvedUrl } = useAttachmentUrl(
-    cachedAvatarUrl ? null : voter.avatarAttachmentId,
-  );
-  const fallbackUrl = voter.avatarAttachmentId
-    ? getAttachmentDownloadUrl(voter.avatarAttachmentId)
-    : undefined;
-
-  return (
-    <UserAvatar
-      name={voter.name}
-      avatarUrl={cachedAvatarUrl ?? resolvedUrl}
-      fallbackAvatarUrl={fallbackUrl}
-      size="md"
-      className="size-8 shrink-0 bg-primary-50 text-[11px] text-white ring-2 ring-white"
-    />
   );
 }
 
@@ -210,21 +186,12 @@ export function PollDetailsView({
   const [confirming, setConfirming] = useState<'close' | 'delete' | null>(null);
 
   const shouldLoadVoters = !poll.isAnonymous && poll.totalVoters > 0;
-  const { members: groupMembers } = useGroupMembersCache(groupId);
   const { data: votersGroups } = useQuery({
     ...pollVotersQueryOptions(groupId, poll.id, admin),
     enabled: shouldLoadVoters,
   });
 
-  const avatarByAttachmentId = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const member of groupMembers) {
-      if (member.avatarAttachmentId && member.avatarUrl) {
-        map.set(member.avatarAttachmentId, member.avatarUrl);
-      }
-    }
-    return map;
-  }, [groupMembers]);
+  const avatarByAttachmentId = usePollVoterAvatars(groupId);
 
   const uniqueVoters = useMemo(() => {
     if (!votersGroups) return [];
@@ -243,19 +210,22 @@ export function PollDetailsView({
   }, [votersGroups]);
 
   const isActive = poll.status === 'active';
+  const canManagePoll = admin ? canModerate : isOwner && !poll.isFrozen;
   const isVotable = !admin && isPollVotable(poll);
   const canConvert = isOwner && isVotable;
   const hasVoted = !admin && poll.votedOptionIds.length > 0;
   const maxVotes = Math.max(0, ...poll.options.map((option) => option.votes));
-  const subtitle = admin ? undefined : !isActive
-    ? 'این نظرسنجی پایان یافته است'
-    : poll.isFrozen
-      ? 'گروه غیرفعال است و امکان تغییر رأی وجود ندارد'
-      : hasVoted
-        ? 'رأی شما ثبت شده است'
-        : poll.allowMultiple
-          ? 'روی یک یا چند گزینه کلیک کنید و رأی خود را ثبت کنید'
-          : 'روی گزینه مدنظر خود کلیک کنید و رأی خود را ثبت کنید';
+  const subtitle = admin
+    ? undefined
+    : !isActive
+      ? 'این نظرسنجی پایان یافته است'
+      : poll.isFrozen
+        ? 'گروه غیرفعال است و امکان تغییر رأی وجود ندارد'
+        : hasVoted
+          ? 'رأی شما ثبت شده است'
+          : poll.allowMultiple
+            ? 'روی یک یا چند گزینه کلیک کنید و رأی خود را ثبت کنید'
+            : 'روی گزینه مدنظر خود کلیک کنید و رأی خود را ثبت کنید';
 
   // The lottery page opens its create dialog prefilled from this poll. The poll is
   // closed there, once the lottery has actually been created.
@@ -370,7 +340,9 @@ export function PollDetailsView({
               uniqueVoters.length > 0 ? (
                 <span className="flex items-center -space-x-2.5 space-x-reverse">
                   {uniqueVoters.map((voter) => (
-                    <StackedVoterAvatar
+                    <PollVoterAvatar
+                      size="md"
+                      className="size-8 shrink-0 bg-primary-50 text-[11px] text-white ring-2 ring-white"
                       key={voter.id}
                       voter={voter}
                       cachedAvatarUrl={
@@ -419,7 +391,7 @@ export function PollDetailsView({
         )}
       </div>
 
-      {(admin ? canModerate : isOwner) && !poll.isFrozen && (
+      {canManagePoll && (
         <footer className="flex shrink-0 items-center gap-2.5 border-t border-neutral-10 bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {isActive && (
             <Button
@@ -451,7 +423,7 @@ export function PollDetailsView({
       )}
 
       <ConfirmDialog
-        open={confirming === 'close'}
+        open={confirming === 'close' && canManagePoll && isActive}
         onOpenChange={(open) => {
           if (!closePoll.isPending) setConfirming(open ? 'close' : null);
         }}
@@ -460,12 +432,13 @@ export function PollDetailsView({
         confirmLabel="پایان نظرسنجی"
         loadingText="در حال پایان…"
         isLoading={closePoll.isPending}
-        onConfirm={() =>
-          closePoll.mutate(poll.id, { onSuccess: () => setConfirming(null) })
-        }
+        onConfirm={() => {
+          if (!canManagePoll || !isActive || closePoll.isPending) return;
+          closePoll.mutate(poll.id, { onSuccess: () => setConfirming(null) });
+        }}
       />
       <ConfirmDialog
-        open={confirming === 'delete'}
+        open={confirming === 'delete' && canManagePoll}
         onOpenChange={(open) => {
           if (!deletePoll.isPending) setConfirming(open ? 'delete' : null);
         }}
@@ -475,14 +448,15 @@ export function PollDetailsView({
         loadingText="در حال حذف…"
         tone="danger"
         isLoading={deletePoll.isPending}
-        onConfirm={() =>
+        onConfirm={() => {
+          if (!canManagePoll || deletePoll.isPending) return;
           deletePoll.mutate(poll.id, {
             onSuccess: () => {
               setConfirming(null);
               onClose();
             },
-          })
-        }
+          });
+        }}
       />
     </>
   );

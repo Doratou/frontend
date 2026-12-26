@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from '@/components/custom/toast';
+import { ROOT_QUERY_KEYS } from '@/lib/query-keys';
 import {
   removeAdminGroupMember,
   updateAdminGroupCover,
@@ -7,6 +8,7 @@ import {
   updateAdminGroupStatus,
 } from '../api/admin-group-settings-api';
 import { ADMIN_GROUPS_QUERY_KEY } from '../api/query-keys';
+import type { AdminGroupStatusUpdate } from '../types';
 
 function useRefreshAdminGroups() {
   const queryClient = useQueryClient();
@@ -34,12 +36,17 @@ export function useAdminGroupInfoMutations(groupId: string) {
 
 export function useAdminGroupStatusMutation(groupId: string) {
   const refresh = useRefreshAdminGroups();
+  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (status: 'SETTLING' | 'CLOSED') =>
+    mutationFn: (status: AdminGroupStatusUpdate) =>
       updateAdminGroupStatus(groupId, status),
     onSuccess: () => {
       toast.success('وضعیت اکیپ تغییر کرد.');
       refresh();
+      void queryClient.invalidateQueries({ queryKey: ROOT_QUERY_KEYS.groups });
+      void queryClient.invalidateQueries({
+        queryKey: ROOT_QUERY_KEYS.dongGroup(groupId),
+      });
     },
   });
 }

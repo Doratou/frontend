@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useMemo } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import {
   Archive,
@@ -18,11 +18,8 @@ import {
   StatusChip,
 } from '@/features/groups/components/group-settings/GroupSettingsShared';
 import { OverviewSection } from '@/features/groups/components/group-settings/OverviewSection';
-import {
-  useGroupCoverImage,
-  useGroupSettings,
-} from '@/features/groups/hooks/use-group-settings';
-import { useGroupMembersCache } from '@/hooks/use-group-members-cache';
+import { useGroupCoverImage } from '@/features/groups/hooks/use-group-settings';
+import { useGroupSettingsView } from '@/features/groups/hooks/use-group-settings-view';
 import { getApiErrorMessage } from '@/lib/api/error';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/stores/auth-store';
@@ -88,65 +85,25 @@ export function Component() {
       ? String(authUser.avatarAttachmentId)
       : null;
 
-  const [isInviteOpen, setIsInviteOpen] = useState(false);
-  const [hasOpenedInvite, setHasOpenedInvite] = useState(false);
-
-  const openInvite = useCallback(() => {
-    setHasOpenedInvite(true);
-    setIsInviteOpen(true);
-  }, []);
-
   const {
-    data: rawGroup,
+    group,
+    isOwner,
     isLoading,
     isError,
     error,
     refetch,
-  } = useGroupSettings(groupId, Boolean(groupId));
-  const { byMemberId: cachedMembersById } = useGroupMembersCache(groupId);
-
-  const group = useMemo(() => {
-    if (!rawGroup) return rawGroup;
-    return {
-      ...rawGroup,
-      members: rawGroup.members.map((member) => {
-        const cached = cachedMembersById.get(member.memberId);
-        const avatarAttachmentId =
-          member.avatarAttachmentId ??
-          cached?.avatarAttachmentId ??
-          (member.userId === currentUserId
-            ? currentUserAvatarAttachmentId
-            : null);
-        const avatarSrc = member.avatarSrc ?? cached?.avatarUrl;
-        if (
-          avatarAttachmentId === member.avatarAttachmentId &&
-          avatarSrc === member.avatarSrc
-        ) {
-          return member;
-        }
-        return { ...member, avatarAttachmentId, avatarSrc };
-      }),
-    };
-  }, [
-    rawGroup,
-    cachedMembersById,
+    isInviteOpen,
+    hasOpenedInvite,
+    openInvite,
+    setIsInviteOpen,
+  } = useGroupSettingsView(
+    groupId,
+    Boolean(groupId),
     currentUserId,
     currentUserAvatarAttachmentId,
-  ]);
+  );
 
   const coverImage = useGroupCoverImage(group);
-
-  const isOwner = useMemo(
-    () =>
-      Boolean(
-        currentUserId &&
-        group?.members.some(
-          (member) =>
-            member.userId === currentUserId && member.role === 'OWNER',
-        ),
-      ),
-    [currentUserId, group?.members],
-  );
 
   const setActiveSection = useCallback(
     (next: SettingsSection | null) => {

@@ -28,6 +28,7 @@ import {
 import type { CardVisibility, ContactDialogField } from '../types';
 
 export interface ProfilePersonalInfoCardProps {
+  layout: 'mobile' | 'desktop';
   displayName: string;
   email?: string | null;
   phone?: string | null;
@@ -143,6 +144,7 @@ function ContactTextField({
 }
 
 export function ProfilePersonalInfoCard({
+  layout,
   displayName,
   email,
   phone,
@@ -319,8 +321,10 @@ export function ProfilePersonalInfoCard({
       {/* Mobile Compact Grouped View (< md) */}
       <div
         className={cn(
-          'flex-col gap-4 md:hidden',
-          mobileExpanded || !onToggleMobileExpanded ? 'flex' : 'hidden',
+          'flex-col gap-4',
+          layout === 'mobile' && (mobileExpanded || !onToggleMobileExpanded)
+            ? 'flex'
+            : 'hidden',
         )}
       >
         {/* Group 1: Identity */}
@@ -354,7 +358,7 @@ export function ProfilePersonalInfoCard({
                 </label>
                 <div className="flex items-center gap-2">
                   <input
-                    ref={inputRef}
+                    ref={layout === 'mobile' ? inputRef : undefined}
                     id="profile-display-name-mobile"
                     type="text"
                     dir="auto"
@@ -519,7 +523,9 @@ export function ProfilePersonalInfoCard({
                 </label>
                 <div className="flex items-center gap-2">
                   <input
-                    ref={effectiveCardInputRef}
+                    ref={
+                      layout === 'mobile' ? effectiveCardInputRef : undefined
+                    }
                     id="profile-card-number-mobile"
                     type="text"
                     inputMode="numeric"
@@ -651,11 +657,11 @@ export function ProfilePersonalInfoCard({
       </div>
 
       {/* Desktop Form View (>= md) */}
-      <div className="hidden flex-col gap-4 md:flex">
+      <div className={layout === 'desktop' ? 'flex flex-col gap-4' : 'hidden'}>
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
             <TextField
-              ref={inputRef}
+              ref={layout === 'desktop' ? inputRef : undefined}
               id="profile-display-name"
               label="نام و نام خانوادگی"
               dir="auto"
@@ -775,7 +781,7 @@ export function ProfilePersonalInfoCard({
           <div className="flex items-start gap-2">
             <div className="min-w-0 flex-1">
               <TextField
-                ref={effectiveCardInputRef}
+                ref={layout === 'desktop' ? effectiveCardInputRef : undefined}
                 id="profile-card-number"
                 label="شماره کارت بانکی"
                 type="text"

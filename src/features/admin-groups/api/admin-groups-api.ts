@@ -31,6 +31,7 @@ const groupSchema = z.object({
   can_moderate_content: z.boolean().optional(),
   can_settle: z.boolean().optional(),
   can_archive: z.boolean().optional(),
+  can_reopen: z.boolean().optional(),
 });
 const countsSchema = z.object({
   all: count,
@@ -75,6 +76,7 @@ export function mapAdminGroup(group: GroupDto): AdminGroupRecord {
     canModerateContent: group.can_moderate_content ?? false,
     canSettle: group.can_settle ?? false,
     canArchive: group.can_archive ?? false,
+    canReopen: group.can_reopen ?? false,
     premiumUntil: group.premium_until ?? null,
     ownerName: group.owner_name || '—',
     ownerAvatarAttachmentId,

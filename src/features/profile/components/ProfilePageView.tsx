@@ -1,5 +1,6 @@
 import { lazy, Suspense, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import {
   ArrowRight,
   ChevronLeft,
@@ -137,6 +138,7 @@ export function ProfilePageView({
   onLogout,
   onDeleteAccount,
 }: ProfilePageViewProps) {
+  const isDesktop = useMediaQuery('(min-width: 64rem)', true);
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
   const cardInputRef = useRef<HTMLInputElement>(null);
@@ -426,6 +428,7 @@ export function ProfilePageView({
 
             {mobileSection === 'personal' && (
               <ProfilePersonalInfoCard
+                layout="mobile"
                 displayName={profile.displayName}
                 email={profile.email}
                 phone={profile.phone}
@@ -436,8 +439,8 @@ export function ProfilePageView({
                 passwordLastChangedLabel={profile.passwordLastChangedLabel}
                 isSavingName={isSavingName}
                 isSavingCard={isSavingCard}
-                nameInputRef={nameInputRef}
-                cardInputRef={cardInputRef}
+                nameInputRef={isDesktop ? undefined : nameInputRef}
+                cardInputRef={isDesktop ? undefined : cardInputRef}
                 isEditingName={isEditingName}
                 isEditingCard={isEditingCard}
                 onEditingNameChange={setIsEditingName}
@@ -522,6 +525,7 @@ export function ProfilePageView({
 
         <div className="min-w-0 lg:col-start-1 lg:row-start-3">
           <ProfilePersonalInfoCard
+            layout="desktop"
             displayName={profile.displayName}
             email={profile.email}
             phone={profile.phone}
@@ -532,8 +536,8 @@ export function ProfilePageView({
             passwordLastChangedLabel={profile.passwordLastChangedLabel}
             isSavingName={isSavingName}
             isSavingCard={isSavingCard}
-            nameInputRef={nameInputRef}
-            cardInputRef={cardInputRef}
+            nameInputRef={isDesktop ? nameInputRef : undefined}
+            cardInputRef={isDesktop ? cardInputRef : undefined}
             isEditingName={isEditingName}
             isEditingCard={isEditingCard}
             onEditingNameChange={setIsEditingName}

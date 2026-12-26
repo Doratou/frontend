@@ -3,7 +3,7 @@ import { CheckCircle2, Flag } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toPersianDigits } from '@/utils/format';
 import type { PendingTicketItem } from '../types';
-import { DashboardSectionCard } from './DashboardSectionCard';
+import { AdminSectionCard } from '@/components/custom/admin-section-card';
 
 export interface PendingTicketsCardProps {
   tickets: readonly PendingTicketItem[];
@@ -22,7 +22,7 @@ export function PendingTicketsCard({
       : 'تیکت در انتظاری وجود ندارد';
 
   return (
-    <DashboardSectionCard
+    <AdminSectionCard
       title="تیکت‌های در انتظار پاسخ"
       subtitle={subtitle}
       icon={Flag}
@@ -89,6 +89,6 @@ export function PendingTicketsCard({
           <Link to="/admin/tickets">مشاهده همه تیکت‌ها</Link>
         </Button>
       </div>
-    </DashboardSectionCard>
+    </AdminSectionCard>
   );
 }

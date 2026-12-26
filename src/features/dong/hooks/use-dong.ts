@@ -25,7 +25,6 @@ import {
   getSettlements,
   rejectSettlement,
   updateExpense,
-  type ApiActiveRecipient,
   type ApiExpenseScope,
   type ApiSettlementDirection,
   type ApiSettlementStatus,
@@ -33,21 +32,20 @@ import {
   type CreateSettlementPayload,
   type UpdateExpensePayload,
 } from '../api/dong-api';
-import { dongKeys } from '../api/query-keys';
+import { dongAdminKey, dongKeys, invalidateDongQuery } from '../api/query-keys';
+import { mapSharedMemberToActiveRecipient } from '../mappers';
 
 function toPositiveInt(id: number | null | undefined): number {
   return id != null && Number.isSafeInteger(id) && id > 0 ? id : 0;
 }
 
 function invalidateAfterExpenseChange(qc: QueryClient, groupId: string) {
-  void qc.invalidateQueries({ queryKey: dongKeys.overview(groupId) });
-  void qc.invalidateQueries({ queryKey: dongKeys.participants(groupId) });
-  void qc.invalidateQueries({
-    queryKey: [...dongKeys.group(groupId), 'expenses'],
-  });
-  void qc.invalidateQueries({ queryKey: dongKeys.settlementGraph(groupId) });
-  void qc.invalidateQueries({ queryKey: dongKeys.rawExpenseGraph(groupId) });
-  void qc.invalidateQueries({ queryKey: dongKeys.mySettlementPlan(groupId) });
+  invalidateDongQuery(qc, dongKeys.overview(groupId));
+  invalidateDongQuery(qc, dongKeys.participants(groupId));
+  invalidateDongQuery(qc, [...dongKeys.group(groupId), 'expenses']);
+  invalidateDongQuery(qc, dongKeys.settlementGraph(groupId));
+  invalidateDongQuery(qc, dongKeys.rawExpenseGraph(groupId));
+  invalidateDongQuery(qc, dongKeys.mySettlementPlan(groupId));
 }
 
 function invalidateAfterSettlementChange(
@@ -55,23 +53,19 @@ function invalidateAfterSettlementChange(
   groupId: string,
   { affectsBalances }: { affectsBalances: boolean },
 ) {
-  void qc.invalidateQueries({ queryKey: dongKeys.overview(groupId) });
-  void qc.invalidateQueries({
-    queryKey: [...dongKeys.group(groupId), 'settlements'],
-  });
+  invalidateDongQuery(qc, dongKeys.overview(groupId));
+  invalidateDongQuery(qc, [...dongKeys.group(groupId), 'settlements']);
   if (affectsBalances) {
-    void qc.invalidateQueries({ queryKey: dongKeys.settlementGraph(groupId) });
-    void qc.invalidateQueries({ queryKey: dongKeys.rawExpenseGraph(groupId) });
-    void qc.invalidateQueries({
-      queryKey: dongKeys.mySettlementPlan(groupId),
-    });
+    invalidateDongQuery(qc, dongKeys.settlementGraph(groupId));
+    invalidateDongQuery(qc, dongKeys.rawExpenseGraph(groupId));
+    invalidateDongQuery(qc, dongKeys.mySettlementPlan(groupId));
   }
 }
 
 export function useFinancialOverview(groupId: string) {
   const admin = useGroupAdminMode();
   return useQuery({
-    queryKey: [...(admin ? ['admin-groups'] : []), ...dongKeys.overview(groupId)],
+    queryKey: dongAdminKey(dongKeys.overview(groupId), admin),
     queryFn: ({ signal }) => getFinancialOverview(groupId, signal, admin),
     enabled: Boolean(groupId),
   });
@@ -80,7 +74,7 @@ export function useFinancialOverview(groupId: string) {
 export function useExpenseParticipants(groupId: string) {
   const admin = useGroupAdminMode();
   return useQuery({
-    queryKey: [...(admin ? ['admin-groups'] : []), ...dongKeys.participants(groupId)],
+    queryKey: dongAdminKey(dongKeys.participants(groupId), admin),
     queryFn: ({ signal }) => getExpenseParticipants(groupId, 1, 100, signal),
     enabled: Boolean(groupId) && !admin,
   });
@@ -89,24 +83,7 @@ export function useExpenseParticipants(groupId: string) {
 export function useActiveRecipients(groupId: string) {
   return useQuery({
     ...sharedGroupMembersQueryOptions(groupId),
-    select: (members): ApiActiveRecipient[] =>
-      members.map((m) => {
-        const parsedAttachmentId = m.avatarAttachmentId
-          ? Number(m.avatarAttachmentId)
-          : NaN;
-        return {
-          member_id: Number(m.memberId),
-          user_id: Number(m.userId),
-          name: m.name,
-          role: m.role.toUpperCase() === 'OWNER' ? 'OWNER' : 'MEMBER',
-          joined_at: m.joinedAt ?? '',
-          avatar_attachment_id:
-            Number.isInteger(parsedAttachmentId) && parsedAttachmentId > 0
-              ? parsedAttachmentId
-              : null,
-          avatar_url: m.avatarUrl ?? null,
-        };
-      }),
+    select: (members) => members.map(mapSharedMemberToActiveRecipient),
   });
 }
 
@@ -119,9 +96,17 @@ export function useExpenses(
 ) {
   const admin = useGroupAdminMode();
   return useQuery({
-    queryKey: [...(admin ? ['admin-groups'] : []), ...dongKeys.expenses(groupId, scope, page, limit)],
+    queryKey: dongAdminKey(
+      dongKeys.expenses(groupId, scope, page, limit),
+      admin,
+    ),
     queryFn: ({ signal }) =>
-      getExpenses(groupId, { page, limit, scope: admin ? 'all' : scope }, signal, admin),
+      getExpenses(
+        groupId,
+        { page, limit, scope: admin ? 'all' : scope },
+        signal,
+        admin,
+      ),
     enabled: Boolean(groupId) && enabled,
     placeholderData: keepPreviousData,
   });
@@ -136,7 +121,7 @@ export function useExpense(
   const isReady = Boolean(groupId) && validExpenseId > 0 && enabled;
   const admin = useGroupAdminMode();
   return useQuery({
-    queryKey: [...(admin ? ['admin-groups'] : []), ...dongKeys.expense(groupId, validExpenseId)],
+    queryKey: dongAdminKey(dongKeys.expense(groupId, validExpenseId), admin),
     queryFn: isReady
       ? ({ signal }) => getExpense(groupId, validExpenseId, signal, admin)
       : skipToken,
@@ -166,7 +151,9 @@ export function useUpdateExpense(groupId: string) {
       payload: UpdateExpensePayload;
     }) => updateExpense(groupId, expenseId, payload),
     onSuccess: (updated, { expenseId }) => {
-      qc.setQueryData(dongKeys.expense(groupId, expenseId), updated);
+      const key = dongKeys.expense(groupId, expenseId);
+      qc.setQueryData(key, updated);
+      void qc.invalidateQueries({ queryKey: dongAdminKey(key, true) });
       invalidateAfterExpenseChange(qc, groupId);
     },
   });
@@ -177,10 +164,9 @@ export function useDeleteExpense(groupId: string) {
   return useMutation({
     mutationFn: (expenseId: number) => deleteExpense(groupId, expenseId),
     onSuccess: (_, expenseId) => {
-      qc.removeQueries({
-        queryKey: dongKeys.expense(groupId, expenseId),
-        exact: true,
-      });
+      const key = dongKeys.expense(groupId, expenseId);
+      qc.removeQueries({ queryKey: key, exact: true });
+      qc.removeQueries({ queryKey: dongAdminKey(key, true), exact: true });
       invalidateAfterExpenseChange(qc, groupId);
     },
   });
@@ -196,9 +182,17 @@ export function useSettlements(
 ) {
   const admin = useGroupAdminMode();
   return useQuery({
-    queryKey: [...(admin ? ['admin-groups'] : []), ...dongKeys.settlements(groupId, direction, status, page, limit)],
+    queryKey: dongAdminKey(
+      dongKeys.settlements(groupId, direction, status, page, limit),
+      admin,
+    ),
     queryFn: ({ signal }) =>
-      getSettlements(groupId, { page, limit, direction: admin ? 'all' : direction, status }, signal, admin),
+      getSettlements(
+        groupId,
+        { page, limit, direction: admin ? 'all' : direction, status },
+        signal,
+        admin,
+      ),
     enabled: Boolean(groupId) && enabled,
     placeholderData: keepPreviousData,
   });
@@ -213,7 +207,10 @@ export function useSettlement(
   const isReady = Boolean(groupId) && validSettlementId > 0 && enabled;
   const admin = useGroupAdminMode();
   return useQuery({
-    queryKey: [...(admin ? ['admin-groups'] : []), ...dongKeys.settlement(groupId, validSettlementId)],
+    queryKey: dongAdminKey(
+      dongKeys.settlement(groupId, validSettlementId),
+      admin,
+    ),
     queryFn: isReady
       ? ({ signal }) => getSettlement(groupId, validSettlementId, signal, admin)
       : skipToken,
@@ -238,7 +235,9 @@ export function useConfirmSettlement(groupId: string) {
     mutationFn: (settlementId: number) =>
       confirmSettlement(groupId, settlementId),
     onSuccess: (updated, settlementId) => {
-      qc.setQueryData(dongKeys.settlement(groupId, settlementId), updated);
+      const key = dongKeys.settlement(groupId, settlementId);
+      qc.setQueryData(key, updated);
+      void qc.invalidateQueries({ queryKey: dongAdminKey(key, true) });
       invalidateAfterSettlementChange(qc, groupId, { affectsBalances: true });
     },
   });
@@ -250,7 +249,9 @@ export function useRejectSettlement(groupId: string) {
     mutationFn: (settlementId: number) =>
       rejectSettlement(groupId, settlementId),
     onSuccess: (updated, settlementId) => {
-      qc.setQueryData(dongKeys.settlement(groupId, settlementId), updated);
+      const key = dongKeys.settlement(groupId, settlementId);
+      qc.setQueryData(key, updated);
+      void qc.invalidateQueries({ queryKey: dongAdminKey(key, true) });
       invalidateAfterSettlementChange(qc, groupId, { affectsBalances: false });
     },
   });
@@ -262,10 +263,9 @@ export function useDeleteSettlement(groupId: string) {
     mutationFn: (settlementId: number) =>
       deleteSettlement(groupId, settlementId),
     onSuccess: (_, settlementId) => {
-      qc.removeQueries({
-        queryKey: dongKeys.settlement(groupId, settlementId),
-        exact: true,
-      });
+      const key = dongKeys.settlement(groupId, settlementId);
+      qc.removeQueries({ queryKey: key, exact: true });
+      qc.removeQueries({ queryKey: dongAdminKey(key, true), exact: true });
       invalidateAfterSettlementChange(qc, groupId, { affectsBalances: false });
     },
   });
@@ -274,7 +274,7 @@ export function useDeleteSettlement(groupId: string) {
 export function useMinimumSettlementGraph(groupId: string, enabled = true) {
   const admin = useGroupAdminMode();
   return useQuery({
-    queryKey: [...(admin ? ['admin-groups'] : []), ...dongKeys.settlementGraph(groupId)],
+    queryKey: dongAdminKey(dongKeys.settlementGraph(groupId), admin),
     queryFn: ({ signal }) => getMinimumSettlementGraph(groupId, signal, admin),
     enabled: Boolean(groupId) && enabled,
   });
@@ -283,7 +283,7 @@ export function useMinimumSettlementGraph(groupId: string, enabled = true) {
 export function useRawExpenseGraph(groupId: string, enabled = true) {
   const admin = useGroupAdminMode();
   return useQuery({
-    queryKey: [...(admin ? ['admin-groups'] : []), ...dongKeys.rawExpenseGraph(groupId)],
+    queryKey: dongAdminKey(dongKeys.rawExpenseGraph(groupId), admin),
     queryFn: ({ signal }) => getRawExpenseGraph(groupId, signal, admin),
     enabled: Boolean(groupId) && enabled,
   });

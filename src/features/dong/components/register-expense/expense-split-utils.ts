@@ -55,36 +55,84 @@ export function buildExpenseSharesPayload(params: {
   });
 }
 
-export function calculateMemberShare(params: {
-  memberId: string;
+export function calculateExpenseSplit(params: {
+  selectedMemberIds: readonly string[];
   splitMethod: SplitMethod;
   numTotal: number;
-  selectedCount: number;
-  totalWeight: number;
   percentages: Record<string, number>;
   weights: Record<string, number>;
   customAmounts: Record<string, number>;
-}): number {
+}) {
   const {
-    memberId,
+    selectedMemberIds,
     splitMethod,
     numTotal,
-    selectedCount,
-    totalWeight,
     percentages,
     weights,
     customAmounts,
   } = params;
+  const amounts = new Map<string, number>();
+  if (
+    !Number.isSafeInteger(numTotal) ||
+    numTotal <= 0 ||
+    !selectedMemberIds.length
+  ) {
+    return { amounts, totalAllocated: 0, isComplete: false };
+  }
 
-  if (splitMethod === 'percentage') {
-    return Math.round((numTotal * (percentages[memberId] || 0)) / 100);
+  if (splitMethod === 'amount') {
+    let totalAllocated = 0;
+    let valid = true;
+    for (const id of selectedMemberIds) {
+      const amount = customAmounts[id] ?? 0;
+      if (!Number.isSafeInteger(amount) || amount < 0) {
+        valid = false;
+        continue;
+      }
+      amounts.set(id, amount);
+      totalAllocated += amount;
+    }
+    return {
+      amounts,
+      totalAllocated,
+      isComplete: valid && totalAllocated === numTotal,
+    };
   }
-  if (splitMethod === 'equal') {
-    return Math.round(numTotal / (selectedCount || 1));
+
+  const units = selectedMemberIds.map((id) => ({
+    id,
+    value:
+      splitMethod === 'percentage'
+        ? Math.round((percentages[id] ?? 0) * 100)
+        : splitMethod === 'weight'
+          ? (weights[id] ?? 1)
+          : 1,
+  }));
+  if (units.some(({ value }) => !Number.isSafeInteger(value) || value < 0)) {
+    return { amounts, totalAllocated: 0, isComplete: false };
   }
-  if (splitMethod === 'weight') {
-    if (totalWeight <= 0) return 0;
-    return Math.round((numTotal * (weights[memberId] ?? 1)) / totalWeight);
+  const totalUnits = units.reduce((sum, { value }) => sum + BigInt(value), 0n);
+  const denominator = splitMethod === 'percentage' ? 10000n : totalUnits;
+  if (denominator === 0n)
+    return { amounts, totalAllocated: 0, isComplete: false };
+
+  const total = BigInt(numTotal);
+  const target = (total * totalUnits + denominator / 2n) / denominator;
+  const remainders = units.map(({ id, value }) => {
+    const numerator = total * BigInt(value);
+    const amount = numerator / denominator;
+    amounts.set(id, Number(amount));
+    return { id, amount, remainder: numerator % denominator };
+  });
+  const allocated = remainders.reduce((sum, share) => sum + share.amount, 0n);
+  // Equal remainders follow the selected member order.
+  remainders.sort((a, b) => Number(b.remainder - a.remainder));
+  for (const share of remainders.slice(0, Number(target - allocated))) {
+    amounts.set(share.id, Number(share.amount + 1n));
   }
-  return customAmounts[memberId] || 0;
+  return {
+    amounts,
+    totalAllocated: Number(target),
+    isComplete: totalUnits === denominator,
+  };
 }

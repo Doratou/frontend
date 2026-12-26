@@ -3,13 +3,8 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Calculator, Check, FileCheck, FilePenLine, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { LoadingButton } from '@/components/custom/loading-button';
-import { PersianDatePicker } from '@/components/custom/persian-picker';
 import { SegmentedSwitch } from '@/components/custom/segmented-switch';
-import { TextField } from '@/components/custom/text-field';
-import { TextareaField } from '@/components/custom/textarea-field';
-import { formatNumber, toEnglishDigits, toPersianDigits } from '@/utils/format';
-import { MAX_EXPENSE_TITLE_LENGTH } from '../../api/dong-api';
-import type { DongMember, ExpenseAttachment, SplitMethod } from '../../types';
+import { formatNumber, toPersianDigits } from '@/utils/format';
 import { DongStepIndicator } from '../DongStepIndicator';
 import { PayerSelectionGrid } from '../PayerSelectionGrid';
 import { ExpenseAttachmentsBox } from './ExpenseAttachmentsBox';
@@ -17,108 +12,61 @@ import {
   ExpenseSplitControl,
   PercentageHelperBar,
 } from './ExpenseSplitControl';
-import {
-  SPLIT_METHOD_OPTIONS,
-  calculateMemberShare,
-  type PendingFile,
-} from './expense-split-utils';
+import { SPLIT_METHOD_OPTIONS } from './expense-split-utils';
+import type { ExpenseFormModel } from './expense-form-model';
+import { ExpenseBasicsFields } from './ExpenseBasicsFields';
 
 interface MobileExpenseWizardProps {
+  form: ExpenseFormModel;
   mobileStep: 1 | 2 | 3;
-  isEditMode: boolean;
-  isSubmitting: boolean;
-  title: string;
-  description: string;
-  totalAmount: string;
-  numTotal: number;
-  date: string | null;
-  titleError?: string;
-  amountError?: string;
-  members: DongMember[];
-  payerId: string;
-  selectedMemberIds: string[];
-  selectedMemberSet: Set<string>;
-  splitMethod: SplitMethod;
-  percentages: Record<string, number>;
-  percentDrafts: Record<string, string>;
-  weights: Record<string, number>;
-  customAmounts: Record<string, number>;
-  totalPercentage: number;
-  remainingPercentage: number;
-  totalWeight: number;
-  totalAllocatedAmount: number;
-  isComplete: boolean;
-  existingAttachments?: ExpenseAttachment[];
-  files: PendingFile[];
   onStepChange: (step: 1 | 2 | 3) => void;
-  onTitleChange: (value: string) => void;
-  onDescriptionChange: (value: string) => void;
-  onTotalAmountChange: (value: string) => void;
-  onDateChange: (value: string | null) => void;
-  onToggleMember: (id: string) => void;
-  onToggleAll: () => void;
-  onSplitMethodChange: (method: SplitMethod) => void;
-  onFillRemainingPercentage: () => void;
-  onDistributeEqualPercentages: () => void;
-  onClearPercentages: () => void;
-  onChangePercentDraft: (memberId: string, value: string | null) => void;
-  onChangePercent: (memberId: string, value: number) => void;
-  onChangeWeight: (memberId: string, value: number) => void;
-  onChangeCustomAmount: (memberId: string, value: number) => void;
-  onAddFiles: (files: FileList | null) => void;
-  onRemoveFile: (index: number) => void;
-  onRemoveExistingAttachment?: (id: number) => void;
   onNextStep: () => void;
 }
 
 export const MobileExpenseWizard: React.FC<MobileExpenseWizardProps> = ({
+  form,
   mobileStep,
-  isEditMode,
-  isSubmitting,
-  title,
-  description,
-  totalAmount,
-  numTotal,
-  date,
-  titleError,
-  amountError,
-  members,
-  payerId,
-  selectedMemberIds,
-  selectedMemberSet,
-  splitMethod,
-  percentages,
-  percentDrafts,
-  weights,
-  customAmounts,
-  totalPercentage,
-  remainingPercentage,
-  totalWeight,
-  totalAllocatedAmount,
-  isComplete,
-  existingAttachments = [],
-  files,
   onStepChange,
-  onTitleChange,
-  onDescriptionChange,
-  onTotalAmountChange,
-  onDateChange,
-  onToggleMember,
-  onToggleAll,
-  onSplitMethodChange,
-  onFillRemainingPercentage,
-  onDistributeEqualPercentages,
-  onClearPercentages,
-  onChangePercentDraft,
-  onChangePercent,
-  onChangeWeight,
-  onChangeCustomAmount,
-  onAddFiles,
-  onRemoveFile,
-  onRemoveExistingAttachment,
   onNextStep,
 }) => {
   'use memo';
+
+  const {
+    basics,
+    isEditMode,
+    isSubmitting,
+    members,
+    payerId,
+    selectedMemberIds,
+    selectedMemberSet,
+    splitMethod,
+    percentages,
+    percentDrafts,
+    weights,
+    customAmounts,
+    totalPercentage,
+    remainingPercentage,
+    totalWeight,
+    splitAmounts,
+    totalAllocatedAmount,
+    isComplete,
+    existingAttachments = [],
+    files,
+    onToggleMember,
+    onToggleAll,
+    onSplitMethodChange,
+    onFillRemainingPercentage,
+    onDistributeEqualPercentages,
+    onClearPercentages,
+    onChangePercentDraft,
+    onChangePercent,
+    onChangeWeight,
+    onChangeCustomAmount,
+    onAddFiles,
+    onRemoveFile,
+    onRemoveExistingAttachment,
+  } = form;
+  const { numTotal, title } = basics;
 
   return (
     <div className="flex flex-col gap-4 sm:hidden">
@@ -144,52 +92,7 @@ export const MobileExpenseWizard: React.FC<MobileExpenseWizardProps> = ({
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
             className="flex flex-col gap-4"
           >
-            <TextField
-              label="عنوان هزینه"
-              required
-              fieldSize="lg"
-              maxLength={MAX_EXPENSE_TITLE_LENGTH}
-              error={titleError}
-              value={title}
-              onChange={(e) => onTitleChange(e.target.value)}
-              placeholder="مثلاً اجاره‌ی ویلا"
-            />
-
-            <TextField
-              label="مبلغ کل (تومان)"
-              required
-              fieldSize="lg"
-              inputMode="numeric"
-              error={amountError}
-              value={totalAmount ? formatNumber(numTotal) : ''}
-              placeholder="مثلاً ۱۲,۰۰۰,۰۰۰"
-              onChange={(e) => {
-                const raw = toEnglishDigits(e.target.value).replace(
-                  /[^0-9]/g,
-                  '',
-                );
-                onTotalAmountChange(raw);
-              }}
-              className="font-bold text-neutral-80 tabular-nums"
-            />
-
-            <PersianDatePicker
-              label="تاریخ هزینه"
-              required
-              fieldSize="lg"
-              value={date}
-              onValueChange={onDateChange}
-              placeholder="انتخاب تاریخ"
-            />
-
-            <TextareaField
-              label="توضیحات (اختیاری)"
-              fieldSize="lg"
-              rows={2}
-              value={description}
-              onChange={(e) => onDescriptionChange(e.target.value)}
-              placeholder="توضیحات تکمیلی..."
-            />
+            <ExpenseBasicsFields basics={basics} layout="mobile" />
 
             <PayerSelectionGrid
               members={members}
@@ -291,16 +194,7 @@ export const MobileExpenseWizard: React.FC<MobileExpenseWizardProps> = ({
                 {members
                   .filter((m) => selectedMemberSet.has(m.id))
                   .map((member) => {
-                    const calculatedAmount = calculateMemberShare({
-                      memberId: member.id,
-                      splitMethod,
-                      numTotal,
-                      selectedCount: selectedMemberIds.length,
-                      totalWeight,
-                      percentages,
-                      weights,
-                      customAmounts,
-                    });
+                    const calculatedAmount = splitAmounts.get(member.id) ?? 0;
 
                     return (
                       <div

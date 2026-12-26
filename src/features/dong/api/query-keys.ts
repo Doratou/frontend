@@ -1,3 +1,4 @@
+import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import { ROOT_QUERY_KEYS } from '@/lib/query-keys';
 
 export const dongKeys = {
@@ -34,3 +35,12 @@ export const dongKeys = {
   mySettlementPlan: (groupId: string) =>
     [...dongKeys.group(groupId), 'my-settlement-plan'] as const,
 };
+
+export function dongAdminKey(key: QueryKey, admin: boolean) {
+  return admin ? ['admin-groups', ...key] : key;
+}
+
+export function invalidateDongQuery(client: QueryClient, key: QueryKey) {
+  void client.invalidateQueries({ queryKey: key });
+  void client.invalidateQueries({ queryKey: dongAdminKey(key, true) });
+}

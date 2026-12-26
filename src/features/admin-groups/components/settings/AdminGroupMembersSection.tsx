@@ -93,7 +93,7 @@ export function AdminGroupMembersSection({
         {remove.isError && <ErrorState error={remove.error} />}
       </section>
       <ConfirmDialog
-        open={target !== null}
+        open={canRemove && target !== null}
         onOpenChange={(open) => {
           if (!open && !remove.isPending) setTarget(null);
         }}
@@ -105,7 +105,7 @@ export function AdminGroupMembersSection({
         confirmLabel="حذف عضو"
         isLoading={remove.isPending}
         onConfirm={() => {
-          if (target && !remove.isPending)
+          if (canRemove && target && !remove.isPending)
             remove.mutate(target.id, { onSuccess: () => setTarget(null) });
         }}
       />
