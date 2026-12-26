@@ -78,7 +78,7 @@ export function AdminUsersView() {
   const isMobile = useMediaQuery('(max-width: 767px)');
   const [sortOpen, setSortOpen] = useState(false);
   const sortTrigger =
-    'inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-primary-20 bg-white px-4 text-button-sm text-primary-80 max-md:flex-1';
+    'inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-primary-20 bg-white px-4 text-button-sm text-primary-80 max-md:flex-1 max-md:justify-center';
   const sortLabel = (
     <>
       <ArrowUpDown className="size-4" aria-hidden="true" />

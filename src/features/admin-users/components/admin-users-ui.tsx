@@ -305,7 +305,9 @@ export function NumberField({
             aria-invalid={Boolean(error)}
             value={formatNumber(amount)}
             onChange={(event) => onValueChange(toNumber(event.target.value))}
-            className="w-24 bg-transparent text-end text-lg font-bold text-primary-80 outline-none"
+            // Sized to the digits so the number and its unit stay centered.
+            style={{ width: `${formatNumber(amount).length + 1}ch` }}
+            className="bg-transparent text-center text-lg font-bold text-primary-80 outline-none"
           />
           <span className="flex-none text-sm text-neutral-70">توکن</span>
         </label>
