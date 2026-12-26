@@ -3,12 +3,11 @@ import { useMutation } from '@tanstack/react-query';
 import { SlidersVertical } from 'lucide-react';
 import { DialogTitleBar } from '@/components/custom/dialog-title-bar';
 import { LoadingButton } from '@/components/custom/loading-button';
-import { NumberField } from '@/components/custom/number-field';
-import { SegmentedSwitch } from '@/components/custom/segmented-switch';
+import { CloseButton, NumberField, SegmentedSwitch, SHEET } from './admin-users-ui';
 import { TextareaField } from '@/components/custom/textarea-field';
 import { toast } from '@/components/custom/toast';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { resolveApiErrorMessage } from '@/lib/api/error';
 import { createIdempotencyKey } from '@/lib/api/idempotency';
 import { cn } from '@/lib/utils';
@@ -22,6 +21,7 @@ import {
 
 interface Props {
   userId: number;
+  userName: string;
   balance: number;
   tokenPrice?: number | null;
   onClose: () => void;
@@ -30,6 +30,7 @@ interface Props {
 
 export function AdminWalletAdjustDialog({
   userId,
+  userName,
   balance,
   tokenPrice,
   onClose,
@@ -70,14 +71,22 @@ export function AdminWalletAdjustDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && !mutation.isPending && onClose()}>
-      <DialogContent className="max-w-md max-sm:top-auto max-sm:bottom-0 max-sm:w-full max-sm:max-w-none max-sm:translate-y-0 max-sm:rounded-b-none">
+      <DialogContent className={cn('max-w-md', SHEET)}>
+        <div className="flex items-center justify-between p-4 pb-0 sm:hidden">
+          <DialogTitle className="text-heading-5 text-primary-80">
+            تعدیل موجودی
+          </DialogTitle>
+          <CloseButton onClick={() => !mutation.isPending && onClose()} />
+        </div>
+        <div className="max-sm:hidden">
         <DialogTitleBar
           tone="primary"
           icon={<SlidersVertical className="size-6" />}
           title="تعدیل موجودی"
-          description="ثبت تعدیل دستی"
+          description={`ثبت تعدیل دستی برای ${userName}`}
           onClose={() => !mutation.isPending && onClose()}
         />
+        </div>
         <div className="flex min-h-0 flex-col gap-4 overflow-y-auto p-4">
           <SegmentedSwitch
             role="radiogroup"
@@ -92,6 +101,11 @@ export function AdminWalletAdjustDialog({
           />
           <NumberField
             label="مقدار توکن"
+            description={
+              increase
+                ? 'مقداری که به موجودی اضافه می‌شود'
+                : 'مقداری که از موجودی کم می‌شود'
+            }
             min={0}
             step={1}
             format={{ maximumFractionDigits: 0 }}
@@ -109,7 +123,12 @@ export function AdminWalletAdjustDialog({
             </p>
           )}
           <fieldset>
-            <legend className="mb-2 text-sm font-bold text-primary-80">
+            <legend
+              className={cn(
+                'mb-2 text-sm font-bold',
+                tokens > 0 && !reason ? 'text-danger-60' : 'text-primary-80',
+              )}
+            >
               دلیل تعدیل (الزامی)
             </legend>
             <div className="flex flex-wrap gap-2">
@@ -123,7 +142,9 @@ export function AdminWalletAdjustDialog({
                     'h-10 cursor-pointer rounded-xl border px-3.5 text-xs font-semibold',
                     reason === value
                       ? 'border-primary-70 bg-primary-70 text-white'
-                      : 'border-primary-20 text-primary-80',
+                      : tokens > 0 && !reason
+                        ? 'border-danger-30 text-primary-80'
+                        : 'border-primary-20 text-primary-80',
                   )}
                 >
                   {label}
@@ -132,18 +153,25 @@ export function AdminWalletAdjustDialog({
             </div>
           </fieldset>
           <TextareaField
+            containerClassName="max-sm:hidden"
             label="توضیحات"
             rows={2}
             maxLength={1000}
             value={note}
             onChange={(event) => setNote(event.target.value)}
           />
-          <div className="flex justify-between rounded-2xl bg-primary-10 p-4 text-sm text-primary-80">
-            <span>موجودی فعلی: {formatNumber(balance)}</span>
+          <div className="flex items-center justify-between rounded-2xl border border-primary-20 bg-primary-10 p-4 text-primary-80">
+            <p>
+              <span className="block text-caption text-neutral-60">موجودی فعلی</span>
+              <strong>{formatNumber(balance)} توکن</strong>
+            </p>
             <span aria-hidden="true">←</span>
-            <strong className={cn(insufficient && 'text-danger-60')}>
-              موجودی جدید: {formatNumber(next)}
-            </strong>
+            <p className="text-end">
+              <span className="block text-caption text-neutral-60">موجودی جدید</span>
+              <strong className={cn(insufficient && 'text-danger-60')}>
+                {formatNumber(next)} توکن
+              </strong>
+            </p>
           </div>
         </div>
         <footer className="flex gap-3 border-t border-primary-20 p-4">

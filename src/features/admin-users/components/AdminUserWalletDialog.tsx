@@ -13,9 +13,8 @@ import {
   SlidersVertical,
 } from 'lucide-react';
 import { DialogTitleBar } from '@/components/custom/dialog-title-bar';
-import { ErrorState } from '@/components/custom/error-state';
+import { ErrorState, SegmentedSwitch } from './admin-users-ui';
 import { LoadingButton } from '@/components/custom/loading-button';
-import { SegmentedSwitch } from '@/components/custom/segmented-switch';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { formatPersianClock, formatPersianLongDate } from '@/lib/persian-date';
@@ -82,13 +81,13 @@ function TransactionRow({
   return (
     <li
       className={cn(
-        'grid grid-cols-[1fr_auto] items-center gap-3 rounded-2xl border p-3 md:grid-cols-[1fr_9rem_6rem_5rem_8rem]',
+        'flex flex-wrap items-center gap-x-3 gap-y-3 rounded-3xl border p-4 md:grid md:grid-cols-[1fr_9rem_6rem_5rem_8rem] md:rounded-2xl md:p-3',
         highlighted
           ? 'border-success-30 bg-success-10'
           : 'border-primary-20',
       )}
     >
-      <div className="flex min-w-0 items-center gap-3">
+      <div className="flex min-w-0 items-center gap-3 max-md:min-w-[calc(100%-5rem)] max-md:flex-1">
         <span className={cn('grid size-10 place-items-center rounded-xl', tone)}>
           <Icon className="size-5" aria-hidden="true" />
         </span>
@@ -97,13 +96,13 @@ function TransactionRow({
           <p className="truncate text-caption text-neutral-60">{subtitle}</p>
         </div>
       </div>
-      <p className="text-caption text-neutral-60 max-md:order-last max-md:text-end">
+      <p className="text-caption text-neutral-60 max-md:order-5">
         {formatPersianLongDate(item.created_at)} ·{' '}
         {formatPersianClock(item.created_at)}
       </p>
       <p
         className={cn(
-          'text-end text-sm font-bold md:text-start',
+          'text-end text-sm font-bold max-md:w-14 md:text-start',
           item.token_delta > 0 && 'text-success-50',
           item.token_delta < 0 && 'text-danger-50',
         )}
@@ -112,11 +111,13 @@ function TransactionRow({
           {item.token_delta < 0 ? '−' : '+'}
           {formatNumber(Math.abs(item.token_delta))}
         </bdi>{' '}
-        توکن
+        <span className="max-md:block max-md:font-normal max-md:text-neutral-60">
+          توکن
+        </span>
       </p>
       <span
         className={cn(
-          'w-fit rounded-lg border px-3 py-1 text-caption font-bold',
+          'w-fit rounded-lg border px-4 py-1 text-caption font-bold max-md:order-3 max-md:me-auto',
           failed
             ? 'border-danger-40 bg-danger-10 text-danger-40'
             : 'border-success-50 bg-success-10 text-success-50',
@@ -124,7 +125,12 @@ function TransactionRow({
       >
         {failed ? 'ناموفق' : 'موفق'}
       </span>
-      <p className="text-caption text-neutral-70 max-md:text-end">
+      <p
+        className={cn(
+          'text-sm text-neutral-70 max-md:order-4 md:text-caption',
+          item.amount_toman == null && 'max-md:hidden',
+        )}
+      >
         {item.amount_toman != null
           ? `${formatNumber(item.amount_toman)} تومان`
           : '—'}
@@ -196,7 +202,10 @@ export function AdminUserWalletDialog({
               <p className="text-sm">
                 <strong className="block">تعدیل با موفقیت ثبت شد</strong>
                 {formatNumber(added.token_amount)} توکن{' '}
-                {added.token_delta > 0 ? 'اضافه' : 'کم'} شد.
+                {added.token_delta > 0
+                  ? `به موجودی ${user.name} اضافه`
+                  : `از موجودی ${user.name} کم`}{' '}
+                شد.
               </p>
             </div>
           )}
@@ -212,16 +221,18 @@ export function AdminUserWalletDialog({
                 <section
                   key={title}
                   className={cn(
-                    'rounded-2xl border p-3',
+                    'rounded-3xl border p-4 md:rounded-2xl md:p-3',
+                    // Phones show purchases on the right of the second row.
+                    index === 2 && 'max-md:order-last',
                     index < 2
                       ? 'border-accent-30 bg-accent-10 text-accent-80'
                       : 'border-primary-20 bg-primary-10 text-primary-80',
                   )}
                 >
-                  <h3 className="text-sm font-bold">{title}</h3>
+                  <h3 className="text-base font-bold md:text-sm">{title}</h3>
                   <p className="text-caption">{hint}</p>
                   <p className="mt-3 text-caption">
-                    <strong className="text-heading-5">{amount}</strong> {unit}
+                    <strong className="text-2xl md:text-xl">{amount}</strong> {unit}
                   </p>
                 </section>
               ))}
@@ -286,6 +297,7 @@ export function AdminUserWalletDialog({
         {adjusting && data && (
           <AdminWalletAdjustDialog
             userId={user.id}
+            userName={user.name}
             balance={data.wallet}
             tokenPrice={data.token_price_toman}
             onClose={() => setAdjusting(false)}

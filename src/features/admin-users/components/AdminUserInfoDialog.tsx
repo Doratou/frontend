@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
+import { ConfirmDialog, ErrorState, LockedField } from './admin-users-ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Ban,
@@ -6,15 +7,12 @@ import {
   Check,
   Coins,
   Copy,
-  LockKeyhole,
   Send,
   Trash2,
   TriangleAlert,
   User,
 } from 'lucide-react';
-import { ConfirmDialog } from '@/components/custom/confirm-dialog';
 import { DialogTitleBar } from '@/components/custom/dialog-title-bar';
-import { ErrorState } from '@/components/custom/error-state';
 import { LoadingButton } from '@/components/custom/loading-button';
 import { TextField } from '@/components/custom/text-field';
 import { toast } from '@/components/custom/toast';
@@ -49,30 +47,6 @@ const showError = (error: unknown) =>
       },
     }),
   });
-
-function LockedField({
-  label,
-  value,
-  badge,
-}: {
-  label: string;
-  value?: string | null;
-  badge?: ReactNode;
-}) {
-  return (
-    <TextField
-      label={label}
-      value={value || 'ثبت نشده'}
-      readOnly
-      disabled
-      // Keeps digit groups in order inside the RTL layout.
-      dir={value ? 'ltr' : 'rtl'}
-      className="text-right"
-      startAdornment={<LockKeyhole />}
-      endAdornment={badge}
-    />
-  );
-}
 
 export function AdminUserInfoDialog({
   userId,
@@ -193,12 +167,14 @@ export function AdminUserInfoDialog({
               {blocked && (
                 <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-danger-20 bg-danger-10 p-4 text-danger-60">
                   <TriangleAlert className="size-6" aria-hidden="true" />
-                  <strong className="flex-1">این کاربر مسدود است</strong>
-                  <span className="text-caption text-neutral-60">
-                    {user.blocked_at &&
-                      `${formatPersianLongDate(user.blocked_at)} · `}
-                    توسط ادمین
-                  </span>
+                  <div className="flex flex-1 flex-col gap-1 sm:flex-row sm:justify-between">
+                    <strong>این کاربر مسدود است</strong>
+                    <span className="text-caption text-neutral-60">
+                      {user.blocked_at &&
+                        `${formatPersianLongDate(user.blocked_at)} · `}
+                      توسط ادمین
+                    </span>
+                  </div>
                 </div>
               )}
 
@@ -240,10 +216,23 @@ export function AdminUserInfoDialog({
                   <h3 className="text-heading-5 text-primary-80">
                     {user.name}
                   </h3>
+                  <div className="flex gap-2 text-caption font-bold">
+                    <span className="rounded-lg border border-primary-60 px-4 py-1 text-primary-60">
+                      {user.system_role === 'ADMIN' ? 'ادمین' : 'کاربر'}
+                    </span>
+                    <span
+                      className={cn(
+                        'rounded-lg border px-4 py-1',
+                        blocked
+                          ? 'border-danger-40 bg-danger-10 text-danger-40'
+                          : 'border-success-50 bg-success-10 text-success-50',
+                      )}
+                    >
+                      {blocked ? 'مسدود' : 'فعال'}
+                    </span>
+                  </div>
                   <p className="text-caption text-neutral-60">
-                    {user.system_role === 'ADMIN' ? 'ادمین' : 'کاربر'} ·{' '}
-                    {blocked ? 'مسدود' : 'فعال'} · عضو از{' '}
-                    {monthYear.format(new Date(user.created_at))}
+                    عضو از {monthYear.format(new Date(user.created_at))}
                   </p>
                   {upload.isPending && (
                     <p role="status" className="text-caption">
@@ -275,13 +264,32 @@ export function AdminUserInfoDialog({
               </section>
 
               <section className={cn(CARD, 'grid gap-4 sm:grid-cols-2')}>
-                <TextField
-                  label="نام و نام خانوادگی"
-                  value={name ?? user.name}
-                  onChange={(event) => setName(event.target.value)}
-                  error={nameError}
-                  startAdornment={<User />}
-                />
+                <header className="sm:col-span-2">
+                  <h3 className="font-bold text-primary-80">اطلاعات شخصی</h3>
+                  <p className="text-caption leading-6 text-neutral-60">
+                    فقط نام کاربر قابل ویرایش است؛ پس از تغییر، دکمه‌ی ذخیره
+                    پایین صفحه فعال می‌شود.
+                  </p>
+                </header>
+                <div>
+                  <TextField
+                    containerClassName={
+                      nameChanged && !nameError
+                        ? '[--field-border:var(--color-accent-50)]!'
+                        : undefined
+                    }
+                    label="نام و نام خانوادگی"
+                    value={name ?? user.name}
+                    onChange={(event) => setName(event.target.value)}
+                    error={nameError}
+                    startAdornment={<User />}
+                  />
+                  {nameChanged && !nameError && (
+                    <p className="mt-1 text-caption text-accent-70">
+                      ● ویرایش‌شده
+                    </p>
+                  )}
+                </div>
                 <LockedField
                   label="نقش"
                   value={user.system_role === 'ADMIN' ? 'ادمین' : 'کاربر'}
@@ -313,13 +321,16 @@ export function AdminUserInfoDialog({
                     }
                   }}
                 >
-                  کپی شماره کارت
+                  <span className="sm:hidden">کپی شماره کارت</span>
+                  <span className="max-sm:hidden">کپی</span>
                 </Button>
               </section>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <section className={cn(CARD, 'flex items-center gap-3')}>
-                  <Coins className="size-6 text-accent-70" aria-hidden="true" />
+                  <span className="grid size-11 place-items-center rounded-xl bg-accent-10 text-accent-80">
+                    <Coins className="size-5" aria-hidden="true" />
+                  </span>
                   <div>
                     <p className="text-caption text-neutral-60">موجودی توکن</p>
                     <strong className="text-primary-80">
@@ -334,12 +345,21 @@ export function AdminUserInfoDialog({
                   </div>
                 </section>
                 <section className={cn(CARD, 'flex items-center gap-3')}>
-                  <Send className="size-6 text-primary-70" aria-hidden="true" />
+                  <span className="grid size-11 place-items-center rounded-xl bg-primary-10 text-primary-70">
+                    <Send className="size-5" aria-hidden="true" />
+                  </span>
                   <div className="flex-1">
                     <p className="text-caption text-neutral-60">اتصال تلگرام</p>
                     <strong className="text-primary-80">ربات دوراتو</strong>
                   </div>
-                  <span className="text-caption font-bold">
+                  <span
+                    className={cn(
+                      'rounded-lg border px-4 py-1.5 text-caption font-bold',
+                      user.telegram_connected
+                        ? 'border-success-50 bg-success-10 text-success-50'
+                        : 'border-neutral-30 text-neutral-60',
+                    )}
+                  >
                     {user.telegram_connected ? 'متصل' : 'متصل نیست'}
                   </span>
                 </section>
@@ -389,8 +409,13 @@ export function AdminUserInfoDialog({
             <Button size="lg" variant="outline" onClick={reset}>
               انصراف
             </Button>
-            <span className="text-caption text-accent-70 max-sm:order-first max-sm:w-full max-sm:text-center">
-              {nameError
+            <span
+              className={cn(
+                'text-caption max-sm:order-first max-sm:w-full max-sm:text-center sm:ms-auto',
+                nameError ? 'text-danger-60' : 'text-accent-70',
+              )}
+            >
+              ● {nameError
                 ? '۱ مورد نیاز به اصلاح دارد'
                 : `${formatNumber(changes)} تغییر ذخیره‌نشده`}
             </span>
@@ -444,7 +469,7 @@ export function AdminUserInfoDialog({
             isLoading={block.isPending}
             onConfirm={() => block.mutate()}
             // Bottom sheet on phones, matching the mobile design.
-            contentClassName="max-sm:top-auto max-sm:bottom-0 max-sm:w-full max-sm:max-w-none max-sm:translate-y-0 max-sm:rounded-t-3xl max-sm:rounded-b-none"
+            contentClassName="max-sm:top-auto max-sm:bottom-0 max-sm:w-full max-sm:max-w-none max-sm:translate-y-0 max-sm:rounded-t-3xl max-sm:rounded-b-none max-sm:before:mx-auto max-sm:before:mt-3 max-sm:before:h-1 max-sm:before:w-11 max-sm:before:shrink-0 max-sm:before:rounded-full max-sm:before:bg-primary-20"
           />
         )}
       </DialogContent>
