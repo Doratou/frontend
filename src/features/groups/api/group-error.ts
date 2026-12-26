@@ -31,6 +31,14 @@ const messages: Readonly<Record<string, string>> = {
     'رمز عبور لینک باید حداقل ۸ و حداکثر ۷۲ کاراکتر باشد.',
   INVITE_NO_FIELDS_TO_UPDATE: 'تغییری برای ذخیره در تنظیمات لینک وجود ندارد.',
   INVITE_NOT_FOUND: 'لینک دعوت موردنظر پیدا نشد.',
+  INVITE_JOIN_PAYLOAD_INVALID: 'رمز عبور واردشده معتبر نیست.',
+  INVITE_PASSWORD_INVALID: 'رمز ورود به اکیپ نادرست است.',
+  INVITE_DEACTIVATED: 'این لینک دعوت غیرفعال شده است.',
+  INVITE_EXPIRED: 'اعتبار این لینک دعوت به پایان رسیده است.',
+  INVITE_USES_EXHAUSTED: 'ظرفیت استفاده از این لینک دعوت تکمیل شده است.',
+  FREE_GROUP_MEMBERSHIP_CAPACITY:
+    'شما در حداکثر تعداد مجاز اکیپ‌های رایگان (۱۰ اکیپ) عضو هستید.',
+  GROUP_MEMBER_CAPACITY: 'ظرفیت اعضای این اکیپ تکمیل شده است.',
   DIRECT_INVITE_INVALID_PAYLOAD: 'فهرست افراد انتخاب‌شده برای دعوت معتبر نیست.',
   DIRECT_INVITE_FORBIDDEN: 'فقط مالک اکیپ می‌تواند دعوتنامه مستقیم ارسال کند.',
   DIRECT_INVITE_SELF: 'نمی‌توانید خودتان را دعوت کنید.',
@@ -38,7 +46,7 @@ const messages: Readonly<Record<string, string>> = {
   DIRECT_INVITE_PENDING:
     'پیش‌تر برای این کاربر دعوتنامه در انتظار ارسال شده است.',
   DIRECT_INVITE_COOLDOWN: 'برای ارسال مجدد دعوتنامه به این کاربر کمی صبر کنید.',
-  ALREADY_GROUP_MEMBER: 'این کاربر هم‌اکنون عضو اکیپ است.',
+  ALREADY_GROUP_MEMBER: 'عضو این اکیپ است.',
   DUPLICATE_RECIPIENT: 'کاربر تکراری در فهرست دعوت وجود دارد.',
 };
 

@@ -1,10 +1,11 @@
-import { useId, useRef } from 'react';
+import { useId, useRef, type ReactNode } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { cn } from '@/lib/utils';
 
 export interface UnderlineTabOption<T extends string> {
   id: T;
   label: string;
+  icon?: ReactNode;
 }
 
 interface UnderlineTabsProps<T extends string> {
@@ -14,6 +15,7 @@ interface UnderlineTabsProps<T extends string> {
   role?: 'tablist' | 'radiogroup';
   ariaLabel?: string;
   className?: string;
+  tone?: 'primary' | 'secondary';
 }
 
 export function UnderlineTabs<T extends string>({
@@ -23,6 +25,7 @@ export function UnderlineTabs<T extends string>({
   role = 'tablist',
   ariaLabel,
   className,
+  tone = 'secondary',
 }: UnderlineTabsProps<T>) {
   const layoutId = useId();
   const shouldReduceMotion = useReducedMotion();
@@ -86,12 +89,23 @@ export function UnderlineTabs<T extends string>({
             onClick={() => onChange(option.id)}
             onKeyDown={(event) => handleKeyDown(event, index)}
             className={cn(
-              'relative flex min-h-12 cursor-pointer items-center justify-center px-3 py-3 text-sm whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring',
-              isActive
-                ? 'font-bold text-secondary-70'
-                : 'font-medium text-neutral-60 hover:text-primary-80',
+              'relative flex min-h-12 cursor-pointer items-center justify-center gap-1.5 px-3 py-3 text-sm whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring',
+              isActive ? 'font-bold' : 'font-medium',
+              tone === 'primary' &&
+                (isActive
+                  ? 'text-primary-70'
+                  : 'text-primary-60 hover:text-primary-80'),
+              tone === 'secondary' &&
+                (isActive
+                  ? 'text-secondary-70'
+                  : 'text-neutral-60 hover:text-primary-80'),
             )}
           >
+            {option.icon && (
+              <span aria-hidden="true" className="shrink-0">
+                {option.icon}
+              </span>
+            )}
             <span className="truncate">{option.label}</span>
             {isActive && (
               <motion.span
@@ -102,7 +116,10 @@ export function UnderlineTabs<T extends string>({
                     : { type: 'spring', stiffness: 460, damping: 36 }
                 }
                 aria-hidden="true"
-                className="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-secondary-70"
+                className={cn(
+                  'absolute inset-x-0 -bottom-px h-0.5 rounded-full',
+                  tone === 'primary' ? 'bg-primary-70' : 'bg-secondary-70',
+                )}
               />
             )}
           </button>

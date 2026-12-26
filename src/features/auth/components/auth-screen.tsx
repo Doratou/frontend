@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { authKeys } from '@/features/auth/api/query-keys';
 import type { AuthView } from '@/features/auth/config';
 import { getPostSignInPath } from '@/features/auth/lib/sign-in-destination';
+import { peekPostAuthRedirect } from '@/lib/auth-redirect';
 import { useAuthStore } from '@/stores/auth-store';
 import { useAuthFlow } from '@/features/auth/hooks/use-auth-flow';
 import { AuthFooter, AuthMethods, AuthRecovery } from './auth-form-parts';
@@ -71,7 +72,12 @@ function AuthScreen({ view }: { view: AuthView }) {
   if ((isChange || isSetupAvatar) && status !== 'authenticated')
     return <Navigate to="/login" replace />;
   if (!isChange && !isSetupAvatar && status === 'authenticated')
-    return <Navigate to={getPostSignInPath(systemRole)} replace />;
+    return (
+      <Navigate
+        to={peekPostAuthRedirect(getPostSignInPath(systemRole))}
+        replace
+      />
+    );
 
   const isPasswordSuccess =
     (view === 'reset-password' || view === 'change-password') &&

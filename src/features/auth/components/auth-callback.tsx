@@ -12,6 +12,7 @@ import {
 } from '@/features/auth/hooks/use-complete-sign-in';
 import { GoogleAuthError } from '@/features/auth/lib/google-auth';
 import { getPostSignInPath } from '@/features/auth/lib/sign-in-destination';
+import { consumePostAuthRedirect } from '@/lib/auth-redirect';
 import { useAuthStore } from '@/stores/auth-store';
 import {
   parseOAuthCallback,
@@ -131,11 +132,15 @@ export function Component() {
         return;
       }
 
+      // Full-page redirect mode: save session, show success toast, then navigate to target
+      const redirectTo = consumePostAuthRedirect(
+        getPostSignInPath(user.systemRole),
+      );
       useAuthStore.getState().setSession(user, tokens);
       setStatus('success_redirect');
       showSignInSuccessToast();
       redirectTimer = window.setTimeout(() => {
-        void navigate(getPostSignInPath(user.systemRole), { replace: true });
+        void navigate(redirectTo, { replace: true });
       }, SIGN_IN_REDIRECT_DELAY_MS);
     };
 

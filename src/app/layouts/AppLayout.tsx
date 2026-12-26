@@ -1,5 +1,5 @@
 import React from 'react';
-import { Outlet } from 'react-router';
+import { Outlet, useMatch } from 'react-router';
 import type { HomeHeaderProps } from '@/features/home-header/types';
 import {
   Sidebar,
@@ -21,6 +21,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
   headerProps,
 }) => {
   const entryPhase = useGroupEntryStore((state) => state.phase);
+  const isNotificationSettings = useMatch('/home/notification/settings');
   const isReceding = entryPhase === 'entering' || entryPhase === 'bridging';
 
   return (
@@ -43,8 +44,16 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
 
           {/* Main area: grows smoothly when sidebar collapses */}
           <main className="flex min-h-0 min-w-0 flex-1 flex-col md:gap-2.5">
-            <AppHomeHeader headerProps={headerProps} />
-            <div className="min-h-0 flex-1 [scrollbar-width:none] overflow-x-hidden overflow-y-auto overscroll-contain px-4 pt-3 pb-4 [-ms-overflow-style:none] md:px-0.5 md:pt-1 md:pb-2.5 [&::-webkit-scrollbar]:hidden">
+            {isNotificationSettings ? (
+              <div className="hidden md:block">
+                <AppHomeHeader headerProps={headerProps} />
+              </div>
+            ) : (
+              <AppHomeHeader headerProps={headerProps} />
+            )}
+            <div
+              className={`min-h-0 flex-1 [scrollbar-width:none] overflow-x-hidden overflow-y-auto overscroll-contain [-ms-overflow-style:none] md:px-0.5 md:pt-1 md:pb-2.5 [&::-webkit-scrollbar]:hidden ${isNotificationSettings ? '' : 'px-4 pt-3 pb-4'}`}
+            >
               {children ?? <Outlet />}
             </div>
           </main>

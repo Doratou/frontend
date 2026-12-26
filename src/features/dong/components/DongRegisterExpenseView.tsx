@@ -580,7 +580,7 @@ export const DongRegisterExpenseView: React.FC<
             onClick={handleRequestBack}
             aria-label="بستن و بازگشت"
             title="بستن و بازگشت"
-            className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-neutral-20 bg-background text-neutral-60 transition-colors hover:border-danger-30 hover:bg-danger-10 hover:text-danger-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-60 active:scale-95"
+            className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-neutral-20 bg-white text-neutral-70 transition-colors hover:bg-neutral-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-60 active:scale-95 active:bg-neutral-20"
           >
             <X className="size-4.5 stroke-[2.2]" />
           </button>

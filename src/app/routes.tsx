@@ -77,6 +77,13 @@ export const routes: RouteObject[] = [
     lazy: () => import('@/features/auth/components/auth-callback'),
   },
   {
+    path: '/join/:token',
+    handle: { title: 'ورود به اکیپ | دوراتو' },
+    ErrorBoundary: RouteError,
+    HydrateFallback: PageLoading,
+    lazy: () => import('@/app/pages/join'),
+  },
+  {
     lazy: async () => {
       const { preload } = await import('react-dom');
       preload(
@@ -137,6 +144,11 @@ export const routes: RouteObject[] = [
         lazy: () => import('@/app/pages/notifications'),
       },
       {
+        path: 'notification/settings',
+        handle: { title: 'تنظیمات اعلانات | دوراتو' },
+        lazy: () => import('@/app/pages/notification-settings'),
+      },
+      {
         path: 'wallet',
         handle: { title: 'کیف پول | دوراتو' },
         lazy: () => import('@/app/pages/home/wallet'),
@@ -190,6 +202,11 @@ export const routes: RouteObject[] = [
         path: 'notification',
         handle: { title: 'اعلان‌ها | دوراتو' },
         lazy: () => import('@/app/pages/notifications'),
+      },
+      {
+        path: 'notification/settings',
+        handle: { title: 'تنظیمات اعلانات | دوراتو' },
+        lazy: () => import('@/app/pages/notification-settings'),
       },
       {
         path: 'lottery',
@@ -276,7 +293,7 @@ export const routes: RouteObject[] = [
       {
         path: 'tokens',
         handle: { title: 'توکن و قیمت‌ها | دوراتو' },
-        element: <ComingSoonPage title="توکن و قیمت‌ها" />,
+        lazy: () => import('@/app/pages/admin/tokens'),
       },
       {
         path: 'profile',

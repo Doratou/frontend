@@ -1,6 +1,4 @@
-import { useState } from 'react';
 import { useParams, useSearchParams } from 'react-router';
-import { useMediaQuery } from '@/hooks/use-media-query';
 import { getApiErrorMessage } from '@/lib/api/error';
 import {
   useDeleteNotification,
@@ -14,26 +12,18 @@ import {
 import type { NotificationItem } from '../types';
 import { NotificationDetails } from './NotificationDetails';
 import { NotificationList } from './NotificationList';
-import { NotificationSettingsDialog } from './NotificationSettingsDialog';
 
 export function NotificationsPageView({
-  groupId: propGroupId,
-  isTelegramConnected,
-  isTelegramStatusLoading,
-  onConnectTelegram,
+  isDesktop,
+  onOpenSettings,
 }: {
-  groupId?: string;
-  isTelegramConnected?: boolean;
-  isTelegramStatusLoading?: boolean;
-  onConnectTelegram?: () => void;
-} = {}) {
+  isDesktop: boolean;
+  onOpenSettings: () => void;
+}) {
   'use memo';
 
-  const { groupId: paramGroupId } = useParams<{ groupId?: string }>();
-  const groupId = propGroupId ?? paramGroupId;
+  const { groupId } = useParams<{ groupId?: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const isDesktop = useMediaQuery('(min-width: 1024px)');
   const overrides = useNotificationPreferencesStore((state) => state.overrides);
   const disabledSettingsCount = countTotalDisabledEvents(overrides);
 
@@ -111,7 +101,7 @@ export function NotificationsPageView({
           isMarkingAllRead={markAllReadMutation.isPending}
           onSelect={handleSelect}
           onMarkAllRead={handleMarkAllRead}
-          onOpenSettings={() => setIsSettingsOpen(true)}
+          onOpenSettings={onOpenSettings}
           onLoadMore={() => void fetchNextPage()}
           onRetry={() => void refetch()}
         />
@@ -131,14 +121,6 @@ export function NotificationsPageView({
           onDelete={handleDelete}
         />
       </div>
-
-      <NotificationSettingsDialog
-        open={isSettingsOpen}
-        onOpenChange={setIsSettingsOpen}
-        isTelegramConnected={isTelegramConnected}
-        isTelegramStatusLoading={isTelegramStatusLoading}
-        onConnectTelegram={onConnectTelegram}
-      />
     </div>
   );
 }

@@ -265,11 +265,7 @@ function LotteryContent({
 
   return (
     // p-4 is the mobile page margin; from md up the layout provides its own spacing.
-    <div
-      className={`flex flex-col gap-3 p-4 md:p-0 ${
-        !isDesktop ? 'h-full min-h-0' : ''
-      }`}
-    >
+    <div className="flex min-w-0 flex-col gap-3 p-4 md:p-0">
       <LotteryPageHeader
         disabled={isLocked || isCheckingDraft || hasDraft}
         disabledReason={
@@ -319,7 +315,7 @@ function LotteryContent({
           {historySection}
         </>
       ) : (
-        <div className="-mt-2 flex min-h-0 flex-1 flex-col gap-3">
+        <div className="-mt-2 flex min-w-0 flex-col gap-3">
           <div className="-mx-4">
             <UnderlineTabs
               options={[
@@ -335,9 +331,7 @@ function LotteryContent({
             />
           </div>
           {mobileTab === 'active' ? (
-            <LotteryFrame className="min-h-0 flex-1 overflow-y-auto">
-              {stage}
-            </LotteryFrame>
+            <LotteryFrame>{stage}</LotteryFrame>
           ) : (
             historySection
           )}
