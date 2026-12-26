@@ -3,11 +3,16 @@ import { useMutation } from '@tanstack/react-query';
 import { SlidersVertical } from 'lucide-react';
 import { DialogTitleBar } from '@/components/custom/dialog-title-bar';
 import { LoadingButton } from '@/components/custom/loading-button';
-import { CloseButton, NumberField, SegmentedSwitch, SHEET } from './admin-users-ui';
+import {
+  CloseButton,
+  NumberField,
+  SegmentedSwitch,
+  SheetContent,
+} from './admin-users-ui';
 import { TextareaField } from '@/components/custom/textarea-field';
 import { toast } from '@/components/custom/toast';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogTitle } from '@/components/ui/dialog';
 import { resolveApiErrorMessage } from '@/lib/api/error';
 import { createIdempotencyKey } from '@/lib/api/idempotency';
 import { cn } from '@/lib/utils';
@@ -71,14 +76,20 @@ export function AdminWalletAdjustDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && !mutation.isPending && onClose()}>
-      <DialogContent className={cn('max-w-md', SHEET)}>
-        <div className="flex items-center justify-between p-4 pb-0 sm:hidden">
-          <DialogTitle className="text-heading-5 text-primary-80">
-            تعدیل موجودی
-          </DialogTitle>
-          <CloseButton onClick={() => !mutation.isPending && onClose()} />
-        </div>
-        <div className="max-sm:hidden">
+      <SheetContent
+        className="max-w-md"
+        locked={mutation.isPending}
+        onClose={onClose}
+        header={
+          <div className="flex items-center justify-between px-4">
+            <DialogTitle className="text-heading-5 text-primary-80">
+              تعدیل موجودی
+            </DialogTitle>
+            <CloseButton onClick={() => !mutation.isPending && onClose()} />
+          </div>
+        }
+      >
+        <div className="max-md:hidden">
         <DialogTitleBar
           tone="primary"
           icon={<SlidersVertical className="size-6" />}
@@ -207,7 +218,7 @@ export function AdminWalletAdjustDialog({
             انصراف
           </Button>
         </footer>
-      </DialogContent>
+      </SheetContent>
     </Dialog>
   );
 }

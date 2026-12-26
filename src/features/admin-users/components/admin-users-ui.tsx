@@ -12,6 +12,7 @@ import {
   LockKeyhole,
 } from 'lucide-react';
 import { LoadingButton } from '@/components/custom/loading-button';
+import { useBottomSheetDrag } from '@/hooks/use-bottom-sheet-drag';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -23,7 +24,42 @@ import { cn } from '@/lib/utils';
 import { formatNumber } from '@/utils/format';
 
 export const SHEET =
-  'max-sm:top-auto max-sm:bottom-0 max-sm:w-full max-sm:max-w-none max-sm:translate-y-0 max-sm:rounded-t-3xl max-sm:rounded-b-none max-sm:before:mx-auto max-sm:before:mt-3 max-sm:before:h-1 max-sm:before:w-11 max-sm:before:shrink-0 max-sm:before:rounded-full max-sm:before:bg-primary-20';
+  'max-md:top-auto max-md:bottom-0 max-md:w-full max-md:max-w-none max-md:translate-y-0 max-md:rounded-t-3xl max-md:rounded-b-none';
+
+/** Dialog content that can be swiped down to close on phones. */
+export function SheetContent({
+  onClose,
+  locked,
+  header,
+  className,
+  children,
+}: {
+  onClose: () => void;
+  /** Disables swiping while a request is running. */
+  locked?: boolean;
+  header?: ReactNode;
+  className?: string;
+  children: ReactNode;
+}) {
+  const drag = useBottomSheetDrag({ open: true, onClose });
+  return (
+    <DialogContent
+      ref={drag.popupRef}
+      backdropRef={drag.backdropRef}
+      className={cn(SHEET, className)}
+    >
+      <div
+        ref={drag.headerRef}
+        {...(locked ? {} : drag.dragHandlers)}
+        className="shrink-0 cursor-grab touch-none md:hidden"
+      >
+        <span className="mx-auto my-3 block h-1 w-11 rounded-full bg-primary-20" />
+        {header}
+      </div>
+      {children}
+    </DialogContent>
+  );
+}
 
 export function CloseButton({ onClick }: { onClick: () => void }) {
   return (
@@ -131,7 +167,11 @@ export function ConfirmDialog({
   const danger = tone === 'danger';
   return (
     <Dialog open={open} onOpenChange={(next) => !isLoading && onOpenChange(next)}>
-      <DialogContent className={cn('max-w-sm p-5 text-center', SHEET)}>
+      <SheetContent
+        className="max-w-sm p-5 text-center max-md:pt-0"
+        locked={isLoading}
+        onClose={() => onOpenChange(false)}
+      >
         <span
           className={cn(
             'mx-auto my-3 grid size-16 shrink-0 place-items-center rounded-full',
@@ -166,7 +206,7 @@ export function ConfirmDialog({
             انصراف
           </Button>
         </div>
-      </DialogContent>
+      </SheetContent>
     </Dialog>
   );
 }
