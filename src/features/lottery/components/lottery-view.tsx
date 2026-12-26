@@ -69,6 +69,8 @@ function LotteryContent({
   initialDraft = null,
   onCreatedFromDraft,
 }: LotteryContentProps) {
+  'use memo';
+
   const admin = useGroupAdminMode();
   const canModerate = useContext(GroupAdminModeration);
   const queryClient = useQueryClient();

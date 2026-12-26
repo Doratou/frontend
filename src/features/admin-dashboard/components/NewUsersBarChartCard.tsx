@@ -16,7 +16,7 @@ import {
 } from '@/components/custom/segmented-switch';
 import { formatNumber, toPersianDigits } from '@/utils/format';
 import type { DashboardChartPeriod, DashboardChartSeries } from '../types';
-import { DashboardSectionCard } from './DashboardSectionCard';
+import { AdminSectionCard } from '@/components/custom/admin-section-card';
 
 echarts.use([BarChart, GridComponent, TooltipComponent, CanvasRenderer]);
 
@@ -227,7 +227,7 @@ export function NewUsersBarChartCard({
   }, [option, series.points.length]);
 
   return (
-    <DashboardSectionCard
+    <AdminSectionCard
       title="کاربران جدید"
       subtitle={series.subtitle}
       icon={ChartLine}
@@ -257,6 +257,6 @@ export function NewUsersBarChartCard({
           className={`h-60 w-full min-w-0 transition-opacity duration-200 md:h-68 ${isFetching ? 'opacity-65' : 'opacity-100'}`}
         />
       )}
-    </DashboardSectionCard>
+    </AdminSectionCard>
   );
 }

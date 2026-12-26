@@ -16,6 +16,7 @@ interface ChecklistItemRowProps {
   viewerMemberId: string;
   showCreator: boolean;
   canDelete?: boolean;
+  deleteDisabled?: boolean;
   onDelete?: (itemId: string) => void;
 }
 
@@ -65,6 +66,7 @@ export function ChecklistItemRow({
   viewerMemberId,
   showCreator,
   canDelete,
+  deleteDisabled,
   onDelete,
 }: ChecklistItemRowProps) {
   const admin = useGroupAdminMode();
@@ -144,6 +146,7 @@ export function ChecklistItemRow({
       {canDelete && onDelete && (
         <DeleteIconButton
           aria-label={`حذف «${item.title}»`}
+          disabled={deleteDisabled}
           onClick={() => onDelete(item.id)}
           className="size-8"
         />

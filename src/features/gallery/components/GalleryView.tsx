@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useState } from 'react';
+import { useContext, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { Image as ImageIcon, Plus } from 'lucide-react';
 import { ConfirmDialog } from '@/components/custom/confirm-dialog';
@@ -24,8 +24,12 @@ import type {
   GalleryMediaFilter,
 } from '@/features/gallery/types';
 import { downloadMediaFile } from '@/features/gallery/utils/download-photo';
+import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { useGroupId } from '@/hooks/use-group-id';
-import { GroupAdminModeration, useGroupAdminMode } from '@/hooks/use-group-admin-mode';
+import {
+  GroupAdminModeration,
+  useGroupAdminMode,
+} from '@/hooks/use-group-admin-mode';
 import { AddPhotoDialog } from './add-photo/AddPhotoDialog';
 import { AlbumDetailView } from './albums/AlbumDetailView';
 import { AlbumsGridView } from './albums/AlbumsGridView';
@@ -36,15 +40,6 @@ import { PhotoViewerDialog } from './viewer/PhotoViewerDialog';
 const ALBUMS_PAGE_SIZE = 20;
 const MEDIA_PAGE_SIZE = 40;
 const SEARCH_DEBOUNCE_MS = 300;
-
-function useDebouncedValue(value: string, delayMs: number): string {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const timer = window.setTimeout(() => setDebounced(value), delayMs);
-    return () => window.clearTimeout(timer);
-  }, [value, delayMs]);
-  return debounced;
-}
 
 function GallerySkeleton() {
   return (
@@ -57,10 +52,15 @@ function GallerySkeleton() {
 }
 
 export function GalleryView() {
+  'use memo';
+
   const groupId = useGroupId();
   const admin = useGroupAdminMode();
   const canModerate = useContext(GroupAdminModeration);
-  const { albumId: memberAlbumId, resourceId } = useParams<{ albumId?: string; resourceId?: string }>();
+  const { albumId: memberAlbumId, resourceId } = useParams<{
+    albumId?: string;
+    resourceId?: string;
+  }>();
   const albumId = admin ? resourceId : memberAlbumId;
   const navigate = useNavigate();
   const basePath = `${admin ? '/admin/groups' : '/group'}/${encodeURIComponent(groupId)}/gallery`;
@@ -108,7 +108,11 @@ export function GalleryView() {
   });
 
   const deleteAlbumMutation = useDeleteGalleryAlbum(groupId, admin);
-  const deleteMediaMutation = useDeleteGalleryMedia(groupId, albumId ?? '', admin);
+  const deleteMediaMutation = useDeleteGalleryMedia(
+    groupId,
+    albumId ?? '',
+    admin,
+  );
 
   const openAlbum = (id: string) => {
     setMediaPage(1);

@@ -4,6 +4,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type RefObject,
 } from 'react';
 
 type Geometry = {
@@ -13,7 +14,13 @@ type Geometry = {
   labelWidth: number;
 };
 
-export function FieldOutline({ label }: { label: string }) {
+export function FieldOutline({
+  label,
+  controlSlotRef,
+}: {
+  label: string;
+  controlSlotRef?: RefObject<HTMLDivElement | null>;
+}) {
   const id = useId();
   const svgRef = useRef<SVGSVGElement>(null);
   const measureRef = useRef<HTMLSpanElement>(null);
@@ -30,6 +37,7 @@ export function FieldOutline({ label }: { label: string }) {
     const root = svg?.parentElement;
     const text = measure?.firstElementChild;
     if (!root || !measure || !text) return;
+    const controlSlot = controlSlotRef?.current;
     let width = 0;
     let height = 0;
     const observer = new ResizeObserver((entries) => {
@@ -38,6 +46,12 @@ export function FieldOutline({ label }: { label: string }) {
         if (entry.target === root && box) {
           width = box.inlineSize;
           height = box.blockSize;
+        }
+        if (entry.target === controlSlot && box) {
+          root.style.setProperty(
+            '--field-control-width',
+            `${box.inlineSize}px`,
+          );
         }
       }
       if (!width || !height) return;
@@ -62,8 +76,9 @@ export function FieldOutline({ label }: { label: string }) {
     observer.observe(root);
     observer.observe(measure);
     observer.observe(text);
+    if (controlSlot) observer.observe(controlSlot);
     return () => observer.disconnect();
-  }, []);
+  }, [controlSlotRef]);
 
   const { width, height, labelX, labelWidth } = geometry;
   const frame = { width, height, rx: 8 };

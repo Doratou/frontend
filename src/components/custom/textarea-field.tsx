@@ -1,6 +1,5 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { Field } from '@base-ui/react/field';
-import { CircleCheck, TriangleAlert } from 'lucide-react';
 import { FieldOutline } from '@/components/custom/field-outline';
 import { FormField } from '@/components/custom/form-field';
 import { cn } from '@/lib/utils';
@@ -12,7 +11,6 @@ export type TextareaFieldProps = ComponentProps<'textarea'> & {
   fieldSize?: 'md' | 'lg';
   surface?: 'solid' | 'transparent';
   status?: 'default' | 'success';
-  statusIconPosition?: 'inside' | 'outside';
   containerClassName?: string;
 };
 
@@ -26,7 +24,6 @@ export function TextareaField({
   fieldSize = 'lg',
   surface = 'solid',
   status = 'default',
-  statusIconPosition = 'inside',
   containerClassName,
   className,
   disabled,
@@ -39,15 +36,6 @@ export function TextareaField({
     props['aria-invalid'] === true ||
     props['aria-invalid'] === 'true';
   const fieldStatus = invalid ? 'error' : status;
-  const hasStatus = fieldStatus !== 'default';
-  const StatusIcon = invalid ? TriangleAlert : CircleCheck;
-  const statusIcon = hasStatus ? (
-    <StatusIcon
-      aria-hidden="true"
-      className="dorato-status-icon size-4.25 shrink-0 text-(--field-border)"
-    />
-  ) : null;
-  const alwaysFloating = Boolean(placeholder);
 
   return (
     <FormField
@@ -64,7 +52,7 @@ export function TextareaField({
           className="dorato-floating-field relative flex min-w-0 flex-1 items-start gap-2 px-3"
           data-multiline=""
           data-surface={surface}
-          data-float={alwaysFloating || hasStatus ? '' : undefined}
+          data-float={placeholder || fieldStatus !== 'default' ? '' : undefined}
         >
           <Field.Control
             render={
@@ -81,13 +69,11 @@ export function TextareaField({
               />
             }
           />
-          {hasStatus && statusIconPosition === 'inside' && statusIcon}
           <FieldOutline label={label} />
           <Field.Label className="dorato-floating-label absolute cursor-text truncate">
             {label}
           </Field.Label>
         </div>
-        {hasStatus && statusIconPosition === 'outside' && statusIcon}
       </div>
       {status === 'success' && !invalid && (
         <span className="sr-only" role="status">

@@ -1,6 +1,5 @@
-import type { ComponentProps, ReactNode } from 'react';
+import { useRef, type ComponentProps, type ReactNode } from 'react';
 import { Field } from '@base-ui/react/field';
-import { CircleCheck, TriangleAlert } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { FormField } from '@/components/custom/form-field';
 import { FieldOutline } from '@/components/custom/field-outline';
@@ -15,7 +14,6 @@ export type TextFieldProps = Omit<ComponentProps<typeof Input>, 'variant'> & {
   fieldSize?: 'md' | 'lg';
   surface?: 'solid' | 'transparent';
   status?: 'default' | 'success';
-  statusIconPosition?: 'inside' | 'outside';
   iconCircle?: boolean;
   containerClassName?: string;
 };
@@ -29,7 +27,6 @@ export function TextField({
   fieldSize = 'md',
   surface = 'solid',
   status = 'default',
-  statusIconPosition = 'inside',
   iconCircle = true,
   containerClassName,
   className,
@@ -39,19 +36,12 @@ export function TextField({
   placeholder,
   ...props
 }: TextFieldProps) {
+  const controlSlotRef = useRef<HTMLDivElement>(null);
   const invalid =
     Boolean(error) ||
     props['aria-invalid'] === true ||
     props['aria-invalid'] === 'true';
   const fieldStatus = invalid ? 'error' : status;
-  const hasStatus = fieldStatus !== 'default';
-  const StatusIcon = invalid ? TriangleAlert : CircleCheck;
-  const statusIcon = hasStatus ? (
-    <StatusIcon
-      aria-hidden="true"
-      className="dorato-status-icon size-4.25 shrink-0 text-(--field-border)"
-    />
-  ) : null;
   const alwaysFloating =
     !['text', 'email', 'tel', 'password', 'search', 'url', 'number'].includes(
       type,
@@ -72,7 +62,9 @@ export function TextField({
           className="dorato-floating-field relative flex min-w-0 flex-1 items-center gap-2 px-3"
           data-surface={surface}
           data-has-start={startAdornment ? '' : undefined}
-          data-float={alwaysFloating || hasStatus ? '' : undefined}
+          data-float={
+            alwaysFloating || fieldStatus !== 'default' ? '' : undefined
+          }
         >
           {startAdornment && (
             <span
@@ -83,33 +75,36 @@ export function TextField({
               {startAdornment}
             </span>
           )}
-          <Input
-            {...props}
-            variant="bare"
-            type={type}
-            dir={
-              dir ??
-              (['email', 'tel', 'url', 'password'].includes(type)
-                ? 'ltr'
-                : undefined)
-            }
-            disabled={disabled}
-            placeholder={placeholder ?? ' '}
-            aria-invalid={invalid || props['aria-invalid']}
-            className={cn('dorato-floating-control', className)}
-          />
-          {hasStatus && statusIconPosition === 'inside' && statusIcon}
+          <div
+            ref={controlSlotRef}
+            className="flex min-w-0 flex-1 self-stretch"
+          >
+            <Input
+              {...props}
+              variant="bare"
+              type={type}
+              dir={
+                dir ??
+                (['email', 'tel', 'url', 'password'].includes(type)
+                  ? 'ltr'
+                  : undefined)
+              }
+              disabled={disabled}
+              placeholder={placeholder ?? ' '}
+              aria-invalid={invalid || props['aria-invalid']}
+              className={cn('dorato-floating-control', className)}
+            />
+          </div>
           {endAdornment && (
             <span className="-me-2.25 inline-flex shrink-0 items-center">
               {endAdornment}
             </span>
           )}
-          <FieldOutline label={label} />
+          <FieldOutline label={label} controlSlotRef={controlSlotRef} />
           <Field.Label className="dorato-floating-label absolute cursor-text truncate">
             {label}
           </Field.Label>
         </div>
-        {hasStatus && statusIconPosition === 'outside' && statusIcon}
       </div>
       {status === 'success' && !invalid && (
         <span className="sr-only" role="status">

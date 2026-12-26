@@ -20,6 +20,8 @@ export const notificationKeys = {
     [...all, 'unread-count', groupId ?? 'all'] as const,
   preferences: (platform?: NotificationPlatform) =>
     [...ROOT_QUERY_KEYS.notificationPreferences, platform ?? 'all'] as const,
+  accountPreferences: (accountId?: string) =>
+    [...ROOT_QUERY_KEYS.notificationPreferences, 'all', accountId] as const,
 };
 
 export function getNotificationListFilters(

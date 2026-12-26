@@ -52,6 +52,8 @@ export function DongExpensesTab({
   onRegisterNewExpense,
   onOpenExpenseDetails,
 }: DongExpensesTabProps) {
+  'use memo';
+
   const admin = useGroupAdminMode();
   const totalPages = Math.max(1, Math.ceil(totalCount / EXPENSES_PAGE_SIZE));
   const safePage = Math.min(page, totalPages);

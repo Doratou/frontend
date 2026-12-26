@@ -252,7 +252,7 @@ export function LotteryCreateDialog({
                   autoComplete="off"
                   maxLength={LOTTERY_TITLE_MAX_LENGTH}
                   placeholder="مثلاً: قرعه‌کشی شام امشب"
-                  className="h-10.5 rounded-lg px-3 text-[13px] md:text-sm"
+                  className="md:h-10.5 md:text-sm"
                   {...register('title')}
                 />
               </FormField>

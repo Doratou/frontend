@@ -55,6 +55,8 @@ export function WalletPageView({
   returnContext = null,
   onPay,
 }: WalletPageViewProps) {
+  'use memo';
+
   const [isTransactionsOpen, setIsTransactionsOpen] = useState(false);
   const [isSupportOpen, setIsSupportOpen] = useState(false);
 

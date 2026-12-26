@@ -62,7 +62,7 @@ export function ChecklistAddForm({ type, label }: ChecklistAddFormProps) {
         endIcon={<Plus className="size-3.5 md:size-4" />}
         isLoading={create.isPending}
         disabled={titleValue.trim() === ''}
-        className="mt-[0.45rem] h-9 shrink-0 gap-1 px-2.5 text-[11px] font-bold md:h-10 md:gap-1.5 md:px-3 md:text-button-sm"
+        className="mt-[0.45rem] h-11 shrink-0 gap-1 px-2.5 text-xs font-bold md:h-10 md:gap-1.5 md:px-3 md:text-button-sm"
       >
         افزودن
       </LoadingButton>

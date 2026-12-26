@@ -1,15 +1,13 @@
-import { useMemo, useState, type PointerEventHandler, type Ref } from 'react';
+import { useState, type PointerEventHandler, type Ref } from 'react';
 import { ArrowLeft, Users } from 'lucide-react';
 import { ErrorState } from '@/components/custom/error-state';
-import { UserAvatar } from '@/components/custom/user-avatar';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useAttachmentUrl } from '@/hooks/use-attachment-url';
-import { useGroupMembersCache } from '@/hooks/use-group-members-cache';
+import { usePollVoterAvatars } from '../hooks/use-poll-voter-avatars';
+import { PollVoterAvatar } from './poll-voter-avatar';
 import { usePollVoters } from '@/features/poll/hooks/use-poll-voters';
 import { formatVoteTime } from '@/features/poll/format';
 import { useGroupId } from '@/hooks/use-group-id';
-import { getAttachmentDownloadUrl } from '@/lib/api/attachments';
 import { getOptionPercent } from '@/features/poll/utils';
 import { formatNumber } from '@/utils/format';
 import { PollDialogHeader } from './poll-dialog-header';
@@ -17,32 +15,6 @@ import type { Poll, PollVoter } from '@/features/poll/types';
 
 // Up to this many cells are shown before the rest collapse into a "more" chip.
 const VISIBLE_CELLS = 4;
-
-function VoterAvatar({
-  voter,
-  cachedAvatarUrl,
-}: {
-  voter: PollVoter;
-  cachedAvatarUrl?: string;
-}) {
-  // Only fetch /attachments/:id individually if the shared group cache lacks it.
-  const { data: resolvedUrl } = useAttachmentUrl(
-    cachedAvatarUrl ? null : voter.avatarAttachmentId,
-  );
-  const fallbackUrl = voter.avatarAttachmentId
-    ? getAttachmentDownloadUrl(voter.avatarAttachmentId)
-    : undefined;
-
-  return (
-    <UserAvatar
-      name={voter.name}
-      avatarUrl={cachedAvatarUrl ?? resolvedUrl}
-      fallbackAvatarUrl={fallbackUrl}
-      size="lg"
-      className="size-9 bg-primary-50 text-button-sm text-white"
-    />
-  );
-}
 
 function VoterChip({
   voter,
@@ -53,7 +25,12 @@ function VoterChip({
 }) {
   return (
     <li className="flex min-w-0 items-center gap-2 rounded-full border border-neutral-20 bg-background p-1 pe-3">
-      <VoterAvatar voter={voter} cachedAvatarUrl={cachedAvatarUrl} />
+      <PollVoterAvatar
+        size="lg"
+        className="size-9 bg-primary-50 text-button-sm text-white"
+        voter={voter}
+        cachedAvatarUrl={cachedAvatarUrl}
+      />
       <span className="flex min-w-0 flex-col">
         <span className="truncate text-caption font-bold text-primary-80">
           {voter.name}
@@ -164,16 +141,7 @@ export function PollVotersView({
   dragHandlers?: { onPointerDown: PointerEventHandler<HTMLElement> };
 }) {
   const groupId = useGroupId();
-  const { members: groupMembers } = useGroupMembersCache(groupId);
-  const avatarByAttachmentId = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const member of groupMembers) {
-      if (member.avatarAttachmentId && member.avatarUrl) {
-        map.set(member.avatarAttachmentId, member.avatarUrl);
-      }
-    }
-    return map;
-  }, [groupMembers]);
+  const avatarByAttachmentId = usePollVoterAvatars(groupId);
   const { data, isPending, isError, error, refetch, isRefetching } =
     usePollVoters(groupId, poll.id);
   const votersByOption = new Map(

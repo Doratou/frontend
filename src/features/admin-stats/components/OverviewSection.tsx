@@ -22,7 +22,7 @@ import { formatNumber, toPersianDigits } from '@/utils/format';
 import { useAdminOverviewStats } from '../hooks/use-admin-stats';
 import { GroupDonutChart } from './GroupDonutChart';
 import { StatKpiCard } from './StatKpiCard';
-import { StatsSectionCard } from './StatsSectionCard';
+import { AdminSectionCard } from '@/components/custom/admin-section-card';
 import { StatsQueryFallback } from './StatsQueryFallback';
 
 function formatDecimalPersian(value: number): string {
@@ -42,7 +42,7 @@ export function OverviewSection() {
   const { users, groups, tools, tokenPremium, health } = query.data;
   return (
     <>
-      <StatsSectionCard
+      <AdminSectionCard
         className="xl:col-span-12"
         title="کاربران"
         subtitle="وضعیت کنونی"
@@ -92,9 +92,9 @@ export function OverviewSection() {
             icon={AlertTriangle}
           />
         </div>
-      </StatsSectionCard>
+      </AdminSectionCard>
 
-      <StatsSectionCard
+      <AdminSectionCard
         className="xl:col-span-12"
         title="استفاده از ابزارها"
         subtitle="میانگین هر اکیپ"
@@ -126,9 +126,9 @@ export function OverviewSection() {
             icon={LoaderPinwheel}
           />
         </div>
-      </StatsSectionCard>
+      </AdminSectionCard>
 
-      <StatsSectionCard
+      <AdminSectionCard
         className="xl:col-span-12"
         title="اکیپ‌ها"
         subtitle="وضعیت کنونی"
@@ -183,9 +183,9 @@ export function OverviewSection() {
             />
           </div>
         </div>
-      </StatsSectionCard>
+      </AdminSectionCard>
 
-      <StatsSectionCard
+      <AdminSectionCard
         className="xl:col-span-7"
         title="توکن و پرمیوم"
         subtitle="وضعیت کنونی"
@@ -215,9 +215,9 @@ export function OverviewSection() {
             icon={Crown}
           />
         </div>
-      </StatsSectionCard>
+      </AdminSectionCard>
 
-      <StatsSectionCard
+      <AdminSectionCard
         className="xl:col-span-5"
         title="سلامت سامانه"
         subtitle="وضعیت کنونی"
@@ -237,7 +237,7 @@ export function OverviewSection() {
             icon={Clock}
           />
         </div>
-      </StatsSectionCard>
+      </AdminSectionCard>
     </>
   );
 }

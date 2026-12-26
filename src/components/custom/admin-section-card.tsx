@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-export interface StatsSectionCardProps {
+export interface AdminSectionCardProps {
   title: string;
   subtitle?: string;
   icon: LucideIcon;
@@ -11,14 +11,14 @@ export interface StatsSectionCardProps {
   className?: string;
 }
 
-export function StatsSectionCard({
+export function AdminSectionCard({
   title,
   subtitle,
   icon: Icon,
   action,
   children,
   className,
-}: StatsSectionCardProps) {
+}: AdminSectionCardProps) {
   return (
     <section
       className={cn(
@@ -35,9 +35,7 @@ export function StatsSectionCard({
             <Icon className="size-5" strokeWidth={2} />
           </div>
           <div className="min-w-0">
-            <h2 className="text-base font-bold text-primary-80 md:text-base">
-              {title}
-            </h2>
+            <h2 className="text-base font-bold text-primary-80">{title}</h2>
             {subtitle && (
               <p className="mt-0.5 text-xs font-medium text-neutral-50 md:text-[11px]">
                 {subtitle}

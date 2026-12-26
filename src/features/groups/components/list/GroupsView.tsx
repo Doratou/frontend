@@ -96,6 +96,8 @@ function SectionHeader({
 }
 
 export function GroupsView() {
+  'use memo';
+
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const beginEntry = useGroupEntryStore((state) => state.beginEntry);

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { apiClient } from '@/lib/api/client';
 import { unwrapEnvelope } from '@/lib/api/envelope';
 import { groupApiPath } from '@/lib/api/group-path';
+import type { AdminGroupStatusUpdate } from '../types';
 
 const coverUploadSchema = z.object({ id: z.coerce.number().int().positive() });
 
@@ -27,7 +28,7 @@ export async function updateAdminGroupCover(groupId: string, file: File) {
 
 export function updateAdminGroupStatus(
   groupId: string,
-  status: 'SETTLING' | 'CLOSED',
+  status: AdminGroupStatusUpdate,
 ) {
   return apiClient.patch(`${groupApiPath(groupId, true)}/status`, { status });
 }

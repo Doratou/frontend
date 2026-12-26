@@ -59,6 +59,8 @@ const loadGroupSettingsDialog = () =>
 const GroupSettingsDialog = lazy(loadGroupSettingsDialog);
 
 export function Component() {
+  'use memo';
+
   const { groupId = '' } = useParams();
   const location = useLocation();
   const navigate = useNavigate();

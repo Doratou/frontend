@@ -46,6 +46,8 @@ export function PinterestMasonry({
   onSelectMedia,
   onDownloadMedia,
 }: PinterestMasonryProps) {
+  'use memo';
+
   const containerRef = useRef<HTMLDivElement>(null);
   const [maxColumns, setMaxColumns] = useState(() =>
     typeof window !== 'undefined'

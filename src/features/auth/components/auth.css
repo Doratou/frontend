@@ -95,6 +95,12 @@
     }
   }
 
+  @media (width < 48rem) {
+    .auth-card .dorato-text-field[data-size='lg'] {
+      --field-height: 3rem;
+    }
+  }
+
   @media (width < 64rem) and (max-height: 44rem) {
     .auth-layout {
       --auth-brand-size: 3rem;

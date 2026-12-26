@@ -35,7 +35,7 @@ export function NumberField({
   return (
     <FormField
       className={cn(
-        'dorato-text-field dorato-number-field group/nf max-sm:[--field-font-size:1rem] max-sm:[--field-height:3rem] pointer-coarse:[--field-font-size:1rem] pointer-coarse:[--field-height:3rem]',
+        'dorato-text-field dorato-number-field group/nf md:pointer-coarse:[--field-font-size:1rem] md:pointer-coarse:[--field-height:3rem]',
         className,
       )}
       data-size={fieldSize}
@@ -53,7 +53,7 @@ export function NumberField({
         data-float=""
       >
         <NumberPrimitive.Input
-          className="dorato-floating-control w-full min-w-0 flex-1 border-0 bg-transparent text-foreground outline-none [font:inherit]"
+          className="dorato-floating-control w-full min-w-0 flex-1 border-0 bg-transparent text-foreground outline-none"
           aria-roledescription="ورودی عددی"
         />
         <div

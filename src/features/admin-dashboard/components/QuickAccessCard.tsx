@@ -7,7 +7,7 @@ import {
   UsersRound,
   type LucideIcon,
 } from 'lucide-react';
-import { DashboardSectionCard } from './DashboardSectionCard';
+import { AdminSectionCard } from '@/components/custom/admin-section-card';
 
 interface QuickAccessItem {
   id: string;
@@ -29,7 +29,7 @@ export interface QuickAccessCardProps {
 
 export function QuickAccessCard({ className }: QuickAccessCardProps) {
   return (
-    <DashboardSectionCard
+    <AdminSectionCard
       title="دسترسی سریع"
       subtitle="بخش‌های پرکاربرد پنل"
       icon={LayoutGrid}
@@ -51,6 +51,6 @@ export function QuickAccessCard({ className }: QuickAccessCardProps) {
           </Link>
         ))}
       </div>
-    </DashboardSectionCard>
+    </AdminSectionCard>
   );
 }

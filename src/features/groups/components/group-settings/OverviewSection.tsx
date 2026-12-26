@@ -116,7 +116,7 @@ function OverviewInfoSection({
             maxLength={GROUP_TITLE_MAX_LENGTH}
             disabled={updateInfoMutation.isPending}
             onChange={(e) => setTitle(e.target.value)}
-            className="text-xs sm:text-sm"
+            className="md:text-sm"
             required
           />
           <TextField
@@ -125,10 +125,10 @@ function OverviewInfoSection({
             maxLength={GROUP_DESCRIPTION_MAX_LENGTH}
             disabled={updateInfoMutation.isPending}
             onChange={(e) => setDescription(e.target.value)}
-            className="text-xs sm:text-sm"
+            className="md:text-sm"
           />
 
-          <div className="flex items-center justify-end gap-2 pt-1">
+          <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
             <Button
               type="button"
               variant="outline"
@@ -137,7 +137,7 @@ function OverviewInfoSection({
               radius="lg"
               disabled={updateInfoMutation.isPending}
               onClick={handleCancel}
-              className="h-9 rounded-xl px-3.5 text-xs font-bold"
+              className="h-11 rounded-xl px-3.5 text-sm font-bold md:h-9 md:text-xs"
             >
               انصراف
             </Button>
@@ -150,7 +150,7 @@ function OverviewInfoSection({
               isLoading={updateInfoMutation.isPending}
               loadingText="در حال ذخیره…"
               startIcon={<Save className="size-3.5 shrink-0" />}
-              className="h-9 rounded-xl px-4 text-xs font-bold"
+              className="h-11 rounded-xl px-4 text-sm font-bold md:h-9 md:text-xs"
             >
               ذخیره تغییرات
             </LoadingButton>

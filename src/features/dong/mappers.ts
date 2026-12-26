@@ -1,3 +1,4 @@
+import type { SharedGroupMember } from '@/lib/api/group-members';
 import { getAttachmentDownloadUrl } from '@/lib/api/attachments';
 import { formatPersianClock } from '@/lib/persian-date';
 import { formatDate } from '@/utils/date';
@@ -624,4 +625,24 @@ export function mapSimplifiedGraphLinks(
     amount: e.amount_toman,
     isMyPayment: e.from_member_id === graph.viewer_member_id,
   }));
+}
+
+export function mapSharedMemberToActiveRecipient(
+  m: SharedGroupMember,
+): ApiActiveRecipient {
+  const parsedAttachmentId = m.avatarAttachmentId
+    ? Number(m.avatarAttachmentId)
+    : NaN;
+  return {
+    member_id: Number(m.memberId),
+    user_id: Number(m.userId),
+    name: m.name,
+    role: m.role.toUpperCase() === 'OWNER' ? 'OWNER' : 'MEMBER',
+    joined_at: m.joinedAt ?? '',
+    avatar_attachment_id:
+      Number.isInteger(parsedAttachmentId) && parsedAttachmentId > 0
+        ? parsedAttachmentId
+        : null,
+    avatar_url: m.avatarUrl ?? null,
+  };
 }

@@ -35,6 +35,7 @@
     padding-top: 0.45rem;
     --field-height: 2.5rem;
     --field-font-size: 0.8125rem;
+    --field-floating-label-size: 0.75rem;
     --field-icon-size: 0.9375rem;
     --field-icon-circle: 1.5rem;
     --field-surface: var(--color-white);
@@ -80,7 +81,7 @@
     --field-border: var(--color-danger-40);
     --field-halo: var(--color-danger-20);
     --field-border-width: 1.25px;
-    --field-halo-opacity: 0.28;
+    --field-halo-opacity: 0.42;
   }
 
   .dorato-text-field[data-disabled] {
@@ -93,7 +94,7 @@
   }
 
   .dorato-floating-field {
-    --field-label-offset: 1.75rem;
+    --field-label-offset: var(--field-label-inset, 1.75rem);
     height: var(--field-height);
     border-radius: 0.5rem;
     color: var(--field-color);
@@ -125,7 +126,7 @@
 
   .dorato-label-measure {
     padding-inline: var(--field-label-offset) 1.75rem;
-    font-size: 0.75rem;
+    font-size: var(--field-floating-label-size);
     font-weight: 600;
   }
 
@@ -155,13 +156,13 @@
   .dorato-floating-label {
     inset-inline-start: 0.75rem;
     top: 50%;
-    max-width: calc(100% - 1.5rem);
+    max-width: var(--field-control-width, calc(100% - 1.5rem));
     transform: translateY(-50%);
     color: var(--field-color);
     transition:
-      top 160ms ease-out,
-      inset-inline-start 160ms ease-out,
-      font-size 160ms ease-out,
+      top 200ms ease-in-out,
+      inset-inline-start 200ms ease-in-out,
+      font-size 200ms ease-in-out,
       color 160ms ease-out;
   }
 
@@ -171,7 +172,6 @@
 
   .dorato-floating-field[data-has-start] .dorato-floating-label {
     inset-inline-start: var(--field-label-offset);
-    max-width: calc(100% - var(--field-label-offset) - 0.75rem);
   }
 
   .dorato-floating-field[data-multiline] {
@@ -184,10 +184,6 @@
     min-height: 6rem;
     padding-block: 0.75rem;
     resize: none;
-  }
-
-  .dorato-floating-field[data-multiline] .dorato-status-icon {
-    margin-top: 0.875rem;
   }
 
   .dorato-floating-field[data-multiline]:not(
@@ -210,13 +206,12 @@
     --field-halo-mask: none;
     --field-border-clip: none;
     --field-notch-display: block;
-    /* User refinement: 75% of Figma's 8px centered halo. */
-    --field-halo-width: 6px;
+    --field-halo-width: 7px;
   }
 
   .dorato-text-field[data-status='default']:not([data-disabled]):focus-within
     .dorato-floating-field {
-    --field-halo-opacity: 0.34;
+    --field-halo-opacity: 0.42;
   }
 
   .dorato-floating-field:is(
@@ -231,7 +226,7 @@
     top: 0;
     inset-inline-start: var(--field-label-offset);
     max-width: calc(100% - var(--field-label-offset) - 1.75rem);
-    font-size: 0.75rem;
+    font-size: var(--field-floating-label-size);
     font-weight: 600;
   }
 
@@ -248,41 +243,8 @@
     aspect-ratio: 1;
   }
 
-  .dorato-text-field[data-status='success'] .dorato-status-icon {
-    animation: dorato-success-enter 240ms ease-out both;
-  }
-
-  .dorato-text-field[data-status='success'] .dorato-status-icon path {
-    stroke-dasharray: 12;
-    animation: dorato-check-draw 200ms 80ms ease-out both;
-  }
-
   .dorato-text-field[data-status='error'] .dorato-field-row {
     animation: dorato-error-shake 320ms ease-out;
-  }
-
-  @keyframes dorato-success-enter {
-    0% {
-      opacity: 0;
-      transform: scale(0.8);
-    }
-    70% {
-      opacity: 1;
-      transform: scale(1.08);
-    }
-    100% {
-      opacity: 1;
-      transform: scale(1);
-    }
-  }
-
-  @keyframes dorato-check-draw {
-    from {
-      stroke-dashoffset: 12;
-    }
-    to {
-      stroke-dashoffset: 0;
-    }
   }
 
   @keyframes dorato-error-shake {
@@ -410,14 +372,14 @@
       [data-invalid]
     ) {
     border-color: var(--input-border-focus);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--input-halo) 40%, transparent);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--input-halo) 48%, transparent);
   }
 
   .dorato-input-outline:is([aria-invalid='true'], [data-invalid]) {
     border-color: var(--color-danger-40);
     caret-color: var(--color-danger-40);
-    box-shadow: 0 0 0 3px
-      color-mix(in srgb, var(--color-danger-20) 28%, transparent);
+    box-shadow: 0 0 0 4px
+      color-mix(in srgb, var(--color-danger-20) 40%, transparent);
   }
 
   .dorato-input-outline:disabled {
@@ -426,29 +388,35 @@
     color: var(--muted-foreground);
   }
 
-  /* Compact mobile sizing aligned with app typography and card layouts. */
   @media (width < 48rem) {
     .dorato-text-field {
-      --field-height: 2.25rem;
-      --field-font-size: 0.75rem;
-      --field-icon-size: 0.875rem;
-      --field-icon-circle: 1.375rem;
+      --field-height: 2.75rem;
+      --field-font-size: var(--text-input-mobile);
+      --field-floating-label-size: 0.8125rem;
+      --field-label-inset: 1.125rem;
+      --field-icon-size: 1.125rem;
+      --field-icon-circle: 1.625rem;
     }
 
     .dorato-text-field[data-size='lg'] {
-      --field-height: 2.5rem;
-      --field-font-size: 0.8125rem;
-      --field-icon-size: 0.9375rem;
-      --field-icon-circle: 1.5rem;
+      --field-height: 3rem;
+      --field-font-size: var(--text-input-mobile);
+      --field-icon-size: 1.125rem;
     }
 
-    .dorato-text-field .dorato-floating-control {
-      font-size: 0.8125rem;
-      line-height: 1.4;
+    .dorato-floating-control {
+      font-weight: 500;
     }
 
-    .dorato-label-measure {
-      font-size: 0.6875rem;
+    .dorato-floating-control::placeholder {
+      color: var(--muted-foreground);
+    }
+
+    .dorato-floating-field[data-multiline]:not(
+        :is([data-float], :focus-within, :has(textarea:not(:placeholder-shown)))
+      )
+      .dorato-floating-label {
+      top: 1.4375rem;
     }
 
     .dorato-floating-field:is(
@@ -459,23 +427,11 @@
       :has(input:autofill),
       :has(input:-webkit-autofill)
     ) {
-      --field-halo-width: 4px;
-    }
-
-    .dorato-floating-field:is(
-        [data-float],
-        :focus-within,
-        :has(input:not(:placeholder-shown)),
-        :has(textarea:not(:placeholder-shown)),
-        :has(input:autofill),
-        :has(input:-webkit-autofill)
-      )
-      .dorato-floating-label {
-      font-size: 0.6875rem;
+      --field-halo-width: 5px;
     }
 
     .dorato-text-field .dorato-field-message {
-      font-size: 0.6875rem;
+      font-size: 0.8125rem;
     }
   }
 
@@ -528,9 +484,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .dorato-field-row,
-    .dorato-status-icon,
-    .dorato-status-icon path {
+    .dorato-field-row {
       animation: none !important;
     }
     .dorato-floating-label {

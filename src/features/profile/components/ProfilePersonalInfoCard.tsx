@@ -28,6 +28,7 @@ import {
 import type { CardVisibility, ContactDialogField } from '../types';
 
 export interface ProfilePersonalInfoCardProps {
+  layout: 'mobile' | 'desktop';
   displayName: string;
   email?: string | null;
   phone?: string | null;
@@ -94,7 +95,6 @@ function ContactTextField({
           placeholder={!hasValue ? emptyStatusLabel : undefined}
           description={hasValue && !verified ? unverifiedLabel : undefined}
           status={verified ? 'success' : 'default'}
-          statusIconPosition="inside"
           startAdornment={icon}
           onClick={!hasValue ? onOpen : undefined}
           className={
@@ -144,6 +144,7 @@ function ContactTextField({
 }
 
 export function ProfilePersonalInfoCard({
+  layout,
   displayName,
   email,
   phone,
@@ -320,8 +321,10 @@ export function ProfilePersonalInfoCard({
       {/* Mobile Compact Grouped View (< md) */}
       <div
         className={cn(
-          'flex-col gap-4 md:hidden',
-          mobileExpanded || !onToggleMobileExpanded ? 'flex' : 'hidden',
+          'flex-col gap-4',
+          layout === 'mobile' && (mobileExpanded || !onToggleMobileExpanded)
+            ? 'flex'
+            : 'hidden',
         )}
       >
         {/* Group 1: Identity */}
@@ -355,7 +358,7 @@ export function ProfilePersonalInfoCard({
                 </label>
                 <div className="flex items-center gap-2">
                   <input
-                    ref={inputRef}
+                    ref={layout === 'mobile' ? inputRef : undefined}
                     id="profile-display-name-mobile"
                     type="text"
                     dir="auto"
@@ -376,7 +379,7 @@ export function ProfilePersonalInfoCard({
                       }
                     }}
                     className={cn(
-                      'h-9 min-w-0 flex-1 rounded-xl border bg-primary-10/25 px-3 text-caption font-medium text-primary-80 transition-colors focus:bg-white focus:outline-none disabled:opacity-60',
+                      'h-11 min-w-0 flex-1 rounded-xl border bg-primary-10/25 px-3 text-(length:--text-input-mobile) font-medium text-primary-80 transition-colors focus:bg-white focus:outline-none disabled:opacity-60',
                       nameError
                         ? 'border-danger-50 focus:border-danger-60'
                         : 'border-primary-30 focus:border-primary-60',
@@ -389,7 +392,7 @@ export function ProfilePersonalInfoCard({
                     disabled={isSavingName}
                     onClick={() => void commitDisplayName()}
                     aria-label="ذخیره نام و نام خانوادگی"
-                    className="size-8 shrink-0"
+                    className="size-11 shrink-0"
                   >
                     {isSavingName ? (
                       <Spinner className="size-3.5" />
@@ -520,7 +523,9 @@ export function ProfilePersonalInfoCard({
                 </label>
                 <div className="flex items-center gap-2">
                   <input
-                    ref={effectiveCardInputRef}
+                    ref={
+                      layout === 'mobile' ? effectiveCardInputRef : undefined
+                    }
                     id="profile-card-number-mobile"
                     type="text"
                     inputMode="numeric"
@@ -544,7 +549,7 @@ export function ProfilePersonalInfoCard({
                       }
                     }}
                     className={cn(
-                      'h-9 min-w-0 flex-1 rounded-xl border bg-primary-10/25 px-3 text-caption font-medium text-primary-80 tabular-nums transition-colors focus:bg-white focus:outline-none disabled:opacity-60',
+                      'h-11 min-w-0 flex-1 rounded-xl border bg-primary-10/25 px-3 text-(length:--text-input-mobile) font-medium text-primary-80 tabular-nums transition-colors focus:bg-white focus:outline-none disabled:opacity-60',
                       cardError
                         ? 'border-danger-50 focus:border-danger-60'
                         : 'border-primary-30 focus:border-primary-60',
@@ -557,7 +562,7 @@ export function ProfilePersonalInfoCard({
                     disabled={isSavingCard}
                     onClick={() => void commitCardNumber()}
                     aria-label="ذخیره شماره کارت بانکی"
-                    className="size-8 shrink-0"
+                    className="size-11 shrink-0"
                   >
                     {isSavingCard ? (
                       <Spinner className="size-3.5" />
@@ -652,11 +657,11 @@ export function ProfilePersonalInfoCard({
       </div>
 
       {/* Desktop Form View (>= md) */}
-      <div className="hidden flex-col gap-4 md:flex">
+      <div className={layout === 'desktop' ? 'flex flex-col gap-4' : 'hidden'}>
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
             <TextField
-              ref={inputRef}
+              ref={layout === 'desktop' ? inputRef : undefined}
               id="profile-display-name"
               label="نام و نام خانوادگی"
               dir="auto"
@@ -776,7 +781,7 @@ export function ProfilePersonalInfoCard({
           <div className="flex items-start gap-2">
             <div className="min-w-0 flex-1">
               <TextField
-                ref={effectiveCardInputRef}
+                ref={layout === 'desktop' ? effectiveCardInputRef : undefined}
                 id="profile-card-number"
                 label="شماره کارت بانکی"
                 type="text"

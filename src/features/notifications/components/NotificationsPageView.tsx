@@ -20,6 +20,8 @@ export function NotificationsPageView({
   isDesktop: boolean;
   onOpenSettings: () => void;
 }) {
+  'use memo';
+
   const { groupId } = useParams<{ groupId?: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const overrides = useNotificationPreferencesStore((state) => state.overrides);

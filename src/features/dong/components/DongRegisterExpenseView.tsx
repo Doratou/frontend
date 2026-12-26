@@ -29,9 +29,11 @@ import {
 } from '../utils/receipt-file';
 import { DesktopExpenseSections } from './register-expense/DesktopExpenseSections';
 import { MobileExpenseWizard } from './register-expense/MobileExpenseWizard';
+import type { ExpenseFormModel } from './register-expense/expense-form-model';
 import {
   buildEqualPercentages,
   buildExpenseSharesPayload,
+  calculateExpenseSplit,
   round2,
   type PendingFile,
 } from './register-expense/expense-split-utils';
@@ -123,6 +125,8 @@ export const DongRegisterExpenseView: React.FC<
   onUpdateExpense,
   onSubmitSuccess,
 }) => {
+  'use memo';
+
   const isEditMode = Boolean(initialExpense);
   const initialExpenseDate = resolveInitialExpenseDate(
     initialExpense?.occurredAt,
@@ -195,6 +199,7 @@ export const DongRegisterExpenseView: React.FC<
   const shouldReduceMotion = Boolean(useReducedMotion());
 
   const numTotal = Number(totalAmount) || 0;
+  const isValidAmount = Number.isSafeInteger(numTotal) && numTotal > 0;
   const titleError =
     hasAttemptedSubmit && !title.trim()
       ? 'عنوان هزینه را وارد کنید.'
@@ -202,7 +207,7 @@ export const DongRegisterExpenseView: React.FC<
         ? `عنوان هزینه حداکثر می‌تواند ${toPersianDigits(MAX_EXPENSE_TITLE_LENGTH)} کاراکتر باشد.`
         : undefined;
   const amountError =
-    hasAttemptedSubmit && numTotal <= 0
+    hasAttemptedSubmit && !isValidAmount
       ? 'مبلغ معتبری برای هزینه وارد کنید.'
       : undefined;
 
@@ -340,26 +345,18 @@ export const DongRegisterExpenseView: React.FC<
     0,
   );
 
-  const totalAllocatedAmount =
-    splitMethod === 'percentage'
-      ? Math.round((numTotal * totalPercentage) / 100)
-      : splitMethod === 'equal' || splitMethod === 'weight'
-        ? numTotal
-        : selectedMemberIds.reduce(
-            (sum, id) => sum + (customAmounts[id] || 0),
-            0,
-          );
-
-  const isComplete =
-    numTotal > 0 &&
-    selectedMemberIds.length > 0 &&
-    (splitMethod === 'percentage'
-      ? Math.abs(totalPercentage - 100) < 0.01
-      : splitMethod === 'amount'
-        ? totalAllocatedAmount === numTotal
-        : splitMethod === 'weight'
-          ? totalWeight > 0
-          : true);
+  const {
+    amounts: splitAmounts,
+    totalAllocated: totalAllocatedAmount,
+    isComplete,
+  } = calculateExpenseSplit({
+    selectedMemberIds,
+    splitMethod,
+    numTotal,
+    percentages,
+    weights,
+    customAmounts,
+  });
 
   const validateBasicStep = (): boolean => {
     if (!title.trim()) {
@@ -372,7 +369,7 @@ export const DongRegisterExpenseView: React.FC<
       );
       return false;
     }
-    if (numTotal <= 0) {
+    if (!isValidAmount) {
       toast.error('مبلغ معتبری برای هزینه وارد کنید.');
       return false;
     }
@@ -395,20 +392,7 @@ export const DongRegisterExpenseView: React.FC<
     return true;
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (submittingRef.current) return;
-    if (!isDesktop && mobileStep < 3) {
-      handleNextMobileStep();
-      return;
-    }
-    setHasAttemptedSubmit(true);
-    if (!validateBasicStep() || !validateSplitStep()) {
-      return;
-    }
-
-    submittingRef.current = true;
-    setIsSubmitting(true);
+  const saveExpense = async () => {
     const newlyUploadedIds: number[] = [];
     try {
       const attachmentIds: number[] = existingAttachments.map((a) => a.id);
@@ -471,10 +455,27 @@ export const DongRegisterExpenseView: React.FC<
             : 'ثبت هزینه انجام نشد.',
         }),
       );
-    } finally {
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (submittingRef.current) return;
+    if (!isDesktop && mobileStep < 3) {
+      handleNextMobileStep();
+      return;
+    }
+    setHasAttemptedSubmit(true);
+    if (!validateBasicStep() || !validateSplitStep()) {
+      return;
+    }
+
+    submittingRef.current = true;
+    setIsSubmitting(true);
+    await saveExpense().finally(() => {
       submittingRef.current = false;
       setIsSubmitting(false);
-    }
+    });
   };
 
   const handleAddFiles = (fileList: FileList | null) => {
@@ -541,6 +542,54 @@ export const DongRegisterExpenseView: React.FC<
     }
   };
 
+  const form: ExpenseFormModel = {
+    basics: {
+      title,
+      description,
+      totalAmount,
+      numTotal,
+      date,
+      titleError,
+      amountError,
+      onTitleChange: setTitle,
+      onDescriptionChange: setDescription,
+      onTotalAmountChange: setTotalAmount,
+      onDateChange: setDate,
+    },
+    splitAmounts,
+    isEditMode,
+    isSubmitting,
+    members,
+    payerId,
+    selectedMemberIds,
+    selectedMemberSet,
+    splitMethod,
+    percentages,
+    percentDrafts,
+    weights,
+    customAmounts,
+    totalPercentage,
+    remainingPercentage,
+    totalWeight,
+    totalAllocatedAmount,
+    isComplete,
+    existingAttachments,
+    files,
+    onToggleMember: toggleMember,
+    onToggleAll: toggleAll,
+    onSplitMethodChange: handleSplitMethodChange,
+    onFillRemainingPercentage: handleFillRemainingPercentage,
+    onDistributeEqualPercentages: handleDistributeEqualPercentages,
+    onClearPercentages: handleClearPercentages,
+    onChangePercentDraft: handleChangePercentDraft,
+    onChangePercent: handleChangePercent,
+    onChangeWeight: handleChangeWeight,
+    onChangeCustomAmount: handleChangeCustomAmount,
+    onAddFiles: handleAddFiles,
+    onRemoveFile: handleRemoveFile,
+    onRemoveExistingAttachment: handleRemoveExistingAttachment,
+  };
+
   return (
     <MotionConfig reducedMotion="user">
       <form
@@ -582,97 +631,15 @@ export const DongRegisterExpenseView: React.FC<
 
         {isDesktop ? (
           <DesktopExpenseSections
-            isEditMode={isEditMode}
-            isSubmitting={isSubmitting}
+            form={form}
             shouldReduceMotion={shouldReduceMotion}
-            title={title}
-            description={description}
-            totalAmount={totalAmount}
-            numTotal={numTotal}
-            date={date}
-            titleError={titleError}
-            amountError={amountError}
-            members={members}
-            payerId={payerId}
-            selectedMemberIds={selectedMemberIds}
-            selectedMemberSet={selectedMemberSet}
-            splitMethod={splitMethod}
-            percentages={percentages}
-            percentDrafts={percentDrafts}
-            weights={weights}
-            customAmounts={customAmounts}
-            totalPercentage={totalPercentage}
-            remainingPercentage={remainingPercentage}
-            totalWeight={totalWeight}
-            totalAllocatedAmount={totalAllocatedAmount}
-            isComplete={isComplete}
-            existingAttachments={existingAttachments}
-            files={files}
-            onTitleChange={setTitle}
-            onDescriptionChange={setDescription}
-            onTotalAmountChange={setTotalAmount}
-            onDateChange={setDate}
-            onToggleMember={toggleMember}
-            onToggleAll={toggleAll}
-            onSplitMethodChange={handleSplitMethodChange}
-            onFillRemainingPercentage={handleFillRemainingPercentage}
-            onDistributeEqualPercentages={handleDistributeEqualPercentages}
-            onClearPercentages={handleClearPercentages}
-            onChangePercentDraft={handleChangePercentDraft}
-            onChangePercent={handleChangePercent}
-            onChangeWeight={handleChangeWeight}
-            onChangeCustomAmount={handleChangeCustomAmount}
-            onAddFiles={handleAddFiles}
-            onRemoveFile={handleRemoveFile}
-            onRemoveExistingAttachment={handleRemoveExistingAttachment}
             onRequestBack={handleRequestBack}
           />
         ) : (
           <MobileExpenseWizard
+            form={form}
             mobileStep={mobileStep}
-            isEditMode={isEditMode}
-            isSubmitting={isSubmitting}
-            title={title}
-            description={description}
-            totalAmount={totalAmount}
-            numTotal={numTotal}
-            date={date}
-            titleError={titleError}
-            amountError={amountError}
-            members={members}
-            payerId={payerId}
-            selectedMemberIds={selectedMemberIds}
-            selectedMemberSet={selectedMemberSet}
-            splitMethod={splitMethod}
-            percentages={percentages}
-            percentDrafts={percentDrafts}
-            weights={weights}
-            customAmounts={customAmounts}
-            totalPercentage={totalPercentage}
-            remainingPercentage={remainingPercentage}
-            totalWeight={totalWeight}
-            totalAllocatedAmount={totalAllocatedAmount}
-            isComplete={isComplete}
-            existingAttachments={existingAttachments}
-            files={files}
             onStepChange={setMobileStep}
-            onTitleChange={setTitle}
-            onDescriptionChange={setDescription}
-            onTotalAmountChange={setTotalAmount}
-            onDateChange={setDate}
-            onToggleMember={toggleMember}
-            onToggleAll={toggleAll}
-            onSplitMethodChange={handleSplitMethodChange}
-            onFillRemainingPercentage={handleFillRemainingPercentage}
-            onDistributeEqualPercentages={handleDistributeEqualPercentages}
-            onClearPercentages={handleClearPercentages}
-            onChangePercentDraft={handleChangePercentDraft}
-            onChangePercent={handleChangePercent}
-            onChangeWeight={handleChangeWeight}
-            onChangeCustomAmount={handleChangeCustomAmount}
-            onAddFiles={handleAddFiles}
-            onRemoveFile={handleRemoveFile}
-            onRemoveExistingAttachment={handleRemoveExistingAttachment}
             onNextStep={handleNextMobileStep}
           />
         )}

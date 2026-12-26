@@ -39,7 +39,7 @@ export function CreateCustomOption({ onAdd }: CreateCustomOptionProps) {
       </label>
       <div
         data-invalid={error ? '' : undefined}
-        className="dorato-input-outline flex h-10.5 items-center overflow-hidden rounded-lg"
+        className="dorato-input-outline flex h-11 items-center overflow-hidden rounded-lg md:h-10.5"
       >
         <Input
           id={inputId}
@@ -61,7 +61,7 @@ export function CreateCustomOption({ onAdd }: CreateCustomOptionProps) {
               submit();
             }
           }}
-          className="px-3 text-[13px] placeholder:text-neutral-50 md:text-sm"
+          className="px-3 text-(length:--text-input-mobile) placeholder:text-neutral-50 md:text-sm"
         />
         <button
           type="button"

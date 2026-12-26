@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 import { UsersRound } from 'lucide-react';
 import { toPersianDigits } from '@/utils/format';
 import type { LatestGroupItem } from '../types';
-import { DashboardSectionCard } from './DashboardSectionCard';
+import { AdminSectionCard } from '@/components/custom/admin-section-card';
 
 export interface LatestGroupsCardProps {
   groups: readonly LatestGroupItem[];
@@ -11,7 +11,7 @@ export interface LatestGroupsCardProps {
 
 export function LatestGroupsCard({ groups, className }: LatestGroupsCardProps) {
   return (
-    <DashboardSectionCard
+    <AdminSectionCard
       title="آخرین اکیپ‌ها"
       subtitle="تازه ساخته‌شده"
       icon={UsersRound}
@@ -39,6 +39,6 @@ export function LatestGroupsCard({ groups, className }: LatestGroupsCardProps) {
           ))
         )}
       </div>
-    </DashboardSectionCard>
+    </AdminSectionCard>
   );
 }

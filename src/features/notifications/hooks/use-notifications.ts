@@ -10,6 +10,7 @@ import {
 import axios from 'axios';
 import { toast } from '@/components/custom/toast';
 import { getApiErrorMessage } from '@/lib/api/error';
+import { useAuthStore } from '@/stores/auth-store';
 import { isVisibleNotification } from '../api/contracts';
 import { NotificationError } from '../api/notification-error';
 import {
@@ -315,16 +316,19 @@ function isPreferencesEndpointUnavailable(error: unknown): boolean {
 }
 
 export function useNotificationPreferencesQuery(enabled = true) {
+  const accountId = useAuthStore((state) => state.user?.id);
   const applyServerPreferences = useNotificationPreferencesStore(
     (state) => state.applyServerPreferences,
   );
 
   return useQuery({
-    queryKey: notificationKeys.preferences(),
+    queryKey: notificationKeys.accountPreferences(accountId),
     queryFn: async ({ signal }) => {
       try {
         const items = await getNotificationPreferences(undefined, signal);
-        applyServerPreferences(items);
+        if (!signal.aborted && useAuthStore.getState().user?.id === accountId) {
+          applyServerPreferences(items);
+        }
         return { synced: true as const, items };
       } catch (error) {
         if (isPreferencesEndpointUnavailable(error)) {
@@ -333,7 +337,7 @@ export function useNotificationPreferencesQuery(enabled = true) {
         throw error;
       }
     },
-    enabled,
+    enabled: enabled && Boolean(accountId),
     staleTime: 60_000,
     retry: false,
   });
@@ -362,29 +366,34 @@ export function useUpdateNotificationPreference() {
       }
     },
     onMutate: (variables) => {
+      const accountId = useAuthStore.getState().user?.id;
       const prevEnabled = isNotificationEventEnabled(
         useNotificationPreferencesStore.getState().overrides,
         variables.platform,
         variables.event,
       );
       setEventEnabled(variables.platform, variables.event, variables.enabled);
-      return { prevEnabled };
+      return { prevEnabled, accountId };
     },
-    onSuccess: (result) => {
+    onSuccess: (result, _variables, context) => {
+      if (
+        !context?.accountId ||
+        context.accountId !== useAuthStore.getState().user?.id
+      )
+        return;
       if (result.synced) {
         void queryClient.invalidateQueries({
-          queryKey: notificationKeys.preferences(),
+          queryKey: notificationKeys.accountPreferences(context.accountId),
         });
       }
     },
     onError: (error, variables, context) => {
-      if (context) {
-        setEventEnabled(
-          variables.platform,
-          variables.event,
-          context.prevEnabled,
-        );
-      }
+      if (
+        !context?.accountId ||
+        context.accountId !== useAuthStore.getState().user?.id
+      )
+        return;
+      setEventEnabled(variables.platform, variables.event, context.prevEnabled);
       showNotificationError(error, 'ذخیره تنظیمات اعلان انجام نشد.');
     },
   });
@@ -422,31 +431,43 @@ export function useBatchUpdateNotificationPreferences() {
       }
     },
     onMutate: (variables) => {
+      const accountId = useAuthStore.getState().user?.id;
       const prevOverrides = {
         ...useNotificationPreferencesStore.getState().overrides[
           variables.platform
         ],
       };
       setPlatformEventsEnabled(variables.platform, variables.enabled);
-      return { prevOverrides };
+      return { prevOverrides, accountId };
     },
-    onSuccess: (result) => {
+    onSuccess: (result, _variables, context) => {
+      if (
+        !context?.accountId ||
+        context.accountId !== useAuthStore.getState().user?.id
+      )
+        return;
       if (result.synced) {
         applyServerPreferences(result.items);
-        queryClient.setQueryData(notificationKeys.preferences(), {
-          synced: true as const,
-          items: result.items,
-        });
+        queryClient.setQueryData(
+          notificationKeys.accountPreferences(context.accountId),
+          {
+            synced: true as const,
+            items: result.items,
+          },
+        );
       }
     },
     onError: (error, variables, context) => {
-      if (context) {
-        const { enableAllForPlatform, setEventEnabled } =
-          useNotificationPreferencesStore.getState();
-        enableAllForPlatform(variables.platform);
-        for (const [event, enabled] of Object.entries(context.prevOverrides)) {
-          setEventEnabled(variables.platform, event, enabled);
-        }
+      if (
+        !context?.accountId ||
+        context.accountId !== useAuthStore.getState().user?.id
+      )
+        return;
+      const { enableAllForPlatform, setEventEnabled } =
+        useNotificationPreferencesStore.getState();
+      enableAllForPlatform(variables.platform);
+      for (const [event, enabled] of Object.entries(context.prevOverrides)) {
+        setEventEnabled(variables.platform, event, enabled);
       }
       showNotificationError(error, 'ذخیره تنظیمات اعلان انجام نشد.');
     },
@@ -472,27 +493,36 @@ export function useResetNotificationPreferences() {
       }
     },
     onMutate: (platform) => {
+      const accountId = useAuthStore.getState().user?.id;
       const prevOverrides = {
         ...useNotificationPreferencesStore.getState().overrides[platform],
       };
       enableAllForPlatform(platform);
-      return { prevOverrides };
+      return { prevOverrides, accountId };
     },
-    onSuccess: (result) => {
+    onSuccess: (result, _variables, context) => {
+      if (
+        !context?.accountId ||
+        context.accountId !== useAuthStore.getState().user?.id
+      )
+        return;
       if (result.synced) {
         void queryClient.invalidateQueries({
-          queryKey: notificationKeys.preferences(),
+          queryKey: notificationKeys.accountPreferences(context.accountId),
         });
       }
       toast.success('همه اعلانات این بخش فعال شدند.');
     },
     onError: (error, platform, context) => {
-      if (context) {
-        const setEventEnabled =
-          useNotificationPreferencesStore.getState().setEventEnabled;
-        for (const [event, enabled] of Object.entries(context.prevOverrides)) {
-          setEventEnabled(platform, event, enabled);
-        }
+      if (
+        !context?.accountId ||
+        context.accountId !== useAuthStore.getState().user?.id
+      )
+        return;
+      const setEventEnabled =
+        useNotificationPreferencesStore.getState().setEventEnabled;
+      for (const [event, enabled] of Object.entries(context.prevOverrides)) {
+        setEventEnabled(platform, event, enabled);
       }
       showNotificationError(error, 'بازگردانی تنظیمات اعلان انجام نشد.');
     },

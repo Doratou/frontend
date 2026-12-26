@@ -2,12 +2,12 @@ import { useEffect, useMemo } from 'react';
 import { useBatchAttachmentUrls } from '@/hooks/use-batch-attachment-urls';
 import { useGroupMembersCache } from '@/hooks/use-group-members-cache';
 import { resolveLightweightAvatarUrl } from '@/lib/avatar-cache';
-import type { ApiActiveRecipient } from '../api/dong-api';
 import {
   buildMemberAvatarLookup,
   collectMissingAvatarAttachmentIds,
   mapActiveRecipientsToMembers,
   mapParticipantsToMembers,
+  mapSharedMemberToActiveRecipient,
   type DongAvatarSources,
 } from '../mappers';
 
@@ -44,26 +44,13 @@ export function useDongMembers(
     refetch: refetchSharedGroupMembers,
   } = useGroupMembersCache(groupId);
 
-  const activeRecipientsData = useMemo<ApiActiveRecipient[] | undefined>(() => {
-    if (!hasSharedGroupMembers) return undefined;
-    return sharedGroupMembers.map((m) => {
-      const parsedAttachmentId = m.avatarAttachmentId
-        ? Number(m.avatarAttachmentId)
-        : NaN;
-      return {
-        member_id: Number(m.memberId),
-        user_id: Number(m.userId),
-        name: m.name,
-        role: m.role.toUpperCase() === 'OWNER' ? 'OWNER' : 'MEMBER',
-        joined_at: m.joinedAt ?? '',
-        avatar_attachment_id:
-          Number.isInteger(parsedAttachmentId) && parsedAttachmentId > 0
-            ? parsedAttachmentId
-            : null,
-        avatar_url: m.avatarUrl ?? null,
-      };
-    });
-  }, [hasSharedGroupMembers, sharedGroupMembers]);
+  const activeRecipientsData = useMemo(
+    () =>
+      hasSharedGroupMembers
+        ? sharedGroupMembers.map(mapSharedMemberToActiveRecipient)
+        : undefined,
+    [hasSharedGroupMembers, sharedGroupMembers],
+  );
 
   const avatarSources = useMemo<DongAvatarSources>(
     () => ({

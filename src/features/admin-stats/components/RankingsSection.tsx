@@ -1,7 +1,7 @@
 import { TrendingUp } from 'lucide-react';
 import { useAdminRankingsStats } from '../hooks/use-admin-stats';
 import { TopListCard } from './TopListCard';
-import { StatsSectionCard } from './StatsSectionCard';
+import { AdminSectionCard } from '@/components/custom/admin-section-card';
 import { StatsQueryFallback } from './StatsQueryFallback';
 
 export function RankingsSection() {
@@ -16,7 +16,7 @@ export function RankingsSection() {
 
   const topLists = query.data;
   return (
-    <StatsSectionCard
+    <AdminSectionCard
       className="xl:col-span-12"
       title="ترین‌ها"
       subtitle="از ابتدا تا امروز · ۵ مورد اول"
@@ -46,6 +46,6 @@ export function RankingsSection() {
           />
         </div>
       </div>
-    </StatsSectionCard>
+    </AdminSectionCard>
   );
 }
