@@ -164,26 +164,26 @@ export function AdminUsersView() {
             </Dialog>
           </>
         ) : (
-        <DropdownMenu>
-          <DropdownMenuTrigger className={sortTrigger}>
-            {sortLabel}
-          </DropdownMenuTrigger>
-          <DropdownMenuContent className="w-60 rounded-2xl p-1.5">
-            {SORTS.map(([value, label]) => (
-              <DropdownMenuItem
-                key={value}
-                onClick={() => {
-                  setSort(value);
-                  setPage(1);
-                }}
-                className="min-h-10 justify-between rounded-xl px-3.5 text-sm"
-              >
-                {label}
-                {value === sort && <Check className="size-4" />}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
+          <DropdownMenu>
+            <DropdownMenuTrigger className={sortTrigger}>
+              {sortLabel}
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="w-60 rounded-2xl p-1.5">
+              {SORTS.map(([value, label]) => (
+                <DropdownMenuItem
+                  key={value}
+                  onClick={() => {
+                    setSort(value);
+                    setPage(1);
+                  }}
+                  className="min-h-10 justify-between rounded-xl px-3.5 text-sm"
+                >
+                  {label}
+                  {value === sort && <Check className="size-4" />}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
         )}
         <span className="text-sm text-neutral-60 max-md:hidden">
           {users.isError || !users.data ? '—' : `${formatNumber(total)} کاربر`}
@@ -262,7 +262,8 @@ export function AdminUsersView() {
               );
             })}
         </div>
-        <table className="hidden w-full min-w-[820px] border-collapse md:table">
+        {/* Shrinks the actions column to its content so it sits near the edge. */}
+        <table className="hidden w-full min-w-[820px] border-collapse md:table [&_tr>*:last-child]:w-px [&_tr>*:last-child]:pe-7 [&_tr>*:last-child]:whitespace-nowrap">
           <thead className="bg-primary-10 text-caption text-primary-70">
             <tr>
               {COLUMNS.map((column) => (
