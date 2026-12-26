@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { jalaliParts } from '@/lib/persian-date';
 import { formatNumber, toPersianDigits } from '@/utils/format';
+import { CloseButton } from './admin-users-ui';
 import {
   ADMIN_USERS_QUERY_KEY,
   DEFAULT_FILTERS,
@@ -131,20 +132,27 @@ export function AdminUsersFilter({
         >
           <Popover.Popup
             dir="rtl"
-            className="max-h-(--available-height) w-90 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-2xl border border-primary-20 bg-white p-4 shadow-xl max-md:max-h-[88dvh] max-md:w-full max-md:max-w-none max-md:rounded-t-3xl max-md:rounded-b-none"
+            className="max-h-(--available-height) w-90 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-2xl border border-primary-20 bg-white p-4 shadow-xl max-md:max-h-[88dvh] max-md:w-full max-md:max-w-none max-md:rounded-t-3xl max-md:rounded-b-none max-md:before:mx-auto max-md:before:mb-3 max-md:before:block max-md:before:h-1 max-md:before:w-11 max-md:before:rounded-full max-md:before:bg-primary-20"
           >
-            <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
               <h3 className="text-heading-5 text-primary-80">فیلتر کاربران</h3>
-              <Button variant="link" onClick={() => setDraft(DEFAULT_FILTERS)}>
+              <Button
+                variant="link"
+                className="md:ms-auto"
+                onClick={() => setDraft(DEFAULT_FILTERS)}
+              >
                 پاک کردن همه
               </Button>
+              <span className="ms-auto md:hidden">
+                <CloseButton onClick={() => setOpen(false)} />
+              </span>
             </div>
             {GROUPS.map(({ key, title, options }) => (
               <fieldset key={key} className="mt-3">
                 <legend className="mb-2 text-sm font-bold text-primary-80">
                   {title}
                 </legend>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2 max-md:flex-row-reverse max-md:justify-end">
                   {options.map(([value, label]) => (
                     <button
                       key={value}

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
   ArrowUpDown,
@@ -12,8 +12,7 @@ import {
   Search,
   User,
 } from 'lucide-react';
-import { EmptyState } from '@/components/custom/empty-state';
-import { ErrorState } from '@/components/custom/error-state';
+import { CloseButton, EmptyState, ErrorState } from './admin-users-ui';
 import { TextField } from '@/components/custom/text-field';
 import { UserAvatar } from '@/components/custom/user-avatar';
 import { Button } from '@/components/ui/button';
@@ -67,6 +66,7 @@ export function AdminUsersView() {
   const [page, setPage] = useState(1);
   const [infoId, setInfoId] = useState<number | null>(null);
   const [walletUser, setWalletUser] = useState<{ id: number; name: string }>();
+  const pageSize = useMediaQuery('(max-width: 767px)') ? 5 : PAGE_SIZE;
   const search = useDebouncedValue(query.trim(), 300);
   const isMobile = useMediaQuery('(max-width: 767px)');
   const [sortOpen, setSortOpen] = useState(false);
@@ -80,7 +80,7 @@ export function AdminUsersView() {
     </>
   );
 
-  const params = { page, limit: PAGE_SIZE, search, sort, filters };
+  const params = { page, limit: pageSize, search, sort, filters };
   const users = useQuery({
     queryKey: [...ADMIN_USERS_QUERY_KEY, 'list', params],
     queryFn: ({ signal }) => getAdminUsers(params, signal),
@@ -90,10 +90,15 @@ export function AdminUsersView() {
 
   const items = users.data?.items ?? [];
   const total = users.data?.pagination.total ?? 0;
-  const lastPage = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const lastPage = Math.max(1, Math.ceil(total / pageSize));
   const pages = [...new Set([1, page - 1, page, page + 1, lastPage])]
     .filter((value) => value >= 1 && value <= lastPage)
     .sort((a, b) => a - b);
+
+  // Step back when the current page empties, e.g. after blocking its last user.
+  if (users.data && !users.isPlaceholderData && page > lastPage) {
+    setPage(lastPage);
+  }
 
   const changeFilters = (next: typeof filters) => {
     setFilters(next);
@@ -130,10 +135,13 @@ export function AdminUsersView() {
               {sortLabel}
             </button>
             <Dialog open={sortOpen} onOpenChange={setSortOpen}>
-              <DialogContent className="top-auto bottom-0 w-full max-w-none translate-y-0 rounded-b-none p-3">
-                <DialogTitle className="p-2 text-heading-5 text-primary-80">
-                  مرتب‌سازی بر اساس
-                </DialogTitle>
+              <DialogContent className="top-auto bottom-0 w-full max-w-none translate-y-0 rounded-b-none p-3 before:mx-auto before:h-1 before:w-11 before:shrink-0 before:rounded-full before:bg-primary-20">
+                <div className="flex items-center justify-between p-2">
+                  <DialogTitle className="text-heading-5 text-primary-80">
+                    مرتب‌سازی بر اساس
+                  </DialogTitle>
+                  <CloseButton onClick={() => setSortOpen(false)} />
+                </div>
                 {SORTS.map(([value, label]) => (
                   <button
                     key={value}
@@ -144,7 +152,7 @@ export function AdminUsersView() {
                       setSortOpen(false);
                     }}
                     className={cn(
-                      'flex min-h-12 cursor-pointer items-center justify-between rounded-xl px-3 text-sm text-primary-80',
+                      'flex min-h-14 cursor-pointer items-center justify-between rounded-2xl px-4 text-sm text-primary-80',
                       value === sort && 'bg-primary-10 font-bold',
                     )}
                   >
@@ -177,12 +185,15 @@ export function AdminUsersView() {
           </DropdownMenuContent>
         </DropdownMenu>
         )}
-        <span className="text-sm text-neutral-60">
+        <span className="text-sm text-neutral-60 max-md:hidden">
           {users.isError || !users.data ? '—' : `${formatNumber(total)} کاربر`}
         </span>
       </div>
 
       <AdminUsersFilterChips filters={filters} onChange={changeFilters} />
+      <p className="text-sm text-neutral-60 md:hidden">
+        {users.isError || !users.data ? '—' : `${formatNumber(total)} کاربر`}
+      </p>
 
       <div className="md:overflow-x-auto md:rounded-3xl md:border md:border-primary-20 md:bg-white">
         <div className="flex flex-col gap-3 md:hidden">
@@ -192,7 +203,7 @@ export function AdminUsersView() {
               return (
                 <article
                   key={user.id}
-                  className="flex flex-col gap-3 rounded-2xl border border-primary-20 bg-white p-3"
+                  className="flex flex-col gap-4 rounded-3xl border border-primary-20 bg-white p-4"
                 >
                   <div className="flex items-center gap-3">
                     <UserAvatar
@@ -217,7 +228,7 @@ export function AdminUsersView() {
                   </div>
                   <dl
                     className={cn(
-                      'grid grid-cols-[1fr_auto] gap-y-2 rounded-xl bg-primary-10 p-3 text-sm text-primary-80',
+                      'grid grid-cols-[1fr_auto] gap-y-4 rounded-2xl bg-primary-10 p-4 text-sm text-primary-80',
                       blocked && 'opacity-55',
                     )}
                   >
@@ -340,6 +351,7 @@ export function AdminUsersView() {
           />
         ) : items.length === 0 ? (
           <EmptyState
+            className="md:border-0"
             icon={<Search />}
             title="کاربری پیدا نشد"
             description="هیچ کاربری با جستجو و فیلترهای فعلی مطابقت ندارد."
@@ -376,16 +388,20 @@ export function AdminUsersView() {
               >
                 <ChevronRight className="size-4" />
               </Button>
-              {pages.map((value) => (
-                <Button
-                  key={value}
-                  variant={value === page ? 'default' : 'outline'}
-                  size="icon-md"
-                  aria-current={value === page ? 'page' : undefined}
-                  onClick={() => setPage(value)}
-                >
-                  {formatNumber(value)}
-                </Button>
+              {pages.map((value, index) => (
+                <Fragment key={value}>
+                  {index > 0 && value - pages[index - 1]! > 1 && (
+                    <span aria-hidden="true">…</span>
+                  )}
+                  <Button
+                    variant={value === page ? 'default' : 'outline'}
+                    size="icon-md"
+                    aria-current={value === page ? 'page' : undefined}
+                    onClick={() => setPage(value)}
+                  >
+                    {formatNumber(value)}
+                  </Button>
+                </Fragment>
               ))}
               <Button
                 variant="outline"
@@ -407,8 +423,8 @@ export function AdminUsersView() {
               </Button>
             </div>
             <p className="text-caption text-neutral-60">
-              نمایش {formatNumber((page - 1) * PAGE_SIZE + 1)} تا{' '}
-              {formatNumber((page - 1) * PAGE_SIZE + items.length)} از{' '}
+              نمایش {formatNumber((page - 1) * pageSize + 1)} تا{' '}
+              {formatNumber((page - 1) * pageSize + items.length)} از{' '}
               {formatNumber(total)} مورد
             </p>
           </div>
