@@ -135,6 +135,13 @@ export function AdminUserInfoDialog({
   const card = user?.card_number
     ? toPersianDigits(user.card_number.replace(/(\d{4})(?=\d)/g, '$1 '))
     : null;
+  const copyCard = async () => {
+    if (await copyToClipboard(user?.card_number ?? '')) {
+      toast.success('شماره کارت کپی شد');
+    } else {
+      toast.error('کپی انجام نشد');
+    }
+  };
   const verified = (flag?: boolean | null) =>
     flag ? (
       <span className="rounded-lg border border-success-50 bg-success-10 px-2 text-caption text-success-50">
@@ -310,25 +317,34 @@ export function AdminUserInfoDialog({
                 {/* The copy button keeps its own width; the field takes the rest. */}
                 <div className="flex gap-3 max-sm:flex-col sm:col-span-2 sm:items-end">
                 <div className="min-w-0 flex-1">
-                  <LockedField label="شماره کارت" value={card} />
+                  <LockedField
+                    label="شماره کارت"
+                    value={card}
+                    // Phones get an icon inside the field instead of a separate button.
+                    badge={
+                      card ? (
+                        <button
+                          type="button"
+                          aria-label="کپی شماره کارت"
+                          onClick={copyCard}
+                          className="-me-1.5 grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg text-primary-70 active:bg-primary-10 sm:hidden"
+                        >
+                          <Copy className="size-4" aria-hidden="true" />
+                        </button>
+                      ) : undefined
+                    }
+                  />
                 </div>
                 <Button
                   variant="outline"
                   size="lg"
                   // The legend adds height above the field, so align to its box.
-                  className="sm:mb-1 sm:h-9 sm:min-h-0 sm:px-3"
+                  className="max-sm:hidden sm:mb-1 sm:h-9 sm:min-h-0 sm:px-3"
                   disabled={!user.card_number}
                   endIcon={<Copy className="size-4" />}
-                  onClick={async () => {
-                    if (await copyToClipboard(user.card_number ?? '')) {
-                      toast.success('شماره کارت کپی شد');
-                    } else {
-                      toast.error('کپی انجام نشد');
-                    }
-                  }}
+                  onClick={copyCard}
                 >
-                  <span className="sm:hidden">کپی شماره کارت</span>
-                  <span className="max-sm:hidden">کپی</span>
+                  کپی
                 </Button>
                 </div>
               </section>
