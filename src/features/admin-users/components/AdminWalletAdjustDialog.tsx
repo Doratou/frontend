@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { SlidersVertical } from 'lucide-react';
+import { CountUp } from '@/components/custom/count-up';
 import { DialogTitleBar } from '@/components/custom/dialog-title-bar';
 import { LoadingButton } from '@/components/custom/loading-button';
 import {
@@ -171,7 +172,12 @@ export function AdminWalletAdjustDialog({
             value={note}
             onChange={(event) => setNote(event.target.value)}
           />
-          <div className="flex items-center justify-between rounded-2xl border border-primary-20 bg-primary-10 p-4 text-primary-80">
+          <div
+            className={cn(
+              'flex items-center justify-between rounded-2xl border border-primary-20 bg-primary-10 p-4 text-primary-80',
+              insufficient && 'dorato-shake',
+            )}
+          >
             <p>
               <span className="block text-caption text-neutral-60">موجودی فعلی</span>
               <strong>{formatNumber(balance)} توکن</strong>
@@ -180,7 +186,7 @@ export function AdminWalletAdjustDialog({
             <p className="text-end">
               <span className="block text-caption text-neutral-60">موجودی جدید</span>
               <strong className={cn(insufficient && 'text-danger-60')}>
-                {formatNumber(next)} توکن
+                <CountUp value={next} from={balance} /> توکن
               </strong>
             </p>
           </div>

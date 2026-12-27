@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import {
   useInfiniteQuery,
   useQuery,
@@ -15,11 +15,13 @@ import {
   SquareCheck,
   Wallet,
 } from 'lucide-react';
+import { CountUp } from '@/components/custom/count-up';
 import { DialogTitleBar } from '@/components/custom/dialog-title-bar';
 import { ErrorState, SegmentedSwitch } from './admin-users-ui';
 import { LoadingButton } from '@/components/custom/loading-button';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Skeleton } from '@/components/ui/skeleton';
 import { formatPersianClock, formatPersianLongDate } from '@/lib/persian-date';
 import { cn } from '@/lib/utils';
 import { formatNumber, toPersianDigits } from '@/utils/format';
@@ -82,9 +84,11 @@ function describe(item: WalletTransaction) {
 function TransactionRow({
   item,
   highlighted,
+  index,
 }: {
   item: WalletTransaction;
   highlighted: boolean;
+  index: number;
 }) {
   const [Icon, tone] = ICONS[item.type];
   const { title, subtitle } = describe(item);
@@ -92,8 +96,9 @@ function TransactionRow({
 
   return (
     <li
+      style={{ '--enter-index': index } as CSSProperties}
       className={cn(
-        'flex flex-wrap items-center gap-x-3 gap-y-3 rounded-3xl border p-4 md:grid md:rounded-2xl md:p-3',
+        'dorato-enter flex flex-wrap items-center gap-x-3 gap-y-3 rounded-3xl border p-4 md:grid md:rounded-2xl md:p-3',
         ROW_COLUMNS,
         highlighted
           ? 'border-success-30 bg-success-10'
@@ -184,29 +189,28 @@ export function AdminUserWalletDialog({
 
   const data = summary.data;
   const items = history.data?.pages.flatMap((page) => page.items) ?? [];
-  const value = (amount?: number | null) =>
-    amount == null ? '—' : formatNumber(amount);
+  const tokenPrice = data?.token_price_toman;
   const cards = [
-    [Database, 'موجودی توکن', 'موجودی فعلی', value(data?.wallet), 'توکن'],
+    [Database, 'موجودی توکن', 'موجودی فعلی', data?.wallet, 'توکن'],
     [
       Wallet,
       'معادل تومانی',
-      `هر توکن ${value(data?.token_price_toman)} تومان`,
-      value(data?.estimated_value_toman),
+      `هر توکن ${tokenPrice == null ? '—' : formatNumber(tokenPrice)} تومان`,
+      data?.estimated_value_toman,
       'تومان',
     ],
     [
       SquareCheck,
       'مصرف‌شده',
       'مصرف در امکانات',
-      value(data?.spent_tokens),
+      data?.spent_tokens,
       'توکن',
     ],
     [
       Database,
       'مجموع خرید',
       'کل خریدهای موفق',
-      value(data?.purchased_tokens),
+      data?.purchased_tokens,
       'توکن',
     ],
   ] as const;
@@ -225,9 +229,9 @@ export function AdminUserWalletDialog({
           {added && (
             <div
               role="status"
-              className="flex items-center gap-3 rounded-2xl border border-success-30 bg-success-10 p-4 text-success-60"
+              className="dorato-enter flex items-center gap-3 rounded-2xl border border-success-30 bg-success-10 p-4 text-success-60"
             >
-              <Check aria-hidden="true" />
+              <Check aria-hidden="true" className="dorato-success-pop" />
               <p className="text-sm">
                 <strong className="block">تعدیل با موفقیت ثبت شد</strong>
                 {formatNumber(added.token_amount)} توکن{' '}
@@ -251,8 +255,9 @@ export function AdminUserWalletDialog({
                 return (
                   <section
                     key={title}
+                    style={{ '--enter-index': index } as CSSProperties}
                     className={cn(
-                      'rounded-3xl border p-3 text-center md:rounded-2xl',
+                      'dorato-enter rounded-3xl border p-3 text-center md:rounded-2xl',
                       // Phones show purchases on the right of the second row.
                       index === 2 && 'max-md:order-last',
                       accent
@@ -275,7 +280,9 @@ export function AdminUserWalletDialog({
                       </div>
                     </div>
                     <p className="mt-3 mb-1.5 flex items-baseline justify-center gap-1">
-                      <strong className="text-xl">{amount}</strong>
+                      <strong className="text-xl">
+                        {amount == null ? '—' : <CountUp value={amount} />}
+                      </strong>
                       <span className="relative top-1.5 text-caption">
                         {unit}
                       </span>
@@ -304,9 +311,15 @@ export function AdminUserWalletDialog({
           </div>
 
           {history.isPending ? (
-            <p role="status" className="py-8 text-center text-sm">
-              در حال دریافت تراکنش‌ها…
-            </p>
+            <div role="status" className="flex flex-col gap-2">
+              <span className="sr-only">در حال دریافت تراکنش‌ها…</span>
+              {[0, 1, 2].map((row) => (
+                <Skeleton
+                  key={row}
+                  className="h-28 rounded-3xl bg-primary-20/45 md:h-16 md:rounded-2xl"
+                />
+              ))}
+            </div>
           ) : history.isError && items.length === 0 ? (
             <ErrorState
               error={history.error}
@@ -332,10 +345,12 @@ export function AdminUserWalletDialog({
                   </span>
                 ))}
               </li>
-              {items.map((item) => (
+              {items.map((item, index) => (
                 <TransactionRow
                   key={item.id}
                   item={item}
+                  // Restart the stagger for each loaded batch.
+                  index={index % 10}
                   highlighted={item.id === added?.id}
                 />
               ))}
