@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useState, type CSSProperties } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
   ArrowUpDown,
@@ -23,6 +23,7 @@ import { FRIEND_COUNT_PILL_CLASS } from '@/features/friends/components/friend-st
 import { TextField } from '@/components/custom/text-field';
 import { UserAvatar } from '@/components/custom/user-avatar';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -56,6 +57,10 @@ const SORTS: [AdminUserSort, string][] = [
   ['WALLET_ASC', 'کمترین موجودی توکن'],
   ['GROUP_COUNT_DESC', 'بیشترین تعداد اکیپ'],
 ];
+
+// Position in the list, read by the shared dorato-enter classes.
+const enterIndex = (index: number) =>
+  ({ '--enter-index': index }) as CSSProperties;
 
 const COLUMNS = [
   'کاربر',
@@ -114,7 +119,7 @@ export function AdminUsersView() {
 
   return (
     <div className="flex w-full flex-col gap-3 pb-4">
-      <div className="flex flex-wrap items-center gap-2.5">
+      <div className="dorato-enter flex flex-wrap items-center gap-2.5">
         <TextField
           type="search"
           label="جستجو"
@@ -201,7 +206,11 @@ export function AdminUsersView() {
 
       <AdminUsersFilterChips filters={filters} onChange={changeFilters} />
 
-      <div className="md:overflow-x-auto md:rounded-3xl md:border md:border-primary-20 md:bg-white">
+      <div
+        aria-busy={users.isFetching}
+        className="dorato-enter md:overflow-x-auto md:rounded-3xl md:border md:border-primary-20 md:bg-white"
+        style={enterIndex(2)}
+      >
         {/* Same title and count pill as the friends list. */}
         <header className="flex items-center justify-between gap-3 border-primary-20 px-4 py-3 max-md:mb-3 max-md:rounded-2xl max-md:border max-md:bg-white md:border-b md:px-5">
           <div className="flex items-center gap-2.5">
@@ -219,14 +228,20 @@ export function AdminUsersView() {
             </span>
           )}
         </header>
-        <div className="flex flex-col gap-3 md:hidden">
+        <div
+          className={cn(
+            'flex flex-col gap-3 transition-opacity duration-200 md:hidden',
+            users.isPlaceholderData && 'opacity-65',
+          )}
+        >
           {!users.isError &&
-            items.map((user) => {
+            items.map((user, index) => {
               const blocked = user.status === 'INACTIVE';
               return (
                 <article
                   key={user.id}
-                  className="flex flex-col gap-4 rounded-3xl border border-primary-20 bg-white p-4"
+                  className="dorato-enter flex flex-col gap-4 rounded-3xl border border-primary-20 bg-white p-4"
+                  style={enterIndex(index)}
                 >
                   <div className="flex items-center gap-3">
                     <UserAvatar
@@ -296,13 +311,22 @@ export function AdminUsersView() {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-primary-10 text-sm text-neutral-70">
+          <tbody
+            className={cn(
+              'divide-y divide-primary-10 text-sm text-neutral-70 transition-opacity duration-200',
+              users.isPlaceholderData && 'opacity-65',
+            )}
+          >
             {!users.isError &&
-              items.map((user) => {
+              items.map((user, index) => {
                 const blocked = user.status === 'INACTIVE';
                 const dimmed = blocked ? 'opacity-55' : undefined;
                 return (
-                  <tr key={user.id}>
+                  <tr
+                    key={user.id}
+                    className="dorato-enter-fade transition-colors hover:bg-primary-10/30"
+                    style={enterIndex(index)}
+                  >
                     <td className={cn('px-4 py-2.5', dimmed)}>
                       <div className="flex items-center gap-3">
                         <UserAvatar
@@ -363,9 +387,15 @@ export function AdminUsersView() {
         </table>
 
         {users.isPending ? (
-          <p role="status" className="py-10 text-center text-sm">
-            در حال دریافت کاربران…
-          </p>
+          <div role="status" className="flex flex-col gap-3 md:p-4">
+            <span className="sr-only">در حال دریافت کاربران…</span>
+            {Array.from({ length: pageSize }, (_, index) => (
+              <Skeleton
+                key={index}
+                className="h-52 rounded-3xl bg-primary-20/45 md:h-14 md:rounded-xl"
+              />
+            ))}
+          </div>
         ) : users.isError ? (
           <ErrorState
             error={users.error}

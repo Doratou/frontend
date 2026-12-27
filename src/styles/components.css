@@ -691,3 +691,40 @@
     }
   }
 }
+
+/*
+ * Shared staggered entrance for page sections, list rows and cards.
+ * Set --enter-index on the element to delay it relative to its siblings.
+ */
+@layer components {
+  .dorato-enter,
+  .dorato-enter-fade {
+    animation: dorato-enter 300ms ease-out backwards;
+    animation-delay: calc(var(--enter-index, 0) * 40ms);
+  }
+
+  /* Opacity only, for table rows. */
+  .dorato-enter-fade {
+    animation-name: dorato-enter-fade;
+  }
+
+  @keyframes dorato-enter {
+    from {
+      opacity: 0;
+      transform: translateY(0.5rem);
+    }
+  }
+
+  @keyframes dorato-enter-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dorato-enter,
+    .dorato-enter-fade {
+      animation: none;
+    }
+  }
+}

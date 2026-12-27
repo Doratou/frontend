@@ -403,6 +403,7 @@ export function AdminUsersFilterChips({ filters, onChange }: Props) {
       {chips.map(({ id, text, cleared }) => (
         <Button
           key={id}
+          className="animate-in duration-200 fade-in-0 zoom-in-95 motion-reduce:animate-none"
           variant="outline"
           endIcon={<X className="size-3.5" />}
           onClick={() => onChange(cleared)}
