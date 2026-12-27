@@ -49,8 +49,8 @@ import { AdminUserWalletDialog } from './AdminUserWalletDialog';
 const PAGE_SIZE = 10;
 
 const SORTS: [AdminUserSort, string][] = [
-  ['NEWEST', 'جدیدترین عضو'],
-  ['OLDEST', 'قدیمی‌ترین عضو'],
+  ['NEWEST', 'جدیدترین'],
+  ['OLDEST', 'قدیمی‌ترین'],
   ['NAME_ASC', 'نام (الف تا ی)'],
   ['WALLET_DESC', 'بیشترین موجودی توکن'],
   ['WALLET_ASC', 'کمترین موجودی توکن'],
@@ -81,9 +81,9 @@ export function AdminUsersView() {
     'inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-primary-20 bg-white px-4 text-button-sm text-primary-80 max-md:flex-1 max-md:justify-center';
   const sortLabel = (
     <>
-      <ArrowUpDown className="size-4" aria-hidden="true" />
+      <ArrowUpDown className="size-4 text-primary-60" aria-hidden="true" />
       مرتب‌سازی: {SORTS.find(([value]) => value === sort)?.[1]}
-      <ChevronDown className="size-4" aria-hidden="true" />
+      <ChevronDown className="size-4 text-primary-60" aria-hidden="true" />
     </>
   );
 
