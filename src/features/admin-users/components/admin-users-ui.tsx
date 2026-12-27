@@ -1,5 +1,6 @@
 // Feature-local variants of shared components, styled after the admin users design.
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import {
   Ban,
   Check,
@@ -223,6 +224,10 @@ export function SegmentedSwitch<T extends string>({
   tone?: string;
   equalGrid?: boolean;
 }) {
+  // Unique per switch, so indicators never jump between two instances.
+  const indicatorId = useId();
+  const reduceMotion = useReducedMotion();
+
   return (
     <div className="flex max-w-full shrink-0 gap-1 overflow-x-auto rounded-2xl bg-primary-10 p-1.5">
       {options.map((option) => (
@@ -232,13 +237,25 @@ export function SegmentedSwitch<T extends string>({
           aria-pressed={option.id === value}
           onClick={() => onChange(option.id)}
           className={cn(
-            'min-h-10 flex-1 cursor-pointer rounded-xl px-3 text-xs whitespace-nowrap',
+            'relative min-h-10 flex-1 cursor-pointer rounded-xl px-3 text-xs whitespace-nowrap transition-colors',
             option.id === value
-              ? 'bg-white font-bold text-primary-80'
+              ? 'font-bold text-primary-80'
               : 'text-neutral-70',
           )}
         >
-          {option.label}
+          {option.id === value && (
+            <motion.span
+              layoutId={indicatorId}
+              aria-hidden="true"
+              className="absolute inset-0 rounded-xl bg-white"
+              transition={
+                reduceMotion
+                  ? { duration: 0 }
+                  : { type: 'spring', stiffness: 450, damping: 36 }
+              }
+            />
+          )}
+          <span className="relative">{option.label}</span>
         </button>
       ))}
     </div>
