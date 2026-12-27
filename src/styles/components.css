@@ -721,9 +721,20 @@
     }
   }
 
+  /* Reuse the text field keyframes on any element. */
+  .dorato-success-pop {
+    animation: dorato-success-enter 420ms ease-out both;
+  }
+
+  .dorato-shake {
+    animation: dorato-error-shake 320ms ease-out;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .dorato-enter,
-    .dorato-enter-fade {
+    .dorato-enter-fade,
+    .dorato-success-pop,
+    .dorato-shake {
       animation: none;
     }
   }
