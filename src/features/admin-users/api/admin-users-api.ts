@@ -3,7 +3,7 @@ import { getAttachmentDownloadUrl } from '@/lib/api/attachments';
 import { apiClient } from '@/lib/api/client';
 import { unwrapEnvelope } from '@/lib/api/envelope';
 import { paginationSchema } from '@/lib/api/pagination';
-import { fromJalali, jalaliParts } from '@/lib/persian-date';
+import { dateFromApi, fromJalali, jalaliParts } from '@/lib/persian-date';
 import { sanitizeExternalUrl } from '@/utils/url';
 
 export const ADMIN_USERS_QUERY_KEY = ['admin-users'] as const;
@@ -35,18 +35,27 @@ export type AdminUserSort =
 
 export interface AdminUserFilters {
   status: 'ALL' | 'ACTIVE' | 'INACTIVE';
-  method: 'ALL' | 'EMAIL' | 'PHONE';
   premium: 'ALL' | 'true' | 'false';
   wallet: 'ALL' | 'ZERO' | 'LOW' | 'HIGH';
-  joined: 'ALL' | 'LAST_30_DAYS' | 'THIS_YEAR' | 'LAST_YEAR';
+  joined:
+    | 'ALL'
+    | 'LAST_30_DAYS'
+    | 'LAST_90_DAYS'
+    | 'THIS_YEAR'
+    | 'LAST_YEAR'
+    | 'CUSTOM';
+  // Gregorian YYYY-MM-DD values, used only when `joined` is CUSTOM.
+  joinedFrom: string | null;
+  joinedTo: string | null;
 }
 
 export const DEFAULT_FILTERS: AdminUserFilters = {
   status: 'ALL',
-  method: 'ALL',
   premium: 'ALL',
   wallet: 'ALL',
   joined: 'ALL',
+  joinedFrom: null,
+  joinedTo: null,
 };
 
 const WALLET_BOUNDS = {
@@ -56,13 +65,29 @@ const WALLET_BOUNDS = {
   HIGH: { min_wallet: 51 },
 };
 
-function joinedBounds(joined: AdminUserFilters['joined']) {
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function dayStart(value: string | null, offsetDays = 0) {
+  const date = value ? dateFromApi(value) : null;
+  return date
+    ? new Date(date.getTime() + offsetDays * DAY_MS).toISOString()
+    : undefined;
+}
+
+function joinedBounds({ joined, joinedFrom, joinedTo }: AdminUserFilters) {
   if (joined === 'ALL') return {};
-  if (joined === 'LAST_30_DAYS') {
+  if (joined === 'CUSTOM') {
+    // `created_before` is exclusive, so send the day after the selected end.
+    return {
+      created_from: dayStart(joinedFrom),
+      created_before: dayStart(joinedTo, 1),
+    };
+  }
+  if (joined === 'LAST_30_DAYS' || joined === 'LAST_90_DAYS') {
     // Rounded to the start of the day so the query key stays stable.
     const from = new Date();
     from.setHours(0, 0, 0, 0);
-    from.setDate(from.getDate() - 30);
+    from.setDate(from.getDate() - (joined === 'LAST_30_DAYS' ? 30 : 90));
     return { created_from: from.toISOString() };
   }
   const year =
@@ -95,12 +120,10 @@ export async function getAdminUsers(
       sort,
       search: search || undefined,
       status: filters.status === 'ALL' ? undefined : filters.status,
-      registration_method:
-        filters.method === 'ALL' ? undefined : filters.method,
       has_premium_group:
         filters.premium === 'ALL' ? undefined : filters.premium,
       ...WALLET_BOUNDS[filters.wallet],
-      ...joinedBounds(filters.joined),
+      ...joinedBounds(filters),
     },
   });
   return unwrapEnvelope(response.data, pageSchema);
