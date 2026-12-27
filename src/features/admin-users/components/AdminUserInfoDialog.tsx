@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { ConfirmDialog, ErrorState, LockedField } from './admin-users-ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -12,6 +12,7 @@ import {
   TriangleAlert,
   User,
 } from 'lucide-react';
+import { CountUp } from '@/components/custom/count-up';
 import { DialogTitleBar } from '@/components/custom/dialog-title-bar';
 import { LoadingButton } from '@/components/custom/loading-button';
 import { TextField } from '@/components/custom/text-field';
@@ -19,6 +20,7 @@ import { toast } from '@/components/custom/toast';
 import { UserAvatar } from '@/components/custom/user-avatar';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Skeleton } from '@/components/ui/skeleton';
 import { resolveApiErrorMessage } from '@/lib/api/error';
 import { formatPersianLongDate } from '@/lib/persian-date';
 import { cn } from '@/lib/utils';
@@ -38,6 +40,10 @@ const monthYear = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
   month: 'long',
   year: 'numeric',
 });
+
+// Position in the dialog, read by the shared dorato-enter class.
+const enterIndex = (index: number) =>
+  ({ '--enter-index': index }) as CSSProperties;
 
 const showError = (error: unknown) =>
   toast.error('عملیات انجام نشد', {
@@ -166,14 +172,23 @@ export function AdminUserInfoDialog({
               onRetry={() => void details.refetch()}
             />
           ) : !user ? (
-            <p role="status" className="py-10 text-center text-sm">
-              در حال دریافت اطلاعات…
-            </p>
+            <div role="status" className="flex flex-col gap-4">
+              <span className="sr-only">در حال دریافت اطلاعات…</span>
+              {['h-36', 'h-72', 'h-20'].map((height) => (
+                <Skeleton
+                  key={height}
+                  className={cn('shrink-0 rounded-2xl bg-primary-20/45', height)}
+                />
+              ))}
+            </div>
           ) : (
             <>
               {blocked && (
-                <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-danger-20 bg-danger-10 p-4 text-danger-60">
-                  <TriangleAlert className="size-6" aria-hidden="true" />
+                <div className="dorato-enter flex flex-wrap items-center gap-3 rounded-2xl border border-danger-20 bg-danger-10 p-4 text-danger-60">
+                  <TriangleAlert
+                    className="dorato-success-pop size-6"
+                    aria-hidden="true"
+                  />
                   <div className="flex flex-1 flex-col gap-1 sm:flex-row sm:justify-between">
                     <strong>این کاربر مسدود است</strong>
                     <span className="text-caption text-neutral-60">
@@ -188,7 +203,7 @@ export function AdminUserInfoDialog({
               <section
                 className={cn(
                   CARD,
-                  'flex flex-col items-center gap-3 bg-primary-10 sm:flex-row',
+                  'dorato-enter flex flex-col items-center gap-3 bg-primary-10 sm:flex-row',
                 )}
               >
                 <div className="relative">
@@ -270,7 +285,10 @@ export function AdminUserInfoDialog({
                 </Button>
               </section>
 
-              <section className={cn(CARD, 'grid gap-4 sm:grid-cols-2')}>
+              <section
+                className={cn(CARD, 'dorato-enter grid gap-4 sm:grid-cols-2')}
+                style={enterIndex(1)}
+              >
                 <header className="sm:col-span-2">
                   <h3 className="font-bold text-primary-80">اطلاعات شخصی</h3>
                   <p className="text-caption leading-6 text-neutral-60">
@@ -350,25 +368,38 @@ export function AdminUserInfoDialog({
               </section>
 
               <div className="grid gap-4 sm:grid-cols-2">
-                <section className={cn(CARD, 'flex items-center gap-3')}>
-                  <span className="grid size-11 place-items-center rounded-xl bg-accent-10 text-accent-80">
+                <section
+                  className={cn(
+                    CARD,
+                    'dorato-enter flex items-center gap-3 border-accent-30 bg-accent-10',
+                  )}
+                  style={enterIndex(2)}
+                >
+                  <span className="grid size-11 place-items-center rounded-xl border border-accent-30 bg-white text-accent-80">
                     <Coins className="size-5" aria-hidden="true" />
                   </span>
                   <div>
                     <p className="text-caption text-neutral-60">موجودی توکن</p>
                     <strong className="text-primary-80">
-                      {formatNumber(user.wallet)} توکن
+                      <CountUp value={user.wallet} /> توکن
                     </strong>
                     {wallet.data?.estimated_value_toman != null && (
                       <p className="text-caption text-neutral-60">
                         معادل{' '}
-                        {formatNumber(wallet.data.estimated_value_toman)} تومان
+                        <CountUp value={wallet.data.estimated_value_toman} />{' '}
+                        تومان
                       </p>
                     )}
                   </div>
                 </section>
-                <section className={cn(CARD, 'flex items-center gap-3')}>
-                  <span className="grid size-11 place-items-center rounded-xl bg-primary-10 text-primary-70">
+                <section
+                  className={cn(
+                    CARD,
+                    'dorato-enter flex items-center gap-3 bg-primary-10',
+                  )}
+                  style={enterIndex(3)}
+                >
+                  <span className="grid size-11 place-items-center rounded-xl border border-primary-20 bg-white text-primary-70">
                     <Send className="size-5" aria-hidden="true" />
                   </span>
                   <div className="flex-1">
@@ -391,8 +422,9 @@ export function AdminUserInfoDialog({
               <section
                 className={cn(
                   CARD,
-                  'flex flex-col gap-3 border-danger-20 sm:flex-row sm:items-center',
+                  'dorato-enter flex flex-col gap-3 border-danger-20 sm:flex-row sm:items-center',
                 )}
+                style={enterIndex(4)}
               >
                 <div className="flex-1">
                   <h3 className="font-bold text-danger-60">
@@ -419,7 +451,7 @@ export function AdminUserInfoDialog({
         </div>
 
         {changes > 0 && (
-          <footer className="flex flex-wrap items-center gap-3 border-t border-primary-20 p-4">
+          <footer className="dorato-enter flex flex-wrap items-center gap-3 border-t border-primary-20 p-4">
             <LoadingButton
               size="lg"
               className="max-sm:flex-1"
