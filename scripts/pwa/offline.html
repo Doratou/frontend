@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="fa-IR" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f5f4ff" />
+    <title>دوراتو در دسترس نیست</title>
+    <style>
+      body {
+        display: grid;
+        place-items: center;
+        min-height: 100vh;
+        min-height: 100dvh;
+        margin: 0;
+        background: #f5f4ff;
+        color: #25234b;
+        font:
+          1rem/1.8 Tahoma,
+          sans-serif;
+      }
+      main {
+        box-sizing: border-box;
+        width: min(calc(100% - 2rem), 27rem);
+        padding: 2rem;
+        border-radius: 1.25rem;
+        background: #fff;
+      }
+      h1 {
+        margin: 0;
+        font-size: 1.35rem;
+      }
+      button {
+        border: 0;
+        border-radius: 0.65rem;
+        padding: 0.6rem 1rem;
+        background: #5650b0;
+        color: #fff;
+        font: inherit;
+        cursor: pointer;
+      }
+      button:focus-visible {
+        outline: 2px solid #5650b0;
+        outline-offset: 3px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>اتصال به دوراتو برقرار نشد</h1>
+      <p>
+        کمی بعد دوباره تلاش کنید. اگر آفلاین هستید، ابتدا اتصال اینترنت را بررسی
+        کنید.
+      </p>
+      <button type="button" id="retry">تلاش دوباره</button>
+    </main>
+    <script>
+      document.getElementById('retry').addEventListener('click', () => {
+        window.location.reload();
+      });
+    </script>
+  </body>
+</html>

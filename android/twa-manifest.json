@@ -1,0 +1,28 @@
+{
+  "packageId": "ir.fpna.dorato",
+  "host": "dorato.fpna.ir",
+  "name": "دوراتو",
+  "launcherName": "دوراتو",
+  "startUrl": "/",
+  "fullScopeUrl": "https://dorato.fpna.ir/",
+  "webManifestUrl": "https://dorato.fpna.ir/site.webmanifest",
+  "display": "standalone",
+  "orientation": "default",
+  "themeColor": "#f5f4ff",
+  "themeColorDark": "#f5f4ff",
+  "navigationColor": "#f5f4ff",
+  "navigationColorDark": "#f5f4ff",
+  "backgroundColor": "#ffffff",
+  "iconUrl": "https://dorato.fpna.ir/icon-512.png",
+  "maskableIconUrl": "https://dorato.fpna.ir/icon-maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "appVersionCode": 1,
+  "appVersion": "1.0.0",
+  "minSdkVersion": 24,
+  "signingKey": {
+    "path": "./dorato-release.jks",
+    "alias": "dorato"
+  },
+  "enableNotifications": false,
+  "fallbackType": "customtabs"
+}

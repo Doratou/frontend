@@ -16,8 +16,9 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs",
+    "build": "tsc -b && vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs && node scripts/build-pwa.mjs",
     "preview": "vite preview",
+    "twa:assetlinks": "node scripts/generate-assetlinks.mjs",
     "typecheck": "tsc -b",
     "lint": "eslint . --cache --cache-location node_modules/.tmp/.eslintcache --max-warnings=0",
     "lint:fix": "eslint . --fix",

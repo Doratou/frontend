@@ -4,6 +4,7 @@
   "description": "وب‌اپ رایگان برای مدیریت اکیپ، محاسبه و تسویه دنگ، نظرسنجی، چک‌لیست و گالری گروهی.",
   "lang": "fa-IR",
   "dir": "rtl",
+  "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -24,6 +25,12 @@
       "src": "/icon-512.png",
       "sizes": "512x512",
       "type": "image/png"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

@@ -2,6 +2,7 @@ import { Link, useLocation } from 'react-router';
 import doratoMark from '@/assets/auth/dorato-mark.png';
 import { footerGroups } from '@/features/landing/data/navigation';
 import { SectionLink } from '../shared/section-link';
+import { InstallDorato } from './install-dorato';
 
 const linkClassName =
   'text-paragraph-sm text-primary-20 no-underline transition-colors hover:text-white motion-reduce:transition-none';
@@ -32,6 +33,7 @@ export function LandingFooter() {
             <p className="mt-3 text-paragraph-sm text-primary-20">
               اکیپ بساز، دوراتو با ما بزن!
             </p>
+            <InstallDorato />
           </div>
 
           {footerGroups.map((group) => (
