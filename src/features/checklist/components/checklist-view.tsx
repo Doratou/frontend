@@ -1,4 +1,11 @@
-import { useContext, useId, useRef, useState } from 'react';
+import {
+  useContext,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
+import { onlineManager } from '@tanstack/react-query';
 import { CheckSquare } from 'lucide-react';
 import { ErrorState } from '@/components/custom/error-state';
 import { GroupPageHeader } from '@/components/custom/group-page-header';
@@ -19,9 +26,11 @@ import {
 } from '@/hooks/use-group-admin-mode';
 import { useGroupMembersCache } from '@/hooks/use-group-members-cache';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import { readOfflineChecklist } from '@/lib/offline-checklists';
 import { useAuthStore } from '@/stores/auth-store';
 import { ChecklistAddForm } from './checklist-add-form';
 import { ChecklistMemberShares } from './checklist-member-shares';
+import { ChecklistOfflineView } from './checklist-offline-view';
 import { ChecklistSection } from './checklist-section';
 import { ChecklistStatusCard } from './checklist-status-card';
 import { ChecklistTabs } from './checklist-tabs';
@@ -41,6 +50,10 @@ const MOBILE_GROUP_ALL_SECTIONS: ChecklistSectionKey[] = [
   'unclaimed',
   'claimed',
 ];
+
+const subscribeToOnline = (onChange: () => void) =>
+  onlineManager.subscribe(onChange);
+const isOnline = () => onlineManager.isOnline();
 
 function ChecklistSkeleton() {
   return (
@@ -62,6 +75,7 @@ export function ChecklistView() {
   'use memo';
 
   const groupId = useGroupId();
+  const online = useSyncExternalStore(subscribeToOnline, isOnline, () => true);
   const admin = useGroupAdminMode();
   const canModerate = useContext(GroupAdminModeration);
   const panelId = useId();
@@ -123,6 +137,13 @@ export function ChecklistView() {
   };
 
   const renderBody = () => {
+    if (!online) {
+      return (
+        <ChecklistOfflineView
+          checklist={admin ? undefined : readOfflineChecklist(groupId)}
+        />
+      );
+    }
     if (isPending) return <ChecklistSkeleton />;
     if (isError) {
       return (

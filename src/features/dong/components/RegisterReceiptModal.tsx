@@ -8,6 +8,10 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { deleteAttachment } from '@/lib/api/attachments';
 import { getApiErrorMessage } from '@/lib/api/error';
+import {
+  FinancialResultUnknownError,
+  requireFinancialConnection,
+} from '@/lib/api/financial-mutation';
 import { serializePicker } from '@/lib/persian-date';
 import { copyToClipboard } from '@/utils/clipboard';
 import { toSafeApiTimestamp } from '@/utils/date';
@@ -252,6 +256,7 @@ export const RegisterReceiptModal: React.FC<RegisterReceiptModalProps> = ({
     setIsLoading(true);
     let uploadedAttachmentId: number | null = null;
     try {
+      requireFinancialConnection();
       const attachmentIds: number[] = [];
       if (selectedFile) {
         const uploaded = onUploadAttachment
@@ -290,7 +295,10 @@ export const RegisterReceiptModal: React.FC<RegisterReceiptModalProps> = ({
       onOpenChange(false);
       onSuccess?.();
     } catch (err) {
-      if (uploadedAttachmentId !== null) {
+      if (
+        uploadedAttachmentId !== null &&
+        !(err instanceof FinancialResultUnknownError)
+      ) {
         void deleteAttachment(uploadedAttachmentId).catch(() => undefined);
       }
       toast.error(

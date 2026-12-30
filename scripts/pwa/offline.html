@@ -2,16 +2,24 @@
 <html lang="fa-IR" dir="rtl">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
     <meta name="theme-color" content="#f5f4ff" />
     <title>دوراتو در دسترس نیست</title>
     <style>
       body {
+        box-sizing: border-box;
         display: grid;
         place-items: center;
         min-height: 100vh;
         min-height: 100dvh;
         margin: 0;
+        padding: max(1rem, env(safe-area-inset-top))
+          max(1rem, env(safe-area-inset-right))
+          max(1rem, env(safe-area-inset-bottom))
+          max(1rem, env(safe-area-inset-left));
         background: #f5f4ff;
         color: #25234b;
         font:
@@ -20,8 +28,8 @@
       }
       main {
         box-sizing: border-box;
-        width: min(calc(100% - 2rem), 27rem);
-        padding: 2rem;
+        width: min(100%, 27rem);
+        padding: clamp(1rem, 5vw, 2rem);
         border-radius: 1.25rem;
         background: #fff;
       }
@@ -38,7 +46,61 @@
         font: inherit;
         cursor: pointer;
       }
-      button:focus-visible {
+      details {
+        margin-top: 1rem;
+        border-top: 1px solid #e8e4fa;
+        padding-top: 0.75rem;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: bold;
+      }
+      ul {
+        padding-inline-start: 1.2rem;
+      }
+      li {
+        margin-block: 0.5rem;
+        overflow-wrap: anywhere;
+      }
+      li span {
+        display: block;
+      }
+      .muted {
+        color: #5c5376;
+        font-size: 0.85rem;
+      }
+      .profile-identity {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin-top: 1rem;
+        overflow-wrap: anywhere;
+      }
+      .profile-avatar {
+        display: grid;
+        flex: 0 0 2.75rem;
+        height: 2.75rem;
+        place-items: center;
+        border-radius: 50%;
+        background: #ede9ff;
+        color: #423b8e;
+        font-weight: bold;
+      }
+      .friend-code {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        overflow-wrap: anywhere;
+      }
+      .friend-code[hidden] {
+        display: none;
+      }
+      .copy-status {
+        margin: 0.35rem 0 0;
+      }
+      button:focus-visible,
+      summary:focus-visible {
         outline: 2px solid #5650b0;
         outline-offset: 3px;
       }
@@ -52,11 +114,36 @@
         کنید.
       </p>
       <button type="button" id="retry">تلاش دوباره</button>
+      <details id="offline-profile" hidden>
+        <summary>پروفایل من</summary>
+        <div class="profile-identity">
+          <span
+            id="profile-avatar"
+            class="profile-avatar"
+            aria-hidden="true"
+          ></span>
+          <strong id="profile-name" dir="auto"></strong>
+        </div>
+        <p class="muted">برای تغییر اطلاعات به اینترنت وصل شوید.</p>
+        <div id="profile-friend-code" class="friend-code" hidden>
+          <span>کد دوستی</span>
+          <bdi id="profile-code"></bdi>
+          <button type="button" id="profile-copy">کپی کد</button>
+        </div>
+        <p id="profile-copy-status" class="muted copy-status" role="status"></p>
+      </details>
+      <section
+        id="saved-checklists"
+        hidden
+        aria-label="چک‌لیست‌های ذخیره‌شده"
+      ></section>
+      <details>
+        <summary>راهنمای امکانات دوراتو</summary>
+        <ul>
+          <!-- OFFLINE_GUIDE -->
+        </ul>
+      </details>
     </main>
-    <script>
-      document.getElementById('retry').addEventListener('click', () => {
-        window.location.reload();
-      });
-    </script>
+    <!-- OFFLINE_SCRIPT -->
   </body>
 </html>

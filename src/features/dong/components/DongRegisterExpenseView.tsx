@@ -6,6 +6,10 @@ import { toast } from '@/components/custom/toast';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { deleteAttachment } from '@/lib/api/attachments';
 import { getApiErrorMessage } from '@/lib/api/error';
+import {
+  FinancialResultUnknownError,
+  requireFinancialConnection,
+} from '@/lib/api/financial-mutation';
 import { dateToApi, serializePicker } from '@/lib/persian-date';
 import { toSafeApiTimestamp } from '@/utils/date';
 import { toPersianDigits } from '@/utils/format';
@@ -395,6 +399,7 @@ export const DongRegisterExpenseView: React.FC<
   const saveExpense = async () => {
     const newlyUploadedIds: number[] = [];
     try {
+      requireFinancialConnection();
       const attachmentIds: number[] = existingAttachments.map((a) => a.id);
       for (const item of files) {
         if (attachmentIds.length >= MAX_EXPENSE_ATTACHMENTS) break;
@@ -443,7 +448,10 @@ export const DongRegisterExpenseView: React.FC<
       }
       onSubmitSuccess();
     } catch (err) {
-      if (newlyUploadedIds.length > 0) {
+      if (
+        newlyUploadedIds.length > 0 &&
+        !(err instanceof FinancialResultUnknownError)
+      ) {
         void Promise.allSettled(
           newlyUploadedIds.map((id) => deleteAttachment(id)),
         );

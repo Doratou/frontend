@@ -2,10 +2,8 @@ import { Navigate, type RouteObject } from 'react-router';
 import desktopAuthBackground from '@/assets/auth/desktop-background.webp';
 import mobileAuthBackground from '@/assets/auth/mobile-background.webp';
 import { ComingSoonPage } from '@/app/pages/coming-soon';
-import { Component as LandingPage } from '@/app/pages/landing';
-import { Component as PrivacyPage } from '@/app/pages/privacy';
-import { Component as TermsPage } from '@/app/pages/terms';
-import { PublicLayout } from '@/app/layouts/public-layout';
+import { AppStartPage } from '@/app/pages/app-start';
+import { ProfileRoute } from '@/app/pages/profile-route';
 import { RouteError } from '@/app/pages/route-error';
 import { PageLoading } from '@/components/custom/page-loading';
 import { authViews } from '@/features/auth/config';
@@ -32,15 +30,24 @@ export const routes: RouteObject[] = [
   {
     path: '/',
     handle: { title: 'دوراتو | مدیریت اکیپ، دنگ و برنامه‌های دوستانه' },
-    Component: LandingPage,
     ErrorBoundary: RouteError,
     HydrateFallback: PageLoading,
+    lazy: () => import('@/app/pages/landing'),
+  },
+  {
+    path: '/app',
+    handle: { title: 'شروع دوراتو' },
+    Component: AppStartPage,
+    ErrorBoundary: RouteError,
   },
   {
     // Pathless layout keeps legal pages and dev preview inside PublicLayout.
-    Component: PublicLayout,
     ErrorBoundary: RouteError,
     HydrateFallback: PageLoading,
+    lazy: async () => {
+      const { PublicLayout } = await import('@/app/layouts/public-layout');
+      return { Component: PublicLayout };
+    },
     children: [
       {
         path: '/privacy',
@@ -48,7 +55,7 @@ export const routes: RouteObject[] = [
           title: legalDocs.privacy.pageTitle,
           description: legalDocs.privacy.description,
         },
-        Component: PrivacyPage,
+        lazy: () => import('@/app/pages/privacy'),
       },
       {
         path: '/terms',
@@ -56,7 +63,7 @@ export const routes: RouteObject[] = [
           title: legalDocs.terms.pageTitle,
           description: legalDocs.terms.description,
         },
-        Component: TermsPage,
+        lazy: () => import('@/app/pages/terms'),
       },
       ...(import.meta.env.DEV
         ? [
@@ -156,7 +163,7 @@ export const routes: RouteObject[] = [
       {
         path: 'profile',
         handle: { title: 'پروفایل | دوراتو' },
-        lazy: () => import('@/app/pages/profile'),
+        Component: ProfileRoute,
       },
       {
         path: '*',

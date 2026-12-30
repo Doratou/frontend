@@ -13,6 +13,7 @@ import {
 } from '@/hooks/use-attachment-url';
 import { getAttachmentDownloadUrl } from '@/lib/api/attachments';
 import { getApiErrorMessage } from '@/lib/api/error';
+import { forgetOfflineChecklist } from '@/lib/offline-checklists';
 import {
   GROUP_MEMBERS_STALE_MS,
   sharedGroupMembersKey,
@@ -67,6 +68,7 @@ function invalidateGroupMembers(queryClient: QueryClient, groupId: string) {
 }
 
 function removeGroupFromCache(queryClient: QueryClient, groupId: string) {
+  forgetOfflineChecklist(groupId);
   queryClient.removeQueries({ queryKey: groupKeys.detail(groupId) });
   queryClient.removeQueries({
     queryKey: ROOT_QUERY_KEYS.premiumGroup(groupId),

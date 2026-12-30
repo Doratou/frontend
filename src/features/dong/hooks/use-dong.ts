@@ -8,6 +8,7 @@ import {
   type QueryClient,
 } from '@tanstack/react-query';
 import { sharedGroupMembersQueryOptions } from '@/lib/api/group-members';
+import { financialMutation } from '@/lib/api/financial-mutation';
 import {
   confirmSettlement,
   createExpense,
@@ -131,8 +132,9 @@ export function useExpense(
 export function useCreateExpense(groupId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (payload: CreateExpensePayload) =>
+    ...financialMutation((payload: CreateExpensePayload) =>
       createExpense(groupId, payload),
+    ),
     onSuccess: (created) => {
       qc.setQueryData(dongKeys.expense(groupId, created.id), created);
       invalidateAfterExpenseChange(qc, groupId);
@@ -143,13 +145,15 @@ export function useCreateExpense(groupId: string) {
 export function useUpdateExpense(groupId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({
-      expenseId,
-      payload,
-    }: {
-      expenseId: number;
-      payload: UpdateExpensePayload;
-    }) => updateExpense(groupId, expenseId, payload),
+    ...financialMutation(
+      ({
+        expenseId,
+        payload,
+      }: {
+        expenseId: number;
+        payload: UpdateExpensePayload;
+      }) => updateExpense(groupId, expenseId, payload),
+    ),
     onSuccess: (updated, { expenseId }) => {
       const key = dongKeys.expense(groupId, expenseId);
       qc.setQueryData(key, updated);
@@ -162,7 +166,9 @@ export function useUpdateExpense(groupId: string) {
 export function useDeleteExpense(groupId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (expenseId: number) => deleteExpense(groupId, expenseId),
+    ...financialMutation((expenseId: number) =>
+      deleteExpense(groupId, expenseId),
+    ),
     onSuccess: (_, expenseId) => {
       const key = dongKeys.expense(groupId, expenseId);
       qc.removeQueries({ queryKey: key, exact: true });
@@ -220,8 +226,9 @@ export function useSettlement(
 export function useCreateSettlement(groupId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (payload: CreateSettlementPayload) =>
+    ...financialMutation((payload: CreateSettlementPayload) =>
       createSettlement(groupId, payload),
+    ),
     onSuccess: (created) => {
       qc.setQueryData(dongKeys.settlement(groupId, created.id), created);
       invalidateAfterSettlementChange(qc, groupId, { affectsBalances: false });
@@ -232,8 +239,9 @@ export function useCreateSettlement(groupId: string) {
 export function useConfirmSettlement(groupId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (settlementId: number) =>
+    ...financialMutation((settlementId: number) =>
       confirmSettlement(groupId, settlementId),
+    ),
     onSuccess: (updated, settlementId) => {
       const key = dongKeys.settlement(groupId, settlementId);
       qc.setQueryData(key, updated);
@@ -246,8 +254,9 @@ export function useConfirmSettlement(groupId: string) {
 export function useRejectSettlement(groupId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (settlementId: number) =>
+    ...financialMutation((settlementId: number) =>
       rejectSettlement(groupId, settlementId),
+    ),
     onSuccess: (updated, settlementId) => {
       const key = dongKeys.settlement(groupId, settlementId);
       qc.setQueryData(key, updated);
@@ -260,8 +269,9 @@ export function useRejectSettlement(groupId: string) {
 export function useDeleteSettlement(groupId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (settlementId: number) =>
+    ...financialMutation((settlementId: number) =>
       deleteSettlement(groupId, settlementId),
+    ),
     onSuccess: (_, settlementId) => {
       const key = dongKeys.settlement(groupId, settlementId);
       qc.removeQueries({ queryKey: key, exact: true });

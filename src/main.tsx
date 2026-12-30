@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { App } from '@/app/app';
+import { router } from '@/app/router';
 import { watchPwaInstall } from '@/lib/pwa-install';
 import { registerServiceWorker } from '@/lib/register-service-worker';
 import '@fontsource-variable/vazirmatn';
@@ -46,8 +47,15 @@ const app = (
 );
 
 const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
-if (root.dataset.prerenderPath === pathname) {
+if (root.dataset.prerenderPath !== pathname) {
+  createRoot(root).render(app);
+} else if (router.state.initialized) {
   hydrateRoot(root, app);
 } else {
-  createRoot(root).render(app);
+  // Keep prerendered content visible while its matching route modules load.
+  const unsubscribe = router.subscribe((state) => {
+    if (!state.initialized) return;
+    unsubscribe();
+    hydrateRoot(root, app);
+  });
 }

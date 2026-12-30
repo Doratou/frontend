@@ -22,6 +22,7 @@ export function useDeleteChecklistItem(groupId: string, viewerUserId: string) {
   const admin = useGroupAdminMode();
   return useMutation({
     mutationKey: checklistKeys.group(groupId),
+    networkMode: 'always',
     mutationFn: (itemId: string) =>
       deleteChecklistItem({ groupId, itemId, admin }),
     onSuccess: (_data, itemId) => {
