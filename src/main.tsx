@@ -1,8 +1,23 @@
 import { StrictMode } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { App } from '@/app/app';
+import { watchPwaInstall } from '@/lib/pwa-install';
+import { registerServiceWorker } from '@/lib/register-service-worker';
 import '@fontsource-variable/vazirmatn';
 import '@/styles/globals.css';
+
+if (import.meta.env.PROD) {
+  watchPwaInstall();
+  window.addEventListener(
+    'load',
+    () => {
+      void registerServiceWorker().catch((error: unknown) => {
+        console.warn('Dorato service worker registration failed:', error);
+      });
+    },
+    { once: true },
+  );
+}
 
 const CHUNK_RELOAD_KEY = 'dorato:chunk-reload-at';
 
@@ -30,7 +45,8 @@ const app = (
   </StrictMode>
 );
 
-if (root.hasChildNodes()) {
+const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
+if (root.dataset.prerenderPath === pathname) {
   hydrateRoot(root, app);
 } else {
   createRoot(root).render(app);

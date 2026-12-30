@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "ir.fpna.dorato",
+      "sha256_cert_fingerprints": [
+        "7B:23:0B:C7:65:25:1A:E8:3D:9A:2B:17:B5:B9:DB:FF:2A:E7:31:B5:0B:24:BE:41:FE:F4:D3:BE:B2:50:57:00"
+      ]
+    }
+  }
+]

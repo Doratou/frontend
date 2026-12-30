@@ -4,6 +4,10 @@ dist
 dist-ssr
 .npm-cache
 tmp
+android/*.local
+**/*.jks
+**/*.keystore
+**/*.p12
 .impeccable
 .vscode
 .idea

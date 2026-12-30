@@ -103,7 +103,7 @@ async function main() {
     const appHtml = await render(route.pathname);
     let html = template.replace(
       '<div id="root"></div>',
-      `<div id="root">${appHtml}</div>`,
+      `<div id="root" data-prerender-path="${escapeHtmlAttr(route.pathname)}">${appHtml}</div>`,
     );
     html = html.replace(/\s*<noscript>[\s\S]*?<\/noscript>/, '');
     html = applyHeadMeta(html, route);
