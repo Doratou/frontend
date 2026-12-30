@@ -1,5 +1,5 @@
 import type { DragEvent } from 'react';
-import { Plus, Upload } from 'lucide-react';
+import { Camera, Plus, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
@@ -9,6 +9,7 @@ interface PhotoUploadDropzoneProps {
   onDraggingChange: (dragging: boolean) => void;
   onDropFiles: (files: FileList | null) => void;
   onSelectClick: () => void;
+  onCameraClick?: () => void;
 }
 
 export function PhotoUploadDropzone({
@@ -17,6 +18,7 @@ export function PhotoUploadDropzone({
   onDraggingChange,
   onDropFiles,
   onSelectClick,
+  onCameraClick,
 }: PhotoUploadDropzoneProps) {
   const handleDrop = (event: DragEvent<HTMLDivElement>) => {
     event.preventDefault();
@@ -54,17 +56,33 @@ export function PhotoUploadDropzone({
             مگابایت) یا ویدیو MP4 (تا ۵۰ مگابایت)
           </p>
         </div>
-        <Button
-          type="button"
-          tone="secondary"
-          radius="md"
-          disabled={disabled}
-          startIcon={<Plus className="size-4" />}
-          onClick={onSelectClick}
-          className="bg-secondary-70 text-neutral-10 hover:bg-secondary-80"
-        >
-          انتخاب فایل‌ها
-        </Button>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <Button
+            type="button"
+            tone="secondary"
+            radius="md"
+            disabled={disabled}
+            startIcon={<Plus className="size-4" />}
+            onClick={onSelectClick}
+            className="bg-secondary-70 text-neutral-10 hover:bg-secondary-80"
+          >
+            انتخاب فایل‌ها
+          </Button>
+          {onCameraClick && (
+            <Button
+              type="button"
+              variant="outline"
+              tone="secondary"
+              radius="md"
+              disabled={disabled}
+              startIcon={<Camera className="size-4" />}
+              onClick={onCameraClick}
+              className="sm:hidden"
+            >
+              عکس با دوربین
+            </Button>
+          )}
+        </div>
       </div>
     </div>
   );

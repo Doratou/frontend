@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useLocation } from 'react-router';
 import { Bell, Home, type LucideIcon } from 'lucide-react';
+import { useAppBadge } from '@/hooks/use-app-badge';
 import { useAttachmentUrl } from '@/hooks/use-attachment-url';
 import { getAttachmentDownloadUrl } from '@/lib/api/attachments';
 import { useLogout } from '@/features/auth/hooks/use-logout';
@@ -78,6 +79,7 @@ export function AppHomeHeader({ headerProps }: AppHomeHeaderProps) {
   const { data: avatarUrl } = useAttachmentUrl(avatarAttachmentId);
 
   const hasUnread = (latestUnreadCount ?? 0) > 0;
+  useAppBadge(latestUnreadCount);
 
   const headerNotifications = useMemo(
     () => projectNotificationPreview(notificationItems, HEADER_PREVIEW_LIMIT),

@@ -16,13 +16,39 @@
   "iconUrl": "https://dorato.fpna.ir/icon-512.png",
   "maskableIconUrl": "https://dorato.fpna.ir/icon-maskable-512.png",
   "splashScreenFadeOutDuration": 300,
-  "appVersionCode": 2,
-  "appVersion": "1.1.0",
+  "appVersionCode": 3,
+  "appVersion": "1.2.0",
   "minSdkVersion": 24,
   "signingKey": {
     "path": "./dorato-release.jks",
     "alias": "dorato"
   },
   "enableNotifications": false,
-  "fallbackType": "customtabs"
+  "fallbackType": "customtabs",
+  "shortcuts": [
+    {
+      "name": "اکیپ‌های من",
+      "shortName": "اکیپ‌ها",
+      "url": "https://dorato.fpna.ir/home/groups",
+      "chosenIconUrl": "https://dorato.fpna.ir/icon-192.png"
+    },
+    {
+      "name": "دوستان",
+      "shortName": "دوستان",
+      "url": "https://dorato.fpna.ir/home/friends",
+      "chosenIconUrl": "https://dorato.fpna.ir/icon-192.png"
+    },
+    {
+      "name": "کیف پول",
+      "shortName": "کیف پول",
+      "url": "https://dorato.fpna.ir/home/wallet",
+      "chosenIconUrl": "https://dorato.fpna.ir/icon-192.png"
+    },
+    {
+      "name": "پروفایل و کد دوستی",
+      "shortName": "پروفایل",
+      "url": "https://dorato.fpna.ir/home/profile",
+      "chosenIconUrl": "https://dorato.fpna.ir/icon-192.png"
+    }
+  ]
 }

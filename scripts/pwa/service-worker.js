@@ -2,6 +2,36 @@
 
 const ONBOARDING_CACHE_PREFIX = 'dorato-onboarding-';
 const ONBOARDING_CACHE = ONBOARDING_CACHE_PREFIX + RELEASE;
+const SHARE_INBOX_CACHE = 'dorato-share-inbox-v1';
+const SHARE_MAX_FILES = 10;
+const SHARE_MAX_FILE_BYTES = 10 * 1024 * 1024;
+const SHARE_MAX_AGE_MS = 30 * 60 * 1000;
+const SHARE_ALLOWED_TYPES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+]);
+const SHARE_EXT_TO_TYPE = {
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+};
+
+function resolveSharedImageType(file) {
+  const mime = (file.type || '').split(';')[0].trim().toLowerCase();
+  if (SHARE_ALLOWED_TYPES.has(mime)) {
+    return mime === 'image/jpg' ? 'image/jpeg' : mime;
+  }
+  if (!mime) {
+    const lower = (file.name || '').toLowerCase();
+    const dot = lower.lastIndexOf('.');
+    const ext = dot >= 0 ? lower.slice(dot) : '';
+    return SHARE_EXT_TO_TYPE[ext] || null;
+  }
+  return null;
+}
 
 async function removeOldOnboardingCaches() {
   const keys = await caches.keys();
@@ -13,6 +43,71 @@ async function removeOldOnboardingCaches() {
       )
       .map((key) => caches.delete(key)),
   );
+}
+
+async function pruneExpiredSharedFiles() {
+  const cache = await caches.open(SHARE_INBOX_CACHE).catch(() => null);
+  if (!cache) return;
+  const requests = await cache.keys().catch(() => []);
+  const now = Date.now();
+  await Promise.all(
+    requests.map(async (request) => {
+      const response = await cache.match(request).catch(() => null);
+      const sharedAt = Number(response?.headers.get('X-Shared-At') ?? '0');
+      if (!Number.isFinite(sharedAt) || now - sharedAt > SHARE_MAX_AGE_MS) {
+        await cache.delete(request).catch(() => {});
+      }
+    }),
+  );
+}
+
+async function handleShareTarget(request) {
+  try {
+    const formData = await request.formData();
+    const rawEntries = formData.getAll('media');
+    const files = rawEntries
+      .map((entry) => {
+        if (
+          !(entry instanceof File) ||
+          entry.size <= 0 ||
+          entry.size > SHARE_MAX_FILE_BYTES
+        ) {
+          return null;
+        }
+        const type = resolveSharedImageType(entry);
+        return type ? { file: entry, type } : null;
+      })
+      .filter(Boolean)
+      .slice(0, SHARE_MAX_FILES);
+
+    const cache = await caches.open(SHARE_INBOX_CACHE);
+    const oldKeys = await cache.keys();
+    await Promise.all(oldKeys.map((key) => cache.delete(key)));
+
+    const sharedAt = String(Date.now());
+    await Promise.all(
+      files.map(({ file, type }, index) => {
+        const safeName = (file.name || `shared-${index + 1}.jpg`).slice(0, 120);
+        return cache.put(
+          new Request(`/__share__/${index}`),
+          new Response(file, {
+            headers: {
+              'Content-Type': type,
+              'X-File-Name': encodeURIComponent(safeName),
+              'X-Shared-At': sharedAt,
+            },
+          }),
+        );
+      }),
+    );
+
+    return Response.redirect(
+      files.length > 0 ? '/share?received=1' : '/share?empty=1',
+      303,
+    );
+  } catch {
+    return Response.redirect('/share?error=1', 303);
+  }
 }
 
 async function getOnboardingImage(request) {
@@ -49,9 +144,10 @@ function unavailablePage() {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    removeOldOnboardingCaches()
-      .catch(() => {})
-      .then(() => self.clients.claim()),
+    Promise.all([
+      removeOldOnboardingCaches().catch(() => {}),
+      pruneExpiredSharedFiles().catch(() => {}),
+    ]).then(() => self.clients.claim()),
   );
 });
 
@@ -76,10 +172,15 @@ self.addEventListener('message', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  if (request.method !== 'GET') return;
-
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+
+  if (request.method === 'POST' && url.pathname === '/share') {
+    event.respondWith(handleShareTarget(request));
+    return;
+  }
+
+  if (request.method !== 'GET') return;
 
   if (
     request.destination === 'image' &&

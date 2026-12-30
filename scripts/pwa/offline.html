@@ -7,139 +7,1071 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
     <meta name="theme-color" content="#f5f4ff" />
-    <title>دوراتو در دسترس نیست</title>
+    <title>دوراتو • حالت آفلاین</title>
     <style>
-      body {
+      :root {
+        --primary-10: #f3f1ff;
+        --primary-20: #e2ddff;
+        --primary-60: #5650b0;
+        --primary-70: #423b8e;
+        --primary-80: #2a2559;
+        --secondary-10: #e6f7f5;
+        --secondary-30: #99e2d8;
+        --secondary-60: #0d9488;
+        --secondary-70: #0f766e;
+        --success-10: #ecfdf5;
+        --success-20: #a7f3d0;
+        --success-70: #047857;
+        --amber-50: #fffbeb;
+        --amber-200: #fde68a;
+        --amber-700: #b45309;
+        --amber-900: #78350f;
+        --neutral-10: #f5f5f8;
+        --neutral-20: #e7e7ef;
+        --neutral-60: #6b6880;
+        --neutral-70: #534f69;
+        --bg: #f5f4ff;
+        --card-shadow: 0 6px 24px rgba(58, 53, 135, 0.07);
+      }
+
+      * {
         box-sizing: border-box;
-        display: grid;
-        place-items: center;
+      }
+
+      body {
+        margin: 0;
         min-height: 100vh;
         min-height: 100dvh;
-        margin: 0;
         padding: max(1rem, env(safe-area-inset-top))
           max(1rem, env(safe-area-inset-right))
-          max(1rem, env(safe-area-inset-bottom))
+          max(1.5rem, env(safe-area-inset-bottom))
           max(1rem, env(safe-area-inset-left));
-        background: #f5f4ff;
-        color: #25234b;
-        font:
-          1rem/1.8 Tahoma,
+        background:
+          radial-gradient(circle at 12% 8%, #eae6ff 0%, transparent 42%),
+          radial-gradient(circle at 90% 92%, #e8f5f3 0%, transparent 38%),
+          var(--bg);
+        color: var(--primary-80);
+        font-family:
+          'Vazirmatn',
+          'IRANSansX',
+          'Segoe UI',
+          Tahoma,
           sans-serif;
+        line-height: 1.7;
       }
+
       main {
-        box-sizing: border-box;
-        width: min(100%, 27rem);
-        padding: clamp(1rem, 5vw, 2rem);
-        border-radius: 1.25rem;
+        width: min(100%, 30rem);
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 0.9rem;
+      }
+
+      .card {
         background: #fff;
+        border: 1px solid rgba(226, 221, 255, 0.85);
+        border-radius: 1.25rem;
+        box-shadow: var(--card-shadow);
       }
-      h1 {
-        margin: 0;
-        font-size: 1.35rem;
+
+      /* ─── Aurora Profile Hero Card ─── */
+      .profile-hero {
+        position: relative;
+        overflow: hidden;
+        padding: 0;
       }
-      button {
-        border: 0;
-        border-radius: 0.65rem;
-        padding: 0.6rem 1rem;
-        background: #5650b0;
-        color: #fff;
-        font: inherit;
-        cursor: pointer;
+
+      .profile-hero[hidden] {
+        display: none;
       }
-      details {
-        margin-top: 1rem;
-        border-top: 1px solid #e8e4fa;
-        padding-top: 0.75rem;
+
+      .aurora-banner {
+        position: relative;
+        height: 6.75rem;
+        width: 100%;
+        overflow: hidden;
+        background: linear-gradient(90deg, #2b2675 0%, #4d45a8 55%, #857ae5 100%);
       }
-      summary {
-        cursor: pointer;
-        font-weight: bold;
-      }
-      ul {
-        padding-inline-start: 1.2rem;
-      }
-      li {
-        margin-block: 0.5rem;
-        overflow-wrap: anywhere;
-      }
-      li span {
+
+      .aurora-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
         display: block;
       }
-      .muted {
-        color: #5c5376;
-        font-size: 0.85rem;
+
+      .sparkle {
+        position: absolute;
+        width: 14px;
+        height: 14px;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+        filter: drop-shadow(0 0 4px rgba(233, 213, 255, 0.95));
       }
-      .profile-identity {
-        display: flex;
+
+      .sparkle.sm {
+        width: 9px;
+        height: 9px;
+        opacity: 0.85;
+      }
+
+      .offline-pill {
+        position: absolute;
+        top: 3.35rem;
+        inset-inline-end: 0.9rem;
+        z-index: 3;
+        display: inline-flex;
         align-items: center;
-        gap: 0.75rem;
-        margin-top: 1rem;
-        overflow-wrap: anywhere;
+        gap: 0.35rem;
+        padding: 0.28rem 0.7rem;
+        border-radius: 999px;
+        border: 1px solid rgba(226, 221, 255, 0.9);
+        background: rgba(255, 255, 255, 0.95);
+        color: var(--primary-80);
+        font-size: 0.75rem;
+        font-weight: 700;
+        box-shadow: 0 4px 14px rgba(36, 31, 94, 0.14);
+        backdrop-filter: blur(4px);
       }
+
+      .offline-pill svg {
+        width: 0.9rem;
+        height: 0.9rem;
+        color: #d97706;
+        flex-shrink: 0;
+      }
+
+      .avatar-ring {
+        position: absolute;
+        top: 1.2rem;
+        inset-inline-start: 1rem;
+        z-index: 3;
+        width: 5.5rem;
+        height: 5.5rem;
+        border-radius: 50%;
+        background: #fff;
+        padding: 0.25rem;
+        box-shadow: 0 5px 14px rgba(36, 31, 94, 0.2);
+      }
+
       .profile-avatar {
         display: grid;
-        flex: 0 0 2.75rem;
-        height: 2.75rem;
+        width: 100%;
+        height: 100%;
         place-items: center;
         border-radius: 50%;
-        background: #ede9ff;
-        color: #423b8e;
-        font-weight: bold;
+        background: linear-gradient(135deg, #f3f1ff 0%, #e6e1ff 55%, #d6ceff 100%);
+        color: var(--primary-70);
+        font-size: 1.9rem;
+        font-weight: 800;
+        user-select: none;
+        overflow: hidden;
       }
-      .friend-code {
+
+      .profile-avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .profile-body {
+        position: relative;
+        z-index: 2;
+        padding: 1rem 1rem 1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+      }
+
+      .profile-title-row {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         gap: 0.5rem;
-        overflow-wrap: anywhere;
       }
-      .friend-code[hidden] {
+
+      .profile-name {
+        margin: 0;
+        font-size: 1.2rem;
+        font-weight: 800;
+        color: var(--primary-80);
+        overflow-wrap: anywhere;
+        line-height: 1.4;
+      }
+
+      .role-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        padding: 0.15rem 0.55rem;
+        border-radius: 0.5rem;
+        background: var(--primary-10);
+        color: var(--primary-70);
+        font-size: 0.75rem;
+        font-weight: 700;
+      }
+
+      .role-badge svg {
+        width: 0.85rem;
+        height: 0.85rem;
+      }
+
+      .profile-meta {
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+        font-size: 0.78rem;
+        color: var(--neutral-70);
+      }
+
+      .profile-meta svg {
+        width: 0.9rem;
+        height: 0.9rem;
+        color: var(--primary-60);
+        flex-shrink: 0;
+      }
+
+      /* Friend Code Box */
+      .friend-code-box {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: 0.65rem 0.75rem 0.65rem 0.6rem;
+        border-radius: 1rem;
+        border: 1px solid var(--primary-20);
+        background: rgba(243, 241, 255, 0.55);
+      }
+
+      .friend-code-box[hidden] {
         display: none;
       }
-      .copy-status {
-        margin: 0.35rem 0 0;
+
+      .friend-code-info {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        min-width: 0;
       }
+
+      .invite-icon {
+        width: 2.55rem;
+        height: 2.55rem;
+        flex-shrink: 0;
+        filter: drop-shadow(0 4px 8px rgba(20, 184, 166, 0.22));
+      }
+
+      .friend-code-text {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        line-height: 1.35;
+      }
+
+      .friend-code-label {
+        font-size: 0.74rem;
+        color: var(--neutral-70);
+      }
+
+      .friend-code-value {
+        font-size: 0.95rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        color: var(--primary-80);
+        font-variant-numeric: tabular-nums;
+        overflow-wrap: anywhere;
+      }
+
+      .icon-btn {
+        display: inline-grid;
+        place-items: center;
+        width: 2.25rem;
+        height: 2.25rem;
+        padding: 0;
+        border-radius: 0.75rem;
+        border: 1px solid var(--primary-20);
+        background: #fff;
+        color: var(--primary-70);
+        cursor: pointer;
+        flex-shrink: 0;
+        transition:
+          background-color 150ms ease,
+          border-color 150ms ease,
+          transform 120ms ease;
+      }
+
+      .icon-btn:hover {
+        background: var(--primary-10);
+      }
+
+      .icon-btn:active {
+        transform: scale(0.95);
+      }
+
+      .icon-btn.copied {
+        border-color: var(--success-20);
+        background: var(--success-10);
+        color: var(--success-70);
+      }
+
+      .icon-btn svg {
+        width: 1.05rem;
+        height: 1.05rem;
+      }
+
+      .copy-status {
+        margin: -0.35rem 0 0;
+        font-size: 0.78rem;
+        color: var(--primary-70);
+        font-weight: 600;
+      }
+
+      .copy-status:empty {
+        display: none;
+      }
+
+      /* ─── Connection Status Card ─── */
+      .status-card {
+        padding: 1rem 1.1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.65rem;
+      }
+
+      .status-head {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+      }
+
+      .status-icon {
+        width: 2.4rem;
+        height: 2.4rem;
+        border-radius: 0.85rem;
+        display: grid;
+        place-items: center;
+        background: var(--amber-50);
+        border: 1px solid var(--amber-200);
+        color: var(--amber-700);
+        flex-shrink: 0;
+      }
+
+      .status-icon svg {
+        width: 1.2rem;
+        height: 1.2rem;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 1.05rem;
+        font-weight: 800;
+        line-height: 1.4;
+      }
+
+      .status-desc {
+        margin: 0;
+        font-size: 0.82rem;
+        color: var(--neutral-70);
+        line-height: 1.65;
+      }
+
+      .primary-btn {
+        width: 100%;
+        border: 0;
+        border-radius: 0.85rem;
+        padding: 0.68rem 1rem;
+        background: linear-gradient(135deg, #5c54bd 0%, #4b43a3 100%);
+        color: #fff;
+        font: inherit;
+        font-size: 0.9rem;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: 0 4px 12px rgba(86, 80, 176, 0.25);
+        transition:
+          opacity 150ms ease,
+          transform 120ms ease;
+      }
+
+      .primary-btn:hover {
+        opacity: 0.94;
+      }
+
+      .primary-btn:active {
+        transform: scale(0.985);
+      }
+
+      /* ─── Saved Checklists ─── */
+      .checklists-card {
+        padding: 1rem 1.05rem;
+      }
+
+      .checklists-card[hidden] {
+        display: none;
+      }
+
+      .section-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        margin: 0;
+        font-size: 0.96rem;
+        font-weight: 800;
+        color: var(--primary-80);
+      }
+
+      .section-heading-left {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+
+      .section-badge {
+        display: inline-grid;
+        place-items: center;
+        width: 2rem;
+        height: 2rem;
+        border-radius: 0.65rem;
+        background: var(--primary-10);
+        color: var(--primary-70);
+        flex-shrink: 0;
+      }
+
+      .section-badge svg {
+        width: 1.05rem;
+        height: 1.05rem;
+      }
+
+      .muted {
+        margin: 0.25rem 0 0;
+        color: var(--neutral-60);
+        font-size: 0.78rem;
+      }
+
+      .group-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        margin-top: 0.85rem;
+      }
+
+      .group-card {
+        border: 1px solid var(--primary-20);
+        border-radius: 1rem;
+        background: #faf9ff;
+        padding: 0.75rem;
+      }
+
+      .group-card > summary {
+        list-style: none;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        font-weight: 800;
+        font-size: 0.9rem;
+        color: var(--primary-80);
+      }
+
+      .group-card > summary::-webkit-details-marker {
+        display: none;
+      }
+
+      .group-meta {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+      }
+
+      .count-pill {
+        padding: 0.1rem 0.5rem;
+        border-radius: 999px;
+        background: #fff;
+        border: 1px solid var(--primary-20);
+        color: var(--primary-70);
+        font-size: 0.7rem;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+
+      .count-pill.mine {
+        background: var(--secondary-10);
+        border-color: var(--secondary-30);
+        color: var(--secondary-70);
+      }
+
+      .chevron {
+        width: 1rem;
+        height: 1rem;
+        color: var(--neutral-60);
+        transition: transform 150ms ease;
+        flex-shrink: 0;
+      }
+
+      details[open] > summary .chevron {
+        transform: rotate(180deg);
+      }
+
+      .group-time {
+        margin: 0.35rem 0 0.6rem;
+        font-size: 0.72rem;
+        color: var(--neutral-60);
+      }
+
+      .sub-block {
+        margin-top: 0.65rem;
+        padding: 0.8rem;
+        border-radius: 1.15rem;
+        border: 1px solid var(--primary-20);
+        background: #fff;
+      }
+
+      .sub-block.claimed-card {
+        border-color: rgba(94, 234, 212, 0.75);
+        background: rgba(240, 253, 250, 0.45);
+      }
+
+      .sub-head {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        flex-wrap: wrap;
+        font-size: 0.88rem;
+        font-weight: 800;
+        color: var(--primary-80);
+      }
+
+      .sub-dot {
+        width: 0.55rem;
+        height: 0.55rem;
+        border-radius: 50%;
+        background: var(--primary-60);
+        flex-shrink: 0;
+      }
+
+      .sub-dot.teal {
+        background: #14b8a6;
+      }
+
+      .sub-subtitle {
+        margin: 0.35rem 0 0;
+        font-size: 0.74rem;
+        color: var(--neutral-60);
+      }
+
+      .sub-details > summary {
+        list-style: none;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.5rem 0.75rem;
+        border-radius: 0.85rem;
+        background: #fff;
+        border: 1px solid var(--neutral-20);
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: var(--neutral-70);
+      }
+
+      .sub-details > summary::-webkit-details-marker {
+        display: none;
+      }
+
+      .items {
+        list-style: none;
+        margin: 0.65rem 0 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+
+      .item-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.6rem;
+        padding: 0.5rem 0.6rem;
+        border-radius: 999px;
+        border: 1px solid var(--neutral-20);
+        background: #fff;
+        overflow-wrap: anywhere;
+        box-shadow: 0 1px 4px rgba(58, 53, 135, 0.03);
+      }
+
+      .item-row.mine {
+        border-color: rgba(45, 212, 191, 0.75);
+        background: #fff;
+      }
+
+      .item-row.personal {
+        border-color: var(--primary-20);
+        background: #fff;
+      }
+
+      .item-left {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        min-width: 0;
+      }
+
+      .item-circle {
+        width: 1.65rem;
+        height: 1.65rem;
+        border-radius: 50%;
+        border: 1px solid #c7c1f2;
+        background: rgba(243, 241, 255, 0.55);
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+        color: #0d9488;
+      }
+
+      .item-circle.checked {
+        border-color: #2dd4bf;
+        background: #f0fdfa;
+      }
+
+      .item-circle.neutral {
+        border-color: #d4d4df;
+        background: #f5f5f8;
+        color: var(--primary-60);
+      }
+
+      .item-circle svg {
+        width: 0.95rem;
+        height: 0.95rem;
+      }
+
+      .item-title {
+        font-size: 0.84rem;
+        font-weight: 700;
+        color: var(--primary-80);
+        min-width: 0;
+      }
+
+      .item-row.done .item-title {
+        color: var(--primary-80);
+      }
+
+      .you-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.12rem 0.6rem 0.12rem 0.15rem;
+        border-radius: 999px;
+        border: 1px solid rgba(45, 212, 191, 0.85);
+        background: #f0fdfa;
+        color: #0f766e;
+        font-size: 0.72rem;
+        font-weight: 800;
+        flex-shrink: 0;
+      }
+
+      .you-avatar {
+        width: 1.45rem;
+        height: 1.45rem;
+        border-radius: 50%;
+        object-fit: cover;
+        display: grid;
+        place-items: center;
+        background: #99f6e4;
+        color: #115e59;
+        font-size: 0.68rem;
+        font-weight: 800;
+      }
+
+      .state-chip {
+        flex-shrink: 0;
+        padding: 0.12rem 0.55rem;
+        border-radius: 999px;
+        font-size: 0.68rem;
+        font-weight: 700;
+        border: 1px solid var(--neutral-20);
+        background: var(--neutral-10);
+        color: var(--neutral-70);
+      }
+
+      .state-chip.claimed {
+        border-color: var(--primary-20);
+        background: var(--primary-10);
+        color: var(--primary-70);
+      }
+
+      .state-chip.done {
+        border-color: var(--success-20);
+        background: var(--success-10);
+        color: var(--success-70);
+      }
+
+      .empty-box {
+        margin-top: 0.7rem;
+        padding: 0.85rem;
+        border-radius: 0.9rem;
+        border: 1px dashed var(--primary-20);
+        background: #faf9ff;
+        text-align: center;
+        font-size: 0.8rem;
+        color: var(--neutral-70);
+      }
+
+      /* ─── Guide Accordion ─── */
+      .guide-card {
+        padding: 0.85rem 1.05rem;
+      }
+
+      .guide-card summary {
+        list-style: none;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 0.88rem;
+        font-weight: 700;
+        color: var(--primary-80);
+      }
+
+      .guide-card summary::-webkit-details-marker {
+        display: none;
+      }
+
+      .guide-list {
+        margin: 0.65rem 0 0;
+        padding-inline-start: 1.15rem;
+        font-size: 0.82rem;
+        color: var(--neutral-70);
+      }
+
+      .guide-list li {
+        margin-block: 0.45rem;
+        overflow-wrap: anywhere;
+      }
+
+      .guide-list li strong {
+        color: var(--primary-80);
+      }
+
+      .guide-list li span {
+        display: block;
+      }
+
       button:focus-visible,
       summary:focus-visible {
-        outline: 2px solid #5650b0;
-        outline-offset: 3px;
+        outline: 2px solid var(--primary-60);
+        outline-offset: 2px;
+      }
+
+      @media (min-width: 520px) {
+        main {
+          width: min(100%, 34rem);
+        }
+        .aurora-banner {
+          height: 7.5rem;
+        }
+        .avatar-ring {
+          top: 1.6rem;
+          width: 6rem;
+          height: 6rem;
+        }
+        .offline-pill {
+          top: 3.9rem;
+        }
+        .profile-body {
+          padding: 0.95rem 1.2rem 1.15rem;
+        }
       }
     </style>
   </head>
   <body>
     <main>
-      <h1>اتصال به دوراتو برقرار نشد</h1>
-      <p>
-        کمی بعد دوباره تلاش کنید. اگر آفلاین هستید، ابتدا اتصال اینترنت را بررسی
-        کنید.
-      </p>
-      <button type="button" id="retry">تلاش دوباره</button>
-      <details id="offline-profile" hidden>
-        <summary>پروفایل من</summary>
-        <div class="profile-identity">
+      <!-- Aurora Offline Profile Card -->
+      <section
+        id="offline-profile"
+        class="card profile-hero"
+        aria-label="پروفایل من"
+        hidden
+      >
+        <div class="aurora-banner" aria-hidden="true">
+          <svg
+            class="aurora-svg"
+            viewBox="0 0 600 180"
+            preserveAspectRatio="none"
+          >
+            <defs>
+              <linearGradient id="sky" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#2b2675" />
+                <stop offset="55%" stop-color="#4d45a8" />
+                <stop offset="100%" stop-color="#857ae5" />
+              </linearGradient>
+              <linearGradient id="ribbon" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#b9b4ff" stop-opacity="0.55" />
+                <stop offset="100%" stop-color="#5650b0" stop-opacity="0.1" />
+              </linearGradient>
+              <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0" />
+                <stop offset="68%" stop-color="#ffffff" stop-opacity="0" />
+                <stop offset="100%" stop-color="#ffffff" stop-opacity="1" />
+              </linearGradient>
+            </defs>
+            <rect width="600" height="180" fill="url(#sky)" />
+            <path
+              d="M0 16 C 90 50, 140 96, 260 112 C 360 126, 460 130, 600 142 L600 180 L0 180 Z"
+              fill="url(#ribbon)"
+            />
+            <path
+              d="M600 38 C 500 72, 420 100, 300 116 C 180 132, 90 122, 0 92 L0 180 L600 180 Z"
+              fill="url(#ribbon)"
+              opacity="0.7"
+            />
+            <rect width="600" height="180" fill="url(#fade)" />
+          </svg>
+          <svg class="sparkle" style="left: 16%; top: 28%" viewBox="0 0 24 24">
+            <path
+              fill="#fff"
+              d="M12 0 L13.4 10.6 L24 12 L13.4 13.4 L12 24 L10.6 13.4 L0 12 L10.6 10.6 Z"
+            />
+          </svg>
+          <svg class="sparkle sm" style="left: 27%; top: 52%" viewBox="0 0 24 24">
+            <path
+              fill="#fff"
+              d="M12 0 L13.4 10.6 L24 12 L13.4 13.4 L12 24 L10.6 13.4 L0 12 L10.6 10.6 Z"
+            />
+          </svg>
+          <svg class="sparkle" style="left: 72%; top: 24%" viewBox="0 0 24 24">
+            <path
+              fill="#fff"
+              d="M12 0 L13.4 10.6 L24 12 L13.4 13.4 L12 24 L10.6 13.4 L0 12 L10.6 10.6 Z"
+            />
+          </svg>
+          <svg class="sparkle sm" style="left: 88%; top: 38%" viewBox="0 0 24 24">
+            <path
+              fill="#fff"
+              d="M12 0 L13.4 10.6 L24 12 L13.4 13.4 L12 24 L10.6 13.4 L0 12 L10.6 10.6 Z"
+            />
+          </svg>
+        </div>
+
+        <div class="offline-pill" role="status">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 20h.01" />
+            <path d="M8.5 16.429a5 5 0 0 1 7 0" />
+            <path d="M5 12.859a10 10 0 0 1 5.17-2.69" />
+            <path d="M19 12.859a10 10 0 0 0-2.007-1.523" />
+            <path d="M2 8.82a15 15 0 0 1 4.177-2.643" />
+            <path d="M22 8.82a15 15 0 0 0-11.288-3.764" />
+            <path d="m2 2 20 20" />
+          </svg>
+          <span>حالت آفلاین</span>
+        </div>
+
+        <div class="avatar-ring">
           <span
             id="profile-avatar"
             class="profile-avatar"
             aria-hidden="true"
           ></span>
-          <strong id="profile-name" dir="auto"></strong>
         </div>
-        <p class="muted">برای تغییر اطلاعات به اینترنت وصل شوید.</p>
-        <div id="profile-friend-code" class="friend-code" hidden>
-          <span>کد دوستی</span>
-          <bdi id="profile-code"></bdi>
-          <button type="button" id="profile-copy">کپی کد</button>
+
+        <div class="profile-body">
+          <div>
+            <div class="profile-title-row">
+              <h2 id="profile-name" class="profile-name" dir="auto"></h2>
+              <span id="profile-role" class="role-badge">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
+                </svg>
+                <span id="profile-role-text">کاربر</span>
+              </span>
+            </div>
+            <p class="profile-meta">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path
+                  d="M12 2 14.9 4.2l3.6-.3 1.3 3.4 3 1.9-.7 3.5.7 3.5-3 1.9-1.3 3.4-3.6-.3L12 22l-2.9-2.2-3.6.3-1.3-3.4-3-1.9.7-3.5-.7-3.5 3-1.9 1.3-3.4 3.6.3L12 2zm-1.1 13.7 5.2-5.2-1.4-1.4-3.8 3.8-1.8-1.8-1.4 1.4 3.2 3.2z"
+                />
+              </svg>
+              <span>فقط‌خواندنی • برای تغییر اطلاعات به اینترنت وصل شوید</span>
+            </p>
+          </div>
+
+          <div id="profile-friend-code" class="friend-code-box" hidden>
+            <div class="friend-code-info">
+              <svg
+                class="invite-icon"
+                viewBox="0 0 48 48"
+                aria-hidden="true"
+              >
+                <rect
+                  x="6"
+                  y="14"
+                  width="36"
+                  height="26"
+                  rx="6"
+                  fill="#14b8a6"
+                />
+                <rect
+                  x="13"
+                  y="7"
+                  width="22"
+                  height="20"
+                  rx="3"
+                  fill="#f0fdfa"
+                  stroke="#99f6e4"
+                  stroke-width="1.5"
+                />
+                <circle cx="24" cy="14" r="3.2" fill="#0d9488" />
+                <path
+                  d="M18 22.5c0-2.6 2.7-4.5 6-4.5s6 1.9 6 4.5"
+                  fill="#5eead4"
+                />
+                <path
+                  d="M6 19.5 24 31l18-11.5V34a6 6 0 0 1-6 6H12a6 6 0 0 1-6-6V19.5Z"
+                  fill="#0d9488"
+                />
+                <path
+                  d="M6 34 18 26m24 8-12-8"
+                  stroke="#2dd4bf"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                />
+              </svg>
+              <div class="friend-code-text">
+                <span class="friend-code-label">کد دوستی شما</span>
+                <bdi id="profile-code" class="friend-code-value" dir="ltr"></bdi>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:0.35rem;flex-shrink:0">
+              <button
+                type="button"
+                id="profile-copy"
+                class="icon-btn"
+                aria-label="کپی کد دوستی"
+              >
+                <svg
+                  id="profile-copy-icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                  <path
+                    d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"
+                  />
+                </svg>
+              </button>
+              <button
+                type="button"
+                id="profile-share"
+                class="icon-btn"
+                aria-label="اشتراک‌گذاری کد دوستی"
+                hidden
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="18" cy="5" r="3" />
+                  <circle cx="6" cy="12" r="3" />
+                  <circle cx="18" cy="19" r="3" />
+                  <line x1="8.59" x2="15.42" y1="13.51" y2="17.49" />
+                  <line x1="15.41" x2="8.59" y1="6.51" y2="10.49" />
+                </svg>
+              </button>
+            </div>
+          </div>
+          <p id="profile-copy-status" class="copy-status" role="status"></p>
         </div>
-        <p id="profile-copy-status" class="muted copy-status" role="status"></p>
-      </details>
+      </section>
+
+      <!-- Saved Checklists Card -->
       <section
         id="saved-checklists"
+        class="card checklists-card"
         hidden
         aria-label="چک‌لیست‌های ذخیره‌شده"
       ></section>
-      <details>
-        <summary>راهنمای امکانات دوراتو</summary>
-        <ul>
+
+      <!-- Connection Retry Card -->
+      <section class="card status-card">
+        <div class="status-head">
+          <div class="status-icon" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M12 20h.01" />
+              <path d="M8.5 16.429a5 5 0 0 1 7 0" />
+              <path d="M5 12.859a10 10 0 0 1 5.17-2.69" />
+              <path d="M19 12.859a10 10 0 0 0-2.007-1.523" />
+              <path d="M2 8.82a15 15 0 0 1 4.177-2.643" />
+              <path d="M22 8.82a15 15 0 0 0-11.288-3.764" />
+              <path d="m2 2 20 20" />
+            </svg>
+          </div>
+          <div>
+            <h1>اتصال به دوراتو برقرار نشد</h1>
+            <p class="status-desc">
+              اگر آفلاین هستید، اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.
+            </p>
+          </div>
+        </div>
+        <button type="button" id="retry" class="primary-btn">تلاش دوباره</button>
+      </section>
+
+      <!-- Guide Card -->
+      <details class="card guide-card">
+        <summary>
+          <span>راهنمای امکانات دوراتو</span>
+          <svg
+            class="chevron"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </summary>
+        <ul class="guide-list">
           <!-- OFFLINE_GUIDE -->
         </ul>
       </details>

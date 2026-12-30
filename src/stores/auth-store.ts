@@ -1,6 +1,9 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import { clearAppBadge } from '@/lib/app-badge';
+import { clearOfflineAvatar } from '@/lib/offline-avatar';
 import { clearOfflineChecklists } from '@/lib/offline-checklists';
+import { clearSharedMediaFiles } from '@/lib/shared-media';
 import offlineSettings from '@/lib/offline-settings.json';
 import type { AuthTokens, SessionUser, SystemRole } from '@/lib/auth-types';
 
@@ -25,7 +28,11 @@ export const useAuthStore = create<AuthState>()(
       status: 'unauthenticated',
       systemRole: null,
       setUser: (user) => {
-        if (get().user?.id !== user.id) clearOfflineChecklists();
+        if (get().user?.id !== user.id) {
+          clearOfflineChecklists();
+          clearOfflineAvatar();
+          void clearSharedMediaFiles();
+        }
         set({
           user,
           status: 'authenticated',
@@ -33,7 +40,11 @@ export const useAuthStore = create<AuthState>()(
         });
       },
       setSession: (user, tokens) => {
-        if (get().user?.id !== user.id) clearOfflineChecklists();
+        if (get().user?.id !== user.id) {
+          clearOfflineChecklists();
+          clearOfflineAvatar();
+          void clearSharedMediaFiles();
+        }
         set({
           user,
           tokens,
@@ -50,6 +61,9 @@ export const useAuthStore = create<AuthState>()(
           systemRole: null,
         });
         clearOfflineChecklists();
+        clearOfflineAvatar();
+        clearAppBadge();
+        void clearSharedMediaFiles();
       },
     }),
     {

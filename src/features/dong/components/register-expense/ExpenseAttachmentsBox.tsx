@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  Camera,
   Check,
   ExternalLink,
   Paperclip,
@@ -48,6 +49,21 @@ export const ExpenseAttachmentsBox: React.FC<ExpenseAttachmentsBoxProps> = ({
             type="file"
             multiple
             accept={RECEIPT_FILE_ACCEPT}
+            className="hidden"
+            onChange={(e) => {
+              onAddFiles(e.target.files);
+              e.target.value = '';
+            }}
+          />
+        </label>
+
+        <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-secondary-30 bg-white px-3 py-2.5 text-xs font-bold text-secondary-80 transition-colors hover:bg-secondary-10/50 sm:hidden">
+          <Camera className="size-4 shrink-0" aria-hidden="true" />
+          <span>عکس گرفتن از فاکتور با دوربین</span>
+          <input
+            type="file"
+            accept={RECEIPT_FILE_ACCEPT}
+            capture="environment"
             className="hidden"
             onChange={(e) => {
               onAddFiles(e.target.files);
@@ -157,6 +173,21 @@ export const ExpenseAttachmentsBox: React.FC<ExpenseAttachmentsBoxProps> = ({
             type="file"
             multiple
             accept={RECEIPT_FILE_ACCEPT}
+            className="hidden"
+            onChange={(e) => {
+              onAddFiles(e.target.files);
+              e.target.value = '';
+            }}
+          />
+        </label>
+
+        <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-secondary-30 bg-white px-3 py-2.5 text-xs font-bold text-secondary-80 transition-colors hover:bg-secondary-10/50 sm:hidden">
+          <Camera className="size-4 shrink-0" aria-hidden="true" />
+          <span>عکس گرفتن از فاکتور با دوربین</span>
+          <input
+            type="file"
+            accept={RECEIPT_FILE_ACCEPT}
+            capture="environment"
             className="hidden"
             onChange={(e) => {
               onAddFiles(e.target.files);

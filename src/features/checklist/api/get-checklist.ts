@@ -3,6 +3,7 @@ import { apiClient } from '@/lib/api/client';
 import { ApiError } from '@/lib/api/error';
 import { fetchAllPages } from '@/lib/api/pagination';
 import { groupApiPath } from '@/lib/api/group-path';
+import { saveOfflineAvatar } from '@/lib/offline-avatar';
 import {
   forgetOfflineChecklist,
   saveOfflineChecklist,
@@ -67,6 +68,12 @@ export const checklistQueryOptions = (
       try {
         const checklist = await getChecklist(groupId, signal, admin);
         if (!admin && !signal.aborted && checklist.groupId === groupId) {
+          const viewerAvatar = checklist.memberClaims.find(
+            (member) => member.userId === viewerUserId && member.avatarUrl,
+          )?.avatarUrl;
+          if (viewerAvatar) {
+            void saveOfflineAvatar(viewerUserId, viewerAvatar);
+          }
           const group = client.getQueryData<{ title: string }>(
             ROOT_QUERY_KEYS.groupSettings(groupId),
           );
@@ -75,6 +82,10 @@ export const checklistQueryOptions = (
             title: group?.title ?? '',
             items: checklist.items.map((item) => ({
               title: item.title,
+              kind: item.type,
+              mine:
+                item.type === 'PERSONAL' ||
+                item.assignee?.userId === viewerUserId,
               state:
                 item.type === 'PERSONAL'
                   ? item.myCompleted

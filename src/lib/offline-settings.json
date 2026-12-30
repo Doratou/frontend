@@ -2,6 +2,7 @@
   "authKey": "auth-storage",
   "onboardingSeenKey": "dorato:onboarding-seen",
   "checklistKey": "dorato:offline-checklists:v1",
+  "avatarKey": "dorato:offline-avatar:v1",
   "maxAgeMs": 86400000,
   "maxGroups": 5,
   "maxItems": 100,

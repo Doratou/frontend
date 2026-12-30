@@ -53,9 +53,13 @@ export const groupsQueryOptions = (params: GetGroupsParams = {}) =>
     queryFn: ({ signal }) => getGroups(params, signal),
   });
 
-export function useGroups(params: GetGroupsParams = {}) {
+export function useGroups(
+  params: GetGroupsParams = {},
+  options: { enabled?: boolean } = {},
+) {
   return useQuery({
     ...groupsQueryOptions(params),
+    enabled: options.enabled ?? true,
     placeholderData: keepPreviousData,
   });
 }

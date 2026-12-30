@@ -50,6 +50,7 @@ export function AddPhotoDialog({
 }: AddPhotoDialogProps) {
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
 
   const {
     drafts,
@@ -93,6 +94,18 @@ export function AddPhotoDialog({
           type="file"
           accept={FILE_INPUT_ACCEPT}
           multiple
+          disabled={isPublishing}
+          className="sr-only"
+          onChange={(event) => {
+            addFilesAsDrafts(event.target.files);
+            event.target.value = '';
+          }}
+        />
+        <input
+          ref={cameraInputRef}
+          type="file"
+          accept={ACCEPTED_IMAGE_TYPES.join(',')}
+          capture="environment"
           disabled={isPublishing}
           className="sr-only"
           onChange={(event) => {
@@ -160,6 +173,7 @@ export function AddPhotoDialog({
               onDraggingChange={setIsDragging}
               onDropFiles={addFilesAsDrafts}
               onSelectClick={() => fileInputRef.current?.click()}
+              onCameraClick={() => cameraInputRef.current?.click()}
             />
           ) : allPublished ? (
             <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 px-6 py-8 text-center">

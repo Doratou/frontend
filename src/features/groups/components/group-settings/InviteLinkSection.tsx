@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Check, Copy, Link as LinkIcon, Trash2 } from 'lucide-react';
+import { Check, Copy, Link as LinkIcon, Share2, Trash2 } from 'lucide-react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { LoadingButton } from '@/components/custom/loading-button';
@@ -15,6 +15,7 @@ import { dateToApi, inIran } from '@/lib/persian-date';
 import { cn } from '@/lib/utils';
 import { copyToClipboard } from '@/utils/clipboard';
 import { formatNumber } from '@/utils/format';
+import { canNativeShare, shareContent } from '@/utils/share';
 import {
   getUtf8ByteLength,
   INVITE_PASSWORD_MAX_BYTES,
@@ -125,6 +126,23 @@ function LinkForm({
     }, 2500);
   };
 
+  const handleShareLink = async () => {
+    if (!activeLink?.inviteUrl) return;
+    const result = await shareContent(
+      {
+        title: `دعوت به اکیپ ${group.title} در دوراتو`,
+        text: `با این لینک به اکیپ «${group.title}» در دوراتو بپیوندید:`,
+        url: activeLink.inviteUrl,
+      },
+      activeLink.inviteUrl,
+    );
+    if (result === 'copied') {
+      toast.success('لینک دعوت کپی شد');
+    } else if (result === 'failed') {
+      toast.error('اشتراک‌گذاری لینک انجام نشد');
+    }
+  };
+
   const handleSave = handleSubmit(({ password, maxUses, expiryDate }) => {
     if (!activeLink) {
       saveLinkMutation.mutate(
@@ -223,6 +241,18 @@ function LinkForm({
                 </span>
               </span>
             </Button>
+            {canNativeShare() && (
+              <button
+                type="button"
+                disabled={!activeLink.inviteUrl}
+                onClick={() => void handleShareLink()}
+                aria-label="اشتراک‌گذاری لینک دعوت"
+                title="اشتراک‌گذاری"
+                className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-xl border border-secondary-30 bg-white text-secondary-80 transition-colors hover:bg-secondary-20/40 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Share2 className="size-4" />
+              </button>
+            )}
             {canEdit && (
               <button
                 type="button"

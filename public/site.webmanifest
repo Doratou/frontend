@@ -8,8 +8,12 @@
   "start_url": "/app/",
   "scope": "/",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#fffcf8",
   "theme_color": "#f5f4ff",
+  "launch_handler": {
+    "client_mode": ["navigate-existing", "auto"]
+  },
   "icons": [
     {
       "src": "/favicon.svg",
@@ -32,5 +36,75 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "shortcuts": [
+    {
+      "name": "اکیپ‌های من",
+      "short_name": "اکیپ‌ها",
+      "description": "دسترسی سریع به اکیپ‌ها، دنگ و چک‌لیست",
+      "url": "/home/groups",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "دوستان",
+      "short_name": "دوستان",
+      "description": "مدیریت دوستان و درخواست‌های دوستی",
+      "url": "/home/friends",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "کیف پول",
+      "short_name": "کیف پول",
+      "description": "مشاهده موجودی توکن و تراکنش‌ها",
+      "url": "/home/wallet",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "پروفایل و کد دوستی",
+      "short_name": "پروفایل",
+      "description": "مشاهده کد دوستی (حتی در حالت آفلاین)",
+      "url": "/home/profile",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+  "share_target": {
+    "action": "/share",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url",
+      "files": [
+        {
+          "name": "media",
+          "accept": ["image/jpeg", "image/png", "image/webp", "image/*"]
+        }
+      ]
+    }
+  }
 }

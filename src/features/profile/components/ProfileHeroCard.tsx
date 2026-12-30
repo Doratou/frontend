@@ -6,6 +6,7 @@ import {
   Check,
   Copy,
   RefreshCw,
+  Share2,
   Shield,
   User,
   X,
@@ -31,6 +32,7 @@ import { inIran, iranTimeZone } from '@/lib/persian-date';
 import { cn } from '@/lib/utils';
 import { copyToClipboard } from '@/utils/clipboard';
 import { formatNumber, toPersianDigits } from '@/utils/format';
+import { canNativeShare, shareContent } from '@/utils/share';
 import { PROFILE_AVATAR_MAX_BYTES, PROFILE_ROLE_LABELS } from '../schemas';
 import type { ProfileRole } from '../types';
 import { ProfileAuroraBanner } from './ProfileAuroraBanner';
@@ -180,6 +182,23 @@ export function ProfileHeroCard({
       window.clearTimeout(copyTimerRef.current);
     }
     copyTimerRef.current = window.setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleShareCode = async () => {
+    if (!friendCode) return;
+    const text = `کد دوستی من در دوراتو: ${friendCode}`;
+    const result = await shareContent(
+      {
+        title: 'کد دوستی دوراتو',
+        text,
+      },
+      friendCode,
+    );
+    if (result === 'copied') {
+      toast.success('کد دوستی کپی شد.');
+    } else if (result === 'failed') {
+      toast.error('اشتراک‌گذاری کد دوستی انجام نشد.');
+    }
   };
 
   const handleRefreshCode = () => {
@@ -369,6 +388,20 @@ export function ProfileHeroCard({
                 <Copy aria-hidden="true" className="size-4" />
               )}
             </Button>
+
+            {canNativeShare() && (
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-md"
+                disabled={!friendCode}
+                onClick={() => void handleShareCode()}
+                aria-label="اشتراک‌گذاری کد دوستی"
+                className="size-9 cursor-pointer touch-manipulation rounded-xl border-primary-20 bg-white text-primary-70 transition-all hover:bg-primary-10 active:scale-95"
+              >
+                <Share2 aria-hidden="true" className="size-4" />
+              </Button>
+            )}
 
             {isDesktop ? (
               <Popover.Root
