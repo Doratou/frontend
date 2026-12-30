@@ -1,14 +1,10 @@
-/* global self, caches, RELEASE, OFFLINE_HTML, ONBOARDING_IMAGES */
+/* global self, caches, RELEASE, OFFLINE_HTML, ONBOARDING_IMAGES, SHARE_INBOX */
 
 const ONBOARDING_CACHE_PREFIX = 'dorato-onboarding-';
 const ONBOARDING_CACHE = ONBOARDING_CACHE_PREFIX + RELEASE;
-const SHARE_INBOX_CACHE = 'dorato-share-inbox-v2';
-const SHARE_OLD_CACHE = 'dorato-share-inbox-v1';
 const SHARE_MAX_FILES = 10;
 const SHARE_MAX_FILE_BYTES = 10 * 1024 * 1024;
 const SHARE_MAX_INBOX_BYTES = 100 * 1024 * 1024;
-const SHARE_MAX_AGE_MS = 30 * 60 * 1000;
-let shareQueue = Promise.resolve();
 const SHARE_ALLOWED_TYPES = new Set([
   'image/jpeg',
   'image/jpg',
@@ -48,23 +44,7 @@ async function removeOldOnboardingCaches() {
   );
 }
 
-async function pruneExpiredSharedFiles() {
-  const cache = await caches.open(SHARE_INBOX_CACHE).catch(() => null);
-  if (!cache) return;
-  const requests = await cache.keys().catch(() => []);
-  const now = Date.now();
-  await Promise.all(
-    requests.map(async (request) => {
-      const response = await cache.match(request).catch(() => null);
-      const sharedAt = Number(response?.headers.get('X-Shared-At') ?? '0');
-      if (!Number.isFinite(sharedAt) || now - sharedAt > SHARE_MAX_AGE_MS) {
-        await cache.delete(request).catch(() => {});
-      }
-    }),
-  );
-}
-
-async function handleShareTarget(request) {
+async function handleShareTarget(request, receivedAt) {
   try {
     const formData = await request.formData();
     const rawEntries = formData.getAll('media');
@@ -84,46 +64,58 @@ async function handleShareTarget(request) {
       .slice(0, SHARE_MAX_FILES);
 
     if (files.length === 0) return Response.redirect('/share?empty=1', 303);
-    await pruneExpiredSharedFiles();
-    const cache = await caches.open(SHARE_INBOX_CACHE);
-    const stored = await Promise.all(
-      (await cache.keys()).map((key) => cache.match(key)),
-    );
-    const totalBytes =
-      stored.reduce(
-        (sum, entry) =>
-          sum + Number(entry?.headers.get('X-Shared-Length') ?? '0'),
-        0,
-      ) + files.reduce((sum, { file }) => sum + file.size, 0);
-    if (totalBytes > SHARE_MAX_INBOX_BYTES) {
-      return Response.redirect('/share?full=1', 303);
-    }
-    const batch = crypto.randomUUID();
-    const sharedAt = String(Date.now());
-    const results = await Promise.allSettled(
-      files.map(({ file, type }, index) => {
-        const safeName = (file.name || `shared-${index + 1}.jpg`).slice(0, 120);
-        return cache.put(
-          new Request(`/__share__/${batch}/${index}`),
-          new Response(file, {
-            headers: {
-              'Content-Type': type,
-              'X-File-Name': encodeURIComponent(safeName),
-              'X-Shared-At': sharedAt,
-              'X-Shared-Length': String(file.size),
-            },
-          }),
-        );
-      }),
-    );
-
-    if (results.some((result) => result.status === 'rejected')) {
-      await Promise.allSettled(
-        files.map((_, index) => cache.delete(`/__share__/${batch}/${index}`)),
+    return await SHARE_INBOX.withLock(async () => {
+      const cache = await caches.open(SHARE_INBOX.cacheName);
+      const scope = await SHARE_INBOX.readScope(cache);
+      const storedBytes = await SHARE_INBOX.prune(cache, scope);
+      if (!scope) return Response.redirect('/share?setup=1', 303);
+      if (
+        scope.since >= receivedAt ||
+        (scope.expiresAt !== null && scope.expiresAt <= Date.now())
+      ) {
+        return Response.redirect('/share?sessionChanged=1', 303);
+      }
+      if (
+        storedBytes + files.reduce((sum, { file }) => sum + file.size, 0) >
+        SHARE_MAX_INBOX_BYTES
+      ) {
+        return Response.redirect('/share?full=1', 303);
+      }
+      const batch = crypto.randomUUID();
+      const results = await Promise.allSettled(
+        files.map(({ file, type }, index) =>
+          cache.put(
+            SHARE_INBOX.filePath(batch, index),
+            new Response(file, {
+              headers: { 'Content-Type': type },
+            }),
+          ),
+        ),
       );
-      return Response.redirect('/share?error=1', 303);
-    }
-    return Response.redirect(`/share?batch=${batch}`, 303);
+      try {
+        if (results.some((result) => result.status === 'rejected')) {
+          throw new Error('Shared file cache write failed.');
+        }
+        await SHARE_INBOX.writeBatch(cache, batch, {
+          scopeId: scope.id,
+          ownerId: scope.ownerId,
+          expiresAt: Math.min(
+            receivedAt + SHARE_INBOX.maxAgeMs,
+            scope.expiresAt ?? Infinity,
+          ),
+          files: files.map(({ file }, index) => ({
+            name: Array.from(file.name || `shared-${index + 1}.jpg`)
+              .slice(0, 120)
+              .join(''),
+            size: file.size,
+          })),
+        });
+      } catch {
+        await SHARE_INBOX.deleteBatch(cache, batch, files.length);
+        return Response.redirect('/share?error=1', 303);
+      }
+      return Response.redirect(`/share?batch=${batch}`, 303);
+    });
   } catch {
     return Response.redirect('/share?error=1', 303);
   }
@@ -165,8 +157,8 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     Promise.all([
       removeOldOnboardingCaches().catch(() => {}),
-      pruneExpiredSharedFiles().catch(() => {}),
-      caches.delete(SHARE_OLD_CACHE).catch(() => {}),
+      caches.delete('dorato-share-inbox-v1').catch(() => {}),
+      caches.delete('dorato-share-inbox-v2').catch(() => {}),
     ]).then(() => self.clients.claim()),
   );
 });
@@ -196,12 +188,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   if (request.method === 'POST' && url.pathname === '/share') {
-    const response = shareQueue.then(() => handleShareTarget(request));
-    shareQueue = response.then(
-      () => undefined,
-      () => undefined,
-    );
-    event.respondWith(response);
+    event.respondWith(handleShareTarget(request, Date.now()));
     return;
   }
 

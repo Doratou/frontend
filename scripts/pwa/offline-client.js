@@ -1,4 +1,4 @@
-/* global OFFLINE_SETTINGS, document, window, location */
+/* global OFFLINE_SETTINGS, SHARE_INBOX, partitionOfflineChecklist, document, window, location */
 
 const panel = document.getElementById('saved-checklists');
 const profile = document.getElementById('offline-profile');
@@ -156,7 +156,7 @@ function buildItemList(items, variant, avatarDataUrl, initial) {
     }
     const circle = element('span', '', circleClass);
     if (showCheck) circle.append(svgIcon(CHECK_SVG));
-    left.append(circle, element('span', item.title, 'item-title'));
+    left.append(circle, element('bdi', item.title, 'item-title'));
     row.append(left);
 
     if (variant === 'mine-claimed') {
@@ -270,24 +270,18 @@ function renderChecklists(session) {
     const listWrap = element('div', '', 'group-list');
     for (let i = 0; i < groups.length; i += 1) {
       const group = groups[i];
-      const hasOwnership = group.items.some(
-        (item) => typeof item.mine === 'boolean',
-      );
-      const myClaimed = group.items.filter(
-        (item) => item.mine === true && item.kind !== 'PERSONAL',
-      );
-      const myPersonal = group.items.filter(
-        (item) => item.mine === true && item.kind === 'PERSONAL',
-      );
-      const others = hasOwnership
-        ? group.items.filter((item) => item.mine !== true)
-        : group.items;
+      const {
+        hasOwnership,
+        claimed: myClaimed,
+        personal: myPersonal,
+        others,
+      } = partitionOfflineChecklist(group.items);
 
       const card = element('details', '', 'group-card');
       card.open = i === 0;
 
       const summary = element('summary');
-      summary.append(element('span', group.title || 'چک‌لیست اکیپ'));
+      summary.append(element('bdi', group.title || 'چک‌لیست اکیپ'));
       const meta = element('span', '', 'group-meta');
       if (hasOwnership && myClaimed.length + myPersonal.length > 0) {
         meta.append(
@@ -420,6 +414,16 @@ function renderChecklists(session) {
 function renderOfflinePage() {
   window.clearTimeout(expiryTimer);
   const session = readSession();
+  try {
+    SHARE_INBOX.updateScope(
+      localStorage,
+      session?.user.id ?? null,
+      session?.tokens.refreshTokenExpiresAt ?? null,
+    );
+    void SHARE_INBOX.syncScope(localStorage).catch(() => {});
+  } catch {
+    // Sharing requires local storage.
+  }
   try {
     const avatar = JSON.parse(
       localStorage.getItem(OFFLINE_SETTINGS.avatarKey) ?? 'null',

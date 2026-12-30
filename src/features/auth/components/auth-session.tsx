@@ -7,6 +7,7 @@ import {
   subscribeOfflineSession,
 } from '@/lib/offline-session';
 import offlineSettings from '@/lib/offline-settings.json';
+import { syncShareInboxSession } from '@/lib/shared-media';
 import { clearAccountOfflineData, useAuthStore } from '@/stores/auth-store';
 
 export function AuthSession() {
@@ -49,6 +50,7 @@ export function AuthSession() {
       stop?.();
       if (disposed) return;
       stop = subscribeOfflineSession(() => {
+        syncShareInboxSession();
         const current = useAuthStore.getState();
         if (
           current.tokens &&
@@ -60,7 +62,12 @@ export function AuthSession() {
       });
     }
     const unsubscribe = useAuthStore.subscribe((state, previous) => {
-      if (state.tokens !== previous.tokens) queueMicrotask(watchExpiry);
+      if (
+        state.tokens !== previous.tokens ||
+        state.user?.id !== previous.user?.id
+      ) {
+        queueMicrotask(watchExpiry);
+      }
     });
     watchExpiry();
     return () => {

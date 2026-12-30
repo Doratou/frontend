@@ -3,7 +3,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { clearAppBadge } from '@/lib/app-badge';
 import { clearOfflineAvatar } from '@/lib/offline-avatar';
 import { clearOfflineChecklists } from '@/lib/offline-checklists';
-import { clearOwnedSharedMedia } from '@/lib/shared-media';
+import { recordShareLogin, syncShareInboxSession } from '@/lib/shared-media';
 import offlineSettings from '@/lib/offline-settings.json';
 import type { AuthTokens, SessionUser, SystemRole } from '@/lib/auth-types';
 
@@ -12,7 +12,6 @@ export type AuthSessionStatus = 'unknown' | 'authenticated' | 'unauthenticated';
 export function clearAccountOfflineData(ownerId?: string) {
   clearOfflineChecklists(ownerId);
   clearOfflineAvatar(ownerId);
-  if (ownerId) void clearOwnedSharedMedia(ownerId);
   clearAppBadge();
 }
 
@@ -45,6 +44,8 @@ export const useAuthStore = create<AuthState>()(
       },
       setSession: (user, tokens) => {
         const previousOwner = get().user?.id;
+        if (!previousOwner)
+          recordShareLogin(user.id, tokens.refreshTokenExpiresAt);
         if (previousOwner !== user.id) clearAccountOfflineData(previousOwner);
         set({
           user,
@@ -63,6 +64,7 @@ export const useAuthStore = create<AuthState>()(
           systemRole: null,
         });
         clearAccountOfflineData(ownerId);
+        syncShareInboxSession();
       },
     }),
     {

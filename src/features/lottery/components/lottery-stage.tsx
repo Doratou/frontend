@@ -30,10 +30,11 @@ export function LotteryStage({
   const spinningRef = useRef(false);
   const draw = useDrawLottery(groupId);
   const [isBusy, setIsBusy] = useState(false);
+  const [isAnimating, setIsAnimating] = useState(false);
   const [localResult, setLocalResult] = useState<LotteryResult | null>(null);
   const [isResultOpen, setIsResultOpen] = useState(false);
 
-  useWakeLock(isBusy);
+  useWakeLock(isAnimating);
 
   // Keep the local result until the cached lottery catches up with the draw.
   const result = localResult ?? lottery.result;
@@ -51,14 +52,16 @@ export function LotteryStage({
     try {
       // The server picks the winner; the wheel only animates toward it.
       const completed = await draw.mutateAsync(lottery.id);
-      if (!completed.result) {
+      if (!completed.result || !wheelRef.current) {
         updateBusy(false);
         return;
       }
       completedRef.current = completed;
-      wheelRef.current?.spin(completed.result.optionId);
+      setIsAnimating(true);
+      wheelRef.current.spin(completed.result.optionId);
     } catch {
       // The mutation hook already reported the failure with a toast.
+      setIsAnimating(false);
       updateBusy(false);
     }
   };
@@ -70,6 +73,7 @@ export function LotteryStage({
       drawnAt: completed?.result?.drawnAt ?? new Date().toISOString(),
     });
     setIsResultOpen(true);
+    setIsAnimating(false);
     updateBusy(false);
     if (completed) onFinished(completed);
     void draw.refreshLotteries(completed);

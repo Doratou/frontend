@@ -1,28 +1,16 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, ImagePlus, Trash2, Users } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { LoadingButton } from '@/components/custom/loading-button';
 import { toast } from '@/components/custom/toast';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import {
-  createGalleryAlbum,
-  getGalleryAlbums,
-} from '@/features/gallery/api/albums';
-import {
-  addGalleryMedia,
-  deleteUnboundGalleryAttachment,
-  uploadGalleryFile,
-} from '@/features/gallery/api/media';
-import { galleryKeys } from '@/features/gallery/api/query-keys';
-import {
-  ACCEPTED_IMAGE_TYPES,
-  MAX_PHOTO_FILE_SIZE_BYTES,
-} from '@/features/gallery/schemas';
+import { getValidAccessToken } from '@/features/auth/api/auth-api';
+import { useGalleryAlbumsQuery } from '@/features/gallery/api/albums';
+import { usePublishSharedPhotos } from '@/features/gallery/api/shared-photos';
 import { useGroups } from '@/features/groups/api/get-groups';
-import { savePostAuthRedirect } from '@/lib/auth-redirect';
 import { getApiErrorMessage } from '@/lib/api/error';
+import { savePostAuthRedirect } from '@/lib/auth-redirect';
 import {
   getAuthenticatedOwnerId,
   subscribeOfflineSession,
@@ -31,11 +19,10 @@ import {
   clearSharedMediaFiles,
   preserveShareOnLogin,
   readSharedMediaFiles,
+  subscribeSharedMedia,
 } from '@/lib/shared-media';
 import { useAuthStore } from '@/stores/auth-store';
 import { formatNumber } from '@/utils/format';
-
-const ALLOWED_IMAGE_MIME_SET = new Set<string>(ACCEPTED_IMAGE_TYPES);
 
 export function Component() {
   const [searchParams] = useSearchParams();
@@ -57,6 +44,8 @@ export function Component() {
       shareError={searchParams.get('error') === '1'}
       shareEmpty={searchParams.get('empty') === '1'}
       inboxFull={searchParams.get('full') === '1'}
+      setup={searchParams.get('setup') === '1'}
+      sessionChanged={searchParams.get('sessionChanged') === '1'}
     />
   );
 }
@@ -67,15 +56,18 @@ function ShareBatch({
   shareError,
   shareEmpty,
   inboxFull,
+  setup,
+  sessionChanged,
 }: {
   batch: string;
   ownerId: string | null;
   shareError: boolean;
   shareEmpty: boolean;
   inboxFull: boolean;
+  setup: boolean;
+  sessionChanged: boolean;
 }) {
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const isAuthenticated = ownerId !== null;
   const [previews, setPreviews] = useState<
     { file: File; url: string }[] | null
@@ -86,189 +78,120 @@ function ShareBatch({
   const [newAlbumTitle, setNewAlbumTitle] = useState('');
 
   useEffect(() => {
-    let active = true;
+    let generation = 0;
+    let timer: number | undefined;
     let loaded: { file: File; url: string }[] = [];
-    void readSharedMediaFiles(batch, ownerId).then((files) => {
-      if (!active) return;
-      loaded = files.map((file) => ({ file, url: URL.createObjectURL(file) }));
-      setPreviews(loaded);
-    });
-    return () => {
-      active = false;
+    function releasePreviews() {
+      window.clearTimeout(timer);
       for (const preview of loaded) URL.revokeObjectURL(preview.url);
+      loaded = [];
+    }
+    function refresh() {
+      const current = ++generation;
+      releasePreviews();
+      setPreviews(null);
+      void readSharedMediaFiles(batch, ownerId).then((pending) => {
+        if (current !== generation) return;
+        loaded = (pending?.files ?? []).map((file) => ({
+          file,
+          url: URL.createObjectURL(file),
+        }));
+        setPreviews(loaded);
+        if (pending) {
+          timer = window.setTimeout(
+            refresh,
+            Math.max(0, pending.expiresAt - Date.now()),
+          );
+        }
+      });
+    }
+    const stop = subscribeSharedMedia(refresh);
+    return () => {
+      generation++;
+      stop();
+      releasePreviews();
     };
   }, [batch, ownerId]);
 
   const groupsQuery = useGroups(
     { status: 'ACTIVE', limit: 50 },
-    { enabled: isAuthenticated },
+    { enabled: isAuthenticated && files.length > 0 },
   );
   const activeGroups = groupsQuery.data?.items ?? [];
-
   const effectiveGroupId =
-    selectedGroupId && activeGroups.some((g) => g.id === selectedGroupId)
+    selectedGroupId &&
+    activeGroups.some((group) => group.id === selectedGroupId)
       ? selectedGroupId
       : (activeGroups[0]?.id ?? '');
 
-  const albumsQuery = useQuery({
-    queryKey: galleryKeys.albumsList(effectiveGroupId, {
-      page: 1,
-      limit: 30,
-      sort: 'newest',
-    }),
-    queryFn: ({ signal }) =>
-      getGalleryAlbums(
-        { groupId: effectiveGroupId, page: 1, limit: 30, sort: 'newest' },
-        signal,
-      ),
-    enabled: Boolean(isAuthenticated && effectiveGroupId),
-  });
-  const albums = albumsQuery.data?.items ?? [];
+  const albumsQuery = useGalleryAlbumsQuery(
+    { groupId: effectiveGroupId, page: 1, limit: 30, sort: 'newest' },
+    isAuthenticated,
+  );
+  const albums = albumsQuery.isPlaceholderData
+    ? []
+    : (albumsQuery.data?.items ?? []);
+  const uploadToGalleryMutation = usePublishSharedPhotos(getValidAccessToken);
 
-  const uploadToGalleryMutation = useMutation({
-    networkMode: 'always',
-    retry: false,
-    mutationFn: async () => {
-      if (!navigator.onLine)
-        throw new Error('برای ارسال عکس‌ها به اینترنت وصل شوید.');
-      if (
-        !ownerId ||
-        getAuthenticatedOwnerId() !== ownerId ||
-        !effectiveGroupId ||
-        files.length === 0
-      ) {
-        throw new Error('لطفاً یک اکیپ انتخاب کنید.');
-      }
-
-      const validFiles = files.filter(
-        (file) =>
-          ALLOWED_IMAGE_MIME_SET.has(file.type) &&
-          file.size > 0 &&
-          file.size <= MAX_PHOTO_FILE_SIZE_BYTES,
-      );
-      if (validFiles.length === 0) {
-        throw new Error(
-          'فقط تصاویر JPG، PNG و WebP تا حداکثر ۱۰ مگابایت مجاز هستند.',
-        );
-      }
-
-      const uploadedIds: number[] = [];
-      const controller = new AbortController();
-      const stop = subscribeOfflineSession(() => {
-        if (getAuthenticatedOwnerId() !== ownerId) controller.abort();
-      });
-      const unsubscribe = useAuthStore.subscribe((state) => {
-        if (state.user?.id !== ownerId) controller.abort();
-      });
-      try {
-        const results = await Promise.allSettled(
-          validFiles.map(async (file) => {
-            const uploaded = await uploadGalleryFile(
-              {
-                file,
-                type: 'GALLERY_IMAGE',
-                groupId: effectiveGroupId,
-              },
-              controller.signal,
-            );
-            uploadedIds.push(uploaded.id);
-            return {
-              attachmentId: uploaded.id,
-              title:
-                file.name.replace(/\.[^/.]+$/, '').slice(0, 80) ||
-                'عکس اشتراک‌گذاری‌شده',
-              description: '',
-            };
-          }),
-        );
-        const uploadedItems = results.map((result) => {
-          if (result.status === 'rejected') throw result.reason as unknown;
-          return result.value;
-        });
-        controller.signal.throwIfAborted();
-        if (getAuthenticatedOwnerId() !== ownerId) {
-          throw new Error('نشست کاربر تغییر کرده است.');
-        }
-
-        if (selectedAlbumId === '__new__' || !selectedAlbumId) {
-          const title =
-            newAlbumTitle.trim() ||
-            `عکس‌های ارسالی (${new Intl.DateTimeFormat('fa-IR').format(new Date())})`;
-          const album = await createGalleryAlbum(
-            {
-              groupId: effectiveGroupId,
-              title,
-              items: uploadedItems,
-            },
-            controller.signal,
+  function handleUpload() {
+    if (!ownerId || !effectiveGroupId) return;
+    const albumId = selectedAlbumId === '__new__' ? undefined : selectedAlbumId;
+    if (albumId && !albums.some((album) => album.id === albumId)) return;
+    uploadToGalleryMutation.mutate(
+      {
+        batch,
+        ownerId,
+        groupId: effectiveGroupId,
+        albumId,
+        newAlbumTitle:
+          newAlbumTitle.trim() ||
+          `عکس‌های ارسالی (${new Intl.DateTimeFormat('fa-IR').format(new Date())})`,
+      },
+      {
+        onSuccess: (publishedAlbumId, { groupId, ownerId }) => {
+          if (getAuthenticatedOwnerId() !== ownerId) return;
+          toast.success('تصاویر با موفقیت به گالری اکیپ اضافه شدند.');
+          void navigate(`/group/${groupId}/gallery/${publishedAlbumId}`, {
+            replace: true,
+          });
+        },
+        onError: (error) => {
+          if (getAuthenticatedOwnerId() !== ownerId) return;
+          toast.error(
+            getApiErrorMessage(error, {
+              fallback:
+                error instanceof Error
+                  ? error.message
+                  : 'آپلود تصاویر انجام نشد. دوباره تلاش کنید.',
+            }),
           );
-          return album.id;
-        }
+        },
+      },
+    );
+  }
 
-        await addGalleryMedia(
-          {
-            groupId: effectiveGroupId,
-            albumId: selectedAlbumId,
-            items: uploadedItems,
-          },
-          controller.signal,
-        );
-        return selectedAlbumId;
-      } catch (error) {
-        if (getAuthenticatedOwnerId() === ownerId) {
-          await Promise.allSettled(
-            uploadedIds.map((id) => deleteUnboundGalleryAttachment(id)),
-          );
-        }
-        throw error;
-      } finally {
-        unsubscribe();
-        stop();
-      }
-    },
-    onSuccess: async (albumId) => {
-      await Promise.all([
-        clearSharedMediaFiles(batch, ownerId),
-        queryClient.invalidateQueries({
-          queryKey: galleryKeys.albums(effectiveGroupId),
-        }),
-        queryClient.invalidateQueries({
-          queryKey: galleryKeys.album(effectiveGroupId, albumId),
-        }),
-      ]);
-      if (getAuthenticatedOwnerId() !== ownerId) return;
-      toast.success('تصاویر با موفقیت به گالری اکیپ اضافه شدند.');
-      void navigate(`/group/${effectiveGroupId}/gallery/${albumId}`, {
-        replace: true,
-      });
-    },
-    onError: (error) => {
-      if (getAuthenticatedOwnerId() !== ownerId) return;
+  async function handleDiscard() {
+    try {
+      await clearSharedMediaFiles(batch, ownerId);
+      void navigate('/home/groups', { replace: true });
+    } catch (error) {
       toast.error(
-        getApiErrorMessage(error, {
-          fallback:
-            error instanceof Error
-              ? error.message
-              : 'آپلود تصاویر انجام نشد. دوباره تلاش کنید.',
-        }),
+        error instanceof Error
+          ? error.message
+          : 'پاک کردن تصاویر انجام نشد. دوباره تلاش کنید.',
       );
-    },
-  });
+    }
+  }
 
-  const handleDiscard = async () => {
-    await clearSharedMediaFiles(batch, ownerId);
-    void navigate('/home/groups', { replace: true });
-  };
-
-  const handleGoToLogin = () => {
-    preserveShareOnLogin(batch);
+  async function handleGoToLogin() {
+    await preserveShareOnLogin(batch);
     savePostAuthRedirect(`/share?batch=${encodeURIComponent(batch)}`);
     void navigate('/login');
-  };
+  }
 
   if (!previews) {
     return (
-      <div className="grid min-h-dvh place-items-center bg-[#f5f4ff] p-4">
+      <div className="grid min-h-dvh place-items-center bg-background p-4">
         <Spinner className="size-7 text-primary-60" />
       </div>
     );
@@ -277,7 +200,7 @@ function ShareBatch({
   return (
     <main
       dir="rtl"
-      className="text-primary-90 min-h-dvh bg-[#f5f4ff] px-4 py-6"
+      className="text-primary-90 min-h-dvh bg-background px-4 py-6"
     >
       <div className="mx-auto flex w-full max-w-lg flex-col gap-4">
         <header className="flex items-center justify-between gap-2">
@@ -309,13 +232,17 @@ function ShareBatch({
           <section className="flex flex-col items-center gap-3 rounded-3xl border border-primary-20 bg-white p-6 text-center shadow-xs">
             <ImagePlus className="size-10 text-primary-40" />
             <p className="text-primary-90 text-sm font-bold">
-              {inboxFull
-                ? 'فضای عکس‌های در انتظار پر است. ابتدا یک ارسال قبلی را تکمیل یا پاک کنید.'
-                : shareError
-                  ? 'دریافت تصویر از برنامهٔ دیگر ناموفق بود.'
-                  : shareEmpty
-                    ? 'تصویر معتبری (JPG، PNG یا WebP تا ۱۰ مگابایت) دریافت نشد.'
-                    : 'هنوز عکسی به اشتراک گذاشته نشده است.'}
+              {setup
+                ? 'دوراتو را یک بار باز نگه دارید تا آماده شود، سپس عکس را دوباره از گالری بفرستید.'
+                : sessionChanged
+                  ? 'حساب در زمان دریافت تغییر کرده است. عکس را دوباره بفرستید.'
+                  : inboxFull
+                    ? 'فضای عکس‌های در انتظار پر است. ابتدا یک ارسال قبلی را تکمیل یا پاک کنید.'
+                    : shareError
+                      ? 'دریافت تصویر از برنامهٔ دیگر ناموفق بود.'
+                      : shareEmpty
+                        ? 'تصویر معتبری (JPG، PNG یا WebP تا ۱۰ مگابایت) دریافت نشد.'
+                        : 'هنوز عکسی به اشتراک گذاشته نشده است.'}
             </p>
             <p className="text-caption leading-6 text-neutral-60">
               از گالری یا پیام‌رسان گوشی روی عکس دلخواه بزنید و گزینهٔ
@@ -345,7 +272,7 @@ function ShareBatch({
             <p className="text-primary-90 text-sm font-bold">
               برای ارسال تصاویر ابتدا وارد حساب دوراتو شوید.
             </p>
-            <Button type="button" onClick={handleGoToLogin}>
+            <Button type="button" onClick={() => void handleGoToLogin()}>
               ورود به حساب
             </Button>
           </section>
@@ -386,7 +313,7 @@ function ShareBatch({
                   </Button>
                 </div>
               ) : activeGroups.length === 0 ? (
-                <p className="rounded-xl bg-amber-50 px-3 py-2 text-caption text-amber-800">
+                <p className="rounded-xl bg-warning px-3 py-2 text-caption text-warning-foreground">
                   هنوز اکیپ فعالی ندارید. ابتدا یک اکیپ بسازید.
                 </p>
               ) : (
@@ -463,7 +390,7 @@ function ShareBatch({
                 disabled={!effectiveGroupId}
                 isLoading={uploadToGalleryMutation.isPending}
                 loadingText="در حال آپلود در گالری…"
-                onClick={() => uploadToGalleryMutation.mutate()}
+                onClick={handleUpload}
                 startIcon={<ImagePlus className="size-4" />}
                 className="w-full"
               >

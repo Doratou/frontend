@@ -83,6 +83,7 @@ export async function uploadAttachment(
     onUploadProgress,
   }: UploadAttachmentInput,
   signal?: AbortSignal,
+  client = apiClient,
 ): Promise<UploadedAttachment> {
   const formData = new FormData();
   formData.append('file', file);
@@ -94,24 +95,20 @@ export async function uploadAttachment(
     formData.append('group_id', String(groupId));
   }
 
-  const response = await apiClient.post<unknown>(
-    '/attachments/upload',
-    formData,
-    {
-      signal,
-      timeout: timeoutMs,
-      onUploadProgress: onUploadProgress
-        ? (event) => {
-            if (!event.total || event.total <= 0) return;
-            const percent = Math.min(
-              100,
-              Math.max(0, Math.round((event.loaded / event.total) * 100)),
-            );
-            onUploadProgress(percent);
-          }
-        : undefined,
-    },
-  );
+  const response = await client.post<unknown>('/attachments/upload', formData, {
+    signal,
+    timeout: timeoutMs,
+    onUploadProgress: onUploadProgress
+      ? (event) => {
+          if (!event.total || event.total <= 0) return;
+          const percent = Math.min(
+            100,
+            Math.max(0, Math.round((event.loaded / event.total) * 100)),
+          );
+          onUploadProgress(percent);
+        }
+      : undefined,
+  });
 
   const envelope = successEnvelopeSchema.safeParse(response.data);
   if (!envelope.success) {
@@ -133,8 +130,9 @@ export async function uploadAttachment(
 export async function deleteAttachment(
   attachmentId: number | string,
   signal?: AbortSignal,
+  client = apiClient,
 ): Promise<void> {
-  await apiClient.delete(
+  await client.delete(
     `/attachments/${encodeURIComponent(String(attachmentId))}`,
     { signal },
   );

@@ -1,5 +1,17 @@
 import { createHash } from 'node:crypto';
 import { readFile, readdir, writeFile } from 'node:fs/promises';
+import ts from 'typescript';
+
+async function inlineModule(path, exportName, variableName) {
+  const source = await readFile(new URL(path, import.meta.url), 'utf8');
+  const { outputText } = ts.transpileModule(source, {
+    compilerOptions: {
+      target: ts.ScriptTarget.ES2022,
+      module: ts.ModuleKind.CommonJS,
+    },
+  });
+  return `const ${variableName} = (() => { const exports = {};\n${outputText}\nreturn exports.${exportName}; })();`;
+}
 
 const dist = new URL('../dist/', import.meta.url);
 const [
@@ -14,6 +26,8 @@ const [
   appEntry,
   manifest,
   assets,
+  shareInboxScript,
+  checklistSectionsScript,
 ] = await Promise.all([
   readFile(new URL('./pwa/service-worker.js', import.meta.url), 'utf8'),
   readFile(new URL('./pwa/offline.html', import.meta.url), 'utf8'),
@@ -29,6 +43,12 @@ const [
   readFile(new URL('app/index.html', dist)),
   readFile(new URL('site.webmanifest', dist)),
   readdir(new URL('assets/', dist)),
+  inlineModule('../src/lib/share-inbox.ts', 'shareInbox', 'SHARE_INBOX'),
+  inlineModule(
+    '../src/lib/offline-checklist-sections.ts',
+    'partitionOfflineChecklist',
+    'partitionOfflineChecklist',
+  ),
 ]);
 
 function imageDataUrl(type, bytes) {
@@ -42,7 +62,7 @@ const offline = offlineTemplate
   .replace(
     '<!-- OFFLINE_SCRIPT -->',
     () =>
-      `<script>const OFFLINE_SETTINGS = ${JSON.stringify(JSON.parse(offlineSettings))};\n${offlineClient}</script>`,
+      `<script>const OFFLINE_SETTINGS = ${JSON.stringify(JSON.parse(offlineSettings))};\n${shareInboxScript}\n${checklistSectionsScript}\n${offlineClient}</script>`,
   );
 
 // A change to a lazy chunk must also trigger a service worker update.
@@ -65,6 +85,7 @@ await writeFile(
     `const RELEASE = ${JSON.stringify(release)};`,
     `const OFFLINE_HTML = ${JSON.stringify(offline)};`,
     `const ONBOARDING_IMAGES = new Set(${JSON.stringify(onboardingImages)});`,
+    shareInboxScript,
     worker,
   ].join('\n'),
 );

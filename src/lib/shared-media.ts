@@ -1,160 +1,280 @@
-import { getAuthenticatedOwnerId } from './offline-session';
+import {
+  getAuthenticatedOwnerId,
+  readOfflineSession,
+  subscribeOfflineSession,
+} from './offline-session';
+import {
+  shareInbox,
+  type ShareBatchRecord,
+  type ShareScope,
+} from './share-inbox';
 
-const SHARE_INBOX_CACHE = 'dorato-share-inbox-v2';
-const OWNER_PREFIX = 'dorato:share-owner:v2:';
-const GUEST_KEY = 'dorato:share-guest';
-const LOGIN_KEY = 'dorato:share-login-batch';
-const MAX_AGE_MS = 30 * 60 * 1000;
-const BATCH_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+const LOGIN_KEY = 'dorato:share-login-batch:v3';
+const GUEST_PREFIX = 'dorato:share-guest:v3:';
 
-type Claim = {
+interface ShareLogin {
+  batch: string;
+  scopeId: string;
   ownerId: string | null;
-  guestId: string | null;
-  expiresAt: number;
-};
-
-function readClaim(key: string): Claim | null {
-  const value = localStorage.getItem(key);
-  return value ? (JSON.parse(value) as Claim) : null;
+  destinationScopeId?: string;
 }
 
-function canReadClaim(claim: Claim, ownerId: string | null): boolean {
-  return (
-    claim.expiresAt > Date.now() &&
-    (claim.ownerId
-      ? claim.ownerId === ownerId
-      : claim.guestId !== null &&
-        claim.guestId === sessionStorage.getItem(GUEST_KEY))
-  );
-}
-
-export function preserveShareOnLogin(batch: string): void {
-  if (!BATCH_ID.test(batch)) return;
+export function syncShareInboxSession() {
   try {
-    sessionStorage.setItem(LOGIN_KEY, batch);
+    const session = readOfflineSession();
+    shareInbox.updateScope(
+      localStorage,
+      session?.id ?? null,
+      session?.expiresAt ?? null,
+    );
+    void shareInbox.syncScope(localStorage).catch(() => {});
   } catch {
-    // Sign-in still works without browser storage.
+    // Sharing is unavailable when local storage is unavailable.
   }
 }
 
-function claimBatch(batch: string, ownerId: string | null): boolean {
-  const key = OWNER_PREFIX + batch;
-  const existing = readClaim(key);
-  if (existing) {
-    if (!canReadClaim(existing, ownerId)) return false;
-    if (existing.ownerId || !ownerId) return true;
-    if (sessionStorage.getItem(LOGIN_KEY) !== batch) return false;
-    localStorage.setItem(
-      key,
-      JSON.stringify({ ...existing, ownerId, guestId: null }),
-    );
-    sessionStorage.removeItem(LOGIN_KEY);
-    return true;
-  }
-
-  let guestId: string | null = null;
-  if (!ownerId) {
-    guestId = sessionStorage.getItem(GUEST_KEY) ?? crypto.randomUUID();
-    sessionStorage.setItem(GUEST_KEY, guestId);
-  }
-  const claim: Claim = { ownerId, guestId, expiresAt: Date.now() + MAX_AGE_MS };
-  localStorage.setItem(key, JSON.stringify(claim));
-  return true;
+function activeScope(ownerId: string | null): ShareScope | null {
+  const scope = JSON.parse(
+    localStorage.getItem(shareInbox.scopeKey) ?? 'null',
+  ) as ShareScope | null;
+  return scope?.ownerId === ownerId &&
+    (getAuthenticatedOwnerId() ?? null) === ownerId &&
+    (scope.expiresAt === null || scope.expiresAt > Date.now())
+    ? scope
+    : null;
 }
 
-function batchRequests(cache: Cache, batch: string) {
-  return cache
-    .keys()
-    .then((requests) =>
-      requests.filter((request) =>
-        new URL(request.url).pathname.startsWith(`/__share__/${batch}/`),
+function readLogin(): ShareLogin | null {
+  return JSON.parse(
+    sessionStorage.getItem(LOGIN_KEY) ?? 'null',
+  ) as ShareLogin | null;
+}
+
+export async function preserveShareOnLogin(batch: string) {
+  if (!shareInbox.batchId.test(batch)) return;
+  try {
+    const scopeId = sessionStorage.getItem(GUEST_PREFIX + batch);
+    if (scopeId && activeScope(null)?.id === scopeId) {
+      await shareInbox.withLock(async () => {
+        const cache = await caches.open(shareInbox.cacheName);
+        const record = await shareInbox.readBatch(cache, batch);
+        if (
+          record?.ownerId !== null ||
+          record.scopeId !== scopeId ||
+          activeScope(null)?.id !== scopeId
+        )
+          return;
+        await shareInbox.writeBatch(cache, batch, {
+          ...record,
+          pendingLogin: true,
+        });
+        sessionStorage.setItem(
+          LOGIN_KEY,
+          JSON.stringify({ batch, scopeId, ownerId: null }),
+        );
+      });
+    }
+  } catch {
+    // Authentication does not depend on storage for shared photos.
+  }
+}
+
+// Only sign-in completed in the tab that chose to preserve the guest batch can claim it.
+export function recordShareLogin(ownerId: string, expiresAt: number) {
+  try {
+    const pending = readLogin();
+    if (
+      pending &&
+      !pending.ownerId &&
+      activeScope(null)?.id === pending.scopeId
+    ) {
+      const scope = shareInbox.updateScope(localStorage, ownerId, expiresAt);
+      localStorage.setItem(
+        shareInbox.scopeKey,
+        JSON.stringify({
+          ...scope,
+          handoffBatch: pending.batch,
+          handoffScopeId: pending.scopeId,
+        }),
+      );
+      sessionStorage.setItem(
+        LOGIN_KEY,
+        JSON.stringify({ ...pending, ownerId, destinationScopeId: scope.id }),
+      );
+    }
+  } catch {
+    // Authentication does not depend on storage for shared photos.
+  }
+}
+
+async function authorizeBatch(
+  cache: Cache,
+  batch: string,
+  ownerId: string | null,
+): Promise<ShareBatchRecord | null> {
+  const record = await shareInbox.readBatch(cache, batch);
+  const scope = activeScope(ownerId);
+  if (!record || !scope) return null;
+  if (record.expiresAt <= Date.now()) {
+    await shareInbox.deleteBatch(cache, batch, record.files.length);
+    return null;
+  }
+  if (record.ownerId === ownerId && record.scopeId === scope.id) {
+    if (!ownerId) sessionStorage.setItem(GUEST_PREFIX + batch, scope.id);
+    return record;
+  }
+  const login = readLogin();
+  if (
+    record.ownerId === null &&
+    ownerId &&
+    login?.batch === batch &&
+    login.ownerId === ownerId &&
+    login.destinationScopeId === scope.id &&
+    login.scopeId === record.scopeId &&
+    sessionStorage.getItem(GUEST_PREFIX + batch) === record.scopeId
+  ) {
+    const claimed = {
+      ...record,
+      ownerId,
+      scopeId: scope.id,
+      expiresAt: Math.min(
+        record.expiresAt,
+        scope.expiresAt ?? record.expiresAt,
       ),
-    );
-}
-
-async function deleteBatch(batch: string): Promise<void> {
-  const cache = await caches.open(SHARE_INBOX_CACHE);
-  const requests = await batchRequests(cache, batch);
-  await Promise.all(requests.map((request) => cache.delete(request)));
-  localStorage.removeItem(OWNER_PREFIX + batch);
+    };
+    await shareInbox.writeBatch(cache, batch, claimed);
+    sessionStorage.removeItem(LOGIN_KEY);
+    sessionStorage.removeItem(GUEST_PREFIX + batch);
+    return claimed;
+  }
+  return null;
 }
 
 export async function readSharedMediaFiles(
   batch: string,
   ownerId: string | null,
-): Promise<File[]> {
-  if (!BATCH_ID.test(batch)) return [];
+) {
+  if (!shareInbox.batchId.test(batch)) return null;
   try {
-    const cache = await caches.open(SHARE_INBOX_CACHE);
-    const requests = await batchRequests(cache, batch);
-    if (!requests.length || (getAuthenticatedOwnerId() ?? null) !== ownerId) {
-      return [];
-    }
-    const claim = () =>
-      (getAuthenticatedOwnerId() ?? null) === ownerId &&
-      claimBatch(batch, ownerId);
-    const allowed = navigator.locks
-      ? await navigator.locks.request(OWNER_PREFIX + batch, claim)
-      : claim();
-    if (!allowed) return [];
-
-    const files: File[] = [];
-    for (const request of requests) {
-      const response = await cache.match(request);
-      if (!response) continue;
-      const age = Date.now() - Number(response.headers.get('X-Shared-At'));
-      if (!Number.isFinite(age) || age < 0 || age >= MAX_AGE_MS) {
-        await cache.delete(request);
-        continue;
-      }
-      const blob = await response.blob();
-      if (!blob.size) continue;
-      const name = decodeURIComponent(
-        response.headers.get('X-File-Name') || 'shared.jpg',
+    return await shareInbox.withLock(async () => {
+      const cache = await caches.open(shareInbox.cacheName);
+      const record = await authorizeBatch(cache, batch, ownerId);
+      if (!record) return null;
+      const files = await Promise.all(
+        record.files.map(async ({ name, size }, index) => {
+          const response = await cache.match(shareInbox.filePath(batch, index));
+          if (!response) return null;
+          const blob = await response.blob();
+          return blob.size === size
+            ? new File([blob], name, { type: blob.type })
+            : null;
+        }),
       );
-      files.push(new File([blob], name, { type: blob.type }));
-    }
-    const current = readClaim(OWNER_PREFIX + batch);
-    return current &&
-      (getAuthenticatedOwnerId() ?? null) === ownerId &&
-      canReadClaim(current, ownerId)
-      ? files
-      : [];
+      if (files.some((file) => !file) || record.expiresAt <= Date.now()) {
+        await shareInbox.deleteBatch(cache, batch, record.files.length);
+        return null;
+      }
+      if (activeScope(ownerId)?.id !== record.scopeId) return null;
+      return {
+        files: files.filter((file) => file !== null),
+        expiresAt: record.expiresAt,
+      };
+    });
   } catch {
-    return [];
+    return null;
   }
+}
+
+function announceBatchChange() {
+  localStorage.setItem(shareInbox.noticeKey, crypto.randomUUID());
+}
+
+export function subscribeSharedMedia(onChange: () => void) {
+  function onStorage(event: StorageEvent) {
+    if (
+      !event.key ||
+      event.key === shareInbox.noticeKey ||
+      event.key === shareInbox.scopeKey
+    ) {
+      onChange();
+    }
+  }
+  window.addEventListener('storage', onStorage);
+  const stop = subscribeOfflineSession(onChange);
+  return () => {
+    stop();
+    window.removeEventListener('storage', onStorage);
+  };
+}
+
+async function deleteAuthorizedBatch(batch: string, ownerId: string | null) {
+  if (!shareInbox.batchId.test(batch)) return;
+  await shareInbox.withLock(async () => {
+    const cache = await caches.open(shareInbox.cacheName);
+    const record = await authorizeBatch(cache, batch, ownerId);
+    if (!record) return;
+    await shareInbox.deleteBatch(cache, batch, record.files.length);
+    announceBatchChange();
+  });
+}
+
+function uploadLock(batch: string) {
+  return `dorato:share-upload:${batch}`;
 }
 
 export async function clearSharedMediaFiles(
   batch: string,
   ownerId: string | null,
-): Promise<void> {
-  if (!BATCH_ID.test(batch)) return;
-  try {
-    const claim = readClaim(OWNER_PREFIX + batch);
-    if (claim && canReadClaim(claim, ownerId)) await deleteBatch(batch);
-  } catch {
-    // Expired files are also pruned by the service worker.
-  }
+) {
+  if (!shareInbox.batchId.test(batch) || !navigator.locks) return;
+  await navigator.locks.request(
+    uploadLock(batch),
+    { ifAvailable: true },
+    async (lock) => {
+      if (!lock)
+        throw new Error(
+          'این ارسال هنوز در حال انجام است. پس از پایان دوباره تلاش کنید.',
+        );
+      await deleteAuthorizedBatch(batch, ownerId);
+    },
+  );
 }
 
-export async function clearOwnedSharedMedia(ownerId: string): Promise<void> {
-  try {
-    const keys = Object.keys(localStorage).filter((key) =>
-      key.startsWith(OWNER_PREFIX),
-    );
-    await Promise.allSettled(
-      keys.map(async (key) => {
-        const claim = readClaim(key);
-        if (
-          claim?.ownerId === ownerId ||
-          (claim && claim.expiresAt <= Date.now())
-        ) {
-          await deleteBatch(key.slice(OWNER_PREFIX.length));
-        }
-      }),
-    );
-  } catch {
-    // Storage may be unavailable.
+export async function publishShareBatch<T>(
+  batch: string,
+  ownerId: string,
+  publish: (
+    files: File[],
+    assertPresent: () => Promise<void>,
+    isOriginalScope: () => boolean,
+  ) => Promise<T>,
+): Promise<T> {
+  function missingBatch() {
+    return new Error('عکس‌های این ارسال دیگر در دسترس نیستند.');
   }
+  async function assertPresent() {
+    const cache = await caches.open(shareInbox.cacheName);
+    const record = await shareInbox.readBatch(cache, batch);
+    if (
+      !record ||
+      record.ownerId !== ownerId ||
+      record.expiresAt <= Date.now() ||
+      activeScope(ownerId)?.id !== record.scopeId
+    ) {
+      throw missingBatch();
+    }
+  }
+  if (!shareInbox.batchId.test(batch) || !navigator.locks) throw missingBatch();
+  return navigator.locks.request(uploadLock(batch), async () => {
+    const pending = await readSharedMediaFiles(batch, ownerId);
+    const scope = activeScope(ownerId);
+    if (!pending?.files.length || !scope) throw missingBatch();
+    const result = await publish(
+      pending.files,
+      assertPresent,
+      () => activeScope(ownerId)?.id === scope.id,
+    );
+    await deleteAuthorizedBatch(batch, ownerId).catch(() => {});
+    return result;
+  });
 }

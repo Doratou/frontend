@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Check, ChevronDown, Clock, ListChecks, WifiOff } from 'lucide-react';
 import { readOfflineAvatar } from '@/lib/offline-avatar';
+import { partitionOfflineChecklist } from '@/lib/offline-checklist-sections';
 import type {
   OfflineChecklist,
   OfflineChecklistItem,
@@ -102,7 +103,7 @@ function PillRow({
           />
         )}
 
-        <span
+        <bdi
           className={cn(
             'text-sm font-bold wrap-anywhere',
             isDone && variant !== 'personal'
@@ -111,7 +112,7 @@ function PillRow({
           )}
         >
           {item.title}
-        </span>
+        </bdi>
       </div>
 
       {variant === 'mine-claimed' ? (
@@ -219,19 +220,15 @@ export function ChecklistOfflineView({
   const initial = Array.from(user?.displayName?.trim() || 'د')[0] || 'د';
 
   const items = checklist?.items ?? [];
-  const hasOwnershipInfo = items.some((item) => typeof item.mine === 'boolean');
-  const myClaimedItems = items.filter(
-    (item) => item.mine === true && item.kind !== 'PERSONAL',
-  );
-  const myPersonalItems = items.filter(
-    (item) => item.mine === true && item.kind === 'PERSONAL',
-  );
+  const {
+    hasOwnership: hasOwnershipInfo,
+    claimed: myClaimedItems,
+    personal: myPersonalItems,
+    others: otherItems,
+  } = partitionOfflineChecklist(items);
   const myPersonalDoneCount = myPersonalItems.filter(
     (item) => item.state === 'done',
   ).length;
-  const otherItems = hasOwnershipInfo
-    ? items.filter((item) => item.mine !== true)
-    : items;
 
   const myTotal = myClaimedItems.length + myPersonalItems.length;
 
@@ -240,17 +237,14 @@ export function ChecklistOfflineView({
       {/* Offline status banner */}
       <div
         role="status"
-        className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200/80 bg-amber-50/80 px-3.5 py-2.5 text-sm text-amber-900"
+        className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-warning px-3.5 py-2.5 text-sm text-warning-foreground"
       >
         <div className="flex items-center gap-2 font-medium">
-          <WifiOff
-            aria-hidden="true"
-            className="size-4 shrink-0 text-amber-600"
-          />
+          <WifiOff aria-hidden="true" className="size-4 shrink-0" />
           <span>آفلاین هستید • چک‌لیست فقط‌خواندنی است.</span>
         </div>
         {checklist && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-white/85 px-2.5 py-0.5 text-caption font-medium text-amber-800">
+          <span className="inline-flex items-center gap-1 rounded-full bg-card px-2.5 py-0.5 text-caption font-medium text-card-foreground">
             <Clock aria-hidden="true" className="size-3.5 shrink-0" />
             <span>آخرین دریافت: {dateFormat.format(checklist.savedAt)}</span>
           </span>
