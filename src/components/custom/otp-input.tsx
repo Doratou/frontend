@@ -3,6 +3,7 @@ import { OTPField } from '@base-ui/react/otp-field';
 import { DirectionProvider } from '@base-ui/react/direction-provider';
 import { FormField } from '@/components/custom/form-field';
 import { Button } from '@/components/ui/button';
+import { useWebOtp } from '@/hooks/use-web-otp';
 import { cn } from '@/lib/utils';
 import { formatNumber, toEnglishDigits } from '@/utils/format';
 
@@ -33,6 +34,8 @@ export type OtpInputProps = Pick<
   onResend?: () => void;
   resendDisabled?: boolean;
   autoFocus?: boolean;
+  webOtp?: boolean;
+  webOtpKey?: string | number;
   className?: string;
   ref?: Ref<HTMLInputElement>;
 };
@@ -51,8 +54,12 @@ export function OtpInput({
   onResend,
   resendDisabled,
   autoFocus = false,
+  webOtp = false,
+  webOtpKey,
   className,
   disabled,
+  readOnly,
+  autoComplete,
   ref,
   id,
   onBlur,
@@ -61,6 +68,28 @@ export function OtpInput({
   const generatedId = useId();
   const controlId = id ?? generatedId;
   const firstInputRef = useRef<HTMLInputElement | null>(null);
+
+  useWebOtp({
+    enabled: webOtp && !disabled && !readOnly,
+    resetKey: webOtpKey,
+    onCode: (rawCode) => {
+      const normalized = normalizeCode(rawCode).slice(0, length);
+      const input = firstInputRef.current;
+      if (!normalized || !input) return;
+      // Feed Base UI's native OTP input so controlled/uncontrolled state,
+      // eventDetails, and autoSubmit all fire identically to user input.
+      const descriptor = Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        'value',
+      );
+      if (descriptor?.set) {
+        descriptor.set.call(input, normalized);
+      } else {
+        input.value = normalized;
+      }
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    },
+  });
 
   useEffect(() => {
     if (autoFocus) {
@@ -93,6 +122,8 @@ export function OtpInput({
       <DirectionProvider direction="ltr">
         <OTPField.Root
           {...props}
+          readOnly={readOnly}
+          autoComplete={autoComplete}
           onBlur={(event) => {
             if (!event.currentTarget.contains(event.relatedTarget))
               onBlur?.(event);

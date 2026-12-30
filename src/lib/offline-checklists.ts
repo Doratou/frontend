@@ -1,35 +1,27 @@
+import { getAuthenticatedOwnerId } from './offline-session';
 import settings from './offline-settings.json';
 
 export type OfflineChecklistState = keyof typeof settings.states;
+export type OfflineChecklistKind = 'GROUP' | 'PERSONAL';
+
+export interface OfflineChecklistItem {
+  title: string;
+  state: OfflineChecklistState;
+  mine?: boolean;
+  kind?: OfflineChecklistKind;
+}
 
 export interface OfflineChecklist {
   groupId: string;
   title: string;
   savedAt: number;
   truncated: boolean;
-  items: { title: string; state: OfflineChecklistState }[];
+  items: OfflineChecklistItem[];
 }
 
 interface SavedChecklists {
   ownerId: string;
   groups: OfflineChecklist[];
-}
-
-function getOwnerId(): string | undefined {
-  const session = JSON.parse(
-    localStorage.getItem(settings.authKey) ?? 'null',
-  ) as {
-    state?: {
-      status?: string;
-      user?: { id?: string };
-      tokens?: { refreshTokenExpiresAt?: number };
-    };
-  } | null;
-  const state = session?.state;
-  return state?.status === 'authenticated' &&
-    (state.tokens?.refreshTokenExpiresAt ?? 0) > Date.now()
-    ? state?.user?.id
-    : undefined;
 }
 
 function getStored(): SavedChecklists | null {
@@ -44,7 +36,7 @@ function getStored(): SavedChecklists | null {
   if (
     !cached ||
     !Array.isArray(cached.groups) ||
-    cached.ownerId !== getOwnerId()
+    cached.ownerId !== getAuthenticatedOwnerId()
   ) {
     return null;
   }
@@ -64,8 +56,13 @@ export function saveOfflineChecklist(
   checklist: Pick<OfflineChecklist, 'groupId' | 'title' | 'items'>,
 ) {
   try {
-    if (!ownerId || ownerId !== getOwnerId()) return;
+    if (!ownerId || ownerId !== getAuthenticatedOwnerId()) return;
     const groups = getStored()?.groups ?? [];
+    const prioritizedItems = [...checklist.items].sort((a, b) => {
+      const aMine = a.mine ? 1 : 0;
+      const bMine = b.mine ? 1 : 0;
+      return bMine - aMine;
+    });
     const saved: OfflineChecklist = {
       groupId: checklist.groupId,
       title: (
@@ -74,12 +71,14 @@ export function saveOfflineChecklist(
         ''
       ).slice(0, settings.maxTextLength),
       savedAt: Date.now(),
-      truncated: checklist.items.length > settings.maxItems,
-      items: checklist.items
+      truncated: prioritizedItems.length > settings.maxItems,
+      items: prioritizedItems
         .slice(0, settings.maxItems)
-        .map(({ title, state }) => ({
+        .map(({ title, state, mine, kind }) => ({
           title: title.slice(0, settings.maxTextLength),
           state,
+          ...(typeof mine === 'boolean' ? { mine } : {}),
+          ...(kind === 'GROUP' || kind === 'PERSONAL' ? { kind } : {}),
         })),
     };
     localStorage.setItem(
@@ -116,8 +115,14 @@ export function forgetOfflineChecklist(groupId: string, ownerId?: string) {
   }
 }
 
-export function clearOfflineChecklists() {
+export function clearOfflineChecklists(ownerId?: string) {
   try {
+    if (ownerId) {
+      const saved = JSON.parse(
+        localStorage.getItem(settings.checklistKey) ?? 'null',
+      ) as SavedChecklists | null;
+      if (saved?.ownerId !== ownerId) return;
+    }
     localStorage.removeItem(settings.checklistKey);
   } catch {
     // Storage may be unavailable.

@@ -5,6 +5,10 @@ const nativeMain = new URL(
   import.meta.url,
 );
 const manifest = new URL('AndroidManifest.xml', nativeMain);
+const gradleProject = new URL(
+  '../android/build.local/build.gradle',
+  import.meta.url,
+);
 const source = await readFile(manifest, 'utf8');
 const splashResource =
   /(android:name="android\.support\.customtabs\.trusted\.SPLASH_IMAGE_DRAWABLE"\s+android:resource=")@drawable\/(?:splash|dorato_splash)"/;
@@ -33,7 +37,34 @@ await Promise.all([
   ),
 ]);
 
-await writeFile(
-  manifest,
-  source.replace(splashResource, '$1@drawable/dorato_splash"'),
+let nextManifest = source.replace(splashResource, '$1@drawable/dorato_splash"');
+
+// Enable Android 14+ Predictive Back gesture support on the TWA application.
+if (/android:enableOnBackInvokedCallback="[^"]*"/.test(nextManifest)) {
+  nextManifest = nextManifest.replace(
+    /android:enableOnBackInvokedCallback="[^"]*"/,
+    'android:enableOnBackInvokedCallback="true"',
+  );
+} else {
+  nextManifest = nextManifest.replace(
+    /<application\b/,
+    '<application android:enableOnBackInvokedCallback="true"',
+  );
+}
+if (!nextManifest.includes('android:enableOnBackInvokedCallback="true"')) {
+  throw new Error(
+    'Failed to enable Predictive Back in generated AndroidManifest.xml.',
+  );
+}
+
+await writeFile(manifest, nextManifest);
+
+// Bubblewrap 1.28.1 still generates JCenter repositories.
+const gradleSource = await readFile(gradleProject, 'utf8');
+const gradleRepositories = gradleSource.replaceAll(
+  'jcenter()',
+  'mavenCentral()',
 );
+if (gradleSource !== gradleRepositories) {
+  await writeFile(gradleProject, gradleRepositories);
+}

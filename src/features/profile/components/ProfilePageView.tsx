@@ -264,7 +264,7 @@ export function ProfilePageView({
     {
       id: 'settings' as const,
       label: 'تنظیمات',
-      description: 'مدیریت اعلان‌های حساب',
+      description: 'اعلان‌ها، حافظه و تنظیمات دستگاه',
       icon: Settings,
       badge: null,
       badgeConnected: false,

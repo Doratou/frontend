@@ -84,9 +84,10 @@ export async function getGalleryMedia(
 export async function addGalleryMedia(
   { groupId, albumId, items }: AddGalleryMediaInput,
   signal?: AbortSignal,
+  client = apiClient,
 ): Promise<GalleryAlbumMediaPage> {
   return runGalleryRequest(async () => {
-    const response = await apiClient.post<unknown>(
+    const response = await client.post<unknown>(
       galleryAlbumMediaListPath(groupId, albumId),
       { items: items.map(toPublishMediaPayloadItem) },
       { signal, timeout: PUBLISH_MEDIA_TIMEOUT_MS },
@@ -152,6 +153,7 @@ export async function uploadGalleryFile(
     onUploadProgress?: (percent: number) => void;
   },
   signal?: AbortSignal,
+  client = apiClient,
 ): Promise<UploadedAttachment> {
   return runGalleryRequest(() =>
     uploadAttachment(
@@ -164,6 +166,7 @@ export async function uploadGalleryFile(
         onUploadProgress,
       },
       signal,
+      client,
     ),
   );
 }
@@ -171,8 +174,9 @@ export async function uploadGalleryFile(
 export async function deleteUnboundGalleryAttachment(
   attachmentId: number,
   signal?: AbortSignal,
+  client = apiClient,
 ): Promise<void> {
-  await runGalleryRequest(() => deleteAttachment(attachmentId, signal));
+  await runGalleryRequest(() => deleteAttachment(attachmentId, signal, client));
 }
 
 function resolveDownloadRequestUrl(
@@ -206,11 +210,16 @@ export async function fetchGalleryAttachmentBlob(
   attachmentId: number,
   signal?: AbortSignal,
   downloadPath?: string | null,
+  maxBytes?: number,
 ): Promise<Blob> {
   const url = resolveDownloadRequestUrl(attachmentId, downloadPath);
   return runGalleryRequest(async () => {
     const response = await apiClient.get<Blob>(url, {
       responseType: 'blob',
+      // The fetch adapter enforces the remaining share budget while reading the stream.
+      ...(maxBytes === undefined
+        ? {}
+        : { adapter: 'fetch', maxContentLength: maxBytes }),
       signal,
     });
     return response.data;
@@ -234,13 +243,16 @@ export function useAlbumMediaQuery(
   const trimmedSearch = search?.trim() || undefined;
 
   return useQuery({
-    queryKey: [...(admin ? ['admin-groups', 'gallery'] : []), ...galleryKeys.albumMediaList(groupId, albumId, {
-      page,
-      limit,
-      sort,
-      search: trimmedSearch,
-      kind,
-    })],
+    queryKey: [
+      ...(admin ? ['admin-groups', 'gallery'] : []),
+      ...galleryKeys.albumMediaList(groupId, albumId, {
+        page,
+        limit,
+        sort,
+        search: trimmedSearch,
+        kind,
+      }),
+    ],
     queryFn: ({ signal }) =>
       getAlbumMedia(
         {
@@ -277,7 +289,10 @@ export function useGalleryMediaDetailQuery(
   admin = false,
 ) {
   return useQuery({
-    queryKey: [...(admin ? ['admin-groups', 'gallery'] : []), ...galleryKeys.mediaDetail(groupId, albumId, mediaId)],
+    queryKey: [
+      ...(admin ? ['admin-groups', 'gallery'] : []),
+      ...galleryKeys.mediaDetail(groupId, albumId, mediaId),
+    ],
     queryFn: ({ signal }) =>
       getGalleryMedia({ groupId, albumId, mediaId }, signal, admin),
     enabled:
@@ -319,17 +334,27 @@ export function useUpdateGalleryMedia(groupId: string, albumId: string) {
   });
 }
 
-export function useDeleteGalleryMedia(groupId: string, albumId: string, admin = false) {
+export function useDeleteGalleryMedia(
+  groupId: string,
+  albumId: string,
+  admin = false,
+) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (mediaId: string) =>
       deleteGalleryMedia({ groupId, albumId, mediaId }, undefined, admin),
     onSuccess: () => {
       void queryClient.invalidateQueries({
-        queryKey: [...(admin ? ['admin-groups', 'gallery'] : []), ...galleryKeys.albums(groupId)],
+        queryKey: [
+          ...(admin ? ['admin-groups', 'gallery'] : []),
+          ...galleryKeys.albums(groupId),
+        ],
       });
       void queryClient.invalidateQueries({
-        queryKey: [...(admin ? ['admin-groups', 'gallery'] : []), ...galleryKeys.album(groupId, albumId)],
+        queryKey: [
+          ...(admin ? ['admin-groups', 'gallery'] : []),
+          ...galleryKeys.album(groupId, albumId),
+        ],
       });
     },
   });

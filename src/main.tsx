@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { App } from '@/app/app';
 import { router } from '@/app/router';
+import { lockPhoneOrientation } from '@/lib/mobile-orientation';
 import { watchPwaInstall } from '@/lib/pwa-install';
 import { registerServiceWorker } from '@/lib/register-service-worker';
 import '@fontsource-variable/vazirmatn';
@@ -9,6 +10,7 @@ import '@/styles/globals.css';
 
 if (import.meta.env.PROD) {
   watchPwaInstall();
+  lockPhoneOrientation();
   window.addEventListener(
     'load',
     () => {

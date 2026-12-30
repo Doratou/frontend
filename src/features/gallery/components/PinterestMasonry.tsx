@@ -1,3 +1,4 @@
+import { transitionView } from '@/lib/view-transition';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Download } from 'lucide-react';
 import { GALLERY_OVERLAY_GRADIENT } from '@/features/gallery/styles';
@@ -198,7 +199,12 @@ const MasonryCard = memo(function MasonryCard({
       <button
         type="button"
         aria-label={`نمایش ${item.title}`}
-        onClick={() => onSelectMedia(index)}
+        onClick={(event) =>
+          transitionView(
+            () => onSelectMedia(index),
+            item.kind === 'IMAGE' ? event.currentTarget : undefined,
+          )
+        }
         style={{ aspectRatio: String(ratio) }}
         className="relative block w-full cursor-pointer overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-70"
       >

@@ -27,6 +27,10 @@ import {
 import { useGroupMembersCache } from '@/hooks/use-group-members-cache';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { readOfflineChecklist } from '@/lib/offline-checklists';
+import {
+  getAuthenticatedOwnerId,
+  subscribeOfflineSession,
+} from '@/lib/offline-session';
 import { useAuthStore } from '@/stores/auth-store';
 import { ChecklistAddForm } from './checklist-add-form';
 import { ChecklistMemberShares } from './checklist-member-shares';
@@ -84,6 +88,11 @@ export function ChecklistView() {
   const creatorSwitchId = useId();
   const creatorSwitchLabelId = `${creatorSwitchId}-label`;
   const viewerUserId = useAuthStore((state) => state.user?.id ?? '');
+  const offlineOwnerId = useSyncExternalStore(
+    subscribeOfflineSession,
+    getAuthenticatedOwnerId,
+    () => undefined,
+  );
   const { byUserId } = useGroupMembersCache(groupId);
   const isGroupOwner = byUserId.get(viewerUserId)?.role === 'OWNER';
   const { data, isPending, isError, error, refetch, isRefetching } =
@@ -140,7 +149,11 @@ export function ChecklistView() {
     if (!online) {
       return (
         <ChecklistOfflineView
-          checklist={admin ? undefined : readOfflineChecklist(groupId)}
+          checklist={
+            !admin && offlineOwnerId === viewerUserId
+              ? readOfflineChecklist(groupId)
+              : undefined
+          }
         />
       );
     }

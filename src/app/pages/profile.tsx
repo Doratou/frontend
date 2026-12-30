@@ -10,6 +10,7 @@ import {
   uploadAttachment,
 } from '@/lib/api/attachments';
 import { prepareProfileAvatarUpload } from '@/lib/avatar-cache';
+import { clearOfflineAvatar, saveOfflineAvatar } from '@/lib/offline-avatar';
 import { authApi } from '@/features/auth/api/auth-api';
 import { AuthError, authErrorMessage } from '@/features/auth/api/auth-error';
 import { useLogout } from '@/features/auth/hooks/use-logout';
@@ -264,6 +265,15 @@ export function Component() {
       ? String(effectiveAvatarAttachmentId)
       : null;
   const { data: avatarUrl } = useAttachmentUrl(avatarAttachmentKey);
+
+  useEffect(() => {
+    if (!userId) return;
+    if (avatarUrl) {
+      void saveOfflineAvatar(userId, avatarUrl);
+    } else if (remoteProfile && effectiveAvatarAttachmentId === null) {
+      clearOfflineAvatar();
+    }
+  }, [userId, avatarUrl, remoteProfile, effectiveAvatarAttachmentId]);
 
   const profile: ProfileData = {
     displayName:

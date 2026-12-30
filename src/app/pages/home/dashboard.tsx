@@ -1,3 +1,4 @@
+import { canTransition } from '@/lib/view-transition';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useAuthStore } from '@/stores/auth-store';
@@ -82,7 +83,6 @@ export function Component() {
   const friendRequestsQuery = useFriendRequests('incoming');
   const friendRequestActions = useFriendRequestActions();
   const notificationsQuery = useNotificationsInfiniteQuery({
-    limit: MAX_DASHBOARD_NOTIFICATIONS,
     enabled: Boolean(accessToken),
   });
   const unreadCountQuery = useUnreadNotificationsCount(
@@ -230,11 +230,13 @@ export function Component() {
       },
       mode: 'enter',
       commitNavigation: () => {
-        void navigate(`/group/${group.id}`);
+        void navigate(`/group/${group.id}`, {
+          viewTransition: canTransition(),
+        });
       },
     });
     if (!started) {
-      void navigate(`/group/${group.id}`);
+      void navigate(`/group/${group.id}`, { viewTransition: canTransition() });
     }
   };
 

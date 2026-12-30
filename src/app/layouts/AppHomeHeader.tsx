@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useLocation } from 'react-router';
 import { Bell, Home, type LucideIcon } from 'lucide-react';
+import { useAppBadge } from '@/hooks/use-app-badge';
 import { useAttachmentUrl } from '@/hooks/use-attachment-url';
 import { getAttachmentDownloadUrl } from '@/lib/api/attachments';
 import { useLogout } from '@/features/auth/hooks/use-logout';
@@ -11,7 +12,10 @@ import { NotificationsMenu } from '@/features/home-header/components/Notificatio
 import { ProfileMenu } from '@/features/home-header/components/ProfileMenu';
 import type { HomeHeaderProps } from '@/features/home-header/types';
 import { projectNotificationPreview } from '@/features/notifications/format';
-import { useNotificationsInfiniteQuery } from '@/features/notifications/hooks/use-notifications';
+import {
+  useNotificationsInfiniteQuery,
+  useUnreadNotificationsCount,
+} from '@/features/notifications/hooks/use-notifications';
 import { SIDEBAR_NAV_ITEMS } from '@/features/sidebar/components/sidebar.config';
 import { useSidebarStore } from '@/stores/sidebar-store';
 
@@ -70,6 +74,10 @@ export function AppHomeHeader({ headerProps }: AppHomeHeaderProps) {
   } = useNotificationsInfiniteQuery({
     enabled: Boolean(accessToken),
   });
+  const { data: unreadCount } = useUnreadNotificationsCount(
+    undefined,
+    Boolean(accessToken),
+  );
 
   const avatarAttachmentId =
     authUser?.avatarAttachmentId != null
@@ -77,7 +85,9 @@ export function AppHomeHeader({ headerProps }: AppHomeHeaderProps) {
       : null;
   const { data: avatarUrl } = useAttachmentUrl(avatarAttachmentId);
 
-  const hasUnread = (latestUnreadCount ?? 0) > 0;
+  const totalUnread = unreadCount?.unreadCount ?? latestUnreadCount;
+  const hasUnread = (totalUnread ?? 0) > 0;
+  useAppBadge(totalUnread);
 
   const headerNotifications = useMemo(
     () => projectNotificationPreview(notificationItems, HEADER_PREVIEW_LIMIT),

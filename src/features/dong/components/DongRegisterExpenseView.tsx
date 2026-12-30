@@ -1,3 +1,5 @@
+import { transitionView } from '@/lib/view-transition';
+import { vibrate } from '@/lib/device-feedback';
 import React, { useMemo, useRef, useState } from 'react';
 import { MotionConfig, useReducedMotion } from 'motion/react';
 import { Receipt, X } from 'lucide-react';
@@ -196,7 +198,9 @@ export const DongRegisterExpenseView: React.FC<
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submittingRef = useRef(false);
-  const [mobileStep, setMobileStep] = useState<1 | 2 | 3>(1);
+  const [mobileStep, updateMobileStep] = useState<1 | 2 | 3>(1);
+  const setMobileStep = (step: 1 | 2 | 3) =>
+    transitionView(() => updateMobileStep(step));
   const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
   const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
   const isDesktop = useMediaQuery('(min-width: 640px)', true);
@@ -446,8 +450,10 @@ export const DongRegisterExpenseView: React.FC<
           description: `${title.trim()} بین ${toPersianDigits(selectedMemberIds.length)} نفر تقسیم گردید.`,
         });
       }
+      vibrate(22);
       onSubmitSuccess();
     } catch (err) {
+      vibrate([18, 45, 18]);
       if (
         newlyUploadedIds.length > 0 &&
         !(err instanceof FinancialResultUnknownError)

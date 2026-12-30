@@ -57,3 +57,18 @@
     @apply bg-primary/20;
   }
 }
+
+::view-transition-group(dorato-photo),
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 160ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(dorato-photo),
+  ::view-transition-old(dorato-photo),
+  ::view-transition-new(dorato-photo),
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}

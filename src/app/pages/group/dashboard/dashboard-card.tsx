@@ -1,3 +1,4 @@
+import { canTransition } from '@/lib/view-transition';
 import { ArrowLeft, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
@@ -37,7 +38,11 @@ export function DashboardCard({
           endIcon={<ArrowLeft className="size-4" />}
           className="gap-1 px-0 text-[11px] font-bold text-primary-60 sm:text-xs"
         >
-          <Link to={to} aria-label={`${linkLabel}، ${title}`}>
+          <Link
+            viewTransition={canTransition()}
+            to={to}
+            aria-label={`${linkLabel}، ${title}`}
+          >
             {linkLabel}
           </Link>
         </Button>

@@ -8,10 +8,19 @@ import type { Lottery } from '@/features/lottery/types';
 export function useDrawLottery(groupId: string) {
   const queryClient = useQueryClient();
   const mutation = useMutation({
-    mutationFn: (lotteryId: string) => drawLottery({ groupId, lotteryId }),
+    networkMode: 'always',
+    retry: false,
+    mutationFn: (lotteryId: string) => {
+      if (!navigator.onLine) {
+        throw new Error('برای چرخاندن گردونه به اینترنت وصل شوید.');
+      }
+      return drawLottery({ groupId, lotteryId });
+    },
     onError: (error) =>
       toast.error('چرخاندن گردونه انجام نشد', {
-        description: getLotteryErrorMessage(error),
+        description: navigator.onLine
+          ? getLotteryErrorMessage(error)
+          : 'برای چرخاندن گردونه به اینترنت وصل شوید.',
       }),
   });
 

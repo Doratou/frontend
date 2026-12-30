@@ -1,3 +1,4 @@
+import { SharePhotos } from '../SharePhotos';
 import { useState } from 'react';
 import {
   ArrowLeft,
@@ -131,6 +132,10 @@ export function AlbumDetailView({
         </Button>
       </div>
 
+      <SharePhotos
+        key={album.id + ':' + media.map((item) => item.id).join(',')}
+        media={media}
+      />
       {!isHeaderHidden && (
         <AlbumShowcaseHeader
           album={album}

@@ -91,6 +91,13 @@ export const routes: RouteObject[] = [
     lazy: () => import('@/app/pages/join'),
   },
   {
+    path: '/share',
+    handle: { title: 'ارسال تصویر | دوراتو' },
+    ErrorBoundary: RouteError,
+    HydrateFallback: PageLoading,
+    lazy: () => import('@/app/pages/share'),
+  },
+  {
     lazy: async () => {
       const { preload } = await import('react-dom');
       preload(

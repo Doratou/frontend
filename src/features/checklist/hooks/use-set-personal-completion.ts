@@ -1,3 +1,4 @@
+import { vibrate } from '@/lib/device-feedback';
 import {
   useIsMutating,
   useMutation,
@@ -26,6 +27,7 @@ export function useSetPersonalCompletion(groupId: string, itemId: string) {
     mutationFn: (completed: boolean) =>
       setPersonalCompletion({ groupId, itemId, completed }),
     onSuccess: (saved) => {
+      vibrate();
       queryClient.setQueryData<Checklist>(
         checklistKeys.detail(groupId, viewerUserId),
         (current) =>

@@ -34,15 +34,18 @@ export async function getGalleryAlbums(
     ? Array.from(trimmed).slice(0, 100).join('')
     : undefined;
   return runGalleryRequest(async () => {
-    const response = await apiClient.get<unknown>(`${admin ? '/admin' : ''}${galleryAlbumsPath(groupId)}`, {
-      params: {
-        page,
-        limit,
-        sort,
-        ...(boundedSearch ? { search: boundedSearch } : {}),
+    const response = await apiClient.get<unknown>(
+      `${admin ? '/admin' : ''}${galleryAlbumsPath(groupId)}`,
+      {
+        params: {
+          page,
+          limit,
+          sort,
+          ...(boundedSearch ? { search: boundedSearch } : {}),
+        },
+        signal,
       },
-      signal,
-    });
+    );
     return parseData(galleryAlbumsPageSchema, response.data);
   });
 }
@@ -50,9 +53,10 @@ export async function getGalleryAlbums(
 export async function createGalleryAlbum(
   { groupId, title, description, items = [] }: CreateAlbumInput,
   signal?: AbortSignal,
+  client = apiClient,
 ): Promise<GalleryAlbum> {
   return runGalleryRequest(async () => {
-    const response = await apiClient.post<unknown>(
+    const response = await client.post<unknown>(
       galleryAlbumsPath(groupId),
       {
         title: title.trim(),
@@ -110,12 +114,15 @@ export function useGalleryAlbumsQuery(
   const trimmedSearch = search?.trim() || undefined;
 
   return useQuery({
-    queryKey: [...(admin ? ['admin-groups', 'gallery'] : []), ...galleryKeys.albumsList(groupId, {
-      page,
-      limit,
-      sort,
-      search: trimmedSearch,
-    })],
+    queryKey: [
+      ...(admin ? ['admin-groups', 'gallery'] : []),
+      ...galleryKeys.albumsList(groupId, {
+        page,
+        limit,
+        sort,
+        search: trimmedSearch,
+      }),
+    ],
     queryFn: ({ signal }) =>
       getGalleryAlbums(
         { groupId, page, limit, sort, search: trimmedSearch },
@@ -165,7 +172,9 @@ export function useDeleteGalleryAlbum(groupId: string, admin = false) {
       deleteGalleryAlbum({ groupId, albumId }, undefined, admin),
     onSuccess: () => {
       void queryClient.invalidateQueries({
-        queryKey: admin ? ['admin-groups', 'gallery'] : galleryKeys.group(groupId),
+        queryKey: admin
+          ? ['admin-groups', 'gallery']
+          : galleryKeys.group(groupId),
       });
     },
   });

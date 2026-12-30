@@ -14,7 +14,10 @@ import type {
   GalleryMedia,
   GalleryRotation,
 } from '@/features/gallery/types';
-import { GroupAdminModeration, useGroupAdminMode } from '@/hooks/use-group-admin-mode';
+import {
+  GroupAdminModeration,
+  useGroupAdminMode,
+} from '@/hooks/use-group-admin-mode';
 import { cn } from '@/lib/utils';
 import { DARK_ICON_FOCUS_CLASS } from '../add-photo/photo-draft-types';
 import { EditMediaDialog } from './EditMediaDialog';
@@ -302,7 +305,10 @@ export function PhotoViewerDialog({
 
   const isVideo = activeMedia?.kind === 'VIDEO';
   const canSetAsCover = Boolean(
-    !admin && album.canEdit && activeMedia && album.coverMediaId !== activeMedia.id,
+    !admin &&
+    album.canEdit &&
+    activeMedia &&
+    album.coverMediaId !== activeMedia.id,
   );
 
   return (
@@ -320,7 +326,11 @@ export function PhotoViewerDialog({
                 totalItems={displayTotal}
                 isVideo={isVideo}
                 canEdit={!admin && activeMedia.canEdit}
-                canDelete={admin ? canModerate && activeMedia.canDelete : activeMedia.canDelete}
+                canDelete={
+                  admin
+                    ? canModerate && activeMedia.canDelete
+                    : activeMedia.canDelete
+                }
                 canSetAsCover={canSetAsCover}
                 isRotating={updateMedia.isPending}
                 onDownload={() => onDownloadMedia(activeMedia)}
@@ -333,6 +343,9 @@ export function PhotoViewerDialog({
 
               <div
                 ref={stageRef}
+                style={{
+                  viewTransitionName: isVideo ? 'none' : 'dorato-photo',
+                }}
                 className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden"
               >
                 {!isVideo && resolvedMediaSrc && (

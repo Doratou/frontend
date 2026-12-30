@@ -1,10 +1,19 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import { clearAppBadge } from '@/lib/app-badge';
+import { clearOfflineAvatar } from '@/lib/offline-avatar';
 import { clearOfflineChecklists } from '@/lib/offline-checklists';
+import { recordShareLogin, syncShareInboxSession } from '@/lib/shared-media';
 import offlineSettings from '@/lib/offline-settings.json';
 import type { AuthTokens, SessionUser, SystemRole } from '@/lib/auth-types';
 
 export type AuthSessionStatus = 'unknown' | 'authenticated' | 'unauthenticated';
+
+export function clearAccountOfflineData(ownerId?: string) {
+  clearOfflineChecklists(ownerId);
+  clearOfflineAvatar(ownerId);
+  clearAppBadge();
+}
 
 interface AuthState {
   user: SessionUser | null;
@@ -25,7 +34,8 @@ export const useAuthStore = create<AuthState>()(
       status: 'unauthenticated',
       systemRole: null,
       setUser: (user) => {
-        if (get().user?.id !== user.id) clearOfflineChecklists();
+        const previousOwner = get().user?.id;
+        if (previousOwner !== user.id) clearAccountOfflineData(previousOwner);
         set({
           user,
           status: 'authenticated',
@@ -33,7 +43,10 @@ export const useAuthStore = create<AuthState>()(
         });
       },
       setSession: (user, tokens) => {
-        if (get().user?.id !== user.id) clearOfflineChecklists();
+        const previousOwner = get().user?.id;
+        if (!previousOwner)
+          recordShareLogin(user.id, tokens.refreshTokenExpiresAt);
+        if (previousOwner !== user.id) clearAccountOfflineData(previousOwner);
         set({
           user,
           tokens,
@@ -43,13 +56,15 @@ export const useAuthStore = create<AuthState>()(
       },
       setTokens: (tokens) => set({ tokens }),
       clearSession: () => {
+        const ownerId = get().user?.id;
         set({
           user: null,
           tokens: null,
           status: 'unauthenticated',
           systemRole: null,
         });
-        clearOfflineChecklists();
+        clearAccountOfflineData(ownerId);
+        syncShareInboxSession();
       },
     }),
     {

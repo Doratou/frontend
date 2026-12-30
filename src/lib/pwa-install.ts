@@ -2,6 +2,17 @@ interface InstallPrompt extends Event {
   prompt(): Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
+interface RelatedApp {
+  platform?: string;
+  id?: string;
+  url?: string;
+}
+
+type RelatedAppsNavigator = Navigator & {
+  standalone?: boolean;
+  getInstalledRelatedApps?: () => Promise<RelatedApp[]>;
+};
+
 export type InstallOption = 'browser' | 'ios' | null;
 
 let installPrompt: InstallPrompt | null = null;
@@ -12,9 +23,25 @@ function notifyListeners() {
   listeners.forEach((listener) => listener());
 }
 
+async function detectInstalledRelatedApps() {
+  const nav = window.navigator as RelatedAppsNavigator;
+  if (typeof nav.getInstalledRelatedApps !== 'function') return;
+  try {
+    const related = await nav.getInstalledRelatedApps();
+    if (related.length > 0 && !installed) {
+      installed = true;
+      installPrompt = null;
+      notifyListeners();
+    }
+  } catch {
+    // Some browsers restrict or do not expose related apps.
+  }
+}
+
 export function watchPwaInstall() {
   window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();
+    if (installed) return;
     installPrompt = event as InstallPrompt;
     notifyListeners();
   });
@@ -26,6 +53,7 @@ export function watchPwaInstall() {
   window
     .matchMedia('(display-mode: standalone)')
     .addEventListener('change', notifyListeners);
+  void detectInstalledRelatedApps();
 }
 
 export function subscribeToPwaInstall(listener: () => void) {
@@ -36,7 +64,7 @@ export function subscribeToPwaInstall(listener: () => void) {
 }
 
 export function getPwaInstallOption(): InstallOption {
-  const browser = window.navigator as Navigator & { standalone?: boolean };
+  const browser = window.navigator as RelatedAppsNavigator;
   if (
     installed ||
     browser.standalone ||

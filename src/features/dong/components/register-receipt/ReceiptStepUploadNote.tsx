@@ -1,5 +1,5 @@
 import React from 'react';
-import { Check, Trash2, UploadCloud } from 'lucide-react';
+import { Camera, Check, Trash2, UploadCloud } from 'lucide-react';
 import { TextareaField } from '@/components/custom/textarea-field';
 import { formatPersianLongDate } from '@/lib/persian-date';
 import { formatNumber, toPersianDigits } from '@/utils/format';
@@ -118,6 +118,21 @@ export const ReceiptStepUploadNote: React.FC<ReceiptStepUploadNoteProps> = ({
           <input
             type="file"
             accept={RECEIPT_FILE_ACCEPT}
+            className="hidden"
+            onChange={(e) => {
+              onFileSelect(e.target.files?.[0] ?? null);
+              e.target.value = '';
+            }}
+          />
+        </label>
+
+        <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-secondary-30 bg-white px-3 py-2 text-caption font-bold text-secondary-80 transition-colors hover:bg-secondary-10/60 sm:hidden">
+          <Camera className="size-4 shrink-0" aria-hidden="true" />
+          <span>گرفتن عکس با دوربین</span>
+          <input
+            type="file"
+            accept={RECEIPT_FILE_ACCEPT}
+            capture="environment"
             className="hidden"
             onChange={(e) => {
               onFileSelect(e.target.files?.[0] ?? null);

@@ -1,5 +1,6 @@
+import { canTransition } from '@/lib/view-transition';
 import React from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Calculator, Check, FileCheck, FilePenLine, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { LoadingButton } from '@/components/custom/loading-button';
@@ -68,6 +69,7 @@ export const MobileExpenseWizard: React.FC<MobileExpenseWizardProps> = ({
   } = form;
   const { numTotal, title } = basics;
 
+  const duration = useReducedMotion() || canTransition() ? 0 : 0.2;
   return (
     <div className="flex flex-col gap-4 sm:hidden">
       {/* Step Indicator */}
@@ -89,7 +91,10 @@ export const MobileExpenseWizard: React.FC<MobileExpenseWizardProps> = ({
             initial={{ opacity: 0, x: -16 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: 16 }}
-            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            transition={{
+              duration,
+              ease: [0.22, 1, 0.36, 1],
+            }}
             className="flex flex-col gap-4"
           >
             <ExpenseBasicsFields basics={basics} layout="mobile" />
@@ -108,7 +113,10 @@ export const MobileExpenseWizard: React.FC<MobileExpenseWizardProps> = ({
             initial={{ opacity: 0, x: -16 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: 16 }}
-            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            transition={{
+              duration,
+              ease: [0.22, 1, 0.36, 1],
+            }}
             className="flex flex-col gap-4"
           >
             <div className="rounded-2xl border border-neutral-20/80 bg-white p-4">
@@ -256,7 +264,10 @@ export const MobileExpenseWizard: React.FC<MobileExpenseWizardProps> = ({
             initial={{ opacity: 0, x: -16 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: 16 }}
-            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            transition={{
+              duration,
+              ease: [0.22, 1, 0.36, 1],
+            }}
             className="flex flex-col gap-4"
           >
             <div className="rounded-2xl border border-secondary-20/80 bg-secondary-10/35 p-4">
