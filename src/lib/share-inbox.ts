@@ -82,7 +82,8 @@ async function prune(cache: Cache, scope: ShareScope | null, now = Date.now()) {
           !(
             record.pendingLogin &&
             scope?.handoffBatch === batch &&
-            scope.handoffScopeId === record.scopeId
+            scope.handoffScopeId === record.scopeId &&
+            (scope.expiresAt === null || scope.expiresAt > now)
           )) ||
         (record.ownerId !== null &&
           (record.scopeId !== scope?.id ||

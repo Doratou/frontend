@@ -1,3 +1,4 @@
+import { vibrate } from '@/lib/device-feedback';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from '@/components/custom/toast';
 import { pollKeys } from '@/features/poll/api/query-keys';
@@ -47,6 +48,7 @@ export function useVotePoll(groupId: string) {
       return { prevPoll };
     },
     onSuccess: (_data, variables) => {
+      vibrate();
       markPollVoteDirty(groupId, variables.pollId);
     },
     onError: (error, variables, context) => {

@@ -1,3 +1,4 @@
+import { canTransition } from '@/lib/view-transition';
 import { lazy, Suspense, useCallback, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { z } from 'zod';
@@ -245,7 +246,8 @@ export function Component() {
     onSettingsClick: () => openSettings(),
     onPremiumClick: () => void navigate('premium'),
     onMembersClick: () => openSettings('members'),
-    onBackClick: () => void navigate('/home'),
+    onBackClick: () =>
+      void navigate('/home', { viewTransition: canTransition() }),
     onMenuClick: openMobileSidebar,
   };
 

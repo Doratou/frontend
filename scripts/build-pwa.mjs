@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFile, readdir, writeFile } from 'node:fs/promises';
+import { readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import ts from 'typescript';
 
 async function inlineModule(path, exportName, variableName) {
@@ -75,6 +75,20 @@ const release = createHash('sha256')
   .update(worker)
   .digest('hex');
 
+// Only hashed entry dependencies and local fonts, bounded by decoded build size.
+const shellAssets = [];
+let remaining = 3 * 1024 * 1024;
+for (const name of assets) {
+  if (!/-[\w-]{8}\.(js|css|woff2)$/.test(name)) continue;
+  const path = '/assets/' + name;
+  if (!name.endsWith('.woff2') && !appEntry.includes('"' + path + '"'))
+    continue;
+  const { size } = await stat(new URL('assets/' + name, dist));
+  if (size > remaining) continue;
+  remaining -= size;
+  shellAssets.push(path);
+}
+
 const onboardingImages = assets
   .filter((name) => /^onboarding-[a-z]+-[\w-]+\.webp$/.test(name))
   .map((name) => `/assets/${name}`);
@@ -85,6 +99,7 @@ await writeFile(
     `const RELEASE = ${JSON.stringify(release)};`,
     `const OFFLINE_HTML = ${JSON.stringify(offline)};`,
     `const ONBOARDING_IMAGES = new Set(${JSON.stringify(onboardingImages)});`,
+    `const SHELL_ASSETS = new Set(${JSON.stringify(shellAssets)});`,
     shareInboxScript,
     worker,
   ].join('\n'),

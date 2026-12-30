@@ -1,3 +1,4 @@
+import { canTransition } from '@/lib/view-transition';
 import { useContext, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { Image as ImageIcon, Plus } from 'lucide-react';
@@ -119,12 +120,14 @@ export function GalleryView() {
     setMediaKind('ALL');
     setMediaSearch('');
     setViewerIndex(null);
-    void navigate(`${basePath}/${encodeURIComponent(id)}`);
+    void navigate(`${basePath}/${encodeURIComponent(id)}`, {
+      viewTransition: canTransition(),
+    });
   };
 
   const backToAlbums = () => {
     setViewerIndex(null);
-    void navigate(basePath);
+    void navigate(basePath, { viewTransition: canTransition() });
   };
 
   const handleDownloadMedia = async (media: GalleryMedia) => {

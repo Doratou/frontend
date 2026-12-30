@@ -1,3 +1,4 @@
+import { vibrate } from '@/lib/device-feedback';
 import { useRef, useState } from 'react';
 import type { PrizeWheelRef } from '@mertercelik/react-prize-wheel';
 import { useDrawLottery } from '@/features/lottery/hooks/use-draw-lottery';
@@ -75,7 +76,10 @@ export function LotteryStage({
     setIsResultOpen(true);
     setIsAnimating(false);
     updateBusy(false);
-    if (completed) onFinished(completed);
+    if (completed) {
+      vibrate([18, 45, 28]);
+      onFinished(completed);
+    }
     void draw.refreshLotteries(completed);
   };
 

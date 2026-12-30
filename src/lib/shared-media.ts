@@ -44,6 +44,14 @@ function activeScope(ownerId: string | null): ShareScope | null {
     : null;
 }
 
+export function getShareSessionId(ownerId: string) {
+  try {
+    return activeScope(ownerId)?.id;
+  } catch {
+    return undefined;
+  }
+}
+
 function readLogin(): ShareLogin | null {
   return JSON.parse(
     sessionStorage.getItem(LOGIN_KEY) ?? 'null',

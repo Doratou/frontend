@@ -1,3 +1,4 @@
+import { DeviceSettings } from './DeviceSettings';
 import { useId, useState } from 'react';
 import {
   Bell,
@@ -232,7 +233,7 @@ export function ProfileSettingsCard({
             تنظیمات
           </h2>
           <p className="text-caption leading-[18px] text-neutral-70">
-            اعلان‌های حساب شما
+            اعلان‌ها و تنظیمات دستگاه
           </p>
         </div>
 
@@ -308,6 +309,7 @@ export function ProfileSettingsCard({
             onChangePreference('telegramNotifications', checked)
           }
         />
+        <DeviceSettings />
       </div>
     </section>
   );

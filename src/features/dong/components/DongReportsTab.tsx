@@ -1,3 +1,4 @@
+import { ShareCard } from '@/components/custom/share-card';
 import React, { Suspense, lazy, useState } from 'react';
 import { Check, ChevronDown, GitGraph, Info, ListFilter } from 'lucide-react';
 import { SegmentedSwitch } from '@/components/custom/segmented-switch';
@@ -199,6 +200,29 @@ export const DongReportsTab: React.FC<DongReportsTabProps> = ({
         </div>
       )}
 
+      {nodes.length > 0 && (
+        <ShareCard
+          title={graphType === 'full' ? 'خلاصهٔ دنگ' : 'خلاصهٔ برنامهٔ تسویه'}
+          lines={
+            graphType === 'full'
+              ? [
+                  'جمع سهم‌های هزینه (' +
+                    expenseSharesCount.toLocaleString('fa-IR') +
+                    ' مورد)',
+                  expenseSharesTotal.toLocaleString('fa-IR') + ' تومان',
+                  'تسویه‌های تأییدشده (' +
+                    confirmedSettlementsCount.toLocaleString('fa-IR') +
+                    ' مورد)',
+                  confirmedSettlementsTotal.toLocaleString('fa-IR') + ' تومان',
+                ]
+              : [
+                  simplifiedCount.toLocaleString('fa-IR') + ' انتقال',
+                  simplifiedTotal.toLocaleString('fa-IR') + ' تومان',
+                  isFinal ? 'نهایی' : 'پیشنهادی',
+                ]
+          }
+        />
+      )}
       {isDesktopReports ? (
         <Suspense
           fallback={

@@ -1,3 +1,4 @@
+import { canTransition } from '@/lib/view-transition';
 import { useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Check, ChevronDown, ListFilter, Plus, Users } from 'lucide-react';
@@ -293,6 +294,7 @@ export function GroupsView() {
       origin,
       commitNavigation: () => {
         void navigate(`/group/${group.id}`, {
+          viewTransition: canTransition(),
           state: { entryPreview: preview },
         });
       },

@@ -96,3 +96,21 @@ test('a guest handoff survives only its exact destination login scope', async ()
   );
   assert.equal(await cache.match(shareInbox.filePath(batch, 0)), undefined);
 });
+
+test('expired destination clears an unclaimed guest handoff immediately', async () => {
+  const cache = new MemoryCache();
+  const now = Date.now();
+  const guest = { id: 'guest', ownerId: null, expiresAt: null };
+  const batch = await save(cache, guest, now + 4000);
+  const record = await shareInbox.readBatch(cache, batch);
+  await shareInbox.writeBatch(cache, batch, { ...record, pendingLogin: true });
+  const scope = {
+    id: 'signed-in',
+    ownerId: 'alice',
+    expiresAt: now,
+    handoffBatch: batch,
+    handoffScopeId: guest.id,
+  };
+  assert.equal(await shareInbox.prune(cache, scope, now), 0);
+  assert.equal(await cache.match(shareInbox.filePath(batch, 0)), undefined);
+});

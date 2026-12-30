@@ -1,7 +1,9 @@
-/* global self, caches, RELEASE, OFFLINE_HTML, ONBOARDING_IMAGES, SHARE_INBOX */
+/* global self, caches, RELEASE, OFFLINE_HTML, SHELL_ASSETS, ONBOARDING_IMAGES, SHARE_INBOX */
 
 const ONBOARDING_CACHE_PREFIX = 'dorato-onboarding-';
 const ONBOARDING_CACHE = ONBOARDING_CACHE_PREFIX + RELEASE;
+const SHELL_PREFIX = 'dorato-shell-';
+const SHELL_CACHE = SHELL_PREFIX + RELEASE;
 const SHARE_MAX_FILES = 10;
 const SHARE_MAX_FILE_BYTES = 10 * 1024 * 1024;
 const SHARE_MAX_INBOX_BYTES = 100 * 1024 * 1024;
@@ -32,13 +34,15 @@ function resolveSharedImageType(file) {
   return null;
 }
 
-async function removeOldOnboardingCaches() {
+async function removeOldStaticCaches() {
   const keys = await caches.keys();
   await Promise.all(
     keys
       .filter(
         (key) =>
-          key.startsWith(ONBOARDING_CACHE_PREFIX) && key !== ONBOARDING_CACHE,
+          (key.startsWith(ONBOARDING_CACHE_PREFIX) &&
+            key !== ONBOARDING_CACHE) ||
+          (key.startsWith(SHELL_PREFIX) && key !== SHELL_CACHE),
       )
       .map((key) => caches.delete(key)),
   );
@@ -121,8 +125,15 @@ async function handleShareTarget(request, receivedAt) {
   }
 }
 
-async function getOnboardingImage(request) {
-  const cache = await caches.open(ONBOARDING_CACHE).catch(() => null);
+const assetTypes = {
+  script: /^(?:application|text)\/javascript$/i,
+  style: /^text\/css$/i,
+  font: /^font\/woff2$/i,
+  image: /^image\/webp$/i,
+};
+
+async function getStaticAsset(request, name = ONBOARDING_CACHE, event) {
+  const cache = await caches.open(name).catch(() => null);
   const cached = await cache?.match(request).catch(() => null);
   if (cached) return cached;
 
@@ -132,12 +143,17 @@ async function getOnboardingImage(request) {
     response.status === 200 &&
     response.type === 'basic' &&
     !response.redirected &&
-    response.headers.get('Content-Type')?.split(';')[0] === 'image/webp' &&
+    assetTypes[request.destination || 'image']?.test(
+      response.headers.get('Content-Type')?.split(';')[0] ?? '',
+    ) &&
     !/(?:^|,)\s*(?:private|no-store)\b/i.test(
       response.headers.get('Cache-Control') ?? '',
     )
   ) {
-    await cache.put(request, response.clone()).catch(() => {});
+    // Start serving the response while Cache Storage consumes its copy.
+    const saving = cache.put(request, response.clone()).catch(() => {});
+    if (event) event.waitUntil(saving);
+    else await saving;
   }
   return response;
 }
@@ -156,7 +172,7 @@ function unavailablePage() {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     Promise.all([
-      removeOldOnboardingCaches().catch(() => {}),
+      removeOldStaticCaches().catch(() => {}),
       caches.delete('dorato-share-inbox-v1').catch(() => {}),
       caches.delete('dorato-share-inbox-v2').catch(() => {}),
     ]).then(() => self.clients.claim()),
@@ -171,7 +187,7 @@ self.addEventListener('message', (event) => {
     event.waitUntil(
       Promise.allSettled(
         [...ONBOARDING_IMAGES].map((pathname) =>
-          getOnboardingImage(
+          getStaticAsset(
             new Request(new URL(pathname, self.location.origin), {
               credentials: 'omit',
             }),
@@ -195,11 +211,23 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   if (
+    !url.search &&
+    SHELL_ASSETS.has(url.pathname) &&
+    ['script', 'style', 'font'].includes(request.destination) &&
+    !request.headers.has('Range') &&
+    !request.headers.has('Authorization') &&
+    !['reload', 'no-store', 'no-cache'].includes(request.cache)
+  ) {
+    event.respondWith(getStaticAsset(request, SHELL_CACHE, event));
+    return;
+  }
+
+  if (
     request.destination === 'image' &&
     !url.search &&
     ONBOARDING_IMAGES.has(url.pathname)
   ) {
-    event.respondWith(getOnboardingImage(request));
+    event.respondWith(getStaticAsset(request, ONBOARDING_CACHE, event));
     return;
   }
 

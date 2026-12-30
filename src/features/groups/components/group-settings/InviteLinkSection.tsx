@@ -1,3 +1,4 @@
+import { ShareCard } from '@/components/custom/share-card';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Check, Copy, Link as LinkIcon, Share2, Trash2 } from 'lucide-react';
@@ -271,6 +272,14 @@ function LinkForm({
             )}
           </div>
 
+          {!isInactive && activeLink.inviteUrl && (
+            <ShareCard
+              key={activeLink.inviteUrl}
+              title="دعوت به اکیپ"
+              lines={[group.title]}
+              url={activeLink.inviteUrl}
+            />
+          )}
           {canEdit && confirmDeactivate && (
             <div className="mt-1.5 flex items-center justify-end border-t border-secondary-20/70 pt-2">
               <InlineConfirm

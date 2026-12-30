@@ -210,11 +210,16 @@ export async function fetchGalleryAttachmentBlob(
   attachmentId: number,
   signal?: AbortSignal,
   downloadPath?: string | null,
+  maxBytes?: number,
 ): Promise<Blob> {
   const url = resolveDownloadRequestUrl(attachmentId, downloadPath);
   return runGalleryRequest(async () => {
     const response = await apiClient.get<Blob>(url, {
       responseType: 'blob',
+      // The fetch adapter enforces the remaining share budget while reading the stream.
+      ...(maxBytes === undefined
+        ? {}
+        : { adapter: 'fetch', maxContentLength: maxBytes }),
       signal,
     });
     return response.data;
