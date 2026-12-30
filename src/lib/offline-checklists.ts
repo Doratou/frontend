@@ -115,8 +115,14 @@ export function forgetOfflineChecklist(groupId: string, ownerId?: string) {
   }
 }
 
-export function clearOfflineChecklists() {
+export function clearOfflineChecklists(ownerId?: string) {
   try {
+    if (ownerId) {
+      const saved = JSON.parse(
+        localStorage.getItem(settings.checklistKey) ?? 'null',
+      ) as SavedChecklists | null;
+      if (saved?.ownerId !== ownerId) return;
+    }
     localStorage.removeItem(settings.checklistKey);
   } catch {
     // Storage may be unavailable.

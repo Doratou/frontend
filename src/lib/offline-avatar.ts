@@ -1,4 +1,3 @@
-import { resolveLightweightAvatarUrl } from '@/lib/avatar-cache';
 import { getAuthenticatedOwnerId } from './offline-session';
 import settings from './offline-settings.json';
 
@@ -93,7 +92,9 @@ async function compressToTinyDataUrl(src: string): Promise<string | null> {
     }
 
     const raw = await blobToDataUrl(blob);
-    return raw && SAFE_DATA_IMAGE_RE.test(raw) && raw.length <= MAX_DATA_URL_LENGTH
+    return raw &&
+      SAFE_DATA_IMAGE_RE.test(raw) &&
+      raw.length <= MAX_DATA_URL_LENGTH
       ? raw
       : null;
   } catch {
@@ -117,6 +118,8 @@ export async function saveOfflineAvatar(ownerId: string, sourceUrl: string) {
 
     let candidateSrc = sourceUrl;
     if (!sourceUrl.startsWith('data:') && !sourceUrl.startsWith('blob:')) {
+      const { resolveLightweightAvatarUrl } =
+        await import('@/lib/avatar-cache');
       const resolved = await resolveLightweightAvatarUrl(sourceUrl, 'low');
       if (resolved.status === 'error') return;
       candidateSrc = resolved.src;
@@ -161,8 +164,14 @@ export function readOfflineAvatar(expectedOwnerId?: string): string | null {
   }
 }
 
-export function clearOfflineAvatar() {
+export function clearOfflineAvatar(ownerId?: string) {
   try {
+    if (ownerId) {
+      const cached: unknown = JSON.parse(
+        localStorage.getItem(settings.avatarKey) ?? 'null',
+      );
+      if (!isSavedOfflineAvatar(cached) || cached.ownerId !== ownerId) return;
+    }
     localStorage.removeItem(settings.avatarKey);
   } catch {
     // Storage may be unavailable.

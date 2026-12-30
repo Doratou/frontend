@@ -2,8 +2,12 @@ import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { installAuthHeaders } from '@/features/auth/api/auth-api';
 import { authKeys } from '@/features/auth/api/query-keys';
+import {
+  readOfflineSession,
+  subscribeOfflineSession,
+} from '@/lib/offline-session';
 import offlineSettings from '@/lib/offline-settings.json';
-import { useAuthStore } from '@/stores/auth-store';
+import { clearAccountOfflineData, useAuthStore } from '@/stores/auth-store';
 
 export function AuthSession() {
   const client = useQueryClient();
@@ -38,10 +42,38 @@ export function AuthSession() {
     window.addEventListener('storage', syncStoredSession);
     return () => window.removeEventListener('storage', syncStoredSession);
   }, []);
+  useEffect(() => {
+    let stop: (() => void) | undefined;
+    let disposed = false;
+    function watchExpiry() {
+      stop?.();
+      if (disposed) return;
+      stop = subscribeOfflineSession(() => {
+        const current = useAuthStore.getState();
+        if (
+          current.tokens &&
+          current.tokens.refreshTokenExpiresAt <= Date.now() &&
+          !readOfflineSession()
+        ) {
+          current.clearSession();
+        }
+      });
+    }
+    const unsubscribe = useAuthStore.subscribe((state, previous) => {
+      if (state.tokens !== previous.tokens) queueMicrotask(watchExpiry);
+    });
+    watchExpiry();
+    return () => {
+      disposed = true;
+      stop?.();
+      unsubscribe();
+    };
+  }, []);
   useEffect(
     () =>
       useAuthStore.subscribe((state, previous) => {
         if (state.user?.id === previous.user?.id) return;
+        if (previous.user?.id) clearAccountOfflineData(previous.user.id);
         client.removeQueries({
           predicate: (query) => query.queryKey[0] !== authKeys.all[0],
         });

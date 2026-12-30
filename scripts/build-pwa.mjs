@@ -7,7 +7,9 @@ const [
   offlineTemplate,
   offlineClient,
   offlineSettings,
-  onboardingContent,
+  offlineArt,
+  offlineLabel,
+  brandIcon,
   landing,
   appEntry,
   manifest,
@@ -20,31 +22,23 @@ const [
     new URL('../src/lib/offline-settings.json', import.meta.url),
     'utf8',
   ),
-  readFile(
-    new URL('../src/app/pages/onboarding-content.json', import.meta.url),
-    'utf8',
-  ),
+  readFile(new URL('../src/assets/errors/network.webp', import.meta.url)),
+  readFile(new URL('../src/assets/errors/label-network.webp', import.meta.url)),
+  readFile(new URL('../public/favicon.svg', import.meta.url)),
   readFile(new URL('index.html', dist)),
   readFile(new URL('app/index.html', dist)),
   readFile(new URL('site.webmanifest', dist)),
   readdir(new URL('assets/', dist)),
 ]);
 
-function escapeHtml(text) {
-  return text
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;');
+function imageDataUrl(type, bytes) {
+  return `data:image/${type};base64,${bytes.toString('base64')}`;
 }
 
-const guide = Object.values(JSON.parse(onboardingContent))
-  .map(
-    ({ title, description }) =>
-      `<li><strong>${escapeHtml(title)}</strong><span>${escapeHtml(description)}</span></li>`,
-  )
-  .join('\n');
 const offline = offlineTemplate
-  .replace('<!-- OFFLINE_GUIDE -->', () => guide)
+  .replace('OFFLINE_ART_DATA_URL', imageDataUrl('webp', offlineArt))
+  .replace('OFFLINE_LABEL_DATA_URL', imageDataUrl('webp', offlineLabel))
+  .replace('OFFLINE_BRAND_DATA_URL', imageDataUrl('svg+xml', brandIcon))
   .replace(
     '<!-- OFFLINE_SCRIPT -->',
     () =>

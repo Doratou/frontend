@@ -1,4 +1,10 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import {
   BadgeCheck,
   Check,
@@ -11,14 +17,16 @@ import {
 import friendInviteIcon from '@/assets/profile/friend-invite.webp';
 import { Button } from '@/components/ui/button';
 import { readOfflineAvatar } from '@/lib/offline-avatar';
-import { readOfflineSession, type OfflineSession } from '@/lib/offline-session';
-import offlineSettings from '@/lib/offline-settings.json';
+import {
+  readOfflineSession,
+  subscribeOfflineSession,
+  type OfflineSession,
+} from '@/lib/offline-session';
 import { cn } from '@/lib/utils';
 import { copyToClipboard } from '@/utils/clipboard';
 import { toPersianDigits } from '@/utils/format';
 import { canNativeShare, shareContent } from '@/utils/share';
 import { PROFILE_ROLE_LABELS } from '../schemas';
-import { ProfileAuroraBanner } from './ProfileAuroraBanner';
 
 type OfflineProfile = Omit<OfflineSession, 'expiresAt'>;
 
@@ -27,34 +35,6 @@ function getSnapshot() {
   if (!session) return null;
   const { id, displayName, friendCode, role } = session;
   return JSON.stringify({ id, displayName, friendCode, role });
-}
-
-function subscribe(onChange: () => void) {
-  let timer: number | undefined;
-  function update() {
-    window.clearTimeout(timer);
-    const session = readOfflineSession();
-    if (session) {
-      timer = window.setTimeout(
-        update,
-        Math.min(2_147_483_647, Math.max(0, session.expiresAt - Date.now())),
-      );
-    }
-    onChange();
-  }
-
-  function onStorage(event: StorageEvent) {
-    if (event.key === null || event.key === offlineSettings.authKey) update();
-  }
-
-  window.addEventListener('storage', onStorage);
-  window.addEventListener('pageshow', update);
-  update();
-  return () => {
-    window.clearTimeout(timer);
-    window.removeEventListener('storage', onStorage);
-    window.removeEventListener('pageshow', update);
-  };
 }
 
 function formatFriendCodeDisplay(code: string): string {
@@ -132,7 +112,10 @@ function ProfileIdentityCard({ profile }: { profile: OfflineProfile }) {
       aria-label="پروفایل من (حالت آفلاین)"
       className="relative flex flex-col overflow-hidden rounded-[20px] border border-primary-20/80 bg-white shadow-[0_4px_18px_rgba(58,53,135,0.06)] md:border-white"
     >
-      <ProfileAuroraBanner />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[108px] bg-[radial-gradient(ellipse_at_85%_0%,#a99af1,transparent_64%),linear-gradient(145deg,#211746,#5544a0)] sm:h-36"
+      />
 
       {/* Overlapping Avatar Ring */}
       <div className="absolute start-4 top-[19px] z-10 flex size-[88px] items-center justify-center rounded-full bg-white p-1 shadow-[0_5px_12px_rgba(36,31,94,0.18)] sm:start-6 sm:top-[39px] sm:size-[104px] sm:shadow-[0_6px_14px_rgba(36,31,94,0.18)]">
@@ -264,7 +247,11 @@ function ProfileIdentityCard({ profile }: { profile: OfflineProfile }) {
 }
 
 export function ProfileOfflineView() {
-  const snapshot = useSyncExternalStore(subscribe, getSnapshot, () => null);
+  const snapshot = useSyncExternalStore(
+    subscribeOfflineSession,
+    getSnapshot,
+    () => null,
+  );
   const profile = snapshot ? (JSON.parse(snapshot) as OfflineProfile) : null;
 
   if (profile) {
@@ -279,7 +266,9 @@ export function ProfileOfflineView() {
       <div className="flex size-14 items-center justify-center rounded-2xl bg-primary-10 text-primary-70">
         <WifiOff aria-hidden="true" className="size-7" />
       </div>
-      <h1 className="text-lg font-bold text-primary-90">پروفایل در دسترس نیست</h1>
+      <h1 className="text-primary-90 text-lg font-bold">
+        پروفایل در دسترس نیست
+      </h1>
       <p className="max-w-sm text-sm leading-7 text-neutral-70">
         برای دیدن پروفایل و کد دوستی، به اینترنت وصل شوید و دوباره وارد حساب
         کاربری خود شوید.

@@ -14,6 +14,48 @@
   "launch_handler": {
     "client_mode": ["navigate-existing", "auto"]
   },
+  "prefer_related_applications": false,
+  "related_applications": [
+    {
+      "platform": "play",
+      "id": "ir.fpna.dorato"
+    },
+    {
+      "platform": "webapp",
+      "id": "/",
+      "url": "https://dorato.fpna.ir/site.webmanifest"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/og-image.png",
+      "sizes": "1200x630",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "دوراتو | مدیریت اکیپ، دنگ و برنامه‌های دوستانه"
+    },
+    {
+      "src": "/screenshots/expenses.webp",
+      "sizes": "960x720",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "مدیریت دنگ و تسویه حساب گروهی"
+    },
+    {
+      "src": "/screenshots/group.webp",
+      "sizes": "960x720",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "ساخت و مدیریت اکیپ‌های دوستانه"
+    },
+    {
+      "src": "/screenshots/checklist.webp",
+      "sizes": "960x720",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "چک‌لیست گروهی و لوازم شخصی"
+    }
+  ],
   "icons": [
     {
       "src": "/favicon.svg",
@@ -96,13 +138,10 @@
     "method": "POST",
     "enctype": "multipart/form-data",
     "params": {
-      "title": "title",
-      "text": "text",
-      "url": "url",
       "files": [
         {
           "name": "media",
-          "accept": ["image/jpeg", "image/png", "image/webp", "image/*"]
+          "accept": ["image/jpeg", "image/png", "image/webp"]
         }
       ]
     }

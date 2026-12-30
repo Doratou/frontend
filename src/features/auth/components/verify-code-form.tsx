@@ -176,6 +176,14 @@ export function VerifyCodeForm({
               verify.reset();
             }}
             autoComplete="one-time-code"
+            webOtp={
+              !challenge.identifier.includes('@') &&
+              !expired &&
+              !verify.isPending &&
+              !resend.isPending &&
+              field.value.length < challenge.codeLength
+            }
+            webOtpKey={challenge.expiresAt}
             disabled={disabled}
             error={fieldState.error?.message}
             className="mx-auto p-0 [&_.dorato-field-message]:sr-only [&>label]:sr-only"

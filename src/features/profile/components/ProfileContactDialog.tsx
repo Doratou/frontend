@@ -317,6 +317,14 @@ function ProfileContactDialogBody({
               label="کد تأیید"
               length={otpLength}
               value={otpCode}
+              autoComplete="one-time-code"
+              webOtp={
+                field === 'phone' &&
+                remainingSeconds > 0 &&
+                !isBusy &&
+                otpCode.length < otpLength
+              }
+              webOtpKey={expiresAtMs ?? 0}
               onValueChange={(next) => {
                 setOtpCode(next);
                 if (serverError) setServerError(null);

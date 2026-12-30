@@ -33,7 +33,7 @@ export function LotteryStage({
   const [localResult, setLocalResult] = useState<LotteryResult | null>(null);
   const [isResultOpen, setIsResultOpen] = useState(false);
 
-  useWakeLock(isBusy || isResultOpen);
+  useWakeLock(isBusy);
 
   // Keep the local result until the cached lottery catches up with the draw.
   const result = localResult ?? lottery.result;

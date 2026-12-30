@@ -19,6 +19,7 @@ import { useFriendRequestActions } from '@/features/friends/hooks/use-friend-req
 import {
   useMarkAllNotificationsRead,
   useNotificationsInfiniteQuery,
+  useUnreadNotificationsCount,
 } from '@/features/notifications/hooks/use-notifications';
 import { useMyProfileQuery } from '@/features/profile/api/profile-api';
 import { useWalletSummaryQuery } from '@/features/wallet/api/wallet-api';
@@ -83,6 +84,10 @@ export function Component() {
   const notificationsQuery = useNotificationsInfiniteQuery({
     enabled: Boolean(accessToken),
   });
+  const unreadCountQuery = useUnreadNotificationsCount(
+    undefined,
+    Boolean(accessToken),
+  );
   const markAllReadMutation = useMarkAllNotificationsRead();
   const createGroupMutation = useCreateGroup();
   const invitesQuery = useDirectInvites();
@@ -191,7 +196,10 @@ export function Component() {
     [notificationsQuery.items],
   );
 
-  const unreadNotificationsCount = notificationsQuery.latestUnreadCount ?? 0;
+  const unreadNotificationsCount =
+    unreadCountQuery.data?.unreadCount ??
+    notificationsQuery.latestUnreadCount ??
+    0;
   const hasUnreadNotifications = unreadNotificationsCount > 0;
 
   const handleDismissTelegram = () => {

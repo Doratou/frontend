@@ -40,7 +40,12 @@ export function readOfflineSession(): OfflineSession | null {
       return null;
     }
 
-    const { id, displayName, friendCode, systemRole: userRole } = user as {
+    const {
+      id,
+      displayName,
+      friendCode,
+      systemRole: userRole,
+    } = user as {
       id?: unknown;
       displayName?: unknown;
       friendCode?: unknown;
@@ -63,4 +68,34 @@ export function readOfflineSession(): OfflineSession | null {
 
 export function getAuthenticatedOwnerId(): string | undefined {
   return readOfflineSession()?.id;
+}
+
+export function subscribeOfflineSession(onChange: () => void) {
+  let timer: number | undefined;
+  function update() {
+    window.clearTimeout(timer);
+    const session = readOfflineSession();
+    if (session) {
+      timer = window.setTimeout(
+        update,
+        Math.min(2_147_483_647, Math.max(0, session.expiresAt - Date.now())),
+      );
+    }
+    onChange();
+  }
+
+  function onStorage(event: StorageEvent) {
+    if (event.key === null || event.key === settings.authKey) update();
+  }
+
+  window.addEventListener('storage', onStorage);
+  window.addEventListener('pageshow', update);
+  document.addEventListener('visibilitychange', update);
+  update();
+  return () => {
+    window.clearTimeout(timer);
+    window.removeEventListener('storage', onStorage);
+    window.removeEventListener('pageshow', update);
+    document.removeEventListener('visibilitychange', update);
+  };
 }

@@ -6,7 +6,7 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#f5f4ff" />
+    <meta name="theme-color" content="#f1fbf8" />
     <title>دوراتو • حالت آفلاین</title>
     <style>
       :root {
@@ -30,7 +30,10 @@
         --neutral-20: #e7e7ef;
         --neutral-60: #6b6880;
         --neutral-70: #534f69;
-        --bg: #f5f4ff;
+        --error-ink: #133831;
+        --error-accent: #087564;
+        --error-paper: #f1fbf8;
+        --error-wash: #d4f1e7;
         --card-shadow: 0 6px 24px rgba(58, 53, 135, 0.07);
       }
 
@@ -39,6 +42,8 @@
       }
 
       body {
+        display: flex;
+        flex-direction: column;
         margin: 0;
         min-height: 100vh;
         min-height: 100dvh;
@@ -47,25 +52,42 @@
           max(1.5rem, env(safe-area-inset-bottom))
           max(1rem, env(safe-area-inset-left));
         background:
-          radial-gradient(circle at 12% 8%, #eae6ff 0%, transparent 42%),
-          radial-gradient(circle at 90% 92%, #e8f5f3 0%, transparent 38%),
-          var(--bg);
+          radial-gradient(ellipse at 2% 2%, var(--error-wash), transparent 49%),
+          radial-gradient(
+            ellipse at 100% 100%,
+            var(--error-wash),
+            transparent 47%
+          ),
+          var(--error-paper);
         color: var(--primary-80);
-        font-family:
-          'Vazirmatn',
-          'IRANSansX',
-          'Segoe UI',
-          Tahoma,
-          sans-serif;
+        font-family: 'Vazirmatn', 'IRANSansX', 'Segoe UI', Tahoma, sans-serif;
         line-height: 1.7;
       }
 
       main {
-        width: min(100%, 30rem);
-        margin: 0 auto;
+        flex: 1;
+        width: min(100%, 74rem);
+        margin-inline: auto;
         display: flex;
         flex-direction: column;
+        justify-content: center;
         gap: 0.9rem;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        width: min(100%, 81rem);
+        margin-inline: auto;
+        color: var(--primary-70);
+        font-size: 1.3rem;
+        font-weight: 800;
+      }
+
+      .brand img {
+        width: 2.45rem;
+        height: 2.45rem;
       }
 
       .card {
@@ -91,7 +113,12 @@
         height: 6.75rem;
         width: 100%;
         overflow: hidden;
-        background: linear-gradient(90deg, #2b2675 0%, #4d45a8 55%, #857ae5 100%);
+        background: linear-gradient(
+          90deg,
+          #2b2675 0%,
+          #4d45a8 55%,
+          #857ae5 100%
+        );
       }
 
       .aurora-svg {
@@ -162,7 +189,12 @@
         height: 100%;
         place-items: center;
         border-radius: 50%;
-        background: linear-gradient(135deg, #f3f1ff 0%, #e6e1ff 55%, #d6ceff 100%);
+        background: linear-gradient(
+          135deg,
+          #f3f1ff 0%,
+          #e6e1ff 55%,
+          #d6ceff 100%
+        );
         color: var(--primary-70);
         font-size: 1.9rem;
         font-weight: 800;
@@ -334,74 +366,119 @@
         display: none;
       }
 
-      /* ─── Connection Status Card ─── */
-      .status-card {
-        padding: 1rem 1.1rem;
-        display: flex;
-        flex-direction: column;
-        gap: 0.65rem;
-      }
-
-      .status-head {
-        display: flex;
-        align-items: center;
-        gap: 0.65rem;
-      }
-
-      .status-icon {
-        width: 2.4rem;
-        height: 2.4rem;
-        border-radius: 0.85rem;
+      .network-error {
         display: grid;
-        place-items: center;
-        background: var(--amber-50);
-        border: 1px solid var(--amber-200);
-        color: var(--amber-700);
-        flex-shrink: 0;
+        align-items: center;
+        gap: clamp(0.8rem, 3vw, 2rem);
+        padding-block: 0.8rem 2rem;
+        color: var(--error-ink);
+        text-align: center;
       }
 
-      .status-icon svg {
-        width: 1.2rem;
-        height: 1.2rem;
+      .network-visual {
+        display: block;
+        width: min(100%, 29rem);
+        height: auto;
+        max-height: min(39svh, 23rem);
+        margin-inline: auto;
+        object-fit: contain;
       }
 
-      h1 {
-        margin: 0;
-        font-size: 1.05rem;
+      .network-label {
+        display: block;
+        width: min(62%, 14rem);
+        height: auto;
+        margin-inline: auto;
+      }
+
+      .network-error h1 {
+        margin: 0.65rem 0 0;
+        font-size: clamp(1.48rem, 3.4vw, 2.75rem);
         font-weight: 800;
-        line-height: 1.4;
+        line-height: 1.45;
+        text-wrap: balance;
       }
 
-      .status-desc {
-        margin: 0;
-        font-size: 0.82rem;
-        color: var(--neutral-70);
-        line-height: 1.65;
+      .network-desc {
+        max-width: 34ch;
+        margin: 0.6rem auto 0;
+        font-size: clamp(0.9rem, 1.5vw, 1.15rem);
+        line-height: 1.9;
       }
 
       .primary-btn {
-        width: 100%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.45rem;
+        min-height: 2.85rem;
+        margin-block-start: 1.25rem;
         border: 0;
         border-radius: 0.85rem;
-        padding: 0.68rem 1rem;
-        background: linear-gradient(135deg, #5c54bd 0%, #4b43a3 100%);
+        padding: 0.55rem 1.1rem;
+        background: var(--error-accent);
         color: #fff;
         font: inherit;
         font-size: 0.9rem;
         font-weight: 700;
         cursor: pointer;
-        box-shadow: 0 4px 12px rgba(86, 80, 176, 0.25);
-        transition:
-          opacity 150ms ease,
-          transform 120ms ease;
       }
 
       .primary-btn:hover {
-        opacity: 0.94;
+        background: #075d4f;
       }
 
-      .primary-btn:active {
-        transform: scale(0.985);
+      .primary-btn svg {
+        width: 1.1rem;
+        height: 1.1rem;
+      }
+
+      .has-offline-data main {
+        flex: 0 0 auto;
+        width: min(100%, 34rem);
+        margin-block-start: 1rem;
+      }
+
+      .has-offline-data .network-error {
+        display: block;
+        padding: 0.75rem 0 1.4rem;
+        text-align: center;
+      }
+
+      .has-offline-data .network-visual,
+      .has-offline-data .network-label {
+        display: none;
+      }
+
+      .has-offline-data .network-error h1 {
+        font-size: 1.12rem;
+      }
+
+      @media (min-width: 48rem) {
+        .network-error {
+          grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+          text-align: start;
+        }
+
+        .network-visual {
+          grid-column: 2;
+          grid-row: 1;
+          max-height: min(65svh, 32rem);
+        }
+
+        .network-copy {
+          grid-column: 1;
+          grid-row: 1;
+        }
+
+        .network-label,
+        .network-desc {
+          margin-inline: 0;
+        }
+
+        .has-offline-data .network-desc {
+          margin-inline: auto;
+        }
       }
 
       /* ─── Saved Checklists ─── */
@@ -722,46 +799,6 @@
         color: var(--neutral-70);
       }
 
-      /* ─── Guide Accordion ─── */
-      .guide-card {
-        padding: 0.85rem 1.05rem;
-      }
-
-      .guide-card summary {
-        list-style: none;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        font-size: 0.88rem;
-        font-weight: 700;
-        color: var(--primary-80);
-      }
-
-      .guide-card summary::-webkit-details-marker {
-        display: none;
-      }
-
-      .guide-list {
-        margin: 0.65rem 0 0;
-        padding-inline-start: 1.15rem;
-        font-size: 0.82rem;
-        color: var(--neutral-70);
-      }
-
-      .guide-list li {
-        margin-block: 0.45rem;
-        overflow-wrap: anywhere;
-      }
-
-      .guide-list li strong {
-        color: var(--primary-80);
-      }
-
-      .guide-list li span {
-        display: block;
-      }
-
       button:focus-visible,
       summary:focus-visible {
         outline: 2px solid var(--primary-60);
@@ -769,9 +806,6 @@
       }
 
       @media (min-width: 520px) {
-        main {
-          width: min(100%, 34rem);
-        }
         .aurora-banner {
           height: 7.5rem;
         }
@@ -790,6 +824,10 @@
     </style>
   </head>
   <body>
+    <header class="brand">
+      <img src="OFFLINE_BRAND_DATA_URL" width="40" height="40" alt="" />
+      <span>دوراتو</span>
+    </header>
     <main>
       <!-- Aurora Offline Profile Card -->
       <section
@@ -838,7 +876,11 @@
               d="M12 0 L13.4 10.6 L24 12 L13.4 13.4 L12 24 L10.6 13.4 L0 12 L10.6 10.6 Z"
             />
           </svg>
-          <svg class="sparkle sm" style="left: 27%; top: 52%" viewBox="0 0 24 24">
+          <svg
+            class="sparkle sm"
+            style="left: 27%; top: 52%"
+            viewBox="0 0 24 24"
+          >
             <path
               fill="#fff"
               d="M12 0 L13.4 10.6 L24 12 L13.4 13.4 L12 24 L10.6 13.4 L0 12 L10.6 10.6 Z"
@@ -850,7 +892,11 @@
               d="M12 0 L13.4 10.6 L24 12 L13.4 13.4 L12 24 L10.6 13.4 L0 12 L10.6 10.6 Z"
             />
           </svg>
-          <svg class="sparkle sm" style="left: 88%; top: 38%" viewBox="0 0 24 24">
+          <svg
+            class="sparkle sm"
+            style="left: 88%; top: 38%"
+            viewBox="0 0 24 24"
+          >
             <path
               fill="#fff"
               d="M12 0 L13.4 10.6 L24 12 L13.4 13.4 L12 24 L10.6 13.4 L0 12 L10.6 10.6 Z"
@@ -919,11 +965,7 @@
 
           <div id="profile-friend-code" class="friend-code-box" hidden>
             <div class="friend-code-info">
-              <svg
-                class="invite-icon"
-                viewBox="0 0 48 48"
-                aria-hidden="true"
-              >
+              <svg class="invite-icon" viewBox="0 0 48 48" aria-hidden="true">
                 <rect
                   x="6"
                   y="14"
@@ -960,10 +1002,21 @@
               </svg>
               <div class="friend-code-text">
                 <span class="friend-code-label">کد دوستی شما</span>
-                <bdi id="profile-code" class="friend-code-value" dir="ltr"></bdi>
+                <bdi
+                  id="profile-code"
+                  class="friend-code-value"
+                  dir="ltr"
+                ></bdi>
               </div>
             </div>
-            <div style="display:flex;align-items:center;gap:0.35rem;flex-shrink:0">
+            <div
+              style="
+                display: flex;
+                align-items: center;
+                gap: 0.35rem;
+                flex-shrink: 0;
+              "
+            >
               <button
                 type="button"
                 id="profile-copy"
@@ -1023,10 +1076,30 @@
         aria-label="چک‌لیست‌های ذخیره‌شده"
       ></section>
 
-      <!-- Connection Retry Card -->
-      <section class="card status-card">
-        <div class="status-head">
-          <div class="status-icon" aria-hidden="true">
+      <section class="network-error" aria-labelledby="network-title">
+        <img
+          class="network-visual"
+          src="OFFLINE_ART_DATA_URL"
+          alt=""
+          width="800"
+          height="800"
+          draggable="false"
+        />
+        <div class="network-copy">
+          <img
+            class="network-label"
+            src="OFFLINE_LABEL_DATA_URL"
+            alt="خطای شبکه"
+            width="640"
+            height="144"
+            draggable="false"
+          />
+          <h1 id="network-title">ارتباط با دوراتو قطع شد</h1>
+          <p class="network-desc">
+            اتصال اینترنت را بررسی کنید و وقتی دوباره وصل شدید، همین صفحه را
+            بارگذاری کنید.
+          </p>
+          <button type="button" id="retry" class="primary-btn">
             <svg
               viewBox="0 0 24 24"
               fill="none"
@@ -1034,47 +1107,17 @@
               stroke-width="2"
               stroke-linecap="round"
               stroke-linejoin="round"
+              aria-hidden="true"
             >
-              <path d="M12 20h.01" />
-              <path d="M8.5 16.429a5 5 0 0 1 7 0" />
-              <path d="M5 12.859a10 10 0 0 1 5.17-2.69" />
-              <path d="M19 12.859a10 10 0 0 0-2.007-1.523" />
-              <path d="M2 8.82a15 15 0 0 1 4.177-2.643" />
-              <path d="M22 8.82a15 15 0 0 0-11.288-3.764" />
-              <path d="m2 2 20 20" />
+              <path d="M20 7v5h-5M4 17v-5h5" />
+              <path
+                d="M6.1 8a7 7 0 0 1 11.6-2l2.3 2.4M4 15.6l2.3 2.4a7 7 0 0 0 11.6-2"
+              />
             </svg>
-          </div>
-          <div>
-            <h1>اتصال به دوراتو برقرار نشد</h1>
-            <p class="status-desc">
-              اگر آفلاین هستید، اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.
-            </p>
-          </div>
+            تلاش دوباره
+          </button>
         </div>
-        <button type="button" id="retry" class="primary-btn">تلاش دوباره</button>
       </section>
-
-      <!-- Guide Card -->
-      <details class="card guide-card">
-        <summary>
-          <span>راهنمای امکانات دوراتو</span>
-          <svg
-            class="chevron"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="m6 9 6 6 6-6" />
-          </svg>
-        </summary>
-        <ul class="guide-list">
-          <!-- OFFLINE_GUIDE -->
-        </ul>
-      </details>
     </main>
     <!-- OFFLINE_SCRIPT -->
   </body>

@@ -2,6 +2,11 @@
 
 const panel = document.getElementById('saved-checklists');
 const profile = document.getElementById('offline-profile');
+const profilePath = /^\/home\/profile\/?$/.test(location.pathname);
+const groupsPath = /^\/home\/groups\/?$/.test(location.pathname);
+const checklistGroup = /^\/group\/([^/]+)\/checklist\/?$/.exec(
+  location.pathname,
+)?.[1];
 const profileAvatar = document.getElementById('profile-avatar');
 const profileName = document.getElementById('profile-name');
 const profileRoleText = document.getElementById('profile-role-text');
@@ -87,7 +92,7 @@ function readCachedAvatar(ownerId) {
 }
 
 function renderProfile(session) {
-  const user = session?.user;
+  const user = profilePath ? session?.user : undefined;
   const name =
     typeof user?.displayName === 'string' ? user.displayName.trim() : '';
   const code =
@@ -168,13 +173,14 @@ function buildItemList(items, variant, avatarDataUrl, initial) {
       }
       row.append(chip);
     } else if (variant === 'other') {
-      const chipClass =
-        isDone
-          ? 'state-chip done'
-          : state === 'claimed'
-            ? 'state-chip claimed'
-            : 'state-chip';
-      row.append(element('span', OFFLINE_SETTINGS.states[state] ?? '', chipClass));
+      const chipClass = isDone
+        ? 'state-chip done'
+        : state === 'claimed'
+          ? 'state-chip claimed'
+          : 'state-chip';
+      row.append(
+        element('span', OFFLINE_SETTINGS.states[state] ?? '', chipClass),
+      );
     }
 
     rows.append(row);
@@ -210,23 +216,26 @@ function renderChecklists(session) {
       return;
     }
 
-    const groups = (cached?.groups ?? []).filter(
+    const savedGroups = (cached?.groups ?? []).filter(
       (group) =>
         typeof group?.savedAt === 'number' &&
         group.savedAt <= now &&
         group.savedAt > now - OFFLINE_SETTINGS.maxAgeMs &&
         Array.isArray(group.items),
     );
-    if (cached && groups.length !== cached.groups.length) {
+    if (cached && savedGroups.length !== cached.groups.length) {
       localStorage.setItem(
         OFFLINE_SETTINGS.checklistKey,
-        JSON.stringify({ ownerId: cached.ownerId, groups }),
+        JSON.stringify({ ownerId: cached.ownerId, groups: savedGroups }),
       );
     }
 
-    const groupOnPage = /^\/group\/([^/]+)\/checklist\/?$/.exec(
-      location.pathname,
-    )?.[1];
+    if (!groupsPath && !checklistGroup) return;
+    const groups = checklistGroup
+      ? savedGroups.filter(
+          (group) => encodeURIComponent(group.groupId) === checklistGroup,
+        )
+      : savedGroups;
 
     const heading = element('div', '', 'section-heading');
     const headingLeft = element('div', '', 'section-heading-left');
@@ -275,9 +284,7 @@ function renderChecklists(session) {
         : group.items;
 
       const card = element('details', '', 'group-card');
-      card.open =
-        groupOnPage === encodeURIComponent(group.groupId) ||
-        (!groupOnPage && i === 0);
+      card.open = i === 0;
 
       const summary = element('summary');
       summary.append(element('span', group.title || 'چک‌لیست اکیپ'));
@@ -330,7 +337,12 @@ function renderChecklists(session) {
           );
           block.append(
             head,
-            buildItemList(myClaimed, 'mine-claimed', avatarDataUrl, userInitial),
+            buildItemList(
+              myClaimed,
+              'mine-claimed',
+              avatarDataUrl,
+              userInitial,
+            ),
           );
           card.append(block);
         }
@@ -391,11 +403,7 @@ function renderChecklists(session) {
 
       if (group.truncated) {
         card.append(
-          element(
-            'p',
-            'برای دیدن همهٔ موارد به اینترنت وصل شوید.',
-            'muted',
-          ),
+          element('p', 'برای دیدن همهٔ موارد به اینترنت وصل شوید.', 'muted'),
         );
       }
 
@@ -412,8 +420,22 @@ function renderChecklists(session) {
 function renderOfflinePage() {
   window.clearTimeout(expiryTimer);
   const session = readSession();
+  try {
+    const avatar = JSON.parse(
+      localStorage.getItem(OFFLINE_SETTINGS.avatarKey) ?? 'null',
+    );
+    if (avatar && (!session || avatar.ownerId !== session.user.id)) {
+      localStorage.removeItem(OFFLINE_SETTINGS.avatarKey);
+    }
+  } catch {
+    // The local avatar is optional.
+  }
   renderProfile(session);
   renderChecklists(session);
+  document.body.classList.toggle(
+    'has-offline-data',
+    !profile.hidden || !panel.hidden,
+  );
   if (session) {
     expiryTimer = window.setTimeout(
       renderOfflinePage,

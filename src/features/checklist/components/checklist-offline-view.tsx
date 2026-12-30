@@ -104,7 +104,7 @@ function PillRow({
 
         <span
           className={cn(
-            'wrap-anywhere text-sm font-bold',
+            'text-sm font-bold wrap-anywhere',
             isDone && variant !== 'personal'
               ? 'text-neutral-60 line-through'
               : 'text-primary-90',
@@ -171,7 +171,7 @@ function OfflineChecklistGroup({
             aria-hidden="true"
             className={cn('size-2.5 shrink-0 rounded-full', dotClass)}
           />
-          <h3 className="text-base font-extrabold text-primary-90">{title}</h3>
+          <h3 className="text-primary-90 text-base font-extrabold">{title}</h3>
           <span
             className={cn(
               'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums',
@@ -306,11 +306,8 @@ export function ChecklistOfflineView({
           </>
         ) : (
           <div className="flex flex-col items-center gap-2 rounded-2xl border border-primary-20/80 bg-white p-6 text-center">
-            <ListChecks
-              aria-hidden="true"
-              className="size-8 text-primary-40"
-            />
-            <p className="text-sm font-semibold text-primary-90">
+            <ListChecks aria-hidden="true" className="size-8 text-primary-40" />
+            <p className="text-primary-90 text-sm font-semibold">
               چک‌لیست در زمان ذخیره خالی بود.
             </p>
           </div>
@@ -318,7 +315,7 @@ export function ChecklistOfflineView({
       ) : (
         <div className="flex flex-col items-center gap-2 rounded-2xl border border-primary-20/80 bg-white p-6 text-center">
           <ListChecks aria-hidden="true" className="size-8 text-primary-40" />
-          <p className="text-sm font-semibold text-primary-90">
+          <p className="text-primary-90 text-sm font-semibold">
             نسخه‌ای از این چک‌لیست ذخیره نشده است.
           </p>
           <p className="max-w-xs text-caption leading-6 text-neutral-60">

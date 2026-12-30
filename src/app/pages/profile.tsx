@@ -10,10 +10,7 @@ import {
   uploadAttachment,
 } from '@/lib/api/attachments';
 import { prepareProfileAvatarUpload } from '@/lib/avatar-cache';
-import {
-  clearOfflineAvatar,
-  saveOfflineAvatar,
-} from '@/lib/offline-avatar';
+import { clearOfflineAvatar, saveOfflineAvatar } from '@/lib/offline-avatar';
 import { authApi } from '@/features/auth/api/auth-api';
 import { AuthError, authErrorMessage } from '@/features/auth/api/auth-error';
 import { useLogout } from '@/features/auth/hooks/use-logout';

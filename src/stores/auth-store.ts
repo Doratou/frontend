@@ -3,11 +3,18 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { clearAppBadge } from '@/lib/app-badge';
 import { clearOfflineAvatar } from '@/lib/offline-avatar';
 import { clearOfflineChecklists } from '@/lib/offline-checklists';
-import { clearSharedMediaFiles } from '@/lib/shared-media';
+import { clearOwnedSharedMedia } from '@/lib/shared-media';
 import offlineSettings from '@/lib/offline-settings.json';
 import type { AuthTokens, SessionUser, SystemRole } from '@/lib/auth-types';
 
 export type AuthSessionStatus = 'unknown' | 'authenticated' | 'unauthenticated';
+
+export function clearAccountOfflineData(ownerId?: string) {
+  clearOfflineChecklists(ownerId);
+  clearOfflineAvatar(ownerId);
+  if (ownerId) void clearOwnedSharedMedia(ownerId);
+  clearAppBadge();
+}
 
 interface AuthState {
   user: SessionUser | null;
@@ -28,11 +35,8 @@ export const useAuthStore = create<AuthState>()(
       status: 'unauthenticated',
       systemRole: null,
       setUser: (user) => {
-        if (get().user?.id !== user.id) {
-          clearOfflineChecklists();
-          clearOfflineAvatar();
-          void clearSharedMediaFiles();
-        }
+        const previousOwner = get().user?.id;
+        if (previousOwner !== user.id) clearAccountOfflineData(previousOwner);
         set({
           user,
           status: 'authenticated',
@@ -40,11 +44,8 @@ export const useAuthStore = create<AuthState>()(
         });
       },
       setSession: (user, tokens) => {
-        if (get().user?.id !== user.id) {
-          clearOfflineChecklists();
-          clearOfflineAvatar();
-          void clearSharedMediaFiles();
-        }
+        const previousOwner = get().user?.id;
+        if (previousOwner !== user.id) clearAccountOfflineData(previousOwner);
         set({
           user,
           tokens,
@@ -54,16 +55,14 @@ export const useAuthStore = create<AuthState>()(
       },
       setTokens: (tokens) => set({ tokens }),
       clearSession: () => {
+        const ownerId = get().user?.id;
         set({
           user: null,
           tokens: null,
           status: 'unauthenticated',
           systemRole: null,
         });
-        clearOfflineChecklists();
-        clearOfflineAvatar();
-        clearAppBadge();
-        void clearSharedMediaFiles();
+        clearAccountOfflineData(ownerId);
       },
     }),
     {
