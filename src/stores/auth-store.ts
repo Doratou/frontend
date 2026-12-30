@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import { clearOfflineChecklists } from '@/lib/offline-checklists';
+import offlineSettings from '@/lib/offline-settings.json';
 import type { AuthTokens, SessionUser, SystemRole } from '@/lib/auth-types';
 
 export type AuthSessionStatus = 'unknown' | 'authenticated' | 'unauthenticated';
@@ -17,35 +19,41 @@ interface AuthState {
 
 export const useAuthStore = create<AuthState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       user: null,
       tokens: null,
       status: 'unauthenticated',
       systemRole: null,
-      setUser: (user) =>
+      setUser: (user) => {
+        if (get().user?.id !== user.id) clearOfflineChecklists();
         set({
           user,
           status: 'authenticated',
           systemRole: user.systemRole,
-        }),
-      setSession: (user, tokens) =>
+        });
+      },
+      setSession: (user, tokens) => {
+        if (get().user?.id !== user.id) clearOfflineChecklists();
         set({
           user,
           tokens,
           status: 'authenticated',
           systemRole: user.systemRole,
-        }),
+        });
+      },
       setTokens: (tokens) => set({ tokens }),
-      clearSession: () =>
+      clearSession: () => {
         set({
           user: null,
           tokens: null,
           status: 'unauthenticated',
           systemRole: null,
-        }),
+        });
+        clearOfflineChecklists();
+      },
     }),
     {
-      name: 'auth-storage',
+      name: offlineSettings.authKey,
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => {
         const hasValidSession = Boolean(

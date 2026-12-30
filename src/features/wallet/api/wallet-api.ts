@@ -6,6 +6,7 @@ import {
 } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api/client';
 import { unwrapEnvelope } from '@/lib/api/envelope';
+import { financialMutation } from '@/lib/api/financial-mutation';
 import {
   walletOffersSchema,
   walletSummarySchema,
@@ -138,7 +139,7 @@ export function usePurchaseTokensMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (input: PurchaseTokensInput) => purchaseTokens(input),
+    ...financialMutation((input: PurchaseTokensInput) => purchaseTokens(input)),
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: walletKeys.summary() }),

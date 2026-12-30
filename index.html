@@ -19,6 +19,17 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
+    <script>
+      // Apps installed before the start URL changed still open at the root.
+      if (
+        location.pathname === '/' &&
+        (navigator.standalone ||
+          window.matchMedia('(display-mode: standalone)').matches ||
+          /^android-app:\/\/ir\.fpna\.dorato(?:\/|$)/.test(document.referrer))
+      ) {
+        location.replace('/app/');
+      }
+    </script>
     <link rel="canonical" href="https://dorato.fpna.ir/" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="fa_IR" />

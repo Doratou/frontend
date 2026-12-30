@@ -5,10 +5,10 @@
   "lang": "fa-IR",
   "dir": "rtl",
   "id": "/",
-  "start_url": "/",
+  "start_url": "/app/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
+  "background_color": "#fffcf8",
   "theme_color": "#f5f4ff",
   "icons": [
     {

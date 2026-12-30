@@ -11,6 +11,7 @@ export default defineConfig({
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   server: { port: 3001, strictPort: true },
   build: {
+    manifest: true,
     rolldownOptions: {
       onwarn(warning, defaultHandler) {
         if (

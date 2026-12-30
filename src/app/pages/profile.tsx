@@ -79,7 +79,7 @@ export function Component() {
   const syncSessionUser = useCallback(
     (next: UserProfile) => {
       const current = useAuthStore.getState().user;
-      if (!current) return;
+      if (current?.id !== next.id) return;
       const nextDisplayName = next.displayName || current.displayName;
       if (
         current.displayName === nextDisplayName &&
@@ -123,7 +123,8 @@ export function Component() {
     enabled: Boolean(authUser),
   });
 
-  const remoteProfile = profileQuery.data;
+  const remoteProfile =
+    profileQuery.data?.id === authUser?.id ? profileQuery.data : undefined;
   const isTelegramConnected =
     telegramStatusQuery.data?.linked ??
     remoteProfile?.isTelegramConnected ??
@@ -192,6 +193,7 @@ export function Component() {
   }, [profileQuery.data, syncSessionUser]);
 
   const setProfileCache = (next: UserProfile) => {
+    if (useAuthStore.getState().user?.id !== next.id) return;
     const prev = queryClient.getQueryData<UserProfile>(profileKeys.me());
     queryClient.setQueryData(profileKeys.me(), next);
     void queryClient.invalidateQueries({ queryKey: ROOT_QUERY_KEYS.wallet });

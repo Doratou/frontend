@@ -14,6 +14,7 @@ export function useCreateChecklistItem(groupId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: checklistKeys.group(groupId),
+    networkMode: 'always',
     mutationFn: (input: { title: string; type: ChecklistItemType }) =>
       createChecklistItem({ groupId, ...input }),
     onSuccess: () => markChecklistDirty(groupId),

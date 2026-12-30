@@ -1,6 +1,10 @@
 import { useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createIdempotencyKey } from '@/lib/api/idempotency';
+import {
+  financialMutationPolicy,
+  runFinancialMutation,
+} from '@/lib/api/financial-mutation';
 import { ROOT_QUERY_KEYS } from '@/lib/query-keys';
 import { useAuthStore } from '@/stores/auth-store';
 import { isStaleQuoteError } from '../api/premium-error';
@@ -12,14 +16,16 @@ export function usePurchasePremium(groupId: string) {
   const keyByQuoteIdRef = useRef<Map<string, string>>(new Map());
 
   return useMutation({
-    mutationFn: async (quoteId: string) => {
-      let idempotencyKey = keyByQuoteIdRef.current.get(quoteId);
-      if (!idempotencyKey) {
-        idempotencyKey = createIdempotencyKey('prem');
-        keyByQuoteIdRef.current.set(quoteId, idempotencyKey);
-      }
-      return purchaseGroupPremium(groupId, quoteId, idempotencyKey);
-    },
+    ...financialMutationPolicy,
+    mutationFn: (quoteId: string) =>
+      runFinancialMutation(() => {
+        let idempotencyKey = keyByQuoteIdRef.current.get(quoteId);
+        if (!idempotencyKey) {
+          idempotencyKey = createIdempotencyKey('prem');
+          keyByQuoteIdRef.current.set(quoteId, idempotencyKey);
+        }
+        return purchaseGroupPremium(groupId, quoteId, idempotencyKey);
+      }),
     onSuccess: (result, quoteId) => {
       keyByQuoteIdRef.current.delete(quoteId);
       const currentUser = useAuthStore.getState().user;

@@ -22,6 +22,7 @@ export function useSetPersonalCompletion(groupId: string, itemId: string) {
   const isPending = useIsMutating({ mutationKey, exact: true }) > 0;
   const { mutate } = useMutation({
     mutationKey,
+    networkMode: 'always',
     mutationFn: (completed: boolean) =>
       setPersonalCompletion({ groupId, itemId, completed }),
     onSuccess: (saved) => {

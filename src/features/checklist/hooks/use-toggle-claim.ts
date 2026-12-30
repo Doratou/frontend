@@ -21,6 +21,7 @@ export function useToggleClaim(groupId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: checklistKeys.group(groupId),
+    networkMode: 'always',
     mutationFn: ({ itemId, release }: { itemId: string; release: boolean }) =>
       release
         ? releaseChecklistItem({ groupId, itemId })
